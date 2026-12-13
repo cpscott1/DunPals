@@ -76,6 +76,7 @@ grove={name:assets.pop(name) for name in treeJobs}
 template=(here/'game.html').read_text()
 for key,ext in [('HOME','html'),('SKIN','css'),('GUIDE','js')]:
     template=template.replace('/*'+key+'*/',(here/('interface.'+ext)).read_text())
+template=template.replace('/*WORDMARK*/',encode((here/'art'/'Dunpals-text-logo.webp').read_bytes()))
 if template.count('/*ASSETS*/')!=1:
     raise ValueError('Invalid template. Preserving the previous build.')
 tmp=here/'DunPals.tmp'

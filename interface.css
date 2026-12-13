@@ -3,8 +3,9 @@
 #home{position:absolute;inset:0;display:flex;align-items:center;padding:4vh 7vw;background:linear-gradient(90deg,#081d36fa 0%,#0d2645ee 23%,#0e2748aa 40%,transparent 68%),linear-gradient(0deg,#071c38b0,transparent 38%);pointer-events:none}
 #home button,#home select{pointer-events:auto}
 #home .launch{width:min(380px,39vw)}
-#home .logo{font:1000 italic clamp(42px,7.3vw,116px)/.97 system-ui;letter-spacing:-.085em;color:#fffcf0;text-shadow:0 .05em #1e5771,0 .09em #08192d;transform:rotate(-3deg);margin:0 0 .21em -.045em}
-#home .logo span{color:var(--gold)}
+/* Fit the visible lettering inside the transparent WebP canvas. */
+#home .logo{position:relative;width:min(100%,60vh);aspect-ratio:2.6;margin:0 0 8px;pointer-events:none}
+#home .logo img{position:absolute;width:126%;max-width:none;height:auto;left:-14%;top:50%;transform:translateY(-50%);filter:drop-shadow(0 4px 3px #071b3155)}
 #home .subtitle{font-size:clamp(11px,1.2vw,19px);text-transform:uppercase;letter-spacing:.23em;color:var(--mint);font-weight:900;display:flex;align-items:center;gap:10px}
 #home .subtitle:after{content:'';height:1px;flex:1;background:linear-gradient(90deg,#adfff4,transparent)}
 #home .launch button{display:flex;width:100%;align-items:center;text-align:left;gap:15px;border-radius:17px;background:linear-gradient(110deg,#214768,#142f50);border:1px solid #a5e4ed54;color:#fff9e8;padding:clamp(8px,1.8vh,18px) 17px;font-size:clamp(15px,1.55vw,23px);margin-top:11px;box-shadow:0 4px #071b31aa;transition:transform .15s}
@@ -48,7 +49,7 @@ button:focus-visible,select:focus-visible{outline:3px solid #fff;outline-offset:
  #home{background:linear-gradient(#0d253feb,transparent 32%,transparent 42%,#0c203bf5 76%);padding:0;justify-content:center}
  #home .launch{width:min(92%,420px);position:absolute;bottom:3%}
  #home .title{position:fixed;top:4vh;left:6vw}
- #home .logo{font-size:clamp(38px,11vw,68px)}
+ #home .logo{width:min(58vw,32vh,280px);margin-bottom:4px}
  #home .roster{left:50%;bottom:calc(3% + 215px);padding:6px 10px}
  #home .launch button{padding:8px 14px;margin-top:8px;height:58px}
  #home .launch #tour{margin-top:0}
@@ -62,7 +63,7 @@ button:focus-visible,select:focus-visible{outline:3px solid #fff;outline-offset:
 @media(max-height:560px){
  #home{justify-content:start;background:linear-gradient(90deg,#081d36ef,transparent);padding:3vw}
  #home .launch{position:static;width:44vw}#home .title{position:static}
- #home .logo{font-size:8vw}#home .roster{left:73%;bottom:4%;min-width:210px}
+ #home .logo{width:min(100%,54vh);margin-bottom:3px}#home .roster{left:73%;bottom:4%;min-width:210px}
  #home .launch button{height:44px;padding:5px 10px;margin-top:7px}#home .launch #tour{margin-top:14px}
  #home .launch small,#home .roster small{display:none}
 }

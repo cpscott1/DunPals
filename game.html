@@ -1738,9 +1738,12 @@ function render(){
    if(progress.has(r.key)||distance(r,team[0])>5.8)continue;
    let [x,y]=project(r.x,r.z,.64+.14*S(clock*3+r.x));
    if(r.i===0){
-    const [u,v]=project(r.x,r.z,still()?.86:.86+.08*S(clock*3));
-    ctx.save();ctx.font='bold 22px system-ui';ctx.textAlign='center';ctx.fillStyle='#fff5a9';
-    ctx.shadowColor='#e57c15';ctx.shadowBlur=6;ctx.fillText('✦',u,v);ctx.restore();continue
+    const [u,v,s]=project(r.x,r.z,.68);
+    if(s>0){
+     ctx.save();ctx.shadowColor='#ffcc62';ctx.shadowBlur=6;
+     flower(u,v,Math.min(10,s*.092));ctx.restore()
+    }
+    continue
    }
    ellipse(...project(r.x,r.z).slice(0,2),14,5,'#21404166');ctx.beginPath();ctx.moveTo(x,y-14);ctx.lineTo(x+10,y);ctx.lineTo(x,y+14);ctx.lineTo(x-10,y);ctx.closePath();ctx.fillStyle='#ffd64c';ctx.fill();ctx.strokeStyle='#fffad0';ctx.lineWidth=2;ctx.stroke()
   }

@@ -139,7 +139,7 @@ void main(){
   gl_Position=projectWorld(q);
   tint=n;
   if(uv.x>6.5&&uv.x<7.5)tint+=vec3(.16,.13,.05)*max(0.,sin(time*3.+p.x*8.));
-  if(uv.x!=1.)tint=mix(tint,vec3(.77,.87,1.),smoothstep(2.,12.,-p.y)*.87);
+  if(uv.x!=1.&&uv.x!=10.)tint=mix(tint,vec3(.77,.87,1.),smoothstep(2.,12.,-p.y)*.87);
   return;
  }
  float c=cos(yaw),s=sin(yaw);
@@ -268,10 +268,24 @@ void main(){
    c*=.975+.067*wash+.05*fleck;
   }
   if(abs(materialId-10.)<.1){
-   float phase=pos.y*3.+time*2.7+dot(pos.xz,vec2(3.8,2.4));
-   if(pos.y>0.)phase=-pos.z*4.+time*3.+sin(pos.x*9.+pos.z*2.);
-   float streak=pow(.5+.5*cos(phase+.8*sin(phase*.45+pos.z*11.)),5.);
-   c=mix(c,vec3(1.,.77,.14),.52*streak);
+   // Signed cross-channel position and downstream distance stay continuous over the lip.
+   float bank=abs(tint.x),drop=smoothstep(.0,1.8,-pos.y);
+   vec2 q=vec2(tint.x*.81,tint.y-.46*time);
+   float eddy=waterNoise(q*1.65+vec2(.08*time,0.));
+   q+=vec2(.27,.35)*(eddy-.5);
+   float broad=waterNoise(q*vec2(3.4,2.7)+8.);
+   float grain=lite?broad:waterNoise(q*vec2(10.,7.)+vec2(0.,time*.21));
+   float field=.54*broad+.29*eddy+.17*grain;
+   float rim=smoothstep(.53,1.06,bank+.25*(grain-.5));
+   float heat=clamp(.69+1.32*(field-.5)-.58*rim+.09*drop,0.,1.);
+   vec3 melt=mix(vec3(.68,.071,.032),vec3(1.,.32,.035),smoothstep(.03,.55,heat));
+   melt=mix(melt,vec3(1.,.88,.38),smoothstep(.49,1.,heat));
+   float seam=1.-smoothstep(.012,.095,abs(field-.49));
+   melt+=vec3(.24,.27,.075)*seam*(1.-rim);
+   float crust=(1.-smoothstep(.29,.42,heat))*(1.-.65*drop);
+   vec3 basalt=mix(vec3(.16,.065,.098),vec3(.44,.14,.088),grain);
+   c=mix(melt,basalt,crust);
+   color=vec4(mix(c,hazeColor,smoothstep(3.5,6.2,-pos.y)),1.);return;
   }
   bool stream=abs(materialId-1.)<.1,jet=abs(materialId-11.)<.1;
   if(stream||jet||abs(materialId-9.)<.1||abs(materialId-6.)<.1||abs(materialId-14.)<.1)c=poolWater(stream,jet);
@@ -719,7 +733,7 @@ function bossStep(dt){
   const d=distance(a,b)||.01;
   if(d<(boss===1?5:6)&&!a.veil&&!a.dodge&&a.y<.85){
    const force=(a.guard||a.shell?3:13);
-   a.hp+=a.guard?3:17;a.vx=(a.x-b.x)/d*force;a.vz=(a.z-b.z)/d*force;a.vy=force*.5;a.hit=.17;hud()
+   takeDamage(a,a.guard?3:17);a.vx=(a.x-b.x)/d*force;a.vz=(a.z-b.z)/d*force;a.vy=force*.5;a.hit=.17;hud()
   }
  }
  if(warning<1.05)notice(boss===1?'Ground wave • Jump!':'Royal pulse • Dodge!');
@@ -778,6 +792,20 @@ function journal(){
  $('closeBook').onclick=journal
 }
 let koUntil=0;
+// The workbench and actual combat use the same condition on incoming damage.
+function shieldRule(damage,op='>=',limit=75){
+ return op==='>='?damage>=limit:op==='>'?damage>limit:damage<limit
+}
+function takeDamage(p,amount){
+ const projected=p.hp+amount;
+ if(p.shieldReady&&shieldRule(projected)){
+  p.shieldReady=false;p.shieldTime=1.45;p.absorb=15
+ }
+ const blocked=Math.min(amount,p.absorb||0);
+ p.absorb=(p.absorb||0)-blocked;
+ p.hp=projected-blocked;
+ return amount-blocked
+}
 function reset(run,free=false){
  if(speaking)closeTalk();
  routeTime=0;
@@ -790,6 +818,7 @@ function reset(run,free=false){
  map.style.display=free?'block':'none';$('hud').style.display=free?'none':'flex';
  let rivals=ids.filter(id=>id!==pick.value);
  team=[fighter(pick.value,0),fighter(rivals[round%rivals.length],1)];
+ if(run&&!free&&progress.has('shield-v1'))team[0].shieldReady=true;
  playing=run;paused=false;cx=cz=0;particles=[];keys.clear();pick.disabled=run;
  if(free){team.length=1;team[0].x=0}
  start.textContent=run&&!free?'Reset':'Battle';msg.textContent='';
@@ -806,6 +835,7 @@ function hud(){
    '<div class="meter damage"><i style="width:'+damage+'%"></i></div>'+
    '<small>'+(charge>=100?'ULTIMATE READY'+(i?'':' · U'):'Ultimate '+charge+'%')+'</small>'+
    '<div class="meter"><i style="width:'+charge+'%"></i></div>'+
+   (!i&&!exploring&&progress.has('shield-v1')?'<small style="color:#80ffef">◆ Shield '+(a.shieldReady?'ready at 75':a.absorb?'active · '+Math.ceil(a.absorb)+' left':'spent')+'</small><br>':'')+
    (!i?'K · '+abilities[a.id][0]+' — '+abilities[a.id][3]:'')+'</article>'
  }).join('')
 }
@@ -814,7 +844,7 @@ function loseLife(p,fall){
  const title=left?(p.side?'Opponent KO!':'You were knocked out'):(p.side?'Victory!':'Defeat');
  let detail=(fall?'Ring-out':'100% damage')+' · '+who+(p.side?' has ':' have ')+left+(left===1?' life':' lives')+' left';
  if(left){
-  Object.assign(p,fighter(p.id,p.side),{lives:left,veil:.8,cd:.3});
+  Object.assign(p,fighter(p.id,p.side),{absorb:0,shieldTime:0,lives:left,veil:.8,cd:.3});
  }else if(level){
   if(p.side)mark(level===1?'warden':'crown');
   reset(true,true);
@@ -836,7 +866,7 @@ function strike(a,b,type){
  if(d<range&&openLine(a,b,.04)&&Math.abs(a.y-b.y)<2.2&&!b.dodge&&!b.veil){
  if(type===1&&a.id==="flufflelgolem")b.guard=false;
  let damage=([12,abilities[a.id][2],38][type]+(a.y>.1?4:0))*(b.guard?.16:1);
- b.hp+=damage;a.charge=Math.min(100,a.charge+damage*1.6);
+ damage=takeDamage(b,damage);a.charge=Math.min(100,a.charge+damage*1.6);
  let power=(6+b.hp*.133+type*3)*(b.guard?.18:1)*(b.shell?.38:1)*(boss&&b.side?.85:1);
  b.vx=dx/d*power;b.vz=dz/d*power;b.vy=power*.48;b.hit=b.guard?.04:.26;
  if(type===1)playSpecial(a,b,dx,dz,d);
@@ -1020,6 +1050,10 @@ function makeLand(stage){
    }
   }
  }
+ function lavaQuad(A,B,D,E,l,r,t,u){
+  const emit=(p,d,v)=>verts.push(...p,d,v,0,10);
+  emit(A,l,t);emit(B,r,t);emit(D,r,u);emit(D,r,u);emit(E,l,u);emit(A,l,t)
+ }
  function crate(x,z,y=0){
   regionalProps.push(['TradeCrate',x,y,z,.65,0]);
   if(y<.46)solid(x,z,.015,.345,.32)
@@ -1161,16 +1195,18 @@ function makeLand(stage){
     return [x+sx+(end[0]-x-sx)*t+side*dz/len,height,z+sz+(end[2]-z-sz)*t-side*dx/len]
    }
    for(let n=0;n<12;n++){
-    const color=lava?['#ffd06c','#ff9e31','#f98627','#f77821','#ef6521','#ed5820','#ed5a20','#f77722','#ff9830','#ffaf43','#ff982d','#ffd867'][n]:null;
-    const source=j=>polar(x,.039,z,edge(i,angle+j*.014)*.84,angle+j*.014);
-    if(lava)quad(source(n),source(n+1),flow(n+1,0),flow(n,0),color);
+    const source=j=>polar(x,.046,z,edge(i,angle+j*.014)*.84,angle+j*.014);
+    function molten(A,B,D,E,t,u){
+     lavaQuad(A,B,D,E,1-n/6,1-(n+1)/6,t,u)
+    }
+    if(lava)molten(source(n),source(n+1),flow(n+1,0),flow(n,0),10,11.5);
     else for(let k=0;k<16;k++){
      const t=k/16,u=(k+1)/16;
      ribbon(n,feeder(n,t),feeder(n+1,t),feeder(n+1,u),feeder(n,u))
     }
     for(let k=0;k<12;k++){
      const a=k/12,b=(k+1)/12;
-     if(lava)quad(flow(n,a),flow(n+1,a),flow(n+1,b),flow(n,b),color,1-.19*a);
+     if(lava)molten(flow(n,a),flow(n+1,a),flow(n+1,b),flow(n,b),11.5+3.4*a,11.5+3.4*b);
      else ribbon(n,flow(n,a),flow(n+1,a),flow(n+1,b),flow(n,b));
     }
    }
@@ -1301,21 +1337,23 @@ function makeLand(stage){
    }
    // Join the casting channel to the exact upstream edge of the lava fall.
    function channel(t,d,y){
-    const join=Math.max(0,(t-.7)/.3),k=join*join*(3-2*join);
-    const a=.95+.084*(1-d),r=edge(i,a)*.84;
+    const join=Math.max(0,(t-.58)/.42),k=join*join*(3-2*join);
+    const a=.95+.084*(1-d),r=edge(i,a)*.84-8.3*(1-t);
     const X=2.78+.47*S(10*t)+d*(.56+.08*C(15*t)),Z=-3.94+10*t;
     return [x+X*(1-k)+r*C(a)*k,y,z+Z*(1-k)+r*S(a)*k]
    }
-   const bands=[-1.27,-1,-.78,-.43,.37,.74,1,1.27];
-   const metals=['#623334','#cc3e1d','#ff7220','#ffb131','#ff8020','#d34518','#623334'];
    for(let j=0;j<52;j++){
     const t=j/52,u=(j+1)/52;
-    for(let k=0;k<7;k++){
-     const L=bands[k],R=bands[k+1],Y=k===0||k===6?.036:.046;
-     fx=k===0||k===6?0:10;
-     quad(channel(t,L,Y),channel(t,R,Y),channel(u,R,Y),channel(u,L,Y),metals[k])
+    const width=v=>1+(.095*S(29*v)+.052*C(58*v))*S(Math.PI*v);
+    const at=(v,d)=>channel(v,d*width(v),.046);
+    for(let k=0;k<12;k++){
+     const l=1-k/6,r=1-(k+1)/6;
+     lavaQuad(at(t,l),at(t,r),at(u,r),at(u,l),l,r,t*10,u*10)
     }
-    fx=0;
+    for(const side of [-1,1]){
+     const rock=v=>channel(v,side*(width(v)+.21+.07*S(v*49+side)),.031);
+     quad(at(t,side),rock(t),rock(u),at(u,side),'#502933',.85+.15*C(j*1.3))
+    }
     if(j%3===0&&j<48){
      const [X,,Z]=channel(t,j%2?1.18:-1.18,0);
      if(Math.abs(Z-z)>1)landDetails.push(['RockShelf',X,-.052,Z,.19+.067*C(j),j*.4])
@@ -1361,7 +1399,7 @@ function makeLand(stage){
    pool(x+2.25,z+2,3.8,2.54,'#eefbfe',.012);
    fx=9;pool(x+2.25,z+2,3.53,2.32,'#488eb3',.03);fx=0;
    for(let k=0;k<3;k++)pool(x+3+k*.8,z+2+.6*S(k*4),.64,.53,'#b3f1fc',.045,6);
-   for(let j=0;j<10;j++)box(x-.7+j*.34,.09,z+1.9,.307,.11,1.48,'#a36b4f');
+   for(let j=-3;j<10;j++)box(x-.7+j*.34,.09,z+1.9,.307,.11,1.48,'#a36b4f');
    for(let s of [-1,1])drum(x+2.3,.02,z+1.9+s*.7,.12,.12,.65,7,ink);
    for(let j=0;j<6;j++){
     const X=x+2.68+j*.60,Z=z-4+.85*C(j),height=2.6+1.58*S(j);
@@ -1369,7 +1407,6 @@ function makeLand(stage){
     solid(X,Z,height*.23)
    }
    for(let j=0;j<4;j++)tree(x-6+j*.85,0,z+2+.73*j,2.5+rnd(),4);
-   crate(x-.6,z+2)
   }
  });
  halls.forEach(({x,z},i)=>{
@@ -1498,7 +1535,8 @@ function step(dt){
  if(boss)bossStep(dt);
  const [a,b]=team;
  for(let p of team){
- if(p.burn>0){p.hp+=Math.min(dt,p.burn)*6;p.burn-=dt;hud()}
+ if(p.shieldTime>0)p.shieldTime=Math.max(0,p.shieldTime-dt);
+ if(p.burn>0){takeDamage(p,Math.min(dt,p.burn)*6);p.burn-=dt;hud()}
  if(!exploring&&p.hp>=100){loseLife(p,false);return}
  for(let k of ['cd','hit','dodge','attack','shell','veil'])p[k]=Math.max(0,p[k]-dt);
  let dx=+down('KeyD','ArrowRight')-down('KeyA','ArrowLeft'),dz=+down('KeyS','ArrowDown')-down('KeyW','ArrowUp');
@@ -1734,6 +1772,10 @@ function render(){
   }
   ctx.restore()
  }
+ if(a.shieldTime>0||a.absorb){
+  ellipse(x,y-pixels,pixels*1.32,pixels*1.32,'#49fff32f','#74fff0');
+  if(a.shieldTime>0){ctx.fillStyle='#a5fff5';ctx.font='bold 15px system-ui';ctx.textAlign='center';ctx.fillText('◆ Emergency Shield',x,y-2.65*pixels)}
+ }
  if(a.guard||a.attack||a.shell||a.veil){let r=pixels*(!a.attack?1.5:a.range*(1-a.attack*3));ellipse(x,y-pixels*.85,r,r*(a.guard?1:.43),'#ffffff33',colors[a.side])}
  ctx.fillStyle=colors[a.side];ctx.shadowColor='#112341';ctx.shadowBlur=5;ctx.font='bold 14px system-ui';ctx.textAlign='center';ctx.fillText(a.npc?('◆ '+a.npc):a.side?(boss?'BOSS ▼':'CPU ▼'):'YOU ▼',...project(a.x,a.z,a.y+h+.27+(a.npc&&distance(a,team[0])<2?.95:0)).slice(0,2));
  ctx.shadowBlur=0;gl.bindVertexArray(m.vao);gl.bindTexture(gl.TEXTURE_2D,m.texture);
@@ -1758,5 +1800,7 @@ function frame(t){
 }
 Promise.all([...Object.entries(data),['guild',guild],['merchant',merchant],['fountain',fountain],['bridge',bridge],...Object.entries(grove),...Object.entries(buildings),...Object.entries(studioAssets)].map(load)).then(()=>{
  readyMs=Math.round(globalThis.performance?.now?.()||0);reset(false);$('workshop').disabled=false;tour.disabled=start.disabled=false;tour.onclick=()=>{reset(!exploring,!exploring);tour.blur()};pick.onchange=()=>reset(false);start.onclick=()=>{if(boss)beginBoss(boss);else reset(!playing||exploring);start.blur()};requestAnimationFrame(frame)
+ if(globalThis.location?.hash==="#frostveil-pier"){reset(true,true);checkpoint=4;team[0].x=cx=-1.65;team[0].z=cz=24.9;cam.pitch=.81;cam.zoom=.72}
+ if(globalThis.location?.hash==="#emberwatch"){reset(true,true);checkpoint=2;team[0].x=cx=24.15;team[0].z=cz=1.1;cam.pitch=.85;cam.zoom=.74}
 }).catch(e=>msg.textContent='Loading failed: '+e.message)
 </script>

@@ -23,3 +23,4 @@ body.inWorkshop #world{pointer-events:none}
  #studio{padding:6px}#studio .panel{padding:6px}#studio button,#studio .slot{font-size:12px;padding:5px;min-height:27px;min-width:30px}
  #studio .row{gap:4px}#studio .rail,#studio p{margin:3px}#studio small{font-size:9px}
 }
+#studio .program{margin:5px auto;padding:7px 14px;border-left:3px solid #71ead6;border-radius:6px;background:#0c1728;color:#91ffea;text-align:left;width:max-content;font:bold 16px/1.4 monospace} #studio .program+.row{margin-bottom:6px}

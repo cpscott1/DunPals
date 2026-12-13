@@ -59,6 +59,18 @@ for(const {u,v} of roads)for(const dir of [-1,1])for(const z of [-1.75,-1.4,-1.0
 }
 console.log(crossings,'bidirectional off-center crossings passed')
 reset(true,true)
+const [fx,fz]=islands[4]
+assert(!regionalProps.some(([name,x,,z])=>name==="TradeCrate" && Math.hypot(x-fx,z-fz)<8.5),"Unexpected crate in Frostveil")
+for(const offset of [-.36,-.22,0,.22,.36]){
+ const p=team[0]
+ Object.assign(p,{x:fx-1.9,z:fz+1.9+offset})
+ for(const end of [fx+(Math.abs(offset)>.25?1.95:2.32),fx-1.9]){
+  moveBody(p,end-p.x,0)
+  assert(Math.abs(p.x-end)<.001,'Blocked Frostveil pier at '+p.x+' lane '+offset)
+ }
+}
+console.log('Frostveil pier entrance and return passed in five lanes up to the end posts')
+reset(true,true)
 for(const {u,v} of roads)for(const side of [-1,1]){
  const p=team[0]
  Object.assign(p,{x:11*u,z:11*v,vx:-v*side*90,vz:u*side*90})

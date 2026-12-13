@@ -46,9 +46,35 @@ const lab=(()=>{
   pos=0;targets=room<0?[]:rooms[room][2].slice();index=0;elapsed=0;gate=0;
   run=won=stepMode=false;clunk=0
  }
- function change(i){
+ let bench=false,op='',limit=0,result='',sample=-1,testing=false,wait=0;
+ const samples=[40,74,75,88];
+ function testShield(){
+  const damage=samples[++sample],on=shieldRule(damage,op,limit);
+  if(on!==shieldRule(damage)){
+   testing=false;clunk=t+.42;chirp(145);
+   result='At '+damage+' damage your shield was '+(on?'on too early. Save it until 75.':'off. '+(damage===75?'Include 75 itself.':'Protect Cog above 75 too.'));
+  }else if(sample===samples.length-1){
+   testing=false;result='passed';mark('shield-v1');greet('Cog is protected!');chirp(920,.32)
+  }else{wait=.82;chirp(on?780:470)}
+  ui()
+ }
+ function shieldPanel(row){
+  if(result==='passed')return '<p class="note">✓ All four tests passed · Emergency Shield equipped</p><p>When a hit would bring damage to 75 or more, your shield absorbs up to 15 damage across hits. Once per battle. Watch the meter!</p>'+row(button('fight','Try in Battle','primary')+button('inside','Back to workshop'));
+  const choice=(id,label,selected)=>button(id,label,selected?'chosen':'',testing);
+  const code='if damage '+(op||'?')+' '+(limit||'?')+':';
+  return '<p><strong>Mr. Cam</strong> · At 100 damage Cog loses a life. Turn his shield on at 75 damage or higher.</p>'+
+   '<pre class="program">'+code.replace('<','&lt;')+'<br>    activate_shield()</pre>'+
+   row(['<','>','>='].map((v,i)=>choice('op'+i,['&lt; less than','&gt; greater than','≥ at least'][i],op===v)).join(''))+
+   row([50,75,90].map(v=>choice('limit'+v,v,limit===v)).join('')+button('test',testing?'Testing…':'Test on Cog','primary',testing||!op||!limit))+
+   '<p class="note" aria-live="polite">'+(result||(testing?'Damage '+samples[sample]+' · Shield '+(shieldRule(samples[sample],op,limit)?'ON':'OFF'):'Choose a comparison and a number. The indented line runs only when the condition is true.'))+'</p>'
+ }
+ let intro=false,coaching=false;
+ function change(i,replayLesson=false){
   if(i>=0&&(!rooms[i]||!unlocked(i)))return;
-  room=i;guess=-1;asked=demo=false;message=bubble='';react=0;slide=i===0&&!progress.has("vault-demo")?1.28:0;
+  bench=testing=false;sample=-1;
+  intro=i===0&&(replayLesson||!progress.has('vault-demo'));
+  coaching=intro;
+  room=i;guess=-1;asked=demo=false;message=bubble='';react=0;slide=intro?1.28:0;
   plan=i===2?['S','S','B']:[];rewind();ui()
  }
  function button(id,label,style='',disabled=false){
@@ -56,23 +82,27 @@ const lab=(()=>{
  }
  function ui(){
   const r=rooms[room],level=room<0?'SUNSPIRE COURT':('WIND-UP VAULTS  /  1'+'ABCD'[room]);
-  const title=room===-2?'Mr. Cam’s Clockwork Workshop':room===-1?'The workshop floor':r[0];
+  const title=bench?'Emergency Shield':room===-2?'Mr. Cam’s Clockwork Workshop':room===-1?'The workshop floor':r[0];
   const row=s=>'<div class="row">'+s+'</div>';
   let panel='';
-  if(room===-2)panel='<p>Meet Mr. Cam and program Cog Critter in the Wind-Up Vaults.</p>'+button('inside','Enter workshop  ·  E','primary');
+  if(bench)panel=shieldPanel(row);
+  else if(room===-2)panel='<p>Meet Mr. Cam and program Cog Critter in the Wind-Up Vaults.</p>'+button('inside','Enter workshop  ·  E','primary');
   else if(room===-1){
    const next=rooms.findIndex((_,i)=>!done(i));
    panel='<p>Open the brass hatch to enter the classroom. Choose a room to replay it.</p>'+
     row(rooms.map((r,i)=>button('room'+i,(done(i)?'✓ ':'')+'1'+'abcd'[i]+'  '+r[0],next===i?'primary':'',!unlocked(i))).join(''))+
     '<p class="note">'+(done(3)?'Workshop Pin  ·  '+ticks()+' Lookahead Ticks  ·  1 saved plan slot':'Vault 1   •   '+rooms.filter((_,i)=>done(i)).length+' / 4 rooms complete')+'</p>'+
-    button('hatch',next===-1?'Replay Vault 1  ·  E':'Open hatch  ·  E','primary')
+    row(button('hatch',next===-1?'Replay Vault 1  ·  E':'Open hatch  ·  E','primary')+button('tutorial','Quick tutorial')+button('bench',progress.has('shield-v1')?'✓ Shield equipped · Replay':'Build Emergency Shield','step'))
   }else if(won){
-   panel='<p class="note">'+message+'</p><p>'+['Sequence matters. Each Step moved Cog exactly once.','Bump reached forward while Cog stayed put.','Removing one Step fixed the plan.','Workshop Pin  ·  '+ticks()+' Lookahead Ticks  ·  1 saved plan slot'][room]+'</p>'+
+   panel='<p class="note">'+message+'</p><p>'+['You wrote a program! Three Steps took Cog from tile 1 to tile 4. Next, try Bump to clear a dummy.','Bump reached forward while Cog stayed put.','Removing one Step fixed the plan.','Workshop Pin  ·  '+ticks()+' Lookahead Ticks  ·  1 saved plan slot'][room]+'</p>'+
     row((done(3)?button('save','Save plan'):'')+button('retry','Replay')+button('next',room===3?'Return to Mr. Cam':'Next room  →','primary'))
-  }else if(room===0&&!progress.has('vault-demo')&&!demo){
-   panel='<p>Want to wind Cog up? Watch Mr. Cam show three Steps or try it yourself.</p>'+row(button('demo','Yes, show me','primary')+button('skip','I’ll try it'))
+  }else if(intro){
+   panel='<p><strong>Mr. Cam · Quick tutorial</strong></p><p>Let’s wind Cog up! A program is a list of instructions. Cog reads them from left to right. Each Step moves him one tile.</p><p class="note">He starts on tile 1. Can you get him to tile 4?</p>'+row(button('demo','Watch Cog','primary')+button('skip','Skip tutorial'))
   }else{
-   panel='<p>'+r[4]+'</p>';
+   const hint=demo?'Watch the gold outline. Cog follows one instruction at a time.':
+    coaching&&!run&&!stepMode?(plan.length<3?'Your turn! Choose Step (1) '+['three times','two more times','once more'][plan.length]+'.':'Choose Run to play all three Steps, or Trace to try one at a time.'):
+    room===1&&!done(1)?'Step moves one tile. Bump clears a dummy one tile ahead without moving. Pick the tile where Cog will stop before you run.':r[4];
+   panel='<p aria-live="polite">'+hint+'</p>';
    if(room>0)panel+=row('<span class="tag">⚑ Predict Cog’s last tile</span>'+Array.from({length:r[1]},(_,i)=>button('guess'+i,i+1,guess===i?'chosen':'',run||stepMode)).join(''));
    panel+='<div class="row rail">'+Array.from({length:r[3]},(_,i)=>{
     const v=plan[i];return button('cut'+i,v?(v==='S'?'➜ Step':'✦ Bump'):i+1,'slot '+(v==='S'?'step':v?'bump':'')+((run||stepMode)&&index===i?' current':''),!v||run||stepMode)
@@ -81,10 +111,10 @@ const lab=(()=>{
     button('S','➜ Step  ·  1','step',plan.length>=r[3])+(room?button('B','✦ Bump  ·  2','bump',plan.length>=r[3]):'')+
     button('undo','Undo','',!plan.length)+button('clear','Clear','',!plan.length)+button('single','Trace','',!plan.length)+button('go','Run  ▶','primary',!plan.length));
    if(done(3)&&!run&&!stepMode)panel+=row(button('save','Save plan','',!plan.length)+button('recall','Load plan','',!storedPlan())+button('peek','Look ahead · '+ticks(),'',!ticks()||!plan.length));
-   panel+='<p class="note" aria-live="polite">'+(message||'Select a command to add it. Click a filled slot to remove it.')+'</p>'
+   panel+='<p class="note" aria-live="polite">'+(message||(coaching?'Undo removes the last Step. Clear lets you start over.':'Select a command to add it. Click a filled slot to remove it.'))+'</p>'
   }
   root.innerHTML='<div class="strip"><div><small>'+level+'</small><h2>'+title+'</h2></div>'+row(
-   (room>=0?button('inside','Rooms'):'')+button('blips',blips?'Blips on':'Blips off')+
+   (room>=0||bench?button('inside','Rooms'):'')+button('blips',blips?'Blips on':'Blips off')+
    (globalThis.speechSynthesis?button('voice',voice?'Voice on':'Voice off'):'')+button('leave','Exit  ×'))+'</div><div class="panel">'+panel+'</div>'
  }
  function start(single){
@@ -127,11 +157,22 @@ const lab=(()=>{
   if(id==='inside')return change(-1);
   if(id==='voice'){voice=!voice;if(!voice)globalThis.speechSynthesis?.cancel();return ui()}
   if(id==='blips'){blips=!blips;return ui()}
+  if(bench){
+   if(id==='fight'&&result==='passed'){exit();reset(true);return}
+   if(testing||result==='passed')return;
+   if(id==='test'&&op&&limit){sample=-1;testing=true;return testShield()}
+   if(id.startsWith('op'))op=['<','>','>='][+id.slice(2)];
+   else if(id.startsWith('limit'))limit=+id.slice(5);
+   else return;
+   result='';sample=-1;return ui()
+  }
+  if(id==='bench'&&room===-1){asked=false;bench=true;op=result='';limit=0;return ui()}
+  if(id==='tutorial'&&room===-1)return change(0,true);
   if(id==='hatch'){const i=rooms.findIndex((_,i)=>!done(i));return change(i<0?0:i)}
   if(id.startsWith('room'))return change(+id.slice(4));
   if(room<0)return;
-  if(id==='stop'){rewind();if(demo)plan=[];demo=false;message='';return ui()}
-  if(run)return;
+  if(id==='stop'){rewind();if(demo){plan=[];coaching=false}demo=false;message='';return ui()}
+  if(run||intro&&id!=='demo'&&id!=='skip')return;
   if(done(3)&&id==='save'&&plan.length){
    for(const f of progress)if(f.startsWith('savedPlan:'))progress.delete(f);
    mark('savedPlan:'+room+':'+plan.join(''));message='Plan saved for this room.';return ui()
@@ -149,11 +190,12 @@ const lab=(()=>{
   }
   if(id==='next'&&won)return change(room===3?-1:room+1);
   if(id==='retry')return change(room);
-  if(id==='demo'||id==='skip'){
+  if(intro&&(id==='demo'||id==='skip')){
+   intro=false;coaching=id==='demo';
    mark('vault-demo');if(id==='demo'){demo=true;plan=['S','S','S'];return start(false)}
    return ui()
   }
-  if(won||room===0&&!progress.has('vault-demo'))return;
+  if(won||intro)return;
   if(id==='single'||id==='go')return start(id==='single');
   if(stepMode)return;
   if(id.startsWith('guess'))guess=+id.slice(5);
@@ -167,12 +209,17 @@ const lab=(()=>{
   if(e.target.dataset.act)return act(e.target.dataset.act);
   if(e.target!==root)return;
   const [x,y,r]=project(.55,.35,.26);
+  if(room===-1&&!bench){
+   const [bx,by,bp]=project(0,-2.16,1.1);
+   if(Math.abs(e.clientX-bx)<bp*1.6&&Math.abs(e.clientY-by)<bp*1.1)return act('bench')
+  }
   if(room===-1&&Math.hypot((e.clientX-x)/r,(e.clientY-y)/(r*.55))<1.7)act('hatch');
   else if(room===-2&&Math.abs(e.clientX-width/2)<unit*2.5)act('inside')
  };
  $('workshop').onclick=enter;
  function key(e){
   if(e.repeat)return;
+  if(e.code==='Escape'&&bench)return change(-1);
   if(e.code==='Escape')return room>=0?change(-1):exit();
   if(e.code==='KeyE'&&room<0)return act(room===-2?'inside':'hatch');
   if(e.code==='Space'&&e.target?.tagName!=='BUTTON'){e.preventDefault();return act(won?'next':'go')}
@@ -306,8 +353,10 @@ const lab=(()=>{
    draw(house,0,.092,-1.53,7.48);
   }
   if(room===-1){
+   draw(studioAssets.ShieldBench,0,0,-2.16,2.18,0);
+   if(!bench)badge('Shield lab',0,-2.16,2.35,'#89fff0');
    draw(hatch,.55,.11,.35,hatch.thickness);
-   badge('Open hatch  ·  E',.55,1.96,.12)
+   if(!bench)badge('Open hatch  ·  E',.55,1.96,.12)
   }
   if(vault){
    draw(door,3.27,-gate*2.85,-3,2.72);
@@ -323,6 +372,11 @@ const lab=(()=>{
   const x=vault?tile(pos)+(moving?1.32*f:run?.24*S(f*Math.PI):0):outside?1.95:2.45;
   cog.phase=t*10;cog.motion=moving?1:0;cog.attack=run&&!moving?.23*(1-f):0;
   draw(data.cogcritter,x+(clunk>t?.12*S(t*55):0),vault?.27:outside?.11:.05,vault?0:outside?3.02:.39,mh*adventurePalHeight/1.58,vault?1.12:-.44,pose(cog,t));
+  if(bench&&sample>=0){
+   const on=shieldRule(samples[sample],op,limit),[px,py,u]=project(x,.39,.95);
+   if(on)ellipse(px,py,u*1.18,u*1.18,'#47ffe935','#76fff0');
+   badge(samples[sample]+' damage · '+(on?'ON':'OFF'),x,.39,2.18,on?'#87fff0':'#ffdb80')
+  }
   if(won&&gate<1)for(let i=0;i<22;i++){
    const a=tau*i/22,[px,py]=project(3.27,-3,1.3);
    ellipse(px+C(a)*gate*unit*1.8,py+S(a)*gate*unit*1.7-gate*unit,3,3,i%2?'#ffe283':'#80fff2')
@@ -331,6 +385,7 @@ const lab=(()=>{
  }
  function frame(dt){
   t+=dt;
+  if(testing&&(wait-=dt)<=0)testShield();
   if(!demo&&progress.has("vault-demo"))slide=Math.max(0,slide-2.3*dt);
   if(won)gate=Math.min(1,gate+dt*1.65);
   if(run){elapsed+=dt;if(elapsed>=.56)advance()}

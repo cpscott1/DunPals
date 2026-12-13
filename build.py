@@ -16,7 +16,7 @@ for n in ['RockShelf','PetalPatch','FruitBooth','BrassKiln']:
     props[n]=json.loads((here/f'{n}-job.json').read_text())['task_id']
 sizes={'PetalShed':(3.36,2.87,2.85),'KilnHouse':(3.28,4.85,2.87),'StarDome':(2.98,5.13,2.93),'SnowLodge':(3.31,4.12,2.89)}
 siteJobs={n:json.loads((here/f'{n}-job.json').read_text())['task_id'] for n in sizes}
-workshopFiles={k:here/f'{k}.glb' for k in ['ClockWorkshop','VaultHatch','VaultDummy','VaultGate']}
+workshopFiles={k:here/f'{k}.glb' for k in ['ClockWorkshop','VaultHatch','VaultDummy','VaultGate','ShieldBench']}
 residents='mentor Nia Seller Apprentice Astronomer Attendant Noelle Nick Holly'.split()
 workshopFiles.update({name:here/'npc'/'rigged'/(name+'.glb') for name in residents})
 workshopFiles['ClockWorkshop']=here/'Clocktower.glb'

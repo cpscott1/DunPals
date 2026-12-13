@@ -289,6 +289,31 @@ function flower(x,y,size){
  }
  ellipse(x,y,size*.72,size*.72,'#ffdb59')
 }
+// Reuse the bundled Meshy PetalPatch mesh. Keep quest plants out of the
+// collision index so collecting a flower never blocks the path to the door.
+function bloomModels(){
+ if(!exploring||distance(team[0],keepers[0])>14)return [];
+ const models=[],quiet=still();
+ if(!lit(0)){
+  for(const r of relics){
+   if(r.i!==0||progress.has(r.key)||distance(team[0],r)>6)continue;
+   const phase=quiet?0:clock*2+r.x;
+   models.push(['PetalPatch',r.x,.015,r.z,.46+.035*S(phase),.15*S(phase)])
+  }
+  return models
+ }
+ const h=halls[0],age=clock-restoredAt;
+ for(let j=0;j<12;j++){
+  if(env.low&&j%4>1)continue;
+  const side=j%2?1:-1,step=Math.floor(j/2);
+  const t=quiet?1:Math.min(1,(age-step*.22)/.58);
+  if(t<=0)continue;
+  const x=h.x+1.03+step*.78+.12*side,z=h.z+2.03+side*(.96+.15*S(step));
+  const height=(.27+.08*C(j*4))*t*t*(3-2*t);
+  models.push(['PetalPatch',x,-.01,z,height,j*2.4])
+ }
+ return models
+}
 function drawBloomfall(a){
  if(distance(a,keepers[0])>14)return;
  const h=halls[0],done=lit(0),elapsed=clock-restoredAt;
@@ -308,14 +333,7 @@ function drawBloomfall(a){
    ctx.fillStyle='#fff9c5';ctx.font='bold 23px system-ui';ctx.textAlign='center';ctx.fillText('✦',x,y-28)
   }
  }
- if(done){
-  for(let j=0;j<20;j++){
-   if(!still()&&elapsed<j*.08)break;
-   const [u,v,s]=project(h.x+1+j*.18,h.z+1.5+(j%2?1:-.45)+.25*S(j),.22);
-   if(s>0)flower(u,v,Math.min(4,s*.046))
-  }
-  return
- }
+ if(done)return;
  if(!searchKey)return;
  const k=nextPetal(),path=petalPaths[k],r=relics[k];
  for(let j=0;j<9;j++){

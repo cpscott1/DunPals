@@ -1737,7 +1737,11 @@ function render(){
   for(const r of relics){
    if(progress.has(r.key)||distance(r,team[0])>5.8)continue;
    let [x,y]=project(r.x,r.z,.64+.14*S(clock*3+r.x));
-   if(r.i===0){flower(x,y,8);continue}
+   if(r.i===0){
+    const [u,v]=project(r.x,r.z,still()?.86:.86+.08*S(clock*3));
+    ctx.save();ctx.font='bold 22px system-ui';ctx.textAlign='center';ctx.fillStyle='#fff5a9';
+    ctx.shadowColor='#e57c15';ctx.shadowBlur=6;ctx.fillText('✦',u,v);ctx.restore();continue
+   }
    ellipse(...project(r.x,r.z).slice(0,2),14,5,'#21404166');ctx.beginPath();ctx.moveTo(x,y-14);ctx.lineTo(x+10,y);ctx.lineTo(x,y+14);ctx.lineTo(x-10,y);ctx.closePath();ctx.fillStyle='#ffd64c';ctx.fill();ctx.strokeStyle='#fffad0';ctx.lineWidth=2;ctx.stroke()
   }
   for(let i=0;i<halls.length;i++){
@@ -1771,7 +1775,7 @@ function render(){
  gl.uniform1i(u('land'),1);gl.uniform1f(u('time'),clock);gl.uniform3f(u('base'),-cam.x,0,-cam.z);
  gl.bindVertexArray(landVAO);gl.drawArrays(gl.TRIANGLES,0,terrain.length/7);
  gl.uniform1i(u('land'),0);
- for(const [model,x,y,z,h,yaw] of [[studioAssets.ClockWorkshop,workshopSite.x,.08,workshopSite.z,studioAssets.ClockWorkshop.worldHeight,workshopSite.yaw],[guild,-3.99,.08,-4.17,4.35,0],[merchant,5.08,.36,-3.27,2.2,0],[fountain,spring.x,.055,spring.z,spring.h,0],...roads.map(({u,v})=>[bridge,11*u,bridge.lo[1],11*v,bridge.hi[1]-bridge.lo[1],v?Math.PI/2:0]),...outer.map(i=>{const m=buildings[houses[i]],p=halls[i];return [m,p.x,.064,p.z-.39,m.hi[1]-m.lo[1],rotations[i]]}),...plantings,...regionalProps,...landDetails]){
+ for(const [model,x,y,z,h,yaw] of [[studioAssets.ClockWorkshop,workshopSite.x,.08,workshopSite.z,studioAssets.ClockWorkshop.worldHeight,workshopSite.yaw],[guild,-3.99,.08,-4.17,4.35,0],[merchant,5.08,.36,-3.27,2.2,0],[fountain,spring.x,.055,spring.z,spring.h,0],...roads.map(({u,v})=>[bridge,11*u,bridge.lo[1],11*v,bridge.hi[1]-bridge.lo[1],v?Math.PI/2:0]),...outer.map(i=>{const m=buildings[houses[i]],p=halls[i];return [m,p.x,.064,p.z-.39,m.hi[1]-m.lo[1],rotations[i]]}),...plantings,...regionalProps,...landDetails,...bloomModels()]){
   const m=typeof model==='string'?grove[model]:model;
   if(typeof model==='string'&&Math.hypot(cam.x-x,cam.z-z)>(env.low?15:36))continue;
   if((model==='PetalPatch'||model==='RockShelf')&&Math.hypot(cam.x-x,cam.z-z)>(env.low?10:19))continue;

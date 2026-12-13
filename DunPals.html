@@ -1241,6 +1241,31 @@ function flower(x,y,size){
  }
  ellipse(x,y,size*.72,size*.72,'#ffdb59')
 }
+// Reuse the bundled Meshy PetalPatch mesh. Keep quest plants out of the
+// collision index so collecting a flower never blocks the path to the door.
+function bloomModels(){
+ if(!exploring||distance(team[0],keepers[0])>14)return [];
+ const models=[],quiet=still();
+ if(!lit(0)){
+  for(const r of relics){
+   if(r.i!==0||progress.has(r.key)||distance(team[0],r)>6)continue;
+   const phase=quiet?0:clock*2+r.x;
+   models.push(['PetalPatch',r.x,.015,r.z,.46+.035*S(phase),.15*S(phase)])
+  }
+  return models
+ }
+ const h=halls[0],age=clock-restoredAt;
+ for(let j=0;j<12;j++){
+  if(env.low&&j%4>1)continue;
+  const side=j%2?1:-1,step=Math.floor(j/2);
+  const t=quiet?1:Math.min(1,(age-step*.22)/.58);
+  if(t<=0)continue;
+  const x=h.x+1.03+step*.78+.12*side,z=h.z+2.03+side*(.96+.15*S(step));
+  const height=(.27+.08*C(j*4))*t*t*(3-2*t);
+  models.push(['PetalPatch',x,-.01,z,height,j*2.4])
+ }
+ return models
+}
 function drawBloomfall(a){
  if(distance(a,keepers[0])>14)return;
  const h=halls[0],done=lit(0),elapsed=clock-restoredAt;
@@ -1260,14 +1285,7 @@ function drawBloomfall(a){
    ctx.fillStyle='#fff9c5';ctx.font='bold 23px system-ui';ctx.textAlign='center';ctx.fillText('✦',x,y-28)
   }
  }
- if(done){
-  for(let j=0;j<20;j++){
-   if(!still()&&elapsed<j*.08)break;
-   const [u,v,s]=project(h.x+1+j*.18,h.z+1.5+(j%2?1:-.45)+.25*S(j),.22);
-   if(s>0)flower(u,v,Math.min(4,s*.046))
-  }
-  return
- }
+ if(done)return;
  if(!searchKey)return;
  const k=nextPetal(),path=petalPaths[k],r=relics[k];
  for(let j=0;j<9;j++){
@@ -2327,7 +2345,11 @@ function render(){
   for(const r of relics){
    if(progress.has(r.key)||distance(r,team[0])>5.8)continue;
    let [x,y]=project(r.x,r.z,.64+.14*S(clock*3+r.x));
-   if(r.i===0){flower(x,y,8);continue}
+   if(r.i===0){
+    const [u,v]=project(r.x,r.z,still()?.86:.86+.08*S(clock*3));
+    ctx.save();ctx.font='bold 22px system-ui';ctx.textAlign='center';ctx.fillStyle='#fff5a9';
+    ctx.shadowColor='#e57c15';ctx.shadowBlur=6;ctx.fillText('✦',u,v);ctx.restore();continue
+   }
    ellipse(...project(r.x,r.z).slice(0,2),14,5,'#21404166');ctx.beginPath();ctx.moveTo(x,y-14);ctx.lineTo(x+10,y);ctx.lineTo(x,y+14);ctx.lineTo(x-10,y);ctx.closePath();ctx.fillStyle='#ffd64c';ctx.fill();ctx.strokeStyle='#fffad0';ctx.lineWidth=2;ctx.stroke()
   }
   for(let i=0;i<halls.length;i++){
@@ -2361,7 +2383,7 @@ function render(){
  gl.uniform1i(u('land'),1);gl.uniform1f(u('time'),clock);gl.uniform3f(u('base'),-cam.x,0,-cam.z);
  gl.bindVertexArray(landVAO);gl.drawArrays(gl.TRIANGLES,0,terrain.length/7);
  gl.uniform1i(u('land'),0);
- for(const [model,x,y,z,h,yaw] of [[studioAssets.ClockWorkshop,workshopSite.x,.08,workshopSite.z,studioAssets.ClockWorkshop.worldHeight,workshopSite.yaw],[guild,-3.99,.08,-4.17,4.35,0],[merchant,5.08,.36,-3.27,2.2,0],[fountain,spring.x,.055,spring.z,spring.h,0],...roads.map(({u,v})=>[bridge,11*u,bridge.lo[1],11*v,bridge.hi[1]-bridge.lo[1],v?Math.PI/2:0]),...outer.map(i=>{const m=buildings[houses[i]],p=halls[i];return [m,p.x,.064,p.z-.39,m.hi[1]-m.lo[1],rotations[i]]}),...plantings,...regionalProps,...landDetails]){
+ for(const [model,x,y,z,h,yaw] of [[studioAssets.ClockWorkshop,workshopSite.x,.08,workshopSite.z,studioAssets.ClockWorkshop.worldHeight,workshopSite.yaw],[guild,-3.99,.08,-4.17,4.35,0],[merchant,5.08,.36,-3.27,2.2,0],[fountain,spring.x,.055,spring.z,spring.h,0],...roads.map(({u,v})=>[bridge,11*u,bridge.lo[1],11*v,bridge.hi[1]-bridge.lo[1],v?Math.PI/2:0]),...outer.map(i=>{const m=buildings[houses[i]],p=halls[i];return [m,p.x,.064,p.z-.39,m.hi[1]-m.lo[1],rotations[i]]}),...plantings,...regionalProps,...landDetails,...bloomModels()]){
   const m=typeof model==='string'?grove[model]:model;
   if(typeof model==='string'&&Math.hypot(cam.x-x,cam.z-z)>(env.low?15:36))continue;
   if((model==='PetalPatch'||model==='RockShelf')&&Math.hypot(cam.x-x,cam.z-z)>(env.low?10:19))continue;

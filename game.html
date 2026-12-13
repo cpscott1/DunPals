@@ -590,6 +590,11 @@ function centerView(){
  cam.angle=0;cam.pitch=.48;cam.zoom=1;cam.drag=null
 }
 function view(dt){
+ if(trialState){
+  unit=Math.min(width*.16,height*.155);
+  Object.assign(cam,{c:1,s:0,up:C(.24),down:S(.24),x:0,z:0,focus:.9,dist:height*1.11/unit});
+  return
+ }
  if(!playing&&!exploring&&team[1]?.lives&&team[0].lives){
   const narrow=height>560&&(width<=760||width<=height);
   const focal=height*1.11;
@@ -701,6 +706,7 @@ function objective(){
  return 'Restore '+(countLit()<2?'two':'four')+' beacons • Take a bridge to an unlit island'
 }
 function travel(i){
+ rewardAt=null;
  const a=team[0];Object.assign(a,fighter(a.id,0),{x:islands[i][0],z:islands[i][1]});
  checkpoint=i;cx=a.x;cz=a.z;keys.clear();say(districts[i]+' • '+sites[i][0],1.6)
 }
@@ -717,6 +723,7 @@ function interact(){
  const near=interaction(team[0]);if(!near){say('Move closer to a keeper or a lit doorway.',1.5);return}
  if(near.person){meet(near.person);return}
  if(near.shop){lab.enter(true);return} const {i,npc}=near,site=sites[i];
+ if(npc&&i===0&&lit(0)){offerCharge();return}
  if(npc&&i===0&&!lit(0)){askPip();return}
  if(npc){mark('talk'+i);
  if(i===1&&countLit()===0&&pin===null&&routeGoal()?.label==='Cross to Bloomfall'){
@@ -728,11 +735,18 @@ function interact(){
   if(countLit()===4)return beginBoss(2);
   say(objective()+' • '+outer.filter(j=>!lit(j)).map(j=>districts[j]).join(' / '),5);return
  }
- if(lit(i))return travel(1);
+ if(lit(i)){
+  travel(1);
+  if(i===0&&pin===null&&!progress.has('crown')){
+   if(countLit()>=2&&!progress.has('warden'))say('The Moss Warden awaits at Beacon Hall.',4);
+   else if(!lit(2))say('Cross east to meet Tock at Brass Foundry.',4)
+  }
+  return
+ }
  if(found(i)<2){say(site[0]+' needs two '+site[3]+'. '+site[4],5);return}
  mark('lit'+i);
  if(i===0){
-  restoredAt=clock;
+  restoredAt=clock;rewardAt=clock+3.9;
   if(pin===0)pin=null;
   say('Pip · They found their way home!  +10 starting charge in boss battles.',5);return
  }
@@ -741,7 +755,7 @@ function interact(){
 function beginBoss(level){
  reset(true);boss=level;warning=level===1?4:3.3;
  team[1]=fighter(level===1?'flufflelgolem':'cuddlecrown',1);
- team[1].lives=level===1?2:3;team[0].charge=countLit()*10;
+ team[1].lives=level===1?2:3;team[0].charge=beaconCharge();
  team[0].lives=progress.has('warden')?4:3;
  hud();say(level===1?'Moss Warden • Jump the ground wave':'Crown Regent • Dodge the royal pulse')
 }
@@ -760,6 +774,10 @@ function bossStep(dt){
  else if(clock>until)notice((boss===1?'Moss Warden':'Crown Regent')+' • '+b.lives+' lives left')
 }
 function exploreStep(a){
+ if(rewardAt!==null&&clock>=rewardAt){
+  rewardAt=null;
+  if(district(a.x,a.z)===0&&!speaking){offerCharge();return}
+ }
  const i=district(a.x,a.z),site=sites[i];
  if(Math.hypot(a.x-islands[i][0],a.z-islands[i][1])<3)checkpoint=i;
  for(const r of relics)if(!progress.has(r.key)&&distance(a,r)<1&&a.y>=0&&a.y<1.8){
@@ -831,6 +849,7 @@ function takeDamage(p,amount){
  return amount-blocked
 }
 function reset(run,free=false){
+ rewardAt=null;
  if(speaking)closeTalk();
  if(!run&&!free&&arenaPick){pick.value=arenaPick;arenaPick=null}
  routeTime=0;
@@ -902,6 +921,15 @@ function strike(a,b,type){
 }
 const down=(...k)=>k.some(v=>keys.has(v));
 onkeydown=e=>{
+ if(prizeOpen){if(e.code==='Escape')closePrize();return}
+ if(trialState){
+  if(!e.repeat){
+   if(e.code==='Escape')endTrial();
+   const i=['KeyJ','KeyK','KeyU'].indexOf(e.code);
+   if(i>=0)practiceHit(i)
+  }
+  return
+ }
  if(openingStep){if(e.code==='Escape')leaveOpening();return}
  if(speaking){if(e.code==='Escape')closeTalk();else if(!e.repeat&&/^Digit[1-6]$/.test(e.code))answer(+e.code.slice(-1)-1);return}
  if(lab.active){lab.key(e);return}
@@ -928,7 +956,7 @@ onkeydown=e=>{
  if(e.key==='Shift'&&!a.cd&&!a.hit){a.dodge=.24;a.cd=.68}
  const type=['KeyJ','KeyK','KeyU'].indexOf(e.code);if(type>=0&&!exploring)strike(a,b,type)
 };
-onfocus=()=>soundLevel();onkeyup=e=>keys.delete(e.code);onblur=()=>{keys.clear();if(audioBus)audioBus.master.setTargetAtTime(0,audioBus.ac.currentTime,.04);if(playing&&!paused&&!lab.active&&!speaking&&$('journal').hidden)menu(true)};
+onfocus=()=>soundLevel();onkeyup=e=>keys.delete(e.code);onblur=()=>{if(trialState)endTrial();keys.clear();if(audioBus)audioBus.master.setTargetAtTime(0,audioBus.ac.currentTime,.04);if(playing&&!paused&&!lab.active&&!speaking&&$('journal').hidden)menu(true)};
 // Hand-placed sky districts, with repeatable faceted scenery.
 const districts=['Bloomfall','Sunspire Court','Emberwatch','The Astrarium','Frostveil'];
 const palette=[
@@ -1802,7 +1830,8 @@ function render(){
  if(exploring)for(const p of people)if(distance(p,team[0])<12)lab.resident(p,clock);
  for(let a of exploring?[...returningPals(),...(distance(pip,team[0])<13?[pip]:[]),...keepers.filter(k=>distance(k,team[0])<13),...team]:team){
  if(openingStep==='warning'||!a.lives||(!$('home').hidden&&a.side&&!demo))continue;
- const [x,y,pixels]=project(a.x,a.z,a.y),m=data[a.id],h=a.guest?.78:demo&&a.side?1.2:exploring?adventurePalHeight:boss&&a.side?3.15:a.id==='shadowpuff'?1.7:2.2;
+ const dummy=trialState&&a.side;
+ const [x,y,pixels]=project(a.x,a.z,a.y),m=dummy?studioAssets.VaultDummy:data[a.id],h=dummy?1.85:a.guest?.78:demo&&a.side?1.2:exploring?adventurePalHeight:boss&&a.side?3.15:a.id==='shadowpuff'?1.7:2.2;
  if(!pixels)continue;
  if(a.attack&&a.move>0){
   const f=1-a.attack/.23,reach=a.range*pixels*(.25+.75*f);
@@ -1819,14 +1848,14 @@ function render(){
   if(a.shieldTime>0){ctx.fillStyle='#a5fff5';ctx.font='bold 15px system-ui';ctx.textAlign='center';ctx.fillText('◆ Emergency Shield',x,y-2.65*pixels)}
  }
  if(a.guard||a.attack||a.shell||a.veil){let r=pixels*(!a.attack?1.5:a.range*(1-a.attack*3));ellipse(x,y-pixels*.85,r,r*(a.guard?1:.43),'#ffffff33',colors[a.side])}
- ctx.fillStyle=colors[a.side];ctx.shadowColor='#112341';ctx.shadowBlur=5;ctx.font='bold 14px system-ui';ctx.textAlign='center';if(!a.guest&&$('home').hidden&&(!a.npc||distance(a,team[0])<3.6||routeGoal()?.npc===a.npc))ctx.fillText(a.npc?('◆ '+a.npc):a.side?(boss?'BOSS ▼':'CPU ▼'):'YOU ▼',...project(a.x,a.z,a.y+h+.27+(a.npc&&distance(a,team[0])<2?.95:0)).slice(0,2));
+ ctx.fillStyle=colors[a.side];ctx.shadowColor='#112341';ctx.shadowBlur=5;ctx.font='bold 14px system-ui';ctx.textAlign='center';if(!trialState&&!a.guest&&$('home').hidden&&(!a.npc||distance(a,team[0])<3.6||routeGoal()?.npc===a.npc))ctx.fillText(a.npc?('◆ '+a.npc):a.side?(boss?'BOSS ▼':'CPU ▼'):'YOU ▼',...project(a.x,a.z,a.y+h+.27+(a.npc&&distance(a,team[0])<2?.95:0)).slice(0,2));
  ctx.shadowBlur=0;gl.bindVertexArray(m.vao);gl.bindTexture(gl.TEXTURE_2D,m.texture);
  gl.uniform3f(u('origin'),(m.hi[0]+m.lo[0])/2,m.lo[1],(m.hi[2]+m.lo[2])/2);
  gl.uniform3f(u('base'),a.x-cam.x,a.y+.025,a.z-cam.z);
  gl.uniform1f(u('scale'),h);gl.uniform1f(u('modelHeight'),m.hi[1]-m.lo[1]);
- gl.uniformMatrix4fv(u('bones[0]'),false,pose(a,clock+a.side));
+ gl.uniformMatrix4fv(u('bones[0]'),false,dummy?identityBones:pose(a,clock+a.side));
 
- gl.uniform1f(u('yaw'),!$('home').hidden&&!demo?-.24+.22*S(clock*.95):a.yaw);
+ gl.uniform1f(u('yaw'),dummy?-.35+a.hit*1.5:!$('home').hidden&&!demo?-.24+.22*S(clock*.95):a.yaw);
  gl.uniform1f(u('flash'),a.hit*3);
  gl.drawElements(gl.TRIANGLES,m.count,gl.UNSIGNED_INT,0)
  }
@@ -1844,10 +1873,10 @@ for(const [id,dir] of [['prevPal',-1],['nextPal',1]])$(id).onclick=()=>{
 };
 let last=0,wasPaused=false;
 function frame(t){
- const dt=Math.max(0,Math.min(.05,(t-last)/1000));last=t;
+ const elapsed=Math.max(0,(t-last)/1000),dt=Math.min(.05,elapsed);last=t;
  if(lab.active){lab.frame(dt);requestAnimationFrame(frame);return}
  if(wasPaused!==paused){wasPaused=paused;soundLevel()}
- if(!paused){clock+=dt;if(playing)step(dt);else if(demo&&!still())stepDemo(dt);view(dt);render();diagnostics(t)}requestAnimationFrame(frame)
+ if(!paused){clock+=dt;if(trialState)stepTrial(elapsed);else if(playing)step(dt);else if(demo&&!still())stepDemo(dt);view(dt);render();diagnostics(t)}requestAnimationFrame(frame)
 }
 Promise.all([...Object.entries(data),['guild',guild],['merchant',merchant],['fountain',fountain],['bridge',bridge],...Object.entries(grove),...Object.entries(buildings),...Object.entries(studioAssets)].map(load)).then(()=>{
  readyMs=Math.round(globalThis.performance?.now?.()||0);reset(false);$('workshop').disabled=false;tour.disabled=start.disabled=false;tour.onclick=startJourney;pick.onchange=refreshPal;start.onclick=()=>{if(boss)beginBoss(boss);else reset(!playing||exploring);start.blur()};requestAnimationFrame(frame)

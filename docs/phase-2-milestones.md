@@ -3,7 +3,7 @@
 
 **Player goal** — In 5–8 minutes, choose a companion, guide lost Pals home and see how the restored beacon helps in battle.
 
-**Local integration through M5 and the restoration portion of M6.** Complete milestones in order. Each final checkbox is the acceptance test. Attach the tested commit and evidence to the pull request. Boxes track integration into the release build, so preview features still need verification.
+**Local integration through M6.** Complete milestones in order. Each final checkbox is the acceptance test. Attach the tested commit and evidence to the pull request. Boxes track integration into the release build, so preview features still need verification.
 
 [Implementation plan](phase-2-integration.md) · [Story and gameplay design](first-adventure.md)
 
@@ -52,11 +52,13 @@ The nine baseline scripts passed. The additional verify-first-light.cjs exercise
 ### M6 · Restore Bloomfall and demonstrate the reward
 
 - [x] Require both petals and one interaction at Petal House. Save lit0 before celebrating. Animate the sockets, flowers, beacon and two returning Pals. Reconstruct the restored scenery on reload.
-- [ ] Share the boss starting-charge calculation between practice and beginBoss(). Show 10 points per beacon consistently in the HUD, dialogue and results.
-- [ ] Offer Try my charge or Keep exploring. Build a 20-second harmless practice with immediate exit, a real special and separate feedback for starting versus earned charge.
-- [ ] Restore the player beside Pip with their partner, camera and journal pin intact. Preserve lives, shield and boss flags. Make the lit doorway return to Sunspire.
-- [ ] Suggest Tock if appropriate, prioritize an unlocked Moss Warden and offer Mr. Cam’s shield lesson only when relevant.
-- [ ] **Accept when** first practice starts at 10, a two-beacon Warden fight starts at 20 and ordinary Arena gets no beacon bonus. Test timeout, early exit, replay and repeated doorway use without duplicate rewards.
+- [x] Share the boss starting-charge calculation between practice and beginBoss(). Show 10 points per beacon consistently in the HUD, dialogue and results.
+- [x] Offer Try my charge or Keep exploring. Build a 20-second harmless practice with immediate exit, a real special and separate feedback for starting versus earned charge.
+- [x] Restore the player beside Pip with their partner, camera and journal pin intact. Preserve lives, shield and boss flags. Make the lit doorway return to Sunspire.
+- [x] Suggest Tock if appropriate, prioritize an unlocked Moss Warden and offer Mr. Cam’s shield lesson only when relevant.
+- [x] **Accept when** first practice starts at 10, a two-beacon Warden fight starts at 20 and ordinary Arena gets no beacon bonus. Test timeout, early exit, replay and repeated doorway use without duplicate rewards.
+
+Practice verification — verify-practice.cjs covers all 11 companions, exit, timeout, retries, charge and save isolation. Browser checks used an isolated Petal House save.
 
 ### M7 · Validate the whole adventure
 

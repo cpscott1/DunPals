@@ -399,3 +399,75 @@ $('resetPetals').onclick=()=>{
  guidePlayer(a,0,interaction(a));
  say('Bloomfall restarted · Talk to Pip or follow the flowers.',3)
 };
+
+// Practice swaps in two temporary fighters and never calls the campaign or KO loops.
+let trialState=null,rewardAt=null,prizeOpen=false;
+function beaconCharge(){return countLit()*10}
+function offerCharge(result=null){
+ rewardAt=null;prizeOpen=paused=true;keys.clear();cam.drag=null;
+ $('prize').hidden=false;
+ setLabel('prizeCount','PETAL HOUSE   /   '+countLit()+' OF 4 BEACONS');
+ setLabel('prizeTitle',result?'Practice complete':'Bloomfall restored!');
+ setLabel('prizeNote',result?result:'Pip and the little Pals are home. This beacon adds 10 points to your ultimate meter in boss battles.');
+ setLabel('prizePoints',beaconCharge()+' starting charge');
+ setLabel('prizeHelp',result?objective():'Try a special on the training dummy. No lives or shields at risk.');
+ setLabel('practiceStart',result?'Try again · 20s':'Try my charge · 20s');
+ $('practiceClass').hidden=progress.has('shield-v1');
+ $('practiceStart').focus?.()
+}
+function closePrize(){
+ $('prize').hidden=true;prizeOpen=paused=false;keys.clear();msg.textContent='';
+}
+$('practiceBack').onclick=()=>{closePrize();say('Use the Petal House door to return to Sunspire.',3)};
+$('practiceClass').onclick=()=>{closePrize();pin='class';say('Mr. Cam · Follow the marker to code your Emergency Shield.',4)};
+$('practiceStart').onclick=()=>{
+ if(!prizeOpen)return;
+ closePrize();
+ const bonus=beaconCharge();
+ trialState={team,cam:{...cam},cx,cz,particles,bonus,seconds:20,hits:0,earned:0,ultimates:0};
+ team=[fighter(team[0].id,0),fighter('slimebun',1)];
+ Object.assign(team[0],{x:-1.05,yaw:Math.PI/2,charge:bonus});
+ team[1].x=1.05;
+ cx=cz=0;particles=[];exploring=false;cam.classic=false;
+ $('trial').hidden=false;trialHUD()
+};
+function trialHUD(){
+ const t=trialState,a=team[0],charge=Math.floor(a.charge),start=t.ultimates?0:t.bonus;
+ setLabel('trialTime','TRAINING   /   '+Math.ceil(t.seconds)+'s');
+ setLabel('trialStats',t.bonus+' start  ·  +'+t.earned+' earned  ·  '+charge+'/100 now');
+ $('trialBonus').style.width=start+'%';$('trialEarned').style.width=(charge-start)+'%';
+ $('trialU').disabled=charge<100;
+ setLabel('trialTip',charge===100?'Full charge! Press U to unleash your ultimate.':t.hits?'Keep hitting the dummy to fill the meter.':'Press K to try '+abilities[a.id][0]+'.')
+}
+function practiceHit(type){
+ if(!trialState)return;
+ const [a,b]=team,t=trialState;
+ if(a.cd>0||type===2&&a.charge<100)return;
+ b.hp=0;
+ const before=Math.floor(a.charge);
+ strike(a,b,type);
+ if(!b.hp)return;
+ t.hits++;if(type===2)t.ultimates++;
+ t.earned+=Math.floor(a.charge)-(type===2?0:before);
+ trialHUD()
+}
+function endTrial(timeout=false){
+ if(!trialState)return;
+ const t=trialState;
+ team=t.team;particles=t.particles;cx=t.cx;cz=t.cz;Object.assign(cam,t.cam);
+ trialState=null;exploring=true;keys.clear();$('trial').hidden=true;
+ hud();guidePlayer(team[0],district(cx,cz),interaction(team[0]));
+ const result=t.hits+(t.hits===1?' hit':' hits')+' · +'+t.earned+' charge earned · '+t.ultimates+(t.ultimates===1?' ultimate':' ultimates');
+ if(timeout)offerCharge(result);else say(result,3)
+}
+function stepTrial(dt){
+ const t=trialState,[a,b]=team;
+ t.seconds=Math.max(0,t.seconds-dt);
+ for(const p of team)for(const key of ['attack','hit','veil','shell','burn','cd'])p[key]=Math.max(0,(p[key]||0)-dt);
+ for(const q of particles){q.x+=q.dx*dt;q.y+=q.dy*dt;q.t-=dt}
+ particles=particles.filter(q=>q.t>0);
+ trialHUD();
+ if(!t.seconds)endTrial(true)
+}
+for(const [i,key] of ['J','K','U'].entries())$('trial'+key).onclick=()=>practiceHit(i);
+$('trialExit').onclick=()=>endTrial();

@@ -100,3 +100,10 @@ button:focus-visible,select:focus-visible{outline:3px solid #fff;outline-offset:
 @media(max-height:560px){#opening{max-height:94vh}}
 @media(prefers-reduced-motion:reduce){#home button{transition:none!important;transform:none!important}}
 #guide #showPetal{display:block;pointer-events:auto;margin:6px 0 0;background:#ffe099;color:#132b43;border-radius:10px;padding:5px 10px;font-size:12px}
+
+#petalAlert{position:absolute;pointer-events:none;transform:translate(-50%,-100%);background:#321d3ef5;color:#ffcada;border:2px solid #ffd3dc;border-radius:14px;padding:6px 11px;text-align:center;box-shadow:0 3px 12px #18092755;font-size:15px;white-space:nowrap}
+#petalAlert small{display:block;color:white;font-size:12px}
+#petalAlert:after{content:'';position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);border-top:7px solid #ffd3dc;border-inline:8px solid transparent}
+body.inWorkshop #petalAlert,body:has(#journal:not([hidden]),#talk:not([hidden]),#tools:not([hidden])) #petalAlert{display:none}
+
+#petalAlert b{font-size:15px;color:#ffcada;margin:0}

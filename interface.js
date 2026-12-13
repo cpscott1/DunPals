@@ -26,7 +26,8 @@ function guidePlayer(a,i,near){
  setLabel('task',target?.label||'All four beacons restored');
  setLabel('reward',pin!==null?'Tracking · Q to change':target?.npc==='Lyra'?'Find the gold diamond':i===1&&target?.label.startsWith('Cross')?'Follow the gold arrow':i===1?'The Four Beacons':'Beacon reward · +10 boss charge');
  bloomGuide(a,target);
- marker.hidden=!target||distance(a,target)<(target.petal&&revealPetal?.7:1.3);
+ const nearby=petalIndicator(a);
+ marker.hidden=!!nearby||!target||distance(a,target)<(target.petal&&revealPetal?.7:1.3);
  if(!marker.hidden){
   const [px,py]=project(target.x,target.z,1.96);
   const dx=target.x-a.x,dz=target.z-a.z;
@@ -45,7 +46,7 @@ function showMode(home){
  $('home').hidden=!home;
  $('prefs').textContent=home?'Settings':'Menu';
  $('quests').hidden=$('guide').hidden=!exploring;
- $('waypoint').hidden=true;
+ $('waypoint').hidden=$('petalAlert').hidden=true;
  $('hints').hidden=home;
  $('tools').hidden=true;
  $('playbar').className=home?'':exploring?'explore':'duel';
@@ -61,6 +62,8 @@ function showMode(home){
 function menu(open){
  $('tools').hidden=!open;paused=open;keys.clear();cam.drag=null;
  if(!open)return;
+ $('resetPetals').hidden=!exploring&&$('home').hidden;
+ setLabel('resetPetals','Restart Bloomfall');
  $('restart').hidden=exploring||!$('home').hidden;
  $('returnHome').hidden=!$('home').hidden;
  setLabel('toolTitle',playing?'Paused':$('home').hidden?'Match over':'Settings');
@@ -370,3 +373,29 @@ function returningPals(){
   return {...fighter(id,0),x:-21-3*t,z:-.15-j*.48,y:.12*Math.abs(S(t*22)),yaw:-Math.PI/2,phase:t*24,motion:t<1?1:0,guest:true}
  })
 }
+
+function petalIndicator(a){
+ const alert=$('petalAlert');
+ const petal=relics.find(r=>r.i===0&&!progress.has(r.key)&&distance(a,r)<3.6);
+ alert.hidden=!petal;
+ if(!petal)return false;
+ const [x,y]=project(petal.x,petal.z,.68);
+ alert.style.left=Math.max(88,Math.min(width-88,x))+'px';
+ alert.style.top=Math.max(155,Math.min(height-98,y-24))+'px';
+ return true
+}
+$('resetPetals').onclick=()=>{
+ if($('resetPetals').textContent==='Restart Bloomfall'){
+  setLabel('resetPetals','Confirm reset of petals and Bloomfall beacon');
+  return
+ }
+ for(const key of ['talk0','find00','find01','meadow-first','lit0'])progress.delete(key);
+ mark('talk1');
+ restoredAt=-Infinity;searchKey=null;pin=0;
+ menu(false);
+ if(exploring)reset(true,true);else enterJourney(savedPal()||pick.value);
+ const a=team[0];
+ a.x=cx=-25.55;a.z=cz=-.77;checkpoint=0;
+ guidePlayer(a,0,interaction(a));
+ say('Bloomfall restarted · Talk to Pip or follow the flowers.',3)
+};

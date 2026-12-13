@@ -73,7 +73,8 @@ function menu(open){
 
 // Keep adventure choices in the existing save, independent of Arena picks.
 let openingStep=null,previousPick,arenaPick,demo,storyStart=0;
-const still=()=>globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const motionPreference=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+const still=()=>motionPreference?.matches;
 function enterJourney(id){
  arenaPick=pick.value;pick.value=id;reset(true,true);tour.blur()
 }
@@ -280,6 +281,10 @@ function bloomGuide(a,target){
  setLabel('reward',(n?'●':'○')+(n===2?' ●':' ○')+'  '+target.hint);
  if(!key)return;
  const d=distance(a,relics[nextPetal()]);
+ if(d<3.6){
+  $('showPetal').hidden=true;
+  setLabel('reward',n?'One more petal · Walk into the bloom':'First petal · Walk into the bloom')
+ }
  if(d<2.9&&!reacted){
   reacted=true;say(names[a.id]+' spotted a petal nearby!',2.4)
  }
@@ -325,7 +330,11 @@ function bloomModels(){
   const side=j%2?1:-1,step=Math.floor(j/2);
   const t=Math.min(1,(age-.55-step*.17)/.55);
   if(t<=0)continue;
-  const x=h.x+1.03+step*.78+.12*side,z=h.z+2.03+side*(.96+.15*S(step));
+  // Stagger the two borders, keeping the footpath and Pip clear.
+  const x=h.x+1.05+step*.79+.16*S(j*2.7);
+  const f=Math.max(0,Math.min(1,(-23-x)/3.65));
+  const center=-1.45*f-.45*S(f*Math.PI);
+  const z=center+side*(1.32+.12*C(j*1.7));
   const height=(.27+.08*C(j*4))*t*t*(3-2*t);
   models.push(['PetalPatch',x,-.01,z,height,j*2.4])
  }
@@ -367,16 +376,21 @@ function drawBloomfall(a){
  ctx.restore()
 }
 function returningPals(){
- if(!lit(0)||still()||clock-restoredAt>5||distance(team[0],keepers[0])>9)return [];
+ if(!lit(0)||distance(team[0],keepers[0])>9)return [];
+ const quiet=still();
  return ['mistkitty','bonepup'].map((id,j)=>{
-  const t=Math.min(1,Math.max(0,(clock-restoredAt-.5-j*.45)/3));
-  return {...fighter(id,0),x:-21-3*t,z:-.15-j*.48,y:.12*Math.abs(S(t*22)),yaw:-Math.PI/2,phase:t*24,motion:t<1?1:0,guest:true}
+  const t=quiet?1:Math.min(1,Math.max(0,(clock-restoredAt-.4-j*.42)/2.9));
+  const u=t*t*(3-2*t),stride=S(Math.PI*t);
+  // The two Pals slow into their own places and turn toward the player.
+  const x=-20.7-(3.05-j*.9)*u,z=-.8+j*1.03+.14*S(t*tau);
+  const yaw=-Math.PI/2+(1.15-j*.28)*Math.max(0,(t-.7)/.3);
+  return {...fighter(id,0),x,z,y:.065*Math.abs(S(u*19))*stride,yaw,phase:u*19,motion:stride,guest:true}
  })
 }
 
 function petalIndicator(a){
  const alert=$('petalAlert');
- const petal=relics.find(r=>r.i===0&&!progress.has(r.key)&&distance(a,r)<3.6);
+ const petal=!lit(0)&&relics.find(r=>r.i===0&&!progress.has(r.key)&&distance(a,r)<3.6);
  alert.hidden=!petal;
  if(!petal)return false;
  const [x,y]=project(petal.x,petal.z,.68);
@@ -436,8 +450,11 @@ function trialHUD(){
  setLabel('trialTime','TRAINING   /   '+Math.ceil(t.seconds)+'s');
  setLabel('trialStats',t.bonus+' start  ·  +'+t.earned+' earned  ·  '+charge+'/100 now');
  $('trialBonus').style.width=start+'%';$('trialEarned').style.width=(charge-start)+'%';
- $('trialU').disabled=charge<100;
- setLabel('trialTip',charge===100?'Full charge! Press U to unleash your ultimate.':t.hits?'Keep hitting the dummy to fill the meter.':'Press K to try '+abilities[a.id][0]+'.')
+ const busy=a.cd>0;
+ $('trialJ').disabled=$('trialK').disabled=busy;
+ $('trialU').disabled=busy||charge<100;
+ setLabel('trialK',busy?'Wait '+a.cd.toFixed(1)+'s':'K · Special');
+ setLabel('trialTip',charge===100?'Full charge! Press U to unleash your ultimate.':t.ultimates?'Ultimate landed! Try another before time runs out.':t.hits?'Hit '+t.hits+'  ·  '+(100-charge)+' more charge to unlock U.':'Press K to try '+abilities[a.id][0]+'.')
 }
 function practiceHit(type){
  if(!trialState)return;

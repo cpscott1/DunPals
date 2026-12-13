@@ -452,6 +452,8 @@ function pose(a,t){
 }
 
 async function load([id,m]){
+ // Rotation-independent sphere centered halfway up each scenery model.
+ m.radiusPerHeight=.5*Math.hypot(m.hi[0]-m.lo[0],m.hi[1]-m.lo[1],m.hi[2]-m.lo[2])/(m.hi[1]-m.lo[1]);
  m.vao=gl.createVertexArray();gl.bindVertexArray(m.vao);
  m.mesh.forEach((str,i)=>{
  let target=i===3?gl.ELEMENT_ARRAY_BUFFER:gl.ARRAY_BUFFER,bytes=Uint8Array.from(atob(str),ch=>ch.charCodeAt(0));
@@ -675,7 +677,7 @@ const progress=new Set(Array.isArray(saved.flags)?saved.flags.filter(f=>typeof f
 function mark(flag){progress.add(flag);try{localStorage.setItem(saveKey,JSON.stringify({flags:[...progress]}))}catch{durable=false}}
 const outer=[0,2,3,4],lit=i=>progress.has('lit'+i),countLit=()=>outer.filter(lit).length;
 const relics=sites.flatMap((site,i)=>site[5].map(([dx,dz],k)=>({i,x:islands[i][0]+dx,z:islands[i][1]+dz,key:'find'+i+k})));
-const found=i=>relics.filter(r=>r.i===i&&progress.has(r.key)).length;
+const found=i=>lit(i)?2:relics.filter(r=>r.i===i&&progress.has(r.key)).length;
 const keepers=sites.map(([house,name,id],i)=>({...fighter(id,0),npc:name,x:islands[i][0]-(i===1?2:1.55),z:islands[i][1]-(i===1?1.5:1.22),yaw:.35}));
 const houses=['PetalShed',null,'KilnHouse','StarDome','SnowLodge'];
 const rotations=[0,0,0,0,0];
@@ -715,7 +717,7 @@ function interaction(a){
  if(person)return {person,i:person.i,verb:'Talk to '+person.npc};
  if(Math.hypot(a.x-2.6,a.z-2.5)<1.25||distance(a,camGuide)<1.1)return {i:1,shop:true,verb:'Enter Mr. Cam’s Workshop'};
  const i=district(a.x,a.z),npc=keepers[i],hall=halls[i];
- if(distance(a,npc)<1.55&&distance(a,npc)<=distance(a,hall))return {i,npc:true,verb:'Talk to '+npc.npc};
+ if(distance(a,npc)<1.55&&distance(a,npc)<=distance(a,hall))return {i,npc:true,verb:i===0&&lit(0)?'Practice with Pip':'Talk to '+npc.npc};
  if(distance(a,hall)<(i===1?.97:2.15))return {i,verb:i===1?(countLit()>=2&&!progress.has('warden')||countLit()===4?'Challenge boss':'Read the beacon map'):lit(i)?'Return to court':found(i)===2?(i===0?'Restore Petal House':'Light beacon'):'Inspect '+hall.house};
  return null
 }
@@ -780,7 +782,7 @@ function exploreStep(a){
  }
  const i=district(a.x,a.z),site=sites[i];
  if(Math.hypot(a.x-islands[i][0],a.z-islands[i][1])<3)checkpoint=i;
- for(const r of relics)if(!progress.has(r.key)&&distance(a,r)<1&&a.y>=0&&a.y<1.8){
+ for(const r of relics)if(!lit(r.i)&&!progress.has(r.key)&&distance(a,r)<1&&a.y>=0&&a.y<1.8){
   mark(r.key);
   if(r.i===0){
    say(found(0)===2?'Both petals! Press E at Petal House to restore the light.':progress.has('talk0')?'Pip · One left! '+petalPaths[nextPetal()].hint+'.':'A beacon petal! Ask Pip about the other one.',4);
@@ -1558,13 +1560,13 @@ function detour(p,target,pad){
 function moveBody(p,dx,dz,steer=false){
  // Subdivide even knockback, resolve one axis at a time, and slide on tangential input.
  const steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.055));
- const neighbors=exploring?[...keepers,camGuide,helperCog,...people,delivery(routeTime)]:team;
+ const neighbors=exploring?[...keepers,camGuide,helperCog,...people,delivery(routeTime),...returningPals()]:team;
  const pad=boss&&p.side?.52:bodyRadius;
  function allowed(x,z){
   if(!clearPath(x,z,pad))return false;
   for(const q of neighbors){
    if(q===p||q.lives===0)continue;
-   const gap=pad+(q.npc?.44:boss&&q.side?.52:bodyRadius);
+   const gap=pad+(q.guest?.23:q.npc?.44:boss&&q.side?.52:bodyRadius);
    const next=(x-q.x)**2+(z-q.z)**2;
    if(next<gap*gap&&next<(p.x-q.x)**2+(p.z-q.z)**2)return false
   }
@@ -1686,13 +1688,18 @@ world.onwheel=e=>{
  if(!playing||cam.classic||paused||e.ctrlKey)return;
  e.preventDefault();cam.zoom=Math.min(1.8,Math.max(.76,cam.zoom*Math.exp(Math.max(-.2,Math.min(.2,e.deltaY*.001)))))
 };
-let sampleStart=0,samples=0,readyMs=0,recording=null,recordCanvas=null;
+let frameTimes=[],previousFrame=0;
+let sampleStart=0,readyMs=0,recording=null,recordCanvas=null;
 function diagnostics(t){
- if(!sampleStart)sampleStart=t;
- samples++;
+ if(!sampleStart||t-previousFrame>1000){sampleStart=t;frameTimes=[]}
+ else frameTimes.push(t-previousFrame);
+ previousFrame=t;
  if(t-sampleStart>=1000){
-  $('perf').textContent=readyMs+' ms ready · '+Math.round(samples*1000/(t-sampleStart))+' FPS · '+width+' × '+height;
-  sampleStart=t;samples=0
+  frameTimes.sort((a,b)=>a-b);
+  const slow=frameTimes[Math.ceil(frameTimes.length*.95)-1];
+  $('perf').textContent=readyMs+' ms ready · '+Math.round(frameTimes.length*1000/(t-sampleStart))+' FPS · '+Math.round(slow)+' ms p95 · '+width+' × '+height;
+  frameTimes=[];
+  sampleStart=t
  }
  if(recording&&recording.state==='recording'){
   const c=recordCanvas.getContext('2d'),w=recordCanvas.width,h=recordCanvas.height;
@@ -1720,6 +1727,14 @@ $('capture').onclick=()=>{
  }catch{stream?.getTracks().forEach(t=>t.stop());recording=null;btn.textContent='Unavailable'}
 };
 
+// Match projectWorld's four side planes and keep a margin for edge pixels.
+function sceneryVisible(x,y,z,r,halfW,halfH){
+ const dx=x-cam.x,dz=z-cam.z,dy=y-cam.focus;
+ const forward=dx*cam.s+dz*cam.c,depth=forward*cam.up+dy*cam.down;
+ const farW=cam.dist?1-(depth-r)/cam.dist:1;
+ return farW>0&&Math.abs(dx*cam.c-dz*cam.s)<=halfW*farW+r&&
+        Math.abs(dy*cam.up-forward*cam.down)<=halfH*farW+r
+}
 function render(){
  ctx.clearRect(0,0,width,height);
  const zone=district(cx,cz),e=climate(clock,zone);
@@ -1763,7 +1778,7 @@ function render(){
   }
   drawBloomfall(team[0]);
   for(const r of relics){
-   if(progress.has(r.key)||distance(r,team[0])>5.8)continue;
+   if(lit(r.i)||progress.has(r.key)||distance(r,team[0])>5.8)continue;
    let [x,y]=project(r.x,r.z,.64+.14*S(clock*3+r.x));
    if(r.i===0){
     const [u,v,s]=project(r.x,r.z,.68);
@@ -1806,10 +1821,12 @@ function render(){
  gl.uniform1i(u('land'),1);gl.uniform1f(u('time'),clock);gl.uniform3f(u('base'),-cam.x,0,-cam.z);
  gl.bindVertexArray(landVAO);gl.drawArrays(gl.TRIANGLES,0,terrain.length/7);
  gl.uniform1i(u('land'),0);
+ const halfW=(width/2+3)/unit,halfH=(height/2+3)/unit;
  for(const [model,x,y,z,h,yaw] of [[studioAssets.ClockWorkshop,workshopSite.x,.08,workshopSite.z,studioAssets.ClockWorkshop.worldHeight,workshopSite.yaw],[guild,-3.99,.08,-4.17,4.35,0],[merchant,5.08,.36,-3.27,2.2,0],[fountain,spring.x,.055,spring.z,spring.h,0],...roads.map(({u,v})=>[bridge,11*u,bridge.lo[1],11*v,bridge.hi[1]-bridge.lo[1],v?Math.PI/2:0]),...outer.map(i=>{const m=buildings[houses[i]],p=halls[i];return [m,p.x,.064,p.z-.39,m.hi[1]-m.lo[1],rotations[i]]}),...plantings,...regionalProps,...landDetails,...bloomModels()]){
   const m=typeof model==='string'?grove[model]:model;
   if(typeof model==='string'&&Math.hypot(cam.x-x,cam.z-z)>(env.low?15:36))continue;
   if((model==='PetalPatch'||model==='RockShelf')&&Math.hypot(cam.x-x,cam.z-z)>(env.low?10:19))continue;
+  if(!sceneryVisible(x,y+h/2,z,h*m.radiusPerHeight,halfW,halfH))continue;
   // Hide the near roof when the camera looks through it toward the plaza.
   if(exploring&&!cam.classic&&(m===guild||m===studioAssets.ClockWorkshop)){
    const dx=x-cam.x,dz=z-cam.z;
@@ -1855,7 +1872,7 @@ function render(){
  gl.uniform1f(u('scale'),h);gl.uniform1f(u('modelHeight'),m.hi[1]-m.lo[1]);
  gl.uniformMatrix4fv(u('bones[0]'),false,dummy?identityBones:pose(a,clock+a.side));
 
- gl.uniform1f(u('yaw'),dummy?-.35+a.hit*1.5:!$('home').hidden&&!demo?-.24+.22*S(clock*.95):a.yaw);
+ gl.uniform1f(u('yaw'),dummy?-.35+(still()?0:.28*S((1-a.hit/.26)*tau)*a.hit/.26):!$('home').hidden&&!demo?-.24+.22*S(clock*.95):a.yaw);
  gl.uniform1f(u('flash'),a.hit*3);
  gl.drawElements(gl.TRIANGLES,m.count,gl.UNSIGNED_INT,0)
  }
@@ -1875,7 +1892,7 @@ let last=0,wasPaused=false;
 function frame(t){
  const elapsed=Math.max(0,(t-last)/1000),dt=Math.min(.05,elapsed);last=t;
  if(lab.active){lab.frame(dt);requestAnimationFrame(frame);return}
- if(wasPaused!==paused){wasPaused=paused;soundLevel()}
+ if(wasPaused!==paused){wasPaused=paused;sampleStart=0;soundLevel()}
  if(!paused){clock+=dt;if(trialState)stepTrial(elapsed);else if(playing)step(dt);else if(demo&&!still())stepDemo(dt);view(dt);render();diagnostics(t)}requestAnimationFrame(frame)
 }
 Promise.all([...Object.entries(data),['guild',guild],['merchant',merchant],['fountain',fountain],['bridge',bridge],...Object.entries(grove),...Object.entries(buildings),...Object.entries(studioAssets)].map(load)).then(()=>{

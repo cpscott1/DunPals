@@ -62,6 +62,8 @@ Practice verification — verify-practice.cjs covers all 11 companions, exit, ti
 
 ### M7 · Validate the whole adventure
 
+[First performance pass and test results](m7-performance.md)
+
 - [ ] Rebuild, rerun the original nine checks plus verify-first-light.cjs and attach results. Walk the entire route in a browser using fresh and migrated saves.
 - [ ] Test desktop, narrow portrait and short landscape layouts. Check keyboard focus, text readability, captions, reduced motion and audio controls. Compare frame pacing on the same Chromebook against M1.
 - [ ] Observe five new players without coaching. Record time to Pip, time to first light, backtracking and requests for help. Ask what changed, how it helps in battle and where they would go next.

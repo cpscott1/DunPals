@@ -93,7 +93,7 @@ function go(p){Object.assign(team[0],{x:p.x,z:p.z,y:0});step(.016)}
 go(keepers[1]);interact();assert(progress.has('talk1'))
 go(halls[1]);interact();assert.equal(boss,0)
 for(let i of outer){
- go(keepers[i]);interact();assert(progress.has('talk'+i))
+ go(keepers[i]);interact();if(i===0)answer(0);assert(progress.has('talk'+i))
  go(halls[i]);interact();assert(!lit(i))
  for(let r of relics.filter(q=>q.i===i)){go(r);go(r)}
  assert.equal(found(i),2);go(halls[i]);interact();assert(lit(i));interact();assert.equal(checkpoint,1)

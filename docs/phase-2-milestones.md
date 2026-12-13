@@ -3,7 +3,7 @@
 
 **Player goal** — In 5–8 minutes, choose a companion, guide lost Pals home and see how the restored beacon helps in battle.
 
-**Local integration through M4.** Complete milestones in order. Each final checkbox is the acceptance test. Attach the tested commit and evidence to the pull request. Boxes track integration into the release build, so preview features still need verification.
+**Local integration through M5 and the restoration portion of M6.** Complete milestones in order. Each final checkbox is the acceptance test. Attach the tested commit and evidence to the pull request. Boxes track integration into the release build, so preview features still need verification.
 
 [Implementation plan](phase-2-integration.md) · [Story and gameplay design](first-adventure.md)
 
@@ -43,15 +43,15 @@ The nine baseline scripts passed. The additional verify-first-light.cjs exercise
 
 ### M5 · Guide the player to Pip and both petals
 
-- [ ] Share one objective resolver between the HUD and journal. Respect manual pins and resume the next unfinished objective when cleared.
-- [ ] Lead to the west bridge entrance, then Pip. Show the interaction prompt only within reach. Give Pip a choice of west grove or southeast meadow.
-- [ ] Use talk0, find00 and find01 to handle either collection order and early pickups. Point to the remaining landmark, then Petal House. Retain existing collision and pickup distances.
-- [ ] Add petal trails, a companion reaction and two progress sockets. Offer Show me immediately and highlight it after 20 seconds without progress. Pause the timer during dialogue and menus.
-- [ ] **Accept when** both routes work, the bridge is passable both ways, and reloading, changing pins or visiting the Workshop never loses the next objective. Cover these paths in verify-tracking.cjs and verify-first-light.cjs.
+- [x] Share one objective resolver between the HUD and journal. Respect manual pins and resume the next unfinished objective when cleared.
+- [x] Lead to the west bridge entrance, then Pip. Show the interaction prompt only within reach. Give Pip a choice of west grove or southeast meadow.
+- [x] Use talk0, find00 and find01 to handle either collection order and early pickups. Point to the remaining landmark, then Petal House. Retain existing collision and pickup distances.
+- [x] Add petal trails, a companion reaction and two progress sockets. Offer Show me immediately and highlight it after 20 seconds without progress. Pause the timer during dialogue and menus.
+- [x] **Accept when** both routes work, the bridge is passable both ways, and reloading, changing pins or visiting the Workshop never loses the next objective. Cover these paths in verify-bloomfall.cjs, verify-tracking.cjs and verify-collision.cjs.
 
 ### M6 · Restore Bloomfall and demonstrate the reward
 
-- [ ] Require both petals and one interaction at Petal House. Save lit0 before celebrating. Animate the sockets, flowers, beacon and two returning Pals. Reconstruct the restored scenery on reload.
+- [x] Require both petals and one interaction at Petal House. Save lit0 before celebrating. Animate the sockets, flowers, beacon and two returning Pals. Reconstruct the restored scenery on reload.
 - [ ] Share the boss starting-charge calculation between practice and beginBoss(). Show 10 points per beacon consistently in the HUD, dialogue and results.
 - [ ] Offer Try my charge or Keep exploring. Build a 20-second harmless practice with immediate exit, a real special and separate feedback for starting versus earned charge.
 - [ ] Restore the player beside Pip with their partner, camera and journal pin intact. Preserve lives, shield and boss flags. Make the lit doorway return to Sunspire.

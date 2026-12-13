@@ -687,6 +687,7 @@ function destination(){
  if(pin===null)return null;
  if(pin==='class')return {x:2.6,z:2.5,i:1,label:'Mr. Cam’s Workshop'};
  const i=pin,site=sites[i];
+ if(i===0)return bloomGoal(team[0]);
  if(i===1||lit(i)||found(i)===2)return {...halls[i],i,z:halls[i].z+(i===1?0:1.25),label:site[0]};
  if(!progress.has('talk'+i))return {...keepers[i],i,label:'Talk to '+site[1]};
  const next=relics.find(r=>r.i===i&&!progress.has(r.key));
@@ -709,13 +710,14 @@ function interaction(a){
  if(Math.hypot(a.x-2.6,a.z-2.5)<1.25||distance(a,camGuide)<1.1)return {i:1,shop:true,verb:'Enter Mr. Cam’s Workshop'};
  const i=district(a.x,a.z),npc=keepers[i],hall=halls[i];
  if(distance(a,npc)<1.55&&distance(a,npc)<=distance(a,hall))return {i,npc:true,verb:'Talk to '+npc.npc};
- if(distance(a,hall)<(i===1?.97:2.15))return {i,verb:i===1?(countLit()>=2&&!progress.has('warden')||countLit()===4?'Challenge boss':'Read the beacon map'):lit(i)?'Return to court':found(i)===2?'Light beacon':'Inspect '+hall.house};
+ if(distance(a,hall)<(i===1?.97:2.15))return {i,verb:i===1?(countLit()>=2&&!progress.has('warden')||countLit()===4?'Challenge boss':'Read the beacon map'):lit(i)?'Return to court':found(i)===2?(i===0?'Restore Petal House':'Light beacon'):'Inspect '+hall.house};
  return null
 }
 function interact(){
  const near=interaction(team[0]);if(!near){say('Move closer to a keeper or a lit doorway.',1.5);return}
  if(near.person){meet(near.person);return}
  if(near.shop){lab.enter(true);return} const {i,npc}=near,site=sites[i];
+ if(npc&&i===0&&!lit(0)){askPip();return}
  if(npc){mark('talk'+i);
  if(i===1&&countLit()===0&&pin===null&&routeGoal()?.label==='Cross to Bloomfall'){
   say('Lyra · Follow the gold arrow across the west bridge. Pip will help you find two petals.',5);return
@@ -728,7 +730,13 @@ function interact(){
  }
  if(lit(i))return travel(1);
  if(found(i)<2){say(site[0]+' needs two '+site[3]+'. '+site[4],5);return}
- mark('lit'+i);say(site[0]+' restored! +10 starting charge in boss fights. E to return.',4)
+ mark('lit'+i);
+ if(i===0){
+  restoredAt=clock;
+  if(pin===0)pin=null;
+  say('Pip · They found their way home!  +10 starting charge in boss battles.',5);return
+ }
+ say(site[0]+' restored! +10 starting charge in boss fights. E to return.',4)
 }
 function beginBoss(level){
  reset(true);boss=level;warning=level===1?4:3.3;
@@ -755,7 +763,12 @@ function exploreStep(a){
  const i=district(a.x,a.z),site=sites[i];
  if(Math.hypot(a.x-islands[i][0],a.z-islands[i][1])<3)checkpoint=i;
  for(const r of relics)if(!progress.has(r.key)&&distance(a,r)<1&&a.y>=0&&a.y<1.8){
-  mark(r.key);say(found(r.i)===2?'Pair complete • Bring it to '+sites[r.i][0]:'Found 1 of 2 '+sites[r.i][3],2)
+  mark(r.key);
+  if(r.i===0){
+   say(found(0)===2?'Both petals! Press E at Petal House to restore the light.':progress.has('talk0')?'Pip · One left! '+petalPaths[nextPetal()].hint+'.':'A beacon petal! Ask Pip about the other one.',4);
+   continue
+  }
+  say(found(r.i)===2?'Pair complete • Bring it to '+sites[r.i][0]:'Found 1 of 2 '+sites[r.i][3],2)
  }
  const near=interaction(a);
  guidePlayer(a,i,near);
@@ -793,7 +806,7 @@ function journal(){
  outer.map(i=>{
   const [house,keeper,,item,clue]=sites[i];
   return '<section>'+track(i)+'<small>'+({0:'WEST',2:'EAST',3:'NORTH',4:'SOUTH'})[i]+'　 '+(lit(i)?'RESTORED':found(i)+' / 2 '+item.toUpperCase())+'</small><br><strong>'+districts[i]+' · '+house+'</strong><br>'+
-  (lit(i)?'Use the door to travel to Sunspire Court.':found(i)===2?'Press E at the door to light this beacon.':progress.has('talk'+i)?clue:'Talk to '+keeper+' near the entrance.')+'</section>'
+  (lit(i)?'Use the door to travel to Sunspire Court.':found(i)===2?'Press E at the door to light this beacon.':i===0?bloomGoal(team[0]).hint:progress.has('talk'+i)?clue:'Talk to '+keeper+' near the entrance.')+'</section>'
  }).join('')+'<p>'+ (progress.has('warden')?'Moss Warden defeated • Extra boss life earned.':'Each beacon adds 10 starting charge points in boss fights.')+'</p><small>'+(durable?'LOCAL PROGRESS':'SESSION ONLY')+'</small>';
  for(const id of ['class',1,...outer,...people.map(p=>p.id)])$('pin'+id).onclick=()=>{
   pin=pin===id?null:id;journal();
@@ -909,6 +922,7 @@ onkeydown=e=>{
   cam.angle=Math.atan2(team[0].x-workshopSite.x,team[0].z-workshopSite.z);return
  }
  if(e.code==='KeyG'&&exploring&&distance(a,camGuide)<2.4){meetCam();return}
+ if(e.code==='KeyH'&&exploring){showPetal();return}
  if(e.code==='KeyE'&&exploring){interact();return}
  if(e.code==='Space')jump(a);
  if(e.key==='Shift'&&!a.cd&&!a.hit){a.dodge=.24;a.cd=.68}
@@ -943,7 +957,7 @@ function marketHeight(x,z){
 }
 function delivery(t){
  const f=(1-C(t*.65))/2,x=4.97+.46*f,z=1.48-3.57*f;
- return {...fighter('bonepup',0),npc:'Pip',x,z,y:marketHeight(x,z),yaw:Math.atan2(.46,-3.57)+(S(t*.65)<0?Math.PI:0),motion:Math.abs(S(t*.65)),phase:t*9}
+ return {...fighter('bonepup',0),npc:'Courier',x,z,y:marketHeight(x,z),yaw:Math.atan2(.46,-3.57)+(S(t*.65)<0?Math.PI:0),motion:Math.abs(S(t*.65)),phase:t*9}
 }
 const spring={water:'#32bfd0',x:-4.58,z:4.58,h:1.51,low:.785,high:1.532,lip:.58,bowl:1.09};
 // Rounded rectangular footprints indexed by two-unit cells. Never index FX or paths.
@@ -1719,9 +1733,11 @@ function render(){
    ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.fillStyle='#142844e8';
    ctx.fillRect(bx-73,by-17,146,24);ctx.fillStyle='#fff5cb';ctx.fillText('WEST · Bloomfall',bx,by)
   }
+  drawBloomfall(team[0]);
   for(const r of relics){
    if(progress.has(r.key)||distance(r,team[0])>5.8)continue;
    let [x,y]=project(r.x,r.z,.64+.14*S(clock*3+r.x));
+   if(r.i===0){flower(x,y,8);continue}
    ellipse(...project(r.x,r.z).slice(0,2),14,5,'#21404166');ctx.beginPath();ctx.moveTo(x,y-14);ctx.lineTo(x+10,y);ctx.lineTo(x,y+14);ctx.lineTo(x-10,y);ctx.closePath();ctx.fillStyle='#ffd64c';ctx.fill();ctx.strokeStyle='#fffad0';ctx.lineWidth=2;ctx.stroke()
   }
   for(let i=0;i<halls.length;i++){
@@ -1777,9 +1793,9 @@ function render(){
  gl.uniform1i(u('actor'),1);gl.uniform1i(u('hallMesh'),0);gl.uniform1i(u('scenery'),0);gl.clear(gl.DEPTH_BUFFER_BIT);
  if(exploring&&distance(team[0],camGuide)<11)lab.guide(clock);
  if(exploring)for(const p of people)if(distance(p,team[0])<12)lab.resident(p,clock);
- for(let a of exploring?[...(distance(pip,team[0])<13?[pip]:[]),...keepers.filter(k=>distance(k,team[0])<13),...team]:team){
+ for(let a of exploring?[...returningPals(),...(distance(pip,team[0])<13?[pip]:[]),...keepers.filter(k=>distance(k,team[0])<13),...team]:team){
  if(openingStep==='warning'||!a.lives||(!$('home').hidden&&a.side&&!demo))continue;
- const [x,y,pixels]=project(a.x,a.z,a.y),m=data[a.id],h=demo&&a.side?1.2:exploring?adventurePalHeight:boss&&a.side?3.15:a.id==='shadowpuff'?1.7:2.2;
+ const [x,y,pixels]=project(a.x,a.z,a.y),m=data[a.id],h=a.guest?.78:demo&&a.side?1.2:exploring?adventurePalHeight:boss&&a.side?3.15:a.id==='shadowpuff'?1.7:2.2;
  if(!pixels)continue;
  if(a.attack&&a.move>0){
   const f=1-a.attack/.23,reach=a.range*pixels*(.25+.75*f);
@@ -1796,7 +1812,7 @@ function render(){
   if(a.shieldTime>0){ctx.fillStyle='#a5fff5';ctx.font='bold 15px system-ui';ctx.textAlign='center';ctx.fillText('◆ Emergency Shield',x,y-2.65*pixels)}
  }
  if(a.guard||a.attack||a.shell||a.veil){let r=pixels*(!a.attack?1.5:a.range*(1-a.attack*3));ellipse(x,y-pixels*.85,r,r*(a.guard?1:.43),'#ffffff33',colors[a.side])}
- ctx.fillStyle=colors[a.side];ctx.shadowColor='#112341';ctx.shadowBlur=5;ctx.font='bold 14px system-ui';ctx.textAlign='center';if($('home').hidden&&(!a.npc||distance(a,team[0])<3.6||routeGoal()?.npc===a.npc))ctx.fillText(a.npc?('◆ '+a.npc):a.side?(boss?'BOSS ▼':'CPU ▼'):'YOU ▼',...project(a.x,a.z,a.y+h+.27+(a.npc&&distance(a,team[0])<2?.95:0)).slice(0,2));
+ ctx.fillStyle=colors[a.side];ctx.shadowColor='#112341';ctx.shadowBlur=5;ctx.font='bold 14px system-ui';ctx.textAlign='center';if(!a.guest&&$('home').hidden&&(!a.npc||distance(a,team[0])<3.6||routeGoal()?.npc===a.npc))ctx.fillText(a.npc?('◆ '+a.npc):a.side?(boss?'BOSS ▼':'CPU ▼'):'YOU ▼',...project(a.x,a.z,a.y+h+.27+(a.npc&&distance(a,team[0])<2?.95:0)).slice(0,2));
  ctx.shadowBlur=0;gl.bindVertexArray(m.vao);gl.bindTexture(gl.TEXTURE_2D,m.texture);
  gl.uniform3f(u('origin'),(m.hi[0]+m.lo[0])/2,m.lo[1],(m.hi[2]+m.lo[2])/2);
  gl.uniform3f(u('base'),a.x-cam.x,a.y+.025,a.z-cam.z);

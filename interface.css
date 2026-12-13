@@ -99,3 +99,4 @@ button:focus-visible,select:focus-visible{outline:3px solid #fff;outline-offset:
 }
 @media(max-height:560px){#opening{max-height:94vh}}
 @media(prefers-reduced-motion:reduce){#home button{transition:none!important;transform:none!important}}
+#guide #showPetal{display:block;pointer-events:auto;margin:6px 0 0;background:#ffe099;color:#132b43;border-radius:10px;padding:5px 10px;font-size:12px}

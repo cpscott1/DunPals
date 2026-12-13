@@ -5,11 +5,13 @@ function routeGoal(){
  if(district(team[0].x,team[0].z)===1&&!hasJourney())return {...keepers[1],label:'Meet Lyra'};
  if(progress.has('crown'))return null;
  const here=district(team[0].x,team[0].z);
+ if(here===0&&lit(0))return {...bloomGoal(team[0]),label:'Return to Sunspire'};
  if(here!==1&&lit(here))return {...halls[here],label:'Return to Sunspire'};
  if(countLit()===4||countLit()>=2&&!progress.has('warden'))
   return {...halls[1],label:progress.has('warden')?'Challenge the Crown Regent':'Challenge the Moss Warden'};
  const i=here!==1?here:outer.find(j=>!lit(j)&&(found(j)||progress.has("talk"+j)))??outer.find(j=>!lit(j));
  if(i==null)return null;
+ if(i===0)return bloomGoal(team[0]);
  const [house,keeper,,item]=sites[i];
  if(found(i)===2)return {...halls[i],label:'Light the beacon at '+house};
  if(!progress.has('talk'+i))return {...keepers[i],label:here===1?'Cross to '+districts[i]:'Meet '+keeper};
@@ -23,7 +25,8 @@ function guidePlayer(a,i,near){
  setLabel('region',names[a.id]+'  /  '+districts[i]);
  setLabel('task',target?.label||'All four beacons restored');
  setLabel('reward',pin!==null?'Tracking · Q to change':target?.npc==='Lyra'?'Find the gold diamond':i===1&&target?.label.startsWith('Cross')?'Follow the gold arrow':i===1?'The Four Beacons':'Beacon reward · +10 boss charge');
- marker.hidden=!target||distance(a,target)<1.3;
+ bloomGuide(a,target);
+ marker.hidden=!target||distance(a,target)<(target.petal&&revealPetal?.7:1.3);
  if(!marker.hidden){
   const [px,py]=project(target.x,target.z,1.96);
   const dx=target.x-a.x,dz=target.z-a.z;
@@ -221,4 +224,110 @@ function stepDemo(dt){
  }
  if(a.id==='runturtle'&&demo.returnHit)a.x=-1.15-.24*Math.min(1,(t-.89)*4);
  if(t>2.65)refreshPal()
+}
+
+// Bloomfall uses the existing collectible flags. Only the preferred route is saved.
+const petalPaths=[
+ {name:'West grove',hint:'Check the flower table west of Petal House',x:-27.1,z:-1.25},
+ {name:'Southeast meadow',hint:'Follow the petals past the pond',x:-20,z:3.25}
+];
+let searchKey=null,searchSince=0,revealPetal=false,restoredAt=-Infinity,reacted=false;
+function nextPetal(){
+ const preferred=progress.has('meadow-first')?1:0;
+ return progress.has('find0'+preferred)?1-preferred:preferred
+}
+function bloomGoal(a){
+ const hall=halls[0],pip=keepers[0];
+ if(lit(0)||found(0)===2)return {...hall,i:0,z:hall.z+1.25,label:'Petal House',hint:lit(0)?'Beacon lit · E at the door to return':'Both petals found · E to restore'};
+ if(!progress.has('talk0')){
+  if(a.x>-7.2)return {...pip,x:-7.6,z:0,label:'Cross to Bloomfall',hint:'Take the west bridge to Pip'};
+  return {...pip,label:district(a.x,a.z)===0?'Meet Pip':'Cross to Bloomfall',hint:'Find Pip by Petal House'}
+ }
+ const k=nextPetal(),path=petalPaths[k],r=relics[k];
+ return {...r,...(revealPetal&&searchKey===r.key?{}:{x:path.x,z:path.z}),petal:true,label:path.name,hint:path.hint}
+}
+function askPip(){
+ const n=found(0);
+ if(n===2){say('Pip · Both petals! Fit them into the two sockets at Petal House.',5);return}
+ function choose(k){
+  if(k)progress.add('meadow-first');else progress.delete('meadow-first');
+  mark('talk0');closeTalk();searchKey=null;
+  const path=petalPaths[k],p=keepers[0];
+  p.yaw=Math.atan2(path.x-p.x,path.z-p.z);
+  say('Pip · '+path.hint+'!',4)
+ }
+ const routes=n?[nextPetal()]:[0,1];
+ talk('Pip',n?'You found one! Let’s bring the other one home.':'Two little Pals are waiting for our light. The wind scattered both beacon petals. Which way should we look first?',
+ routes.map(k=>[petalPaths[k].name,()=>choose(k)]))
+}
+function showPetal(){
+ if(!exploring||paused||!routeGoal()?.petal)return;
+ revealPetal=true;setLabel('showPetal','Following petal');$('showPetal').blur?.()
+}
+$('showPetal').onclick=showPetal;
+function bloomGuide(a,target){
+ const key=target?.petal?target.key:null;
+ if(searchKey!==key){
+  searchKey=key;searchSince=clock;reacted=revealPetal=false;
+  setLabel('showPetal','H · Show me')
+ }
+ $('showPetal').hidden=!key;
+ if(!target?.hint)return;
+ const n=found(0);
+ setLabel('reward',(n?'●':'○')+(n===2?' ●':' ○')+'  '+target.hint);
+ if(!key)return;
+ const d=distance(a,relics[nextPetal()]);
+ if(d<2.9&&!reacted){
+  reacted=true;say(names[a.id]+' spotted a petal nearby!',2.4)
+ }
+ if(!revealPetal&&clock-searchSince>=20)setLabel('showPetal','Need a clue? H · Show me')
+}
+function flower(x,y,size){
+ for(let j=0;j<5;j++){
+  const angle=tau*j/5;
+  ellipse(x+size*C(angle),y+size*S(angle),size*.75,size*.75,'#ff9ecb','#fff1dc')
+ }
+ ellipse(x,y,size*.72,size*.72,'#ffdb59')
+}
+function drawBloomfall(a){
+ if(distance(a,keepers[0])>14)return;
+ const h=halls[0],done=lit(0),elapsed=clock-restoredAt;
+ const [x,y,p]=project(h.x,h.z,2.65);
+ if(p>0){
+  for(let k=0;k<2;k++){
+   const u=x+17*(k?1:-1);
+   ellipse(u,y,14,14,'#162b49','#ffe09c');
+   if(done||progress.has('find0'+k)){
+    const t=done&&!still()?Math.min(1,elapsed/.85):1;
+    flower(u+(k?1:-1)*28*S(t*Math.PI),y-24*S(t*tau),5+2*S(t*Math.PI))
+   }
+  }
+  if(done){
+   const radius=still()?18:18+2*S(clock*3);
+   ellipse(x,y-36,radius,radius,'#ffde6999','#fff2a5');
+   ctx.fillStyle='#fff9c5';ctx.font='bold 23px system-ui';ctx.textAlign='center';ctx.fillText('✦',x,y-28)
+  }
+ }
+ if(done){
+  for(let j=0;j<20;j++){
+   if(!still()&&elapsed<j*.08)break;
+   const [u,v,s]=project(h.x+1+j*.18,h.z+1.5+(j%2?1:-.45)+.25*S(j),.22);
+   if(s>0)flower(u,v,Math.min(4,s*.046))
+  }
+  return
+ }
+ if(!searchKey)return;
+ const k=nextPetal(),path=petalPaths[k],r=relics[k];
+ for(let j=0;j<9;j++){
+  const t=(j+(still()?0:clock%1))/9;
+  const [u,v,s]=project(path.x+(r.x-path.x)*t,path.z+(r.z-path.z)*t+.18*S(j*2),.35+.12*S(t*tau));
+  if(s>0)ellipse(u,v,5,3,'#ff8cbc','#fff0bc')
+ }
+}
+function returningPals(){
+ if(!lit(0)||still()||clock-restoredAt>5||distance(team[0],keepers[0])>9)return [];
+ return ['mistkitty','bonepup'].map((id,j)=>{
+  const t=Math.min(1,Math.max(0,(clock-restoredAt-.5-j*.45)/3));
+  return {...fighter(id,0),x:-21-3*t,z:-.15-j*.48,y:.12*Math.abs(S(t*22)),yaw:-Math.PI/2,phase:t*24,motion:t<1?1:0,guest:true}
+ })
 }

@@ -90,3 +90,12 @@ button:focus-visible,select:focus-visible{outline:3px solid #fff;outline-offset:
  #opening #advance{font-size:14px;padding:8px;margin:6px 0}
  #home:has(#opening:not([hidden])) .roster{top:auto;bottom:3%;left:75%}
 }
+#home #changePal{font-size:13px;border-radius:12px;margin-top:5px;padding:5px 12px;color:var(--gold)}
+#opening #tryMove{color:var(--mint);font-weight:800}
+#opening:has(#tryMove:not([hidden])) h2{font-size:clamp(24px,3.5vw,46px)}
+@media(max-width:760px),(max-aspect-ratio:1/1){
+ #opening{max-height:48vh;overflow:auto}
+ #opening #styles button,#opening #tryMove{margin:2px;padding:6px 8px}
+}
+@media(max-height:560px){#opening{max-height:94vh}}
+@media(prefers-reduced-motion:reduce){#home button{transition:none!important;transform:none!important}}

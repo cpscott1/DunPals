@@ -595,7 +595,7 @@ function view(dt){
   const focal=height*1.11;
   unit=Math.min(width*.16,height*(narrow?.119:.183));
   Object.assign(cam,{c:1,s:0,up:C(.27),down:S(.27),x:narrow?0:-width*.23/unit,z:0,dist:focal/unit,focus:narrow?1-height*.17/unit:1.06});
-  return
+  openingCamera(narrow,focal);return
  }
  const duel=!exploring&&team.length===2;
  const a=team[0],b=team[1];
@@ -794,7 +794,7 @@ function journal(){
   const [house,keeper,,item,clue]=sites[i];
   return '<section>'+track(i)+'<small>'+({0:'WEST',2:'EAST',3:'NORTH',4:'SOUTH'})[i]+'　 '+(lit(i)?'RESTORED':found(i)+' / 2 '+item.toUpperCase())+'</small><br><strong>'+districts[i]+' · '+house+'</strong><br>'+
   (lit(i)?'Use the door to travel to Sunspire Court.':found(i)===2?'Press E at the door to light this beacon.':progress.has('talk'+i)?clue:'Talk to '+keeper+' near the entrance.')+'</section>'
- }).join('')+'<p>'+ (progress.has('warden')?'Moss Warden defeated • Extra boss life earned.':'Each beacon adds 10% ultimate charge in boss fights.')+'</p><small>'+(durable?'LOCAL PROGRESS':'SESSION ONLY')+'</small>';
+ }).join('')+'<p>'+ (progress.has('warden')?'Moss Warden defeated • Extra boss life earned.':'Each beacon adds 10 starting charge points in boss fights.')+'</p><small>'+(durable?'LOCAL PROGRESS':'SESSION ONLY')+'</small>';
  for(const id of ['class',1,...outer,...people.map(p=>p.id)])$('pin'+id).onclick=()=>{
   pin=pin===id?null:id;journal();
   say(pin===null?'Tracking off':'◆ '+destination().label+' • Gold ring on the map',2)
@@ -819,6 +819,7 @@ function takeDamage(p,amount){
 }
 function reset(run,free=false){
  if(speaking)closeTalk();
+ if(!run&&!free&&arenaPick){pick.value=arenaPick;arenaPick=null}
  routeTime=0;
  centerView();cam.dist=0;
  $('ko').innerHTML='';koUntil=0;
@@ -1735,6 +1736,7 @@ function render(){
   ctx.beginPath();for(let i=0;i<=64;i++){let t=tau*i/64;ctx.lineTo(...project(b.x+C(t)*r/unit,b.z+S(t)*r/unit).slice(0,2))}
   ctx.fillStyle=pulse?'#fff4cc7a':'#ff365733';ctx.strokeStyle='#ff4866';ctx.fill();ctx.stroke()
  }
+ drawOutage();
  precipitation(e);
  for(let i=0;i<(env.low?10:48);i++){
   const wind=zone===0?27:12,fall=[21,0,-40,-6,36][zone];
@@ -1776,8 +1778,8 @@ function render(){
  if(exploring&&distance(team[0],camGuide)<11)lab.guide(clock);
  if(exploring)for(const p of people)if(distance(p,team[0])<12)lab.resident(p,clock);
  for(let a of exploring?[...(distance(pip,team[0])<13?[pip]:[]),...keepers.filter(k=>distance(k,team[0])<13),...team]:team){
- if(!a.lives||(!$('home').hidden&&a.side))continue;
- const [x,y,pixels]=project(a.x,a.z,a.y),m=data[a.id],h=exploring?adventurePalHeight:boss&&a.side?3.15:a.id==='shadowpuff'?1.7:2.2;
+ if(openingStep==='warning'||!a.lives||(!$('home').hidden&&a.side&&!demo))continue;
+ const [x,y,pixels]=project(a.x,a.z,a.y),m=data[a.id],h=demo&&a.side?1.2:exploring?adventurePalHeight:boss&&a.side?3.15:a.id==='shadowpuff'?1.7:2.2;
  if(!pixels)continue;
  if(a.attack&&a.move>0){
   const f=1-a.attack/.23,reach=a.range*pixels*(.25+.75*f);
@@ -1801,7 +1803,7 @@ function render(){
  gl.uniform1f(u('scale'),h);gl.uniform1f(u('modelHeight'),m.hi[1]-m.lo[1]);
  gl.uniformMatrix4fv(u('bones[0]'),false,pose(a,clock+a.side));
 
- gl.uniform1f(u('yaw'),!$('home').hidden?-.24+.22*S(clock*.95):a.yaw);
+ gl.uniform1f(u('yaw'),!$('home').hidden&&!demo?-.24+.22*S(clock*.95):a.yaw);
  gl.uniform1f(u('flash'),a.hit*3);
  gl.drawElements(gl.TRIANGLES,m.count,gl.UNSIGNED_INT,0)
  }
@@ -1822,10 +1824,10 @@ function frame(t){
  const dt=Math.max(0,Math.min(.05,(t-last)/1000));last=t;
  if(lab.active){lab.frame(dt);requestAnimationFrame(frame);return}
  if(wasPaused!==paused){wasPaused=paused;soundLevel()}
- if(!paused){clock+=dt;if(playing)step(dt);view(dt);render();diagnostics(t)}requestAnimationFrame(frame)
+ if(!paused){clock+=dt;if(playing)step(dt);else if(demo&&!still())stepDemo(dt);view(dt);render();diagnostics(t)}requestAnimationFrame(frame)
 }
 Promise.all([...Object.entries(data),['guild',guild],['merchant',merchant],['fountain',fountain],['bridge',bridge],...Object.entries(grove),...Object.entries(buildings),...Object.entries(studioAssets)].map(load)).then(()=>{
- if(ids.includes(savedPal()))pick.value=savedPal();readyMs=Math.round(globalThis.performance?.now?.()||0);reset(false);$('workshop').disabled=false;tour.disabled=start.disabled=false;tour.onclick=startJourney;pick.onchange=refreshPal;start.onclick=()=>{if(boss)beginBoss(boss);else reset(!playing||exploring);start.blur()};requestAnimationFrame(frame)
+ readyMs=Math.round(globalThis.performance?.now?.()||0);reset(false);$('workshop').disabled=false;tour.disabled=start.disabled=false;tour.onclick=startJourney;pick.onchange=refreshPal;start.onclick=()=>{if(boss)beginBoss(boss);else reset(!playing||exploring);start.blur()};requestAnimationFrame(frame)
  if(globalThis.location?.hash==="#frostveil-pier"){reset(true,true);checkpoint=4;team[0].x=cx=-1.65;team[0].z=cz=24.9;cam.pitch=.81;cam.zoom=.72}
  if(globalThis.location?.hash==="#emberwatch"){reset(true,true);checkpoint=2;team[0].x=cx=24.15;team[0].z=cz=1.1;cam.pitch=.85;cam.zoom=.74}
 }).catch(e=>{$('home').hidden=true;msg.textContent='Loading failed: '+e.message})

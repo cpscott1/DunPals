@@ -167,6 +167,15 @@ button:focus-visible,select:focus-visible{outline:3px solid #fff;outline-offset:
  #opening #advance{font-size:14px;padding:8px;margin:6px 0}
  #home:has(#opening:not([hidden])) .roster{top:auto;bottom:3%;left:75%}
 }
+#home #changePal{font-size:13px;border-radius:12px;margin-top:5px;padding:5px 12px;color:var(--gold)}
+#opening #tryMove{color:var(--mint);font-weight:800}
+#opening:has(#tryMove:not([hidden])) h2{font-size:clamp(24px,3.5vw,46px)}
+@media(max-width:760px),(max-aspect-ratio:1/1){
+ #opening{max-height:48vh;overflow:auto}
+ #opening #styles button,#opening #tryMove{margin:2px;padding:6px 8px}
+}
+@media(max-height:560px){#opening{max-height:94vh}}
+@media(prefers-reduced-motion:reduce){#home button{transition:none!important;transform:none!important}}
 
 </style>
 <canvas id="sky"></canvas><canvas id="world"></canvas>
@@ -184,10 +193,11 @@ button:focus-visible,select:focus-visible{outline:3px solid #fff;outline-offset:
   <div id="styles" hidden>
    <button id="quick">Dodge</button><button id="tank">Defend</button><button id="gear">Gadgets</button>
   </div>
+  <button id="tryMove" hidden>Preview special</button>
   <button id="advance"></button>
   <button id="skipStory">Skip story</button><button id="leaveStory">Back to menu</button>
  </section>
- <section class="roster" id="palRoster"><small id="palIndex">Choose your DunPal</small><div><button id="prevPal" aria-label="Previous DunPal">‹</button><select aria-label="Fighter" id="pick"></select><button id="nextPal" aria-label="Next DunPal">›</button></div><div id="trait"></div></section>
+ <section class="roster" id="palRoster"><small id="palIndex">Choose your DunPal</small><div><button id="prevPal" aria-label="Previous DunPal">‹</button><select aria-label="Fighter" id="pick"></select><button id="nextPal" aria-label="Next DunPal">›</button></div><div id="trait"></div><button id="changePal" hidden>Change companion</button></section>
 </main>
 <nav id="playbar"><button id="quests" hidden>Quests · Q</button><button id="prefs">Settings</button></nav>
 <section id="guide" hidden><small id="region"></small><div id="task"></div><span id="reward"></span></section>
@@ -741,7 +751,7 @@ function view(dt){
   const focal=height*1.11;
   unit=Math.min(width*.16,height*(narrow?.119:.183));
   Object.assign(cam,{c:1,s:0,up:C(.27),down:S(.27),x:narrow?0:-width*.23/unit,z:0,dist:focal/unit,focus:narrow?1-height*.17/unit:1.06});
-  return
+  openingCamera(narrow,focal);return
  }
  const duel=!exploring&&team.length===2;
  const a=team[0],b=team[1];
@@ -942,13 +952,13 @@ function destination(){
 function routeGoal(){
  const chosen=destination();
  if(chosen)return chosen;
- if(district(team[0].x,team[0].z)===1&&!progress.has('talk1')&&!countLit())return {...keepers[1],label:'Meet Lyra'};
+ if(district(team[0].x,team[0].z)===1&&!hasJourney())return {...keepers[1],label:'Meet Lyra'};
  if(progress.has('crown'))return null;
  const here=district(team[0].x,team[0].z);
  if(here!==1&&lit(here))return {...halls[here],label:'Return to Sunspire'};
  if(countLit()===4||countLit()>=2&&!progress.has('warden'))
   return {...halls[1],label:progress.has('warden')?'Challenge the Crown Regent':'Challenge the Moss Warden'};
- const i=here!==1?here:outer.find(j=>!lit(j));
+ const i=here!==1?here:outer.find(j=>!lit(j)&&(found(j)||progress.has("talk"+j)))??outer.find(j=>!lit(j));
  if(i==null)return null;
  const [house,keeper,,item]=sites[i];
  if(found(i)===2)return {...halls[i],label:'Light the beacon at '+house};
@@ -988,9 +998,10 @@ function showMode(home){
  $('playbar').className=home?'':exploring?'explore':'duel';
  if(home){
   setLabel('tourLabel',hasJourney()?'Continue Adventure':'Start Adventure');
-  setLabel('previewGoal',hasJourney()?countLit()+' of 4 beacons restored':'Meet Lyra in Sunspire Court');
+  setLabel('previewGoal',hasJourney()?(savedPal()?names[savedPal()]+' · ':'')+countLit()+' of 4 beacons restored':'Meet Lyra in Sunspire Court');
   setLabel('learn',progress.has('shield-v1')?'Shield equipped · Train Cog':'Code a shield with Mr. Cam');
-  setLabel('palIndex','Your DunPal  ·  '+(ids.indexOf(pick.value)+1)+' / '+ids.length);
+  $('changePal').hidden=!hasJourney()||!!openingStep;
+  setLabel('palIndex',(hasJourney()?'Arena fighter':'Your DunPal')+'  ·  '+(ids.indexOf(pick.value)+1)+' / '+ids.length);
   setLabel('trait',abilities[pick.value][0]);
  }else if(!exploring)setLabel('hints','J  Strike   ·   K  Special   ·   L  Guard   ·   Shift  Dodge')
 }
@@ -1005,47 +1016,72 @@ function menu(open){
 }
 
 // Keep adventure choices in the existing save, independent of Arena picks.
-let openingStep=0,previousPick;
+let openingStep=null,previousPick,arenaPick,demo,storyStart=0;
+const still=()=>globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+function enterJourney(id){
+ arenaPick=pick.value;pick.value=id;reset(true,true);tour.blur()
+}
+function chime(){
+ if(!env.sound||!audioBus)return;
+ const {ac,masterNode}=audioBus;
+ for(const [delay,hz] of [[0,784],[.35,523]]){
+  const t=ac.currentTime+delay,note=ac.createOscillator(),gain=ac.createGain();
+  note.frequency.value=hz;gain.gain.setValueAtTime(.2,t);gain.gain.exponentialRampToValueAtTime(.001,t+.85);
+  note.connect(gain);gain.connect(masterNode);note.start(t);note.stop(t+.9)
+ }
+}
 function savedPal(){return ids.find(id=>progress.has('partner:'+id))}
 function hasJourney(){
  return progress.has('talk1')||countLit()>0||outer.some(i=>found(i)||progress.has('talk'+i))
 }
 function startJourney(){
  tour.blur();
- if(hasJourney()){
-  if(savedPal()&&savedPal()!==pick.value){previousPick=pick.value;choosePartner();return}
-  reset(true,true);return
- }
  previousPick=pick.value;
- openingStep=1;
+ if(hasJourney()){
+  if(savedPal())enterJourney(savedPal());else choosePartner();
+  return
+ }
+ openingStep='warning';storyStart=clock;chime();
  reset(false);
  team[0]=fighter('lanternwhisp',0);
  team[0].x=team[0].yaw=0;
  renderOpening();$("advance").focus?.()
 }
+const personalities={
+ shadowpuff:'Playful trickster',bonepup:'Loyal scout',cogcritter:'Curious tinkerer',
+ cuddlecrown:'Kindhearted royal',runturtle:'Steady protector',flufflelgolem:'Gentle giant',
+ gemmuncher:'Treasure hunter',lanternwhisp:'Fearless guide',mistkitty:'Quiet explorer',
+ puddleimp:'Mischief maker',slimebun:'Bouncy optimist'
+};
 function renderOpening(){
- const choosing=openingStep===3;
+ const choosing=openingStep==='selection';
  $('opening').hidden=false;
  $('launchMenu').hidden=$('prefs').hidden=true;
  $('palRoster').hidden=!choosing;
- $('styles').hidden=!choosing;
+ $('changePal').hidden=true;
+ $('tryMove').hidden=$('styles').hidden=!choosing;
+ setLabel('tryMove','Preview special');
  $('skipStory').hidden=choosing;
- setLabel('chapter',choosing?'Choose your companion · All 11 available':'Lyra   /   Sunspire Court   ·   '+openingStep+' of 2');
+ setLabel('chapter',choosing?'Choose your companion · All 11 available':openingStep==='warning'?'Bloomfall  /  Two fading chimes':'Lyra  /  Sunspire Court');
  const [move,,,effect]=abilities[pick.value];
- setLabel('beat',choosing?names[pick.value]:openingStep===1?'A light went out':'Pip needs us');
- setLabel('line',choosing?move+' · '+effect+'.':openingStep===1?'“Look across the west bridge! Bloomfall’s beacon has gone dark. The little Pals need that light to find their way home.”':'“Pip is searching for two petals to rekindle the beacon. Will you take a friend across the bridge and help?”');
- setLabel('advance',choosing?'Adventure with '+names[pick.value]:openingStep===1?'What happened?':'Let’s find Pip');
- if(choosing)setLabel('palIndex','Browse all 11  ·  '+(ids.indexOf(pick.value)+1)+' / 11')
+ setLabel('beat',choosing?names[pick.value]:openingStep==='warning'?'A light went out':'Pip needs us');
+ setLabel('line',choosing?move+' · '+effect+'.':openingStep==='warning'?'“Look across the west bridge! Bloomfall’s beacon has gone dark. The little Pals need that light to find their way home.”':'“Pip is searching for two petals to rekindle the beacon. Will you take a friend across the bridge and help?”');
+ setLabel('advance',choosing?'Adventure with '+names[pick.value]:openingStep==='warning'?'How can I help?':'Let’s find Pip');
+ if(choosing){
+  setLabel('palIndex',personalities[pick.value]+'  ·  '+(ids.indexOf(pick.value)+1)+' / 11');
+  setLabel('trait','Browse all 11')
+ }
 }
 function refreshPal(){
+ demo=null;
  reset(false);
- if(openingStep===3)renderOpening()
+ if(openingStep==='selection')renderOpening()
 }
 function choosePartner(){
- openingStep=3;refreshPal();$('advance').focus?.()
+ openingStep='selection';refreshPal();$('advance').focus?.()
 }
 function leaveOpening(){
- openingStep=0;
+ openingStep=null;demo=null;
  $('opening').hidden=true;
  $('launchMenu').hidden=$('prefs').hidden=$('palRoster').hidden=false;
  pick.value=previousPick;reset(false);tour.focus?.()
@@ -1056,14 +1092,86 @@ for(const [button,id] of [['quick','shadowpuff'],['tank','runturtle'],['gear','c
  $(button).onclick=()=>{pick.value=id;refreshPal()}
 }
 $('advance').onclick=()=>{
- if(openingStep===1){openingStep=2;renderOpening();return}
- if(openingStep===2){choosePartner();return}
- if(openingStep!==3)return;
- previousPick=pick.value;
- for(const id of ids)progress.delete('partner:'+id);
- if(!hasJourney())progress.add('talk1');mark('partner:'+pick.value);
- leaveOpening();reset(true,true);tour.blur()
+ if(openingStep==='warning'){openingStep='request';renderOpening();return}
+ if(openingStep==='request'){choosePartner();return}
+ if(openingStep!=='selection')return;
+ const selected=pick.value;
+ for(const flag of progress)if(flag.startsWith('partner:'))progress.delete(flag);
+ if(!hasJourney())progress.add('talk1');
+ mark('partner:'+selected);
+ leaveOpening();enterJourney(selected);
+ say(names[selected]+' joined you!',2);
+ if(!still())$('guide').animate?.([{opacity:0,translate:'0 -12px'},{opacity:1,translate:'0 0'}],{duration:360,easing:'ease-out'})
 };
+$('changePal').onclick=()=>{
+ previousPick=pick.value;pick.value=savedPal()||previousPick;choosePartner()
+};
+
+function openingCamera(narrow,focal){
+ if(openingStep!=='warning'&&!demo)return;
+ if(openingStep==='warning'){
+  const t=still()?1:Math.min(1,(clock-storyStart)/2.3);
+  const glide=t*t*(3-2*t);
+  unit=Math.min(width*.049,height*.079);
+  cam.x=-13-12*glide-(narrow?0:width*.18/unit);
+  cam.z=0;cam.up=C(.58);cam.down=S(.58);
+  cam.focus=narrow?1-height*.17/unit:1;
+ }else{
+  unit=Math.min(width*.111,height*(narrow?.098:.135));
+  cam.x=narrow?0:-width*.205/unit;
+  cam.focus=narrow?1-height*.15/unit:1;
+ }
+ cam.dist=focal/unit
+}
+function drawOutage(){
+ if(openingStep!=='warning')return;
+ const [x,y]=project(halls[0].x,halls[0].z,3.6);
+ const light=still()?0:Math.max(0,Math.min(1,(2.65-clock+storyStart)*1.6));
+ ctx.save();ctx.textAlign='center';ctx.font='bold 14px system-ui';
+ ctx.shadowBlur=16*light;ctx.shadowColor='#ffe68a';
+ ellipse(x,y,13,13,'#192843','#fff4c7');
+ ctx.globalAlpha=light;
+ ellipse(x,y,13+8*light,13+8*light,'#ffdf73','#fff4c7');
+ ctx.globalAlpha=1;
+ ctx.fillStyle=light>.5?'#49301d':'#fff';ctx.fillText(light>.5?'✦':'×',x,y+5);
+ ctx.restore()
+}
+
+// Both fighters belong only to the non-playing menu. Rebuild them on exit.
+$('tryMove').onclick=()=>{
+ if(openingStep!=='selection')return;
+ const a=fighter(pick.value,0),b=fighter(pick.value==='slimebun'?'bonepup':'slimebun',1);
+ a.x=-1.15;b.x=1.15;a.yaw=Math.PI/2;b.yaw=-Math.PI/2;
+ a.hp=a.id==='cuddlecrown'?32:0;b.guard=a.id==='flufflelgolem';
+ team=[a,b];particles=[];demo={elapsed:0,hit:false,returnHit:false};
+ setLabel('tryMove','Replay special');
+ setLabel('line',abilities[a.id][0]+' · '+abilities[a.id][3]+'.');
+ if(still()){stepDemo(.43);stepDemo(.48)}
+};
+function stepDemo(dt){
+ const [a,b]=team;
+ demo.elapsed+=dt;
+ const t=demo.elapsed;
+ for(const p of team)for(const key of ['attack','hit','veil','shell','burn','cd'])p[key]=Math.max(0,(p[key]||0)-dt);
+ if(!demo.hit&&t>=.42){
+  demo.hit=true;strike(a,b,1);particles=[];
+  const results={cuddlecrown:'Damage 32 → '+a.hp,gemmuncher:'Charge +'+Math.round(a.charge),
+   flufflelgolem:'Guard broken',mistkitty:'Slipped behind the rival',cogcritter:'Ready again in '+a.cd+'s'};
+  setLabel('line',abilities[a.id][0]+' · '+(results[a.id]||abilities[a.id][3])+'.')
+ }
+ if(!demo.returnHit&&t>=.89&&(a.veil||a.shell)){
+  demo.returnHit=true;strike(b,a,0);particles=[];
+  setLabel('line',a.veil?'Dusk Veil · Counterattack avoided.':'Shell Wall · Reduced knockback.')
+ }
+ if(still()){a.attack=b.attack=0;return;}
+ const f=Math.min(1,Math.max(0,(t-.42)/.72));
+ if(a.id!=='mistkitty'){
+  b.x=1.15+Math.sign(b.vx)*f*(a.id==='puddleimp'?1.15:.6);
+  b.y=4*f*(1-f)*Math.max(0,b.vy)*.14
+ }
+ if(a.id==='runturtle'&&demo.returnHit)a.x=-1.15-.24*Math.min(1,(t-.89)*4);
+ if(t>2.65)refreshPal()
+}
 
 function objective(){
  if(progress.has('crown'))return 'Skykeeper • All beacons restored';
@@ -1166,7 +1274,7 @@ function journal(){
   const [house,keeper,,item,clue]=sites[i];
   return '<section>'+track(i)+'<small>'+({0:'WEST',2:'EAST',3:'NORTH',4:'SOUTH'})[i]+'　 '+(lit(i)?'RESTORED':found(i)+' / 2 '+item.toUpperCase())+'</small><br><strong>'+districts[i]+' · '+house+'</strong><br>'+
   (lit(i)?'Use the door to travel to Sunspire Court.':found(i)===2?'Press E at the door to light this beacon.':progress.has('talk'+i)?clue:'Talk to '+keeper+' near the entrance.')+'</section>'
- }).join('')+'<p>'+ (progress.has('warden')?'Moss Warden defeated • Extra boss life earned.':'Each beacon adds 10% ultimate charge in boss fights.')+'</p><small>'+(durable?'LOCAL PROGRESS':'SESSION ONLY')+'</small>';
+ }).join('')+'<p>'+ (progress.has('warden')?'Moss Warden defeated • Extra boss life earned.':'Each beacon adds 10 starting charge points in boss fights.')+'</p><small>'+(durable?'LOCAL PROGRESS':'SESSION ONLY')+'</small>';
  for(const id of ['class',1,...outer,...people.map(p=>p.id)])$('pin'+id).onclick=()=>{
   pin=pin===id?null:id;journal();
   say(pin===null?'Tracking off':'◆ '+destination().label+' • Gold ring on the map',2)
@@ -1191,6 +1299,7 @@ function takeDamage(p,amount){
 }
 function reset(run,free=false){
  if(speaking)closeTalk();
+ if(!run&&!free&&arenaPick){pick.value=arenaPick;arenaPick=null}
  routeTime=0;
  centerView();cam.dist=0;
  $('ko').innerHTML='';koUntil=0;
@@ -2107,6 +2216,7 @@ function render(){
   ctx.beginPath();for(let i=0;i<=64;i++){let t=tau*i/64;ctx.lineTo(...project(b.x+C(t)*r/unit,b.z+S(t)*r/unit).slice(0,2))}
   ctx.fillStyle=pulse?'#fff4cc7a':'#ff365733';ctx.strokeStyle='#ff4866';ctx.fill();ctx.stroke()
  }
+ drawOutage();
  precipitation(e);
  for(let i=0;i<(env.low?10:48);i++){
   const wind=zone===0?27:12,fall=[21,0,-40,-6,36][zone];
@@ -2148,8 +2258,8 @@ function render(){
  if(exploring&&distance(team[0],camGuide)<11)lab.guide(clock);
  if(exploring)for(const p of people)if(distance(p,team[0])<12)lab.resident(p,clock);
  for(let a of exploring?[...(distance(pip,team[0])<13?[pip]:[]),...keepers.filter(k=>distance(k,team[0])<13),...team]:team){
- if(!a.lives||(!$('home').hidden&&a.side))continue;
- const [x,y,pixels]=project(a.x,a.z,a.y),m=data[a.id],h=exploring?adventurePalHeight:boss&&a.side?3.15:a.id==='shadowpuff'?1.7:2.2;
+ if(openingStep==='warning'||!a.lives||(!$('home').hidden&&a.side&&!demo))continue;
+ const [x,y,pixels]=project(a.x,a.z,a.y),m=data[a.id],h=demo&&a.side?1.2:exploring?adventurePalHeight:boss&&a.side?3.15:a.id==='shadowpuff'?1.7:2.2;
  if(!pixels)continue;
  if(a.attack&&a.move>0){
   const f=1-a.attack/.23,reach=a.range*pixels*(.25+.75*f);
@@ -2173,7 +2283,7 @@ function render(){
  gl.uniform1f(u('scale'),h);gl.uniform1f(u('modelHeight'),m.hi[1]-m.lo[1]);
  gl.uniformMatrix4fv(u('bones[0]'),false,pose(a,clock+a.side));
 
- gl.uniform1f(u('yaw'),!$('home').hidden?-.24+.22*S(clock*.95):a.yaw);
+ gl.uniform1f(u('yaw'),!$('home').hidden&&!demo?-.24+.22*S(clock*.95):a.yaw);
  gl.uniform1f(u('flash'),a.hit*3);
  gl.drawElements(gl.TRIANGLES,m.count,gl.UNSIGNED_INT,0)
  }
@@ -2614,10 +2724,10 @@ function frame(t){
  const dt=Math.max(0,Math.min(.05,(t-last)/1000));last=t;
  if(lab.active){lab.frame(dt);requestAnimationFrame(frame);return}
  if(wasPaused!==paused){wasPaused=paused;soundLevel()}
- if(!paused){clock+=dt;if(playing)step(dt);view(dt);render();diagnostics(t)}requestAnimationFrame(frame)
+ if(!paused){clock+=dt;if(playing)step(dt);else if(demo&&!still())stepDemo(dt);view(dt);render();diagnostics(t)}requestAnimationFrame(frame)
 }
 Promise.all([...Object.entries(data),['guild',guild],['merchant',merchant],['fountain',fountain],['bridge',bridge],...Object.entries(grove),...Object.entries(buildings),...Object.entries(studioAssets)].map(load)).then(()=>{
- if(ids.includes(savedPal()))pick.value=savedPal();readyMs=Math.round(globalThis.performance?.now?.()||0);reset(false);$('workshop').disabled=false;tour.disabled=start.disabled=false;tour.onclick=startJourney;pick.onchange=refreshPal;start.onclick=()=>{if(boss)beginBoss(boss);else reset(!playing||exploring);start.blur()};requestAnimationFrame(frame)
+ readyMs=Math.round(globalThis.performance?.now?.()||0);reset(false);$('workshop').disabled=false;tour.disabled=start.disabled=false;tour.onclick=startJourney;pick.onchange=refreshPal;start.onclick=()=>{if(boss)beginBoss(boss);else reset(!playing||exploring);start.blur()};requestAnimationFrame(frame)
  if(globalThis.location?.hash==="#frostveil-pier"){reset(true,true);checkpoint=4;team[0].x=cx=-1.65;team[0].z=cz=24.9;cam.pitch=.81;cam.zoom=.72}
  if(globalThis.location?.hash==="#emberwatch"){reset(true,true);checkpoint=2;team[0].x=cx=24.15;team[0].z=cz=1.1;cam.pitch=.85;cam.zoom=.74}
 }).catch(e=>{$('home').hidden=true;msg.textContent='Loading failed: '+e.message})

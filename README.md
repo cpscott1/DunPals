@@ -8,7 +8,7 @@ Open **DunPals.html** locally in a WebGL 2 browser. See [PLAY.txt](PLAY.txt) for
 
 ## Development
 
-Edit game.html, residents.js, workshop.js and workshop.css. Run `python3 build.py` from this folder to regenerate DunPals.html offline. The build uses packaged GLBs and macOS sips for texture resizing. No Meshy credentials are needed.
+Edit game.html, interface.html, interface.css, interface.js, residents.js, workshop.js and workshop.css. Run `python3 build.py` from this folder to regenerate DunPals.html offline. The build uses packaged GLBs and macOS sips for texture resizing. No Meshy credentials are needed.
 
 Run the regression checks with Node.js in a shell from the repository root.
 

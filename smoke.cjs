@@ -8,7 +8,16 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
 ;(async()=>{
  await vm.runInContext(js,context)
  assert(tick,get('msg').textContent);tick(10)
+ assert(!get('home').hidden && get('tourLabel').textContent==='Start Adventure')
+ const selected=get('pick').value
+ get('nextPal').onclick();assert.notEqual(get('pick').value,selected)
+ get('prevPal').onclick();assert.equal(get('pick').value,selected)
+ get('prefs').onclick();assert(!get('tools').hidden);get('resume').onclick()
  get('tour').onclick();tick(20)
+ assert(get('home').hidden && get('task').textContent==='Meet Lyra')
+ assert(!get('waypoint').hidden && get('hints').textContent.includes('Move'))
+ get('prefs').onclick();get('returnHome').onclick();assert(!get('home').hidden)
+ get('tour').onclick();tick(21)
  const key=code=>{context.onkeydown({code,preventDefault(){}});context.onkeyup({code})}
  const run=code=>vm.runInContext(code,context)
  const world=get('world');world.setPointerCapture=()=>{}
@@ -22,7 +31,7 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
  key('KeyV');key('KeyR');tick(45);assert(run('cam.angle===0 && cam.zoom===1 && cam.dist>0'))
  key('KeyQ');assert(!get('journal').hidden);key('Escape');assert(get('journal').hidden);
  context.onkeydown({code:'KeyA'});for(let i=1;i<=230;i++)tick(45+16.667*i)
- context.onkeyup({code:'KeyA'});assert(get('quest').textContent.includes('Bloomfall'))
+ context.onkeyup({code:'KeyA'});assert(get('region').textContent.includes('Bloomfall'))
  get('start').onclick();tick(4000);key('KeyK');tick(4016);assert(get('hud').innerHTML.includes('Dusk Veil'))
  assert(run(`(()=>{
  team[0].x=-6;team[1].x=6;team[1].y=3;

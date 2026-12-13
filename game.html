@@ -49,10 +49,10 @@ html{background:#79c2ea}body{min-height:100vh}
 #talk[hidden]{display:none}#talk section{background:#112940;color:#f8fafb;padding:20px;border:1px solid #7caeac;border-radius:22px;width:min(490px,94vw);max-height:89vh;overflow:auto;box-shadow:0 14px 70px #00132677}
 #talk img{width:100%;border-radius:12px;max-height:33vh;object-fit:cover}#talk h2{font-size:22px;color:#ffdf87;margin:9px 0}#talk p{line-height:1.5;font-weight:500;white-space:pre-line}
 #talk button{padding:10px 14px;margin:3px;background:#22516a}#talk button:first-of-type{background:#ffda76;color:#122744}#talk small{color:#9fe7d9}
+/*SKIN*/
 </style>
 <canvas id="sky"></canvas><canvas id="world"></canvas>
-<canvas id="effects"></canvas><canvas id="map" width="300" height="300"></canvas><header><strong>DUNPALS <em>Rift Rumble</em></strong><div><select aria-label="Fighter" id="pick"></select> <button disabled id="workshop">Workshop</button> <button disabled id="tour">Adventure</button><button id="start" disabled>Loading…</button></div></header>
-<div id="cameraBar"><button id="mode">Orbit · V</button><button id="recenter">Reset · R</button><button id="capture">Record</button><span id="cameraHelp">Drag to orbit · Scroll to zoom</span><span id="perf">Loading camera…</span><details id="environment"><summary>Environment</summary><section><button id="skyMode">Time · Cycle</button><button id="weatherMode">Weather · Auto</button><button id="quality">Effects · Full</button><button id="sound">Sound · Off</button></section></details></div>
+<canvas id="effects"></canvas><canvas id="map" width="300" height="300"></canvas>/*HOME*/
 <div id="ko" role="status"></div><div id="msg"></div><div id="hud"></div>
 <div id="talk" role="dialog" aria-modal="true" aria-label="Conversation" hidden></div><div id="quest"></div><aside id="journal" hidden></aside><footer>E · Interact　 Q · People & quests　 WASD · Run　 C · Walk　 Space · Double jump　 J · Strike　 K · Special　 L · Guard　 Shift · Dodge　 U · Ultimate　 Esc · Pause</footer>
 <section id="studio" hidden></section>
@@ -68,7 +68,7 @@ const guild=/*HALL*/;
 const names={shadowpuff:'Shadow Puff',bonepup:'Bone Pup',cogcritter:'Cog Critter',cuddlecrown:'Cuddle Crown',runturtle:'Rune Turtle',flufflelgolem:'Fluffel Golem',gemmuncher:'Gem Muncher',lanternwhisp:'Lantern Wisp',mistkitty:'Mist Kitty',puddleimp:'Puddle Imp',slimebun:'Slime Bun'};
 const $=id=>document.getElementById(id),pick=$('pick'),start=$('start'),msg=$('msg'),sky=$('sky'),world=$('world'),bg=sky.getContext('2d'),ctx=$('effects').getContext('2d'),gl=world.getContext('webgl2',{antialias:true});
 for(let id in names){let o=new Option(names[id]+(data[id]?'':' · pending'),id);o.disabled=!data[id];pick.add(o)}
-if(!gl){msg.textContent='Enable WebGL 2 in your browser to play.';throw Error('WebGL 2 unavailable')}
+if(!gl){$('home').hidden=true;msg.textContent='Enable WebGL 2 in your browser to play.';throw Error('WebGL 2 unavailable')}
 const program=gl.createProgram();
 function shader(type,src){
  const s=gl.createShader(type);gl.shaderSource(s,'#version 300 es\n'+src);gl.compileShader(s);
@@ -590,6 +590,13 @@ function centerView(){
  cam.angle=0;cam.pitch=.48;cam.zoom=1;cam.drag=null
 }
 function view(dt){
+ if(!playing&&!exploring&&team[1]?.lives&&team[0].lives){
+  const narrow=height>560&&(width<=760||width<=height);
+  const focal=height*1.11;
+  unit=Math.min(width*.16,height*(narrow?.119:.183));
+  Object.assign(cam,{c:1,s:0,up:C(.27),down:S(.27),x:narrow?0:-width*.23/unit,z:0,dist:focal/unit,focus:narrow?1-height*.17/unit:1.06});
+  return
+ }
  const duel=!exploring&&team.length===2;
  const a=team[0],b=team[1];
  const aspect=width/height;
@@ -685,6 +692,7 @@ function destination(){
  const next=relics.find(r=>r.i===i&&!progress.has(r.key));
  return {...next,label:districts[i]+' · '+site[3]+' '+(found(i)+1)+'/2'}
 }
+/*GUIDE*/
 function objective(){
  if(progress.has('crown'))return 'Skykeeper • All beacons restored';
  if(countLit()>=2&&!progress.has('warden'))return 'Challenge the Moss Warden at Beacon Hall';
@@ -708,7 +716,11 @@ function interact(){
  const near=interaction(team[0]);if(!near){say('Move closer to a keeper or a lit doorway.',1.5);return}
  if(near.person){meet(near.person);return}
  if(near.shop){lab.enter(true);return} const {i,npc}=near,site=sites[i];
- if(npc){mark('talk'+i);say(site[1]+' — '+(lit(i)?'The beacon is safe. Use our door to return to court.':i===1?site[4]+' '+objective():found(i)===2?'Both relics! Bring them to '+site[0]+'.':site[4]),6);return}
+ if(npc){mark('talk'+i);
+ if(i===1&&countLit()===0&&pin===null&&routeGoal()?.label==='Cross to Bloomfall'){
+  say('Lyra · Follow the gold arrow across the west bridge. Pip will help you find two petals.',5);return
+ }
+ say(site[1]+' — '+(lit(i)?'The beacon is safe. Use our door to return to court.':i===1?site[4]+' '+objective():found(i)===2?'Both relics! Bring them to '+site[0]+'.':site[4]),6);return}
  if(i===1){
   if(countLit()>=2&&!progress.has('warden'))return beginBoss(1);
   if(countLit()===4)return beginBoss(2);
@@ -746,10 +758,9 @@ function exploreStep(a){
   mark(r.key);say(found(r.i)===2?'Pair complete • Bring it to '+sites[r.i][0]:'Found 1 of 2 '+sites[r.i][3],2)
  }
  const near=interaction(a);
- const target=destination();
- const label=near?'E  •  '+near.verb+(near.shop?'  /  G · Talk to Mr. Cam':''):target?'◆  '+target.label+'   ·   '+Math.ceil(distance(a,target))+' units':i===1?objective():lit(i)?site[0]+' restored • E at the door to travel':found(i)===2?'E at '+site[0]+' to light the beacon':'Find two '+site[3]+' • Ask '+site[1]+' for clues';
- if(clock>=until&&msg.textContent!==label)notice(label);
- $('quest').textContent=districts[i]+'   /   '+countLit()+' of 4 beacons'+(i!==1?'   /   '+found(i)+' of 2 '+site[3]:'')+(durable?'':'   /   Session only')
+ guidePlayer(a,i,near);
+ if(clock>=until&&msg.textContent)msg.textContent='';
+ setLabel('quest','◆  '+countLit()+' / 4 beacons'+(progress.has('shield-v1')?'  ·  Shield equipped':'')+(durable?'':'  ·  Session only'))
 }
 function playSpecial(a,b,dx,dz,d){
  switch(a.id){
@@ -814,17 +825,19 @@ function reset(run,free=false){
  $('journal').hidden=true;
  boss=warning=pulse=until=0;checkpoint=1;$('quest').textContent='';
 
- exploring=free;tour.textContent=free?'Exit quest':'Adventure';
+ exploring=free;
  map.style.display=free?'block':'none';$('hud').style.display=free?'none':'flex';
  let rivals=ids.filter(id=>id!==pick.value);
  team=[fighter(pick.value,0),fighter(rivals[round%rivals.length],1)];
  if(run&&!free&&progress.has('shield-v1'))team[0].shieldReady=true;
  playing=run;paused=false;cx=cz=0;particles=[];keys.clear();pick.disabled=run;
+ if(!run){team[0].x=0;team[0].yaw=0}
+ showMode(!run);
  if(free){team.length=1;team[0].x=0}
- start.textContent=run&&!free?'Reset':'Battle';msg.textContent='';
+ msg.textContent='';
  if(run&&!free)say('100% damage or a ring-out costs one life. Last fighter standing wins.',4)
- if(!run)notice('THE FOUR BEACONS • Choose Adventure to meet Lyra, or Battle for a quick match.');
- if(free)say('Lyra is northwest. Mr. Cam’s Workshop is southeast. Press E to interact.',4);
+
+ if(free){msg.textContent='';guidePlayer(team[0],1,null)}
  hud()
 }
 function hud(){
@@ -850,8 +863,8 @@ function loseLife(p,fall){
   reset(true,true);
   say(p.side?(level===1?'Warden defeated • Extra life unlocked. Restore the remaining beacons.':'Crown Regent defeated • You earned the Skykeeper title!'):'Try again at Beacon Hall • Your progress is safe.',5)
  }else{
-  p.lives=0;playing=false;pick.disabled=false;start.textContent='Play again';round++;
-  notice(p.side?'Rift secured • Choose Play again for a rematch':'Rival wins • Choose Play again to retry')
+  p.lives=0;playing=false;pick.disabled=false;$('restart').hidden=false;setLabel('hints','Menu  ·  Rematch or choose another DunPal');round++;
+  notice(p.side?'Rift secured • Open Menu for a rematch':'Rival wins • Open Menu to retry')
  }
  $('ko').innerHTML=title+'<small>'+detail+'</small>';
  koUntil=playing?clock+(left?1.5:3):Infinity;hud()
@@ -877,13 +890,16 @@ const down=(...k)=>k.some(v=>keys.has(v));
 onkeydown=e=>{
  if(speaking){if(e.code==='Escape')closeTalk();else if(!e.repeat&&/^Digit[1-6]$/.test(e.code))answer(+e.code.slice(-1)-1);return}
  if(lab.active){lab.key(e);return}
+ if(!$('tools').hidden){if(e.code==='Escape'&&!e.repeat)menu(false);return}
  if(e.target===pick&&!playing)return;
+ if(!playing&&!$('home').hidden&&e.code!=='Escape')return;
+ if(!playing&&e.code==='Escape'&&!e.repeat){menu(true);return}
  if(!e.repeat&&e.code==='KeyV'){toggleCamera();return}
  if(!e.repeat&&e.code==='KeyR'){centerView();return}
  if(e.code==='Space')e.preventDefault();if(e.repeat||!playing)return;
  if(e.code==='KeyQ'&&exploring){journal();return}
  if(!$('journal').hidden){if(e.code==='Escape')journal();return}
- if(e.code==='Escape'){paused=!paused;msg.textContent=paused?'Paused • Esc to resume':'';return}
+ if(e.code==='Escape'){menu(!paused);return}
  if(paused)return;keys.add(e.code);const [a,b]=team;
  if(e.code==='KeyM'&&exploring&&district(team[0].x,team[0].z)===1){
   if(cam.classic)toggleCamera();
@@ -896,7 +912,7 @@ onkeydown=e=>{
  if(e.key==='Shift'&&!a.cd&&!a.hit){a.dodge=.24;a.cd=.68}
  const type=['KeyJ','KeyK','KeyU'].indexOf(e.code);if(type>=0&&!exploring)strike(a,b,type)
 };
-onfocus=()=>soundLevel();onkeyup=e=>keys.delete(e.code);onblur=()=>{keys.clear();if(audioBus)audioBus.master.setTargetAtTime(0,audioBus.ac.currentTime,.04);if(playing&&$('journal').hidden){paused=true;msg.textContent='Paused • Esc to resume'}};
+onfocus=()=>soundLevel();onkeyup=e=>keys.delete(e.code);onblur=()=>{keys.clear();if(audioBus)audioBus.master.setTargetAtTime(0,audioBus.ac.currentTime,.04);if(playing&&!paused&&!lab.active&&!speaking&&$('journal').hidden)menu(true)};
 // Hand-placed sky districts, with repeatable faceted scenery.
 const districts=['Bloomfall','Sunspire Court','Emberwatch','The Astrarium','Frostveil'];
 const palette=[
@@ -1612,7 +1628,7 @@ function toggleCamera(){
 $('mode').onclick=()=>{toggleCamera();$('mode').blur()};
 $('recenter').onclick=()=>{centerView();$('recenter').blur()};
 world.onpointerdown=e=>{
- if(cam.classic||paused||e.button!==0)return;
+ if(!playing||cam.classic||paused||e.button!==0)return;
  world.setPointerCapture(e.pointerId);cam.drag=[e.clientX,e.clientY]
 };
 world.onpointermove=e=>{
@@ -1623,7 +1639,7 @@ world.onpointermove=e=>{
 };
 world.onlostpointercapture=world.onpointerup=world.onpointercancel=()=>cam.drag=null;
 world.onwheel=e=>{
- if(cam.classic||paused||e.ctrlKey)return;
+ if(!playing||cam.classic||paused||e.ctrlKey)return;
  e.preventDefault();cam.zoom=Math.min(1.8,Math.max(.76,cam.zoom*Math.exp(Math.max(-.2,Math.min(.2,e.deltaY*.001)))))
 };
 let sampleStart=0,samples=0,readyMs=0,recording=null,recordCanvas=null;
@@ -1676,7 +1692,7 @@ function render(){
   for(let j=-3;j<=3;j++){let r=unit*(1.2-.22*Math.abs(j));bg.moveTo(x+j*unit*.65+r,y);bg.ellipse(x+j*unit*.65,y,r,r*(.44+.2*S(i+j)),0,0,tau)}bg.fill()
  }
  if(exploring){
-  if(distance(team[0],workshopSite)<11){
+  if(distance(team[0],workshopSite)<5){
    const [wx,wy]=project(workshopSite.x,workshopSite.z,studioAssets.ClockWorkshop.worldHeight+.25);
    ctx.fillStyle='#1b283cef';ctx.fillRect(wx-63,wy-17,126,24);ctx.fillStyle='#ffdb80';ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.fillText('⚙ Workshop · M',wx,wy)
   }
@@ -1687,7 +1703,7 @@ function render(){
    dot(x,z,r*4.2,palette[i][0]);if(i===1)return;
    dot(x,z,9,lit(i)?'#144557':'#ffcc44');
   });
-  const target=destination();
+  const target=routeGoal();
   if(target){
    const px=150+target.x*4.45,pz=150+target.z*4.45;
    m.beginPath();m.arc(px,pz,15+2*S(clock*4),0,tau);
@@ -1708,7 +1724,7 @@ function render(){
   }
   for(let i=0;i<halls.length;i++){
    const hall=halls[i],[x,y]=project(hall.x,hall.z,i===1?3.6:1.85);
-   if(distance(hall,team[0])>12)continue;
+   if(distance(hall,team[0])>5)continue;
    ctx.font='bold 14px system-ui';ctx.textAlign='center';ctx.fillStyle='#162643ed';ctx.fillRect(x-74,y-16,148,24);
    ctx.fillStyle=lit(i)?'#78ffdc':'#ffdf78';ctx.fillText((lit(i)?'✓ ':'')+hall.house,x,y+1)
   }
@@ -1759,7 +1775,7 @@ function render(){
  if(exploring&&distance(team[0],camGuide)<11)lab.guide(clock);
  if(exploring)for(const p of people)if(distance(p,team[0])<12)lab.resident(p,clock);
  for(let a of exploring?[...(distance(pip,team[0])<13?[pip]:[]),...keepers.filter(k=>distance(k,team[0])<13),...team]:team){
- if(!a.lives)continue;
+ if(!a.lives||(!$('home').hidden&&a.side))continue;
  const [x,y,pixels]=project(a.x,a.z,a.y),m=data[a.id],h=exploring?adventurePalHeight:boss&&a.side?3.15:a.id==='shadowpuff'?1.7:2.2;
  if(!pixels)continue;
  if(a.attack&&a.move>0){
@@ -1777,20 +1793,29 @@ function render(){
   if(a.shieldTime>0){ctx.fillStyle='#a5fff5';ctx.font='bold 15px system-ui';ctx.textAlign='center';ctx.fillText('◆ Emergency Shield',x,y-2.65*pixels)}
  }
  if(a.guard||a.attack||a.shell||a.veil){let r=pixels*(!a.attack?1.5:a.range*(1-a.attack*3));ellipse(x,y-pixels*.85,r,r*(a.guard?1:.43),'#ffffff33',colors[a.side])}
- ctx.fillStyle=colors[a.side];ctx.shadowColor='#112341';ctx.shadowBlur=5;ctx.font='bold 14px system-ui';ctx.textAlign='center';ctx.fillText(a.npc?('◆ '+a.npc):a.side?(boss?'BOSS ▼':'CPU ▼'):'YOU ▼',...project(a.x,a.z,a.y+h+.27+(a.npc&&distance(a,team[0])<2?.95:0)).slice(0,2));
+ ctx.fillStyle=colors[a.side];ctx.shadowColor='#112341';ctx.shadowBlur=5;ctx.font='bold 14px system-ui';ctx.textAlign='center';if($('home').hidden&&(!a.npc||distance(a,team[0])<3.6||routeGoal()?.npc===a.npc))ctx.fillText(a.npc?('◆ '+a.npc):a.side?(boss?'BOSS ▼':'CPU ▼'):'YOU ▼',...project(a.x,a.z,a.y+h+.27+(a.npc&&distance(a,team[0])<2?.95:0)).slice(0,2));
  ctx.shadowBlur=0;gl.bindVertexArray(m.vao);gl.bindTexture(gl.TEXTURE_2D,m.texture);
  gl.uniform3f(u('origin'),(m.hi[0]+m.lo[0])/2,m.lo[1],(m.hi[2]+m.lo[2])/2);
  gl.uniform3f(u('base'),a.x-cam.x,a.y+.025,a.z-cam.z);
  gl.uniform1f(u('scale'),h);gl.uniform1f(u('modelHeight'),m.hi[1]-m.lo[1]);
  gl.uniformMatrix4fv(u('bones[0]'),false,pose(a,clock+a.side));
- const preview=!playing&&a.id==='cogcritter';
- gl.uniform1f(u('yaw'),preview?(a.side?-1:1)*(1.36+.19*Math.sin(clock*1.45)):a.yaw);
+
+ gl.uniform1f(u('yaw'),!$('home').hidden?-.24+.22*S(clock*.95):a.yaw);
  gl.uniform1f(u('flash'),a.hit*3);
  gl.drawElements(gl.TRIANGLES,m.count,gl.UNSIGNED_INT,0)
  }
  for(let q of particles)ellipse(...project(q.x,q.z,q.y).slice(0,2),5,5,'#fff8ad')
 }
 /*STUDIO*/
+$('prefs').onclick=()=>menu(true);
+$('resume').onclick=()=>menu(false);
+$('returnHome').onclick=()=>{menu(false);reset(false)};
+$('restart').onclick=()=>{menu(false);if(boss)beginBoss(boss);else reset(true)};
+$('quests').onclick=()=>journal();
+for(const [id,dir] of [['prevPal',-1],['nextPal',1]])$(id).onclick=()=>{
+ if(!team||playing)return;
+ pick.value=ids[(ids.indexOf(pick.value)+dir+ids.length)%ids.length];reset(false)
+};
 let last=0,wasPaused=false;
 function frame(t){
  const dt=Math.max(0,Math.min(.05,(t-last)/1000));last=t;
@@ -1802,5 +1827,5 @@ Promise.all([...Object.entries(data),['guild',guild],['merchant',merchant],['fou
  readyMs=Math.round(globalThis.performance?.now?.()||0);reset(false);$('workshop').disabled=false;tour.disabled=start.disabled=false;tour.onclick=()=>{reset(!exploring,!exploring);tour.blur()};pick.onchange=()=>reset(false);start.onclick=()=>{if(boss)beginBoss(boss);else reset(!playing||exploring);start.blur()};requestAnimationFrame(frame)
  if(globalThis.location?.hash==="#frostveil-pier"){reset(true,true);checkpoint=4;team[0].x=cx=-1.65;team[0].z=cz=24.9;cam.pitch=.81;cam.zoom=.72}
  if(globalThis.location?.hash==="#emberwatch"){reset(true,true);checkpoint=2;team[0].x=cx=24.15;team[0].z=cz=1.1;cam.pitch=.85;cam.zoom=.74}
-}).catch(e=>msg.textContent='Loading failed: '+e.message)
+}).catch(e=>{$('home').hidden=true;msg.textContent='Loading failed: '+e.message})
 </script>

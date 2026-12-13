@@ -74,6 +74,8 @@ for i in (0,1):
     lid['mesh'][i]=encode(v.tobytes())
 grove={name:assets.pop(name) for name in treeJobs}
 template=(here/'game.html').read_text()
+for key,ext in [('HOME','html'),('SKIN','css'),('GUIDE','js')]:
+    template=template.replace('/*'+key+'*/',(here/('interface.'+ext)).read_text())
 if template.count('/*ASSETS*/')!=1:
     raise ValueError('Invalid template. Preserving the previous build.')
 tmp=here/'DunPals.tmp'

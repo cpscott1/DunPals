@@ -40,6 +40,7 @@ const lab=(()=>{
   active=false;root.hidden=true;document.body?.classList.remove('inWorkshop');
   if(voice)globalThis.speechSynthesis?.cancel();
   Object.assign(cam,savedCam);unit=savedCam.unit;paused=prevPause;keys.clear();soundLevel();
+  if($('home').hidden===false)showMode(true);
   view(0);render()
  }
  function rewind(){
@@ -413,7 +414,7 @@ const lab=(()=>{
    cog.motion=0;cog.phase=t*2;cog.attack=0;
    draw(data.cogcritter,helperCog.x,.04,helperCog.z,adventurePalHeight,Math.atan2(p.x-helperCog.x,p.z-helperCog.z)+.28*S(t),pose(cog,t))
   }
-  if(d<5.8)badge(p.npc,p.x,p.z,y+p.h+.23)
+  if(d<3.1||pin===p.id)badge(p.npc,p.x,p.z,y+p.h+.23)
  }
  return {enter,exit,key,frame,guide,resident,get active(){return active}}
 })();

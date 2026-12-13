@@ -16,7 +16,7 @@ Drag to orbit, scroll to zoom, R to face north, V to switch to the fixed view.
 Movement follows the camera. The minimap stays north-up. Combat zooms out automatically.
 Record starts a silent gameplay capture in supported browsers. Stop & save downloads it.
 For a test run, start recording in Adventure, visit Lyra, cross the west bridge,
-return to the compass and select Battle. Save after a full duel. Repeat with V.
+return to the compass and select Menu → Main menu → Battle Arena. Save after a full duel. Repeat with V.
 Log the device, viewport, ready time and FPS in each mode with recording off.
 SunspireStall.png is an offline geometry preview without real-time lighting or HUD.
 Follow Pip from the east bridge up to the striped awning. Try walking both ways.

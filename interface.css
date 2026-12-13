@@ -1,0 +1,68 @@
+:root{--navy:#10243e;--mint:#8af7df;--gold:#ffdb76;--glass:#0d243cf2}
+[hidden],body.inWorkshop #playbar,body.inWorkshop #home,body.inWorkshop #tools,body.inWorkshop #compass,body.inWorkshop #guide,body.inWorkshop #hints,body.inWorkshop #waypoint,body:has(#home:not([hidden])) #hud,body:has(#home:not([hidden])) #msg,footer{display:none!important}
+#home{position:absolute;inset:0;display:flex;align-items:center;padding:4vh 7vw;background:linear-gradient(90deg,#081d36fa 0%,#0d2645ee 23%,#0e2748aa 40%,transparent 68%),linear-gradient(0deg,#071c38b0,transparent 38%);pointer-events:none}
+#home button,#home select{pointer-events:auto}
+#home .launch{width:min(380px,39vw)}
+#home .logo{font:1000 italic clamp(42px,7.3vw,116px)/.97 system-ui;letter-spacing:-.085em;color:#fffcf0;text-shadow:0 .05em #1e5771,0 .09em #08192d;transform:rotate(-3deg);margin:0 0 .21em -.045em}
+#home .logo span{color:var(--gold)}
+#home .subtitle{font-size:clamp(11px,1.2vw,19px);text-transform:uppercase;letter-spacing:.23em;color:var(--mint);font-weight:900;display:flex;align-items:center;gap:10px}
+#home .subtitle:after{content:'';height:1px;flex:1;background:linear-gradient(90deg,#adfff4,transparent)}
+#home .launch button{display:flex;width:100%;align-items:center;text-align:left;gap:15px;border-radius:17px;background:linear-gradient(110deg,#214768,#142f50);border:1px solid #a5e4ed54;color:#fff9e8;padding:clamp(8px,1.8vh,18px) 17px;font-size:clamp(15px,1.55vw,23px);margin-top:11px;box-shadow:0 4px #071b31aa;transition:transform .15s}
+#home .launch button:hover{transform:translateX(5px)}
+#home .launch #tour{margin-top:clamp(18px,5vh,54px);background:linear-gradient(105deg,#ffe08b,#ffbd4a);color:#142743;border-color:#fff0aa;box-shadow:0 4px #ac5c25}
+#home .launch small{display:block;font-size:clamp(11px,1vw,14px);font-weight:600;opacity:.88;margin-top:2px}
+#home .launch button:after{content:'›';font-size:25px;margin-left:auto}
+#home svg{width:30px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+#home .roster{position:absolute;left:73%;transform:translateX(-50%);bottom:9%;text-align:center;background:var(--glass);border:1px solid #8af7df80;border-radius:22px;padding:10px 12px;box-shadow:0 8px 28px #071b3144;min-width:260px}
+#home .roster div,#playbar,#tools .row{display:flex;align-items:center;justify-content:center;gap:8px}
+#home select{appearance:none;text-align:center;text-align-last:center;font-size:18px;font-weight:850;background:transparent;border:none;box-shadow:none;padding:5px}
+#home option{background:var(--navy)}
+#home .roster button{font-size:22px;padding:1px 10px;background:#25516b;color:white;border-radius:50%}
+#home .roster small,#guide small,#tools small{color:var(--mint);letter-spacing:.14em;font-size:10px;font-weight:900;text-transform:uppercase}
+#home #trait{font-size:12px;color:var(--gold)}
+#playbar{position:absolute;right:2.5%;top:3%;z-index:4}
+#playbar button,#tools button,#tools summary{color:white;background:var(--glass);border:1px solid #b3f4ff55;box-shadow:0 3px 7px #06132133;font-size:13px;padding:10px 15px}
+#tools{position:absolute;inset:0;z-index:30;background:#08162db5;display:grid;place-items:center;backdrop-filter:blur(6px)}
+#tools .sheet{background:#132c48;width:min(420px,94vw);padding:22px;border-radius:22px;border:1px solid #96d8ea77;max-height:94vh;overflow:auto}
+#tools h2{color:var(--gold);margin:0 0 15px}#tools p{font-size:14px;line-height:1.7}
+#tools #cameraBar,#tools #environment section{position:static;display:flex;flex-wrap:wrap;max-width:100%;gap:7px}
+#tools #environment{width:100%}#tools summary{border-radius:10px;cursor:pointer}
+#tools #resume{background:var(--gold);color:var(--navy)}
+#tools .row{margin-top:16px;flex-wrap:wrap}
+#guide{position:absolute;top:3%;left:2.5%;pointer-events:none;max-width:min(340px,54%);padding:12px 18px;background:var(--glass);border-left:4px solid var(--gold);border-radius:6px 18px 18px 6px;box-shadow:0 4px 12px #10244533}
+#guide div{font-size:clamp(14px,1.45vw,21px);font-weight:850;margin:3px 0}
+#guide span{font-size:12px;color:#ffe193}
+#quest{bottom:3%;right:2.5%;font-size:12px;padding:9px 13px}
+#map{bottom:3%;left:2.5%;width:clamp(90px,10vw,130px);height:auto;outline:3px solid #142b46}
+#msg{top:auto;bottom:13%;left:21%;width:58%;font-size:14px}
+#msg:empty{display:none}
+#hints{position:absolute;bottom:3%;left:50%;transform:translateX(-50%);pointer-events:none;white-space:nowrap;font-size:13px;color:#fff;background:#0d243ce8;border-radius:14px;padding:9px 15px}
+#waypoint{position:absolute;pointer-events:none;transform:translate(-50%,-50%);color:#ffcf48;font-size:27px;text-shadow:0 2px 2px #482317;-webkit-text-stroke:1.5px #fff2b5}
+#hud{top:3%;bottom:auto;left:2.5%;right:2.5%;align-items:start}
+#hud article{background:var(--glass);border-radius:16px;width:min(34vw,375px)}
+#playbar.duel{right:50%;transform:translateX(50%)}
+#journal{z-index:12}#journal strong{font:800 16px system-ui;letter-spacing:0;text-shadow:none}
+body:has(#journal:not([hidden])) #playbar,body:has(#journal:not([hidden])) #guide,body:has(#journal:not([hidden])) #waypoint{display:none}
+button:focus-visible,select:focus-visible{outline:3px solid #fff;outline-offset:4px}
+@media(max-width:760px),(max-aspect-ratio:1/1){
+ #home{background:linear-gradient(#0d253feb,transparent 32%,transparent 42%,#0c203bf5 76%);padding:0;justify-content:center}
+ #home .launch{width:min(92%,420px);position:absolute;bottom:3%}
+ #home .title{position:fixed;top:4vh;left:6vw}
+ #home .logo{font-size:clamp(38px,11vw,68px)}
+ #home .roster{left:50%;bottom:calc(3% + 215px);padding:6px 10px}
+ #home .launch button{padding:8px 14px;margin-top:8px;height:58px}
+ #home .launch #tour{margin-top:0}
+ #playbar{gap:4px}#playbar button{font-size:11px;padding:8px}
+ #guide{padding:8px 9px;max-width:53%}#guide span{font-size:10px}
+ #quest{bottom:3%;font-size:10px;max-width:65%}
+ #msg{bottom:21%;left:6%;width:88%;font-size:12px}
+ #hints{bottom:11%;font-size:11px;left:auto;right:2.5%;transform:none;padding:6px;white-space:normal;max-width:64%}
+ #hud article{width:39vw;font-size:10px;padding:7px}#hud b{margin:0}
+}
+@media(max-height:560px){
+ #home{justify-content:start;background:linear-gradient(90deg,#081d36ef,transparent);padding:3vw}
+ #home .launch{position:static;width:44vw}#home .title{position:static}
+ #home .logo{font-size:8vw}#home .roster{left:73%;bottom:4%;min-width:210px}
+ #home .launch button{height:44px;padding:5px 10px;margin-top:7px}#home .launch #tour{margin-top:14px}
+ #home .launch small,#home .roster small{display:none}
+}

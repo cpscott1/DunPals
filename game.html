@@ -888,6 +888,7 @@ function strike(a,b,type){
 }
 const down=(...k)=>k.some(v=>keys.has(v));
 onkeydown=e=>{
+ if(openingStep){if(e.code==='Escape')leaveOpening();return}
  if(speaking){if(e.code==='Escape')closeTalk();else if(!e.repeat&&/^Digit[1-6]$/.test(e.code))answer(+e.code.slice(-1)-1);return}
  if(lab.active){lab.key(e);return}
  if(!$('tools').hidden){if(e.code==='Escape'&&!e.repeat)menu(false);return}
@@ -1814,7 +1815,7 @@ $('restart').onclick=()=>{menu(false);if(boss)beginBoss(boss);else reset(true)};
 $('quests').onclick=()=>journal();
 for(const [id,dir] of [['prevPal',-1],['nextPal',1]])$(id).onclick=()=>{
  if(!team||playing)return;
- pick.value=ids[(ids.indexOf(pick.value)+dir+ids.length)%ids.length];reset(false)
+ pick.value=ids[(ids.indexOf(pick.value)+dir+ids.length)%ids.length];refreshPal()
 };
 let last=0,wasPaused=false;
 function frame(t){
@@ -1824,7 +1825,7 @@ function frame(t){
  if(!paused){clock+=dt;if(playing)step(dt);view(dt);render();diagnostics(t)}requestAnimationFrame(frame)
 }
 Promise.all([...Object.entries(data),['guild',guild],['merchant',merchant],['fountain',fountain],['bridge',bridge],...Object.entries(grove),...Object.entries(buildings),...Object.entries(studioAssets)].map(load)).then(()=>{
- readyMs=Math.round(globalThis.performance?.now?.()||0);reset(false);$('workshop').disabled=false;tour.disabled=start.disabled=false;tour.onclick=()=>{reset(!exploring,!exploring);tour.blur()};pick.onchange=()=>reset(false);start.onclick=()=>{if(boss)beginBoss(boss);else reset(!playing||exploring);start.blur()};requestAnimationFrame(frame)
+ if(ids.includes(savedPal()))pick.value=savedPal();readyMs=Math.round(globalThis.performance?.now?.()||0);reset(false);$('workshop').disabled=false;tour.disabled=start.disabled=false;tour.onclick=startJourney;pick.onchange=refreshPal;start.onclick=()=>{if(boss)beginBoss(boss);else reset(!playing||exploring);start.blur()};requestAnimationFrame(frame)
  if(globalThis.location?.hash==="#frostveil-pier"){reset(true,true);checkpoint=4;team[0].x=cx=-1.65;team[0].z=cz=24.9;cam.pitch=.81;cam.zoom=.72}
  if(globalThis.location?.hash==="#emberwatch"){reset(true,true);checkpoint=2;team[0].x=cx=24.15;team[0].z=cz=1.1;cam.pitch=.85;cam.zoom=.74}
 }).catch(e=>{$('home').hidden=true;msg.textContent='Loading failed: '+e.message})

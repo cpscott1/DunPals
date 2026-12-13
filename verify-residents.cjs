@@ -10,7 +10,7 @@ context.Date=class extends Date{constructor(...args){super(...(args.length?args:
  await vm.runInContext(js,context)
  assert(tick,get('msg').textContent);tick(10)
  const run=code=>vm.runInContext(code,context)
- get('tour').onclick();tick(25)
+ get('tour').onclick();get('skipStory').onclick();get('advance').onclick();tick(25)
  const poses={}
  for(const id of ['Nia','Seller','Apprentice','Astronomer','Attendant','Noelle','Nick','Holly','mentor']){
   const m=run('studioAssets.'+id)

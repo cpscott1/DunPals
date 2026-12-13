@@ -13,7 +13,7 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
  const check=word=>assert(get('studio').innerHTML.includes(word),word+' missing in '+get('studio').innerHTML.slice(-250))
  const frames=n=>{for(let j=0;j<n;j++)run('lab.frame(.05)')}
  const play=seq=>{for(const a of seq)hit(a);hit('go');frames(80)}
- get('tour').onclick();tick(25)
+ get('tour').onclick();get('skipStory').onclick();get('advance').onclick();tick(25)
  run("onkeydown({code:'KeyM'});keys.add('KeyW');for(let i=0;i<35;i++)step(1/60);keys.clear();if(!interaction(team[0])?.shop)throw Error('approach failed '+team[0].x+','+team[0].z);onkeydown({code:'KeyE'})")
  const entry=run('team[0].x')
  assert(run('lab.active'));frames(1);check('workshop floor')

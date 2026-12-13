@@ -7,7 +7,7 @@ let tick
 const context=vm.createContext({document:{getElementById:get},innerWidth:1400,innerHeight:800,Image:class{async decode(){}},Option:class{},atob,localStorage:{getItem(){return null},setItem(){}},requestAnimationFrame:f=>tick=f})
 ;(async()=>{
  await vm.runInContext(js,context)
- assert(tick,get('msg').textContent);tick(10)
+ assert(tick,get('msg').textContent);tick(10);get('confirmTrainer').onclick()
  assert(!get('home').hidden && get('tourLabel').textContent==='Start Adventure')
  const selected=get('pick').value
  get('nextPal').onclick();assert.notEqual(get('pick').value,selected)

@@ -860,7 +860,7 @@ function reset(run,free=false){
  $('journal').hidden=true;
  boss=warning=pulse=until=0;checkpoint=1;$('quest').textContent='';
 
- exploring=free;
+ escort=null;exploring=free;
  map.style.display=free?'block':'none';$('hud').style.display=free?'none':'flex';
  let rivals=ids.filter(id=>id!==pick.value);
  team=[fighter(pick.value,0),fighter(rivals[round%rivals.length],1)];
@@ -879,7 +879,7 @@ function hud(){
  $('hud').innerHTML=team.map((a,i)=>{
   const damage=Math.min(100,Math.floor(a.hp)),charge=Math.floor(a.charge);
   return '<article style="--c:'+colors[i]+'"><span class="lives">'+a.lives+(a.lives===1?' life':' lives')+'</span>'+
-   (i?(boss?'BOSS':'CPU'):'YOU')+' · '+names[a.id]+'<br>Damage <b>'+damage+' / 100</b>'+
+   (i?(boss?'BOSS':'CPU'):trainerName(trainer))+' · '+names[a.id]+'<br>Damage <b>'+damage+' / 100</b>'+
    '<div class="meter damage"><i style="width:'+damage+'%"></i></div>'+
    '<small>'+(charge>=100?'ULTIMATE READY'+(i?'':' · U'):'Ultimate '+charge+'%')+'</small>'+
    '<div class="meter"><i style="width:'+charge+'%"></i></div>'+
@@ -923,6 +923,10 @@ function strike(a,b,type){
 }
 const down=(...k)=>k.some(v=>keys.has(v));
 onkeydown=e=>{
+ if(!$('trainers').hidden){
+  if(e.code==='Escape'&&trainer)trainerMenu(false);
+  return
+ }
  if(prizeOpen){if(e.code==='Escape')closePrize();return}
  if(trialState){
   if(!e.repeat){
@@ -1660,7 +1664,7 @@ function step(dt){
  if(exploring){
   const next=delivery(routeTime+dt);
   if(distance(a,next)>.77||distance(a,next)>distance(a,delivery(routeTime)))routeTime+=dt;
-  exploreStep(a)
+  exploreStep(a);followPal(a,dt)
  }
 }
 function ellipse(x,y,rx,ry,fill,line){
@@ -1843,10 +1847,15 @@ function render(){
   gl.drawElements(gl.TRIANGLES,m.count,gl.UNSIGNED_INT,0)
  }
  gl.uniform1i(u('actor'),1);gl.uniform1i(u('hallMesh'),0);gl.uniform1i(u('scenery'),0);gl.clear(gl.DEPTH_BUFFER_BIT);
+ const preview=!$('home').hidden&&(!$('trainers').hidden||openingStep==='request');
+ if(preview)lab.showHuman(openingStep==='request'?'mentor':previewTrainer,0,0,2.85,still()?0:clock,still()?0:.24*S(clock));
+ if(playing&&!exploring&&!trialState&&trainer)lab.showHuman(trainer,-3,-3,1.58,clock,.55);
+ if(exploring&&escort&&distance(escort,team[0])>.7)
+  lab.showHuman(trainer,escort.x,escort.z,1.58,clock,escort.yaw,marketHeight(escort.x,escort.z),escort.walk*S(escort.stride));
  if(exploring&&distance(team[0],camGuide)<11)lab.guide(clock);
  if(exploring)for(const p of people)if(distance(p,team[0])<12)lab.resident(p,clock);
  for(let a of exploring?[...returningPals(),...(distance(pip,team[0])<13?[pip]:[]),...keepers.filter(k=>distance(k,team[0])<13),...team]:team){
- if(openingStep==='warning'||!a.lives||(!$('home').hidden&&a.side&&!demo))continue;
+ if(preview||openingStep==='warning'||!a.lives||(!$('home').hidden&&a.side&&!demo))continue;
  const dummy=trialState&&a.side;
  const [x,y,pixels]=project(a.x,a.z,a.y),m=dummy?studioAssets.VaultDummy:data[a.id],h=dummy?1.85:a.guest?.78:demo&&a.side?1.2:exploring?adventurePalHeight:boss&&a.side?3.15:a.id==='shadowpuff'?1.7:2.2;
  if(!pixels)continue;
@@ -1896,7 +1905,7 @@ function frame(t){
  if(!paused){clock+=dt;if(trialState)stepTrial(elapsed);else if(playing)step(dt);else if(demo&&!still())stepDemo(dt);view(dt);render();diagnostics(t)}requestAnimationFrame(frame)
 }
 Promise.all([...Object.entries(data),['guild',guild],['merchant',merchant],['fountain',fountain],['bridge',bridge],...Object.entries(grove),...Object.entries(buildings),...Object.entries(studioAssets)].map(load)).then(()=>{
- readyMs=Math.round(globalThis.performance?.now?.()||0);reset(false);$('workshop').disabled=false;tour.disabled=start.disabled=false;tour.onclick=startJourney;pick.onchange=refreshPal;start.onclick=()=>{if(boss)beginBoss(boss);else reset(!playing||exploring);start.blur()};requestAnimationFrame(frame)
+ $('confirmTrainer').disabled=false;readyMs=Math.round(globalThis.performance?.now?.()||0);reset(false);$('workshop').disabled=false;tour.disabled=start.disabled=false;tour.onclick=startJourney;pick.onchange=refreshPal;start.onclick=()=>{if(boss)beginBoss(boss);else reset(!playing||exploring);start.blur()};requestAnimationFrame(frame)
  if(globalThis.location?.hash==="#frostveil-pier"){reset(true,true);checkpoint=4;team[0].x=cx=-1.65;team[0].z=cz=24.9;cam.pitch=.81;cam.zoom=.72}
  if(globalThis.location?.hash==="#emberwatch"){reset(true,true);checkpoint=2;team[0].x=cx=24.15;team[0].z=cz=1.1;cam.pitch=.85;cam.zoom=.74}
 }).catch(e=>{$('home').hidden=true;msg.textContent='Loading failed: '+e.message})

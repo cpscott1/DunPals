@@ -8,7 +8,7 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
 context.Date=class extends Date{constructor(...args){super(...(args.length?args:[2026,11,15]))}}
 ;(async()=>{
  await vm.runInContext(js,context)
- assert(tick,get('msg').textContent);tick(10)
+ assert(tick,get('msg').textContent);tick(10);get('confirmTrainer').onclick()
  const run=code=>vm.runInContext(code,context)
  get('tour').onclick();get('skipStory').onclick();get('advance').onclick();tick(25)
  const poses={}

@@ -16,7 +16,7 @@ const people=[
  ]:[])
 ].map(([id,npc,i,x,z,h,task])=>({id,npc,i,x:x+islands[i][0],z:z+islands[i][1],h,task,yaw:Math.atan2(-x,-z),near:false,wave:-10}))
 const helperCog={x:-2.63,z:4.96,npc:'Cog Critter'};
-function residentPose(m,t,wave){
+function residentPose(m,t,wave,stride=0){
  const out=new Float32Array(256),a=wave>=0&&wave<1.5?Math.sin(Math.PI*wave/1.5):0;
  for(let k=0;k<16;k++){
   let rx=0,ry=0,rz=0;
@@ -33,6 +33,8 @@ function residentPose(m,t,wave){
    if(k===5)rx=-.066*a
    if(k===6)rz=0
   }
+  if(k===7||k===13)rx+=(k===7?1:-1)*stride*.39;
+  if(k===4||k===10)rx-=(k===4?1:-1)*stride*.15;
   const local=rotation(...m.pivots[k],rx,ry,rz),p=m.parents[k]*16
   if(k===0){out.set(local);continue}
   for(let j=0;j<16;j++){

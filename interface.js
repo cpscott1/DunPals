@@ -22,7 +22,7 @@ function setLabel(id,value){
 }
 function guidePlayer(a,i,near){
  const target=routeGoal(),marker=$('waypoint');
- setLabel('region',names[a.id]+'  /  '+districts[i]);
+ setLabel('region',trainerName(trainer)+' + '+names[a.id]+'  /  '+districts[i]);
  setLabel('task',target?.label||'All four beacons restored');
  setLabel('reward',pin!==null?'Tracking · Q to change':target?.npc==='Lyra'?'Find the gold diamond':i===1&&target?.label.startsWith('Cross')?'Follow the gold arrow':i===1?'The Four Beacons':'Beacon reward · +10 boss charge');
  bloomGuide(a,target);
@@ -42,6 +42,31 @@ function guidePlayer(a,i,near){
  }
  setLabel('hints',near?'E  ·  '+near.verb+(near.shop?'   /   G  ·  Talk':''):'WASD  Move    ·    Space  Jump')
 }
+const trainers=['hana','kai','leo','maya','sora','zuri'];
+let trainer=trainers.find(n=>progress.has('trainer:'+n)),previewTrainer=trainer||trainers[0];
+const trainerName=n=>n?n[0].toUpperCase()+n.slice(1):'You';
+function previewChoice(n){
+ previewTrainer=n;
+ for(const id of trainers)$('trainer-'+id).setAttribute?.('aria-pressed',String(id===n));
+ setLabel('confirmTrainer','Play as '+trainerName(n)+'  →');
+}
+function trainerMenu(open){
+ $('trainers').hidden=!open;
+ $('launchMenu').hidden=$('palRoster').hidden=$('prefs').hidden=open;
+ $('cancelTrainer').hidden=!trainer;
+ if(open)previewChoice(trainer||previewTrainer);
+ else setLabel('switchTrainer',trainerName(trainer)+'  ·  Change trainer');
+}
+for(const n of trainers)$('trainer-'+n).onclick=()=>previewChoice(n);
+$('switchTrainer').onclick=()=>trainerMenu(true);
+$('cancelTrainer').onclick=()=>trainerMenu(false);
+$('confirmTrainer').onclick=()=>{
+ if(trainer)progress.delete('trainer:'+trainer);
+ trainer=previewTrainer;
+ mark('trainer:'+trainer);
+ trainerMenu(false);
+ tour.focus?.()
+};
 function showMode(home){
  $('home').hidden=!home;
  $('prefs').textContent=home?'Settings':'Menu';
@@ -51,8 +76,9 @@ function showMode(home){
  $('tools').hidden=true;
  $('playbar').className=home?'':exploring?'explore':'duel';
  if(home){
+  if(!openingStep)trainerMenu(!trainer);
   setLabel('tourLabel',hasJourney()?'Continue Adventure':'Start Adventure');
-  setLabel('previewGoal',hasJourney()?(savedPal()?names[savedPal()]+' · ':'')+countLit()+' of 4 beacons restored':'Meet Lyra in Sunspire Court');
+  setLabel('previewGoal',hasJourney()?(savedPal()?names[savedPal()]+' · ':'')+countLit()+' of 4 beacons restored':'Find your first Pal with Mr. Cam');
   setLabel('learn',progress.has('shield-v1')?'Shield equipped · Train Cog':'Code a shield with Mr. Cam');
   $('changePal').hidden=!hasJourney()||!!openingStep;
   setLabel('palIndex',(hasJourney()?'Arena fighter':'Your DunPal')+'  ·  '+(ids.indexOf(pick.value)+1)+' / '+ids.length);
@@ -119,11 +145,11 @@ function renderOpening(){
  $('tryMove').hidden=$('styles').hidden=!choosing;
  setLabel('tryMove','Preview special');
  $('skipStory').hidden=choosing;
- setLabel('chapter',choosing?'Choose your companion · All 11 available':openingStep==='warning'?'Bloomfall  /  Two fading chimes':'Lyra  /  Sunspire Court');
+ setLabel('chapter',choosing?'Mr. Cam  /  Try a trail or browse all 11':openingStep==='warning'?'Bloomfall  /  Two fading chimes':'Mr. Cam  /  Sunspire Court');
  const [move,,,effect]=abilities[pick.value];
- setLabel('beat',choosing?names[pick.value]:openingStep==='warning'?'A light went out':'Pip needs us');
- setLabel('line',choosing?move+' · '+effect+'.':openingStep==='warning'?'“Look across the west bridge! Bloomfall’s beacon has gone dark. The little Pals need that light to find their way home.”':'“Pip is searching for two petals to rekindle the beacon. Will you take a friend across the bridge and help?”');
- setLabel('advance',choosing?'Adventure with '+names[pick.value]:openingStep==='warning'?'How can I help?':'Let’s find Pip');
+ setLabel('beat',choosing?names[pick.value]:openingStep==='warning'?'A light went out':'Welcome, '+trainerName(trainer)+'!');
+ setLabel('line',choosing?move+' · '+effect+'.':openingStep==='warning'?'“Look across the west bridge! Bloomfall’s beacon has gone dark. The little Pals need that light to find their way home.”':'“I’m Mr. Cam. Pip needs two petals to relight the beacon. See those tracks? Follow a trail to meet a Pal who can help.”');
+ setLabel('advance',choosing?'Adventure with '+names[pick.value]:openingStep==='warning'?'How can I help?':'Follow the tracks');
  if(choosing){
   setLabel('palIndex',personalities[pick.value]+'  ·  '+(ids.indexOf(pick.value)+1)+' / 11');
   setLabel('trait','Browse all 11')
@@ -165,6 +191,10 @@ $('changePal').onclick=()=>{
 };
 
 function openingCamera(narrow,focal){
+ if(!$('trainers').hidden||openingStep==='request'){
+  cam.focus=(narrow?1.34-height*.19/unit:1.42);
+  return
+ }
  if(openingStep!=='warning'&&!demo)return;
  if(openingStep==='warning'){
   const t=still()?1:Math.min(1,(clock-storyStart)/2.3);
@@ -488,3 +518,33 @@ function stepTrial(dt){
 }
 for(const [i,key] of ['J','K','U'].entries())$('trial'+key).onclick=()=>practiceHit(i);
 $('trialExit').onclick=()=>endTrial();
+
+// Follow the Pal's actual path around corners and across narrow bridges.
+let escort;
+function followPal(a,dt){
+ if(!trainer)return;
+ if(!escort||distance(escort,a)>4){
+  escort=null;
+  for(const [dx,dz] of [[-1,.75],[1,.75],[0,-1.3],[0,1.3]]){
+   const x=a.x+dx,z=a.z+dz;
+   if(ground(x,z)&&clearPath(x,z,.32)&&openLine(a,{x,z},.22)){
+    escort={x,z,yaw:Math.atan2(-dx,-dz),stride:0,walk:0,path:[]};break
+   }
+  }
+ }
+ const p=escort;
+ if(!p)return;
+ const end=p.path.at(-1)||p;
+ if(distance(end,a)>.09&&ground(a.x,a.z))p.path.push({x:a.x,z:a.z});
+ let moved=0,budget=dt*8;
+ while(p.path.length&&budget>0&&(distance(p,a)>1.28||p.path.length>17)){
+  const target=p.path[0],d=distance(p,target);
+  if(d<.001){p.path.shift();continue}
+  const step=Math.min(d,budget);
+  p.yaw=Math.atan2(target.x-p.x,target.z-p.z);
+  p.x+=step*Math.sin(p.yaw);p.z+=step*Math.cos(p.yaw);
+  budget-=step;moved+=step
+ }
+ p.stride+=moved*3.6;
+ p.walk+=((moved>0?1:0)-p.walk)*Math.min(1,dt*12)
+}

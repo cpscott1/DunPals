@@ -31,10 +31,12 @@ def fit(name,sh,hip,aw):
   elbow=(hand+aw)*.5
   mid=sh-.13; wrist=sh-.23
   if name=="mentor" and i:mid=.582;wrist=.511;hand=.121
+  if name=="maya" and i:mid=.56;wrist=.625
   joints.extend([[side*aw,sh,0],[side*elbow,mid,0],[side*hand,wrist,.014],[side*.066,hip,0],[side*.075,hip*.54,.01],[side*.08,.08,0]])
   parents.extend([2,a,a+1,0,a+3,a+4])
   names.extend([('Right' if i==0 else 'Left')+part for part in ('Arm','ForeArm','Hand','UpLeg','Leg','Foot')])
   boundary=aw-.018+np.clip((sh-y)*.39,0,.088)
+  if root.name=="trainers":boundary=aw-.01+np.clip((sh-y)*.15,0,.036)
   arm=smooth(side*x-boundary,.038)*smooth(sh+.023-y,.05)*smooth(y-wrist+.103,.045)
   if name=='mentor':
    arm=smooth(side*x-.112,.026)*smooth(.688-y,.048)*smooth(y-.226,.036)
@@ -46,6 +48,7 @@ def fit(name,sh,hip,aw):
   lower=smooth(hip-y,.105)*smooth(side*x,.045)*(1-arm)
   w[:,:4]*=(1-arm-lower)[:,None]
   fore=smooth(mid-y,.062);palm=smooth(wrist-y,.039)
+  if name=="maya" and i:fore=smooth(x-.15,.04);palm=smooth(x-.193,.035)
   knee=smooth(hip*.54-y,.085);foot=smooth(.09-y,.052)
   w[:,a:a+6]=np.stack([arm*(1-fore),arm*fore*(1-palm),arm*palm,lower*(1-knee),lower*knee*(1-foot),lower*foot],1)
  # Weld split UV seams and diffuse across neighboring triangles.
@@ -56,7 +59,7 @@ def fit(name,sh,hip,aw):
   avg=np.zeros((inv.max()+1,16));np.add.at(avg,u,w[np.roll(ind,1,axis=1).ravel()]);np.add.at(avg,v,w[ind.ravel()])
   w=.55*w+.45*(avg/np.maximum(avg.sum(1,keepdims=True),1))[inv]
  ids=np.argsort(-w,axis=1)[:,:4];wt=np.take_along_axis(w,ids,axis=1);wt/=wt.sum(1,keepdims=True)
- assert np.isfinite(wt).all() and len(set(ids[wt>.1]))==16
+ assert np.isfinite(wt).all() and len(set(ids[wt>.1]))==16, (name,wt.max(),set(ids[wt>.1]))
  def add(arr,kind,dt=5126):
   arr=np.asarray(arr,dtype='<f4' if dt==5126 else 'u1')
   while len(buf)%4:buf.append(0)
@@ -87,4 +90,12 @@ def fit(name,sh,hip,aw):
  doc['buffers'][0]['byteLength']=len(buf);j=json.dumps(doc,default=float,separators=(',',':')).encode();j+=b' '*(-len(j)%4)
  (dst/(name+'.glb')).write_bytes(b'glTF'+pack(2)+pack(28+len(j)+len(buf))+pack(len(j))+b'JSON'+j+pack(len(buf))+b'BIN\0'+buf)
  print(name,len(x),len(ind))
-for cfg in [('mentor',.675,.437,.099),('Nia',.64,.425,.105),('Seller',.655,.415,.108),('Apprentice',.66,.43,.104),('Astronomer',.66,.43,.105),('Attendant',.653,.427,.107),('Noelle',.625,.405,.10),('Nick',.64,.398,.127),('Holly',.62,.396,.106)]:fit(*cfg)
+if __name__=='__main__':
+ import sys
+ if '--trainers' in sys.argv:
+  root=Path(__file__).parent/'trainers'
+  dst=root/'rigged'
+  dst.mkdir(exist_ok=True)
+  for name in 'hana kai leo maya sora zuri'.split():fit(name,.665,.425,.105)
+ else:
+  for cfg in [('mentor',.675,.437,.099),('Nia',.64,.425,.105),('Seller',.655,.415,.108),('Apprentice',.66,.43,.104),('Astronomer',.66,.43,.105),('Attendant',.653,.427,.107),('Noelle',.625,.405,.10),('Nick',.64,.398,.127),('Holly',.62,.396,.106)]:fit(*cfg)

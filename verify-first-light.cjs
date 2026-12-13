@@ -11,10 +11,21 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
  const run=code=>vm.runInContext(code,context)
  const click=id=>get(id).onclick()
  const home=()=>{click('prefs');click('returnHome')}
+ assert(!get('trainers').hidden&&get('launchMenu').hidden)
+ for(const n of run('trainers')){
+  click('trainer-'+n);tick(20)
+  assert.equal(run('previewTrainer'),n)
+  assert(!persisted)
+ }
+ click('confirmTrainer')
+ assert.equal(run('trainer'),'zuri')
+ const original=persisted
+ click('switchTrainer');click('trainer-hana');click('cancelTrainer')
+ assert.equal(run('trainer'),'zuri')
  click('tour');tick(50);assert.equal(run('openingStep'),'warning')
- click('leaveStory');assert(!persisted)
+ click('leaveStory');assert.equal(persisted,original)
  click('tour');click('skipStory');click('gear');context.onkeydown({code:'Escape'})
- assert(!persisted);assert.equal(get('pick').value,'shadowpuff')
+ assert.equal(persisted,original);assert.equal(get('pick').value,'shadowpuff')
  run("mark('shield-v1')")
  for(const id of run('ids')){
   const before=persisted

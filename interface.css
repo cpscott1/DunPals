@@ -124,3 +124,29 @@ body.inWorkshop #petalAlert,body:has(#journal:not([hidden]),#talk:not([hidden]),
 #trialBonus{background:var(--gold)}#trialEarned{background:var(--mint)}
 body:has(#trial:not([hidden])) :is(#playbar,#hud,#guide,#hints,#quest,#msg,#map,#waypoint,#petalAlert,#compass){display:none!important}
 @media(max-height:500px),(max-width:520px){#trial button{font-size:12px;padding:7px}#trial>div{padding:6px}#trial p{font-size:12px}}
+#trainers{width:min(42vw,470px);max-height:94vh;overflow:auto;pointer-events:auto;color:white;padding:8px}
+#trainers small{color:var(--mint);letter-spacing:.18em;font-weight:900}
+#trainers h2{font-size:clamp(25px,3.6vw,48px);line-height:1.05;letter-spacing:-.04em;margin:10px 0}
+#trainers p{line-height:1.45;font-weight:500;margin:0 0 15px}
+#trainers div{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+#trainers button{background:#183856;color:white;border:2px solid #507390;border-radius:15px;padding:5px 5px 8px;font-size:16px}
+#trainers img{display:block;width:100%;height:min(14vh,130px);object-fit:cover;object-position:center 8%;border-radius:10px;margin-bottom:5px}
+#trainers button[aria-pressed=true],#trainers #confirmTrainer{background:var(--gold);color:var(--navy);border-color:#fff2b6}
+#trainers button:hover,#trainers button:focus-visible{outline:3px solid var(--mint)}
+#trainers #confirmTrainer{display:block;width:100%;padding:13px;margin:14px 0 6px;font-size:18px}
+#home #switchTrainer{margin-top:12px;font-size:14px;padding:8px 14px;color:var(--mint)}
+#home .launch #tour{margin-top:12px}
+@media(max-width:760px),(max-aspect-ratio:1/1){
+ #trainers{position:absolute;bottom:1%;left:50%;transform:translateX(-50%);width:min(95vw,420px);max-height:61vh;background:var(--glass);padding:14px;border-radius:22px}
+ #trainers img{height:8vh}
+ #trainers p{font-size:14px;margin-bottom:7px}
+ #trainers h2{margin:4px 0}
+ #trainers div{gap:6px}
+}
+@media(max-height:560px){
+ #trainers{position:static;transform:none;width:48vw;max-height:96vh}
+ #trainers img{height:11vh}
+ #trainers small{display:none}
+ #trainers p{font-size:12px;margin:3px}
+ #trainers h2{margin:4px}
+}

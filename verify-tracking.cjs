@@ -7,7 +7,7 @@ let tick,persisted
 const context=vm.createContext({document:{getElementById:get},innerWidth:1400,innerHeight:800,Image:class{async decode(){}},Option:class{},atob,localStorage:{getItem(){return persisted||null},setItem(k,v){persisted=v}},requestAnimationFrame:f=>tick=f})
 ;(async()=>{
  await vm.runInContext(js,context)
- assert(tick,get('msg').textContent);tick(10)
+ assert(tick,get('msg').textContent);tick(10);get('confirmTrainer').onclick()
  const run=code=>vm.runInContext(code,context)
  const hit=act=>get('studio').onclick({target:{dataset:{act}}})
  const check=word=>assert(get('studio').innerHTML.includes(word),word+' missing in '+get('studio').innerHTML.slice(-250))

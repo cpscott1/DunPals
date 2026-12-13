@@ -19,6 +19,9 @@ siteJobs={n:json.loads((here/f'{n}-job.json').read_text())['task_id'] for n in s
 workshopFiles={k:here/f'{k}.glb' for k in ['ClockWorkshop','VaultHatch','VaultDummy','VaultGate','ShieldBench']}
 residents='mentor Nia Seller Apprentice Astronomer Attendant Noelle Nick Holly'.split()
 workshopFiles.update({name:here/'npc'/'rigged'/(name+'.glb') for name in residents})
+for name in 'hana kai leo maya sora zuri'.split():
+    workshopFiles[name]=here/'trainers'/'rigged'/(name+'.glb')
+    residents.append(name)
 workshopFiles['ClockWorkshop']=here/'Clocktower.glb'
 for name,job in {**jobs,**{n:'local' for n in workshopFiles},**siteJobs,**treeJobs,**props,'bridge':json.loads((here/'BloomfallBridge-job.json').read_text())['task_id'],'fountain':json.loads((here/'SunspireFountain-job.json').read_text())['task_id'],'market':json.loads((here/'SunspireStall-job.json').read_text())['task_id'],'beacon':'01a268a1-2d17-7684-b610-c84bb91e927f'}.items():
     path=models/f'rift_{name}_{job[-6:]}.glb'
@@ -76,6 +79,8 @@ grove={name:assets.pop(name) for name in treeJobs}
 template=(here/'game.html').read_text()
 for key,ext in [('HOME','html'),('SKIN','css'),('GUIDE','js')]:
     template=template.replace('/*'+key+'*/',(here/('interface.'+ext)).read_text())
+for portrait in (here/'trainers').glob('*.jpg'):
+    template=template.replace('/*face-'+portrait.stem+'*/',encode(portrait.read_bytes()))
 template=template.replace('/*WORDMARK*/',encode((here/'art'/'Dunpals-text-logo.webp').read_bytes()))
 if template.count('/*ASSETS*/')!=1:
     raise ValueError('Invalid template. Preserving the previous build.')

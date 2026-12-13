@@ -7,7 +7,7 @@ let tick,persisted,draws=0,triangles=0
 const context=vm.createContext({document:{getElementById:get},innerWidth:1400,innerHeight:800,Image:class{async decode(){}},Option:class{},atob,localStorage:{getItem(){return persisted||null},setItem(k,v){persisted=v}},requestAnimationFrame:f=>tick=f})
 ;(async()=>{
  await vm.runInContext(js,context)
- assert(tick,get('msg').textContent);tick(10)
+ assert(tick,get('msg').textContent);tick(10);get('confirmTrainer').onclick()
  const run=code=>vm.runInContext(code,context)
  // Count model submissions, excluding drawArrays terrain. No GPU timing inferred.
  for(const low of [false,true]){

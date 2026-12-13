@@ -416,5 +416,9 @@ const lab=(()=>{
   }
   if(d<3.1||pin===p.id)badge(p.npc,p.x,p.z,y+p.h+.23)
  }
- return {enter,exit,key,frame,guide,resident,get active(){return active}}
+ function showHuman(id,x,z,h,t,yaw,y=0,stride=0){
+  const m=studioAssets[id];
+  draw(m,x,y+.02,z,h,yaw,residentPose(m,t,-1,stride))
+ }
+ return {enter,exit,key,frame,guide,resident,showHuman,get active(){return active}}
 })();

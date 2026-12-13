@@ -1,0 +1,53 @@
+// Exercise UI logic with lightweight DOM and graphics stubs. No GPU required.
+const fs=require('fs'),vm=require('node:vm'),assert=require('node:assert/strict')
+const js=fs.readFileSync(__dirname+'/DunPals.html','utf8').split('<script>')[1].split('</script>')[0];
+const graphics=new Proxy({},{get:(_,key)=>key==="createLinearGradient"?()=>({addColorStop(){}}):()=>true}),elements={}
+const get=id=>elements[id]??={style:{},hidden:true,getContext:()=>graphics,blur(){},add(){},value:'shadowpuff'}
+let tick,persisted
+const context=vm.createContext({document:{getElementById:get},innerWidth:1400,innerHeight:800,Image:class{async decode(){}},Option:class{},atob,localStorage:{getItem(){return persisted||null},setItem(k,v){persisted=v}},requestAnimationFrame:f=>tick=f})
+context.Date=class extends Date{constructor(...args){super(...(args.length?args:[2026,11,15]))}}
+;(async()=>{
+ await vm.runInContext(js,context)
+ assert(tick,get('msg').textContent);tick(10)
+ const run=code=>vm.runInContext(code,context)
+ get('tour').onclick();tick(25)
+ const poses={}
+ for(const id of ['Nia','Seller','Apprentice','Astronomer','Attendant','Noelle','Nick','Holly','mentor']){
+  const m=run('studioAssets.'+id)
+  assert.equal(m.pivots.length,16)
+  const ids=Buffer.from(m.rig[0],'base64'),w=Buffer.from(m.rig[1],'base64')
+  assert.equal(ids.length,Buffer.from(m.mesh[0],'base64').length/3)
+  for(let k=0;k<ids.length;k+=4){
+   let total=0
+   for(let j=0;j<4;j++){assert(ids[k+j]<16);total+=w.readFloatLE((k+j)*4)}
+   assert(Math.abs(total-1)<.00001)
+  }
+  for(let j=0;j<90;j++){
+   const pose=run('residentPose(studioAssets.'+id+',1,'+j/60+')')
+   assert(pose.length===256&&pose.every(Number.isFinite))
+   if(j===45)poses[id]=Array.from(pose)
+  }
+ }
+ if(process.env.DUMP)fs.writeFileSync('/tmp/poses.json',JSON.stringify(poses))
+ console.log('Nine skeletons, weights and 810 pose samples passed')
+ assert(run('people.length===8&&winterMarket(new Date(2027,0,6))&&!winterMarket(new Date(2027,0,7))'))
+ run("journal()");get('pinNia').onclick();assert.equal(run("destination().id"),'Nia')
+ run("Object.assign(team[0],{x:2.5,z:2.5});onkeydown({code:'KeyG'});answer(0);answer(0)")
+ assert(run("pin==='Nia'&&progress.has('pump-start')&&!paused"))
+ run("Object.assign(team[0],{x:-1.8,z:3.95});interact();answer(0);answer(3)")
+ assert(run("speaking&&!progress.has('pump')"))
+ run("answer(0);answer(2);answer(0)")
+ assert(run("progress.has('pump')&&!paused"))
+ run("interact();answer(0);answer(1);closeTalk()")
+ assert(run("progress.has('pump-master')"))
+ for(const id of Object.keys(poses).slice(1,8)){
+  run("meet(people.find(p=>p.id==='"+id+"'));answer(1-favors['"+id+"'][2]);answer(0);answer(favors['"+id+"'][2]);closeTalk()")
+  assert(run("progress.has('met"+id+"')"))
+ }
+ assert(JSON.parse(persisted).flags.includes('festival'))
+ run("meet(people[0]);onkeydown({code:'Escape'})");assert(run('!speaking&&!paused'))
+ const fresh=vm.createContext({...context,requestAnimationFrame:()=>{}})
+ await vm.runInContext(js,fresh)
+ assert(vm.runInContext("progress.has('pump')&&progress.has('festival')&&progress.has('pump-master')",fresh))
+ console.log('Tracking, hints, retries, repairs, all residents, winter dates and reload passed')
+})().catch(e=>{console.error(e);process.exitCode=1})

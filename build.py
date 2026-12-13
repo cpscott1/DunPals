@@ -1,0 +1,162 @@
+"""Package saved DunPals jobs offline. Never generate, upload or charge credits."""
+from key_geometry import fit_key
+from wing_fit import seat_wings
+import base64, json, struct
+from pathlib import Path
+here=Path(__file__).resolve().parent
+models=here/'models'
+assets={}
+def encode(data):
+    return base64.b64encode(data).decode()
+jobs=json.loads((here/'meshy-jobs.json').read_text())
+trees=['Blossom','Laurel','Ember','Astral','Frost']
+treeJobs={n:json.loads((here/f'{n}-job.json').read_text())['task_id'] for n in trees if (here/f'{n}.glb').exists()}
+props=json.loads((here/'environment-jobs.json').read_text())
+for n in ['RockShelf','PetalPatch','FruitBooth','BrassKiln']:
+    props[n]=json.loads((here/f'{n}-job.json').read_text())['task_id']
+sizes={'PetalShed':(3.36,2.87,2.85),'KilnHouse':(3.28,4.85,2.87),'StarDome':(2.98,5.13,2.93),'SnowLodge':(3.31,4.12,2.89)}
+siteJobs={n:json.loads((here/f'{n}-job.json').read_text())['task_id'] for n in sizes}
+workshopFiles={k:here/f'{k}.glb' for k in ['ClockWorkshop','VaultHatch','VaultDummy','VaultGate']}
+residents='mentor Nia Seller Apprentice Astronomer Attendant Noelle Nick Holly'.split()
+workshopFiles.update({name:here/'npc'/'rigged'/(name+'.glb') for name in residents})
+workshopFiles['ClockWorkshop']=here/'Clocktower.glb'
+for name,job in {**jobs,**{n:'local' for n in workshopFiles},**siteJobs,**treeJobs,**props,'bridge':json.loads((here/'BloomfallBridge-job.json').read_text())['task_id'],'fountain':json.loads((here/'SunspireFountain-job.json').read_text())['task_id'],'market':json.loads((here/'SunspireStall-job.json').read_text())['task_id'],'beacon':'01a268a1-2d17-7684-b610-c84bb91e927f'}.items():
+    path=models/f'rift_{name}_{job[-6:]}.glb'
+    raw=(workshopFiles[name] if name in workshopFiles else here/f'{name}.glb' if name in props or name in treeJobs or name in siteJobs else here/'BloomfallBridge.glb' if name=='bridge' else here/'SunspireFountain.glb' if name=='fountain' else here/'SunspireStall.glb' if name=='market' else here/'BeaconHall.glb' if name=='beacon' else path).read_bytes()
+    assert raw[:4]==b'glTF' and len(raw)==int.from_bytes(raw[8:12],'little')
+    end=20+int.from_bytes(raw[12:16],'little')
+    doc=json.loads(raw[20:end])
+    def view(i):
+        v=doc['bufferViews'][i]
+        start=end+8+v.get('byteOffset',0)
+        assert not v.get('byteStride')
+        return raw[start:start+v['byteLength']]
+    primitive=doc['meshes'][0]['primitives'][0]
+    attrs=primitive['attributes']
+    pos,normal,uv,indices=[doc['accessors'][i] for i in (attrs['POSITION'],attrs['NORMAL'],attrs['TEXCOORD_0'],primitive['indices'])]
+    assert indices['componentType'] in (5123,5125) and not any(a.get('byteOffset') for a in (pos,normal,uv,indices))
+    material=doc['materials'][primitive['material']]['pbrMetallicRoughness']
+    image=doc['images'][doc['textures'][material['baseColorTexture']['index']]['source']]
+    assets[name]=dict(mesh=[encode(view(a['bufferView'])) for a in (pos,normal,uv,indices)],lo=pos['min'],hi=pos['max'],tex='data:'+image['mimeType']+';base64,'+encode(view(image['bufferView'])))
+    # Large embedded textures use compact copies. Preserve the full GLB sources.
+    if len(view(image['bufferView'])) > 350000:
+        import subprocess, tempfile, shutil
+        if shutil.which('sips'):
+            with tempfile.TemporaryDirectory() as folder:
+                src=Path(folder)/'base.png'
+                dst=Path(folder)/'base.jpg'
+                src.write_bytes(view(image['bufferView']))
+                subprocess.run(['sips','-Z','1024','-s','format','jpeg','-s','formatOptions','90',str(src),'--out',str(dst)],stdout=subprocess.DEVNULL,check=True)
+                assets[name]['tex']='data:image/jpeg;base64,'+encode(dst.read_bytes())
+    if indices['componentType']==5123:
+        from array import array
+        assets[name]['mesh'][3]=encode(array('I',array('H',view(indices['bufferView']))).tobytes())
+    if name in residents: assets[name].update(doc['extras'])
+    if name in residents:
+        assets[name]['rig']=[encode(view(doc['accessors'][attrs[k]]['bufferView'])) for k in ('JOINTS_0','WEIGHTS_0')]
+    if name=='cogcritter': fit_key(assets[name])
+    if name=='shadowpuff': seat_wings(assets[name])
+    print(name,len(base64.b64decode(assets[name]['mesh'][3]))//12,'triangles')
+workshopModels={n:assets.pop(n) for n in workshopFiles}
+buildings={name:assets.pop(name) for name in sizes}
+# The hatch source is a vertical disk. Rotate its front toward +Y.
+from array import array
+tower=workshopModels['ClockWorkshop']
+tower['worldHeight']=5.9*(tower['hi'][1]-tower['lo'][1])/(tower['hi'][0]-tower['lo'][0])
+lid=workshopModels['VaultHatch']
+for i in (0,1):
+    v=array('f',base64.b64decode(lid['mesh'][i]))
+    for j in range(0,len(v),3): v[j+1],v[j+2]=v[j+2],-v[j+1]
+    if i==0:
+        lid['lo']=[min(v[j::3]) for j in range(3)]
+        lid['hi']=[max(v[j::3]) for j in range(3)]
+        lid['thickness']=3.12*(lid['hi'][1]-lid['lo'][1])/(lid['hi'][0]-lid['lo'][0])
+    lid['mesh'][i]=encode(v.tobytes())
+grove={name:assets.pop(name) for name in treeJobs}
+template=(here/'game.html').read_text()
+if template.count('/*ASSETS*/')!=1:
+    raise ValueError('Invalid template. Preserving the previous build.')
+tmp=here/'DunPals.tmp'
+fountain=assets.pop('fountain')
+assert template.count('/*FOUNTAIN*/')==1
+market=assets.pop('market')
+# Fit the Sunspire terrace while preserving the downloaded GLB.
+from array import array
+# Fit each unique building to the formerly shared lodge footprint.
+# Match the replacement props to their gameplay footprints.
+propSizes={'BrassKiln':(1.88,4.6,1.77),'RockShelf':(3.38,2.35,1.74),'PetalPatch':(.84,.43,.63),'FruitBooth':(2.35,2.12,1.24),'TradeCrate':(.69,.65,.64),'OreCart':(.98,.98,1.26),'OrchardBench':(1.25,1,.82),'StarPillar':(.87,3.5,.87),'IceSpire':(1.22,2.8,1.22)}
+assert props.keys()==propSizes.keys()
+sizes.update(propSizes)
+for name,model in {**buildings,**{n:assets[n] for n in props}}.items():
+    bounds=model['lo'],model['hi']
+    factors=[dim/(bounds[1][i]-bounds[0][i]) for i,dim in enumerate(sizes[name])]
+    for a in (0,1):
+        data=array('f',base64.b64decode(model['mesh'][a]))
+        for j in range(len(data)):
+            data[j]*=factors[j%3] if a==0 else 1/factors[j%3]
+        model['mesh'][a]=encode(data.tobytes())
+    for bound in bounds:
+        for i in range(3):bound[i]*=factors[i]
+assert template.count('/*BUILDINGS*/')==1
+# Draw each tree around its trunk, independent of the asymmetry of its crown.
+for tree in grove.values():
+    points=array('f',base64.b64decode(tree['mesh'][0]))
+    low,high=tree['lo'],tree['hi']
+    limit=low[1]+.16*(high[1]-low[1])
+    for axis in (0,2):
+        base=[points[i+axis] for i in range(0,len(points),3) if points[i+1]<limit]
+        offset=(min(base)+max(base)-low[axis]-high[axis])/2
+        for i in range(axis,len(points),3): points[i]-=offset
+    tree['mesh'][0]=encode(points.tobytes())
+assert template.count('/*GROVE*/')==template.count('/*TREE_IDS*/')==1
+
+# Leave the raw GLB intact. Remove the upper shaft above the carved lotus.
+xyz=array('f',base64.b64decode(fountain['mesh'][0]))
+indices=array('I',base64.b64decode(fountain['mesh'][3]))
+floor=fountain['lo'][1]
+cut=floor+.518
+kept=array('I')
+for i in range(0,len(indices),3):
+    face=indices[i:i+3]
+    if min(xyz[3*k+1] for k in face)<cut: kept.extend(face)
+for i in range(1,len(xyz),3): xyz[i]=min(xyz[i],cut)
+fountain['hi'][1]=cut
+fountain['mesh'][0]=encode(xyz.tobytes())
+fountain['mesh'][3]=encode(kept.tobytes())
+print('Fitted fountain',len(kept)//3,'triangles')
+# Remove the surrounding ground slab and seat the arch under a flat, playable deck.
+bridge=assets.pop('bridge')
+pts=array('f',base64.b64decode(bridge['mesh'][0]))
+idx=array('I',base64.b64decode(bridge['mesh'][3]))
+kept=array('I')
+for i in range(0,len(idx),3):
+    face=idx[i:i+3]
+    if min(pts[j*3+1] for j in face)>-.143 and max(pts[j*3+2] for j in face)<.14:
+        kept.extend(face)
+for i in range(0,len(pts),3):
+    x,y,z=pts[i:i+3]
+    pts[i:i+3]=array('f',[x*8.38,min(-.035,(y-.15)*7),max(-1.7,min(1.7,(z+.143)*6.6))])
+bridge['lo']=[min(pts[i::3]) for i in range(3)]
+bridge['hi']=[max(pts[i::3]) for i in range(3)]
+bridge['mesh'][0]=encode(pts.tobytes())
+bridge['mesh'][3]=encode(kept.tobytes())
+print('Fitted bridge',len(kept)//3,'triangles')
+assert template.count('/*BRIDGE*/')==1
+
+lo,hi=market['lo'],market['hi']
+factors=[size*(hi[1]-lo[1])/(2.2*(hi[i]-lo[i])) for i,size in enumerate((2.5,2.2,1.4))]
+for attribute in (0,1):
+    values=array('f',base64.b64decode(market['mesh'][attribute]))
+    for i in range(len(values)):
+        values[i]*=factors[i%3] if attribute==0 else 1/factors[i%3]
+    market['mesh'][attribute]=encode(values.tobytes())
+for bound in (lo,hi):
+    for i in range(3): bound[i]*=factors[i]
+assert template.count('/*MARKET*/')==1
+hall=assets.pop('beacon')
+assert template.count('/*HALL*/')==1
+template=template.replace('/*RESIDENTS*/',(here/'residents.js').read_text()).replace('/*QUEST_ART*/',encode((here/'npc'/'cog-see.jpg').read_bytes()))
+template=template.replace('/*STUDIO*/',(here/'workshop.js').read_text()).replace('/*STUDIO_CSS*/',(here/'workshop.css').read_text()).replace('/*MODELS*/',json.dumps(workshopModels))
+grove.update({n:assets.pop(n) for n in props})
+tmp.write_text(template.replace('/*ASSETS*/',json.dumps(assets)).replace('/*BUILDINGS*/',json.dumps(buildings)).replace('/*GROVE*/',json.dumps(grove)).replace('/*TREE_IDS*/',json.dumps([n if n in grove else None for n in trees])).replace('/*BRIDGE*/',json.dumps(bridge)).replace('/*FOUNTAIN*/',json.dumps(fountain)).replace('/*MARKET*/',json.dumps(market)).replace('/*HALL*/',json.dumps(hall)))
+tmp.replace(here/'DunPals.html')

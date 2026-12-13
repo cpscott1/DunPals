@@ -1,0 +1,102 @@
+DUNPALS   /   THE FOUR BEACONS
+Sunspire Court • Clockwork Workshop • Single-player browser edition
+
+Extract the ZIP and open DunPals.html in Chrome with WebGL 2 enabled.
+Keep the file in the same location and use the same browser profile for saved progress.
+Local file storage varies by browser. Session only means progress ends when the tab closes.
+
+ADVENTURE TRACKING
+Press Q and choose Track beside a region, Beacon Hall, or Mr. Cam’s Workshop.
+The gold ring marks your target on the north-up map. Distance is straight-line.
+Use the bridges between islands. Press E near the keeper, collect both relics,
+then press E at the marked door. The pin updates as you go. Use Q to untrack.
+Tracking resets on reload. Your saved quest progress is independent.
+
+Drag to orbit, scroll to zoom, R to face north, V to switch to the fixed view.
+Movement follows the camera. The minimap stays north-up. Combat zooms out automatically.
+Record starts a silent gameplay capture in supported browsers. Stop & save downloads it.
+For a test run, start recording in Adventure, visit Lyra, cross the west bridge,
+return to the compass and select Battle. Save after a full duel. Repeat with V.
+Log the device, viewport, ready time and FPS in each mode with recording off.
+SunspireStall.png is an offline geometry preview without real-time lighting or HUD.
+Follow Pip from the east bridge up to the striped awning. Try walking both ways.
+Talk to Lyra with E. Walk to the worn steps to switch to the Beacon Hall prompt.
+Look for hovering gold diamonds on outer islands. Market lanterns stay fixed.
+
+Sunspire Fountain • In Adventure press R to face north. Walk diagonally
+left and down (A + S) from spawn toward the southwest garden. Drag to orbit.
+The stone is a fitted Meshy model. The flowing water and crystal run in-game.
+
+MR. CAM’S CLOCKWORK WORKSHOP
+In Adventure, stand on the Sunspire compass and press M to face the clocktower.
+Walk forward with W to the gold and teal ring. Press E to enter, then Open hatch.
+The Workshop button also opens the courtyard. Press R in Adventure to reset the camera.
+Mr. Cam can demonstrate the first plan. His demo does not count as your win.
+Pick Step (1) or Bump (2). Click a filled slot to remove that command.
+From Room 1b onward, predict Cog’s final tile before running. A wrong guess
+does not cost a turn. Trace advances one command at a time. Backspace undoes.
+Escape returns to the room list, then back to the main game.
+After the Gate Trial, replay any room to save one plan or use a Lookahead
+Tick. Saving replaces the previous plan. Load it in the room it came from.
+Three ticks are awarded once per save. Voice uses your browser’s speech feature.
+Adventure-Scale.png shows offline model views without the interface.
+
+Choose a fighter. Adventure starts in Sunspire Court. Walk northwest to Lyra
+and press E. Open Q for your journal. Press Q or Escape to close it.
+Follow a bridge west, east, north or south and talk to the island keeper.
+Approach a glowing relic to collect it. Find two per island, then press E at
+the building door to restore the beacon. Press E again to travel home.
+
+Two beacons unlock the Moss Warden at Beacon Hall. Defeat the Warden and
+restore all four beacons to face the Crown Regent at the same door.
+Each beacon starts you with 10% more ultimate charge in these encounters.
+Winning the first encounter earns an extra life against the Regent.
+Use Battle for an independent 3-life duel. Reset restarts the current fight.
+
+MOVE   WASD or arrows • Hold C to walk • Space twice to double jump
+ACT    E interact • Q journal • Escape pause
+FIGHT  J strike • K unique move • L guard • Shift dodge • U ultimate at full charge
+
+The percentage is damage taken. Higher damage means greater knockback.
+Reach 100 damage or fall off the edge to lose one life. Zero lives ends the fight.
+
+The HTML contains the full game. Phase3-World.png is a terrain render.
+The .cjs files are optional automated checks for Node.js 22 or later.
+
+West bridge and collision update
+In Adventure press R, then hold A to cross the lantern bridge into Bloomfall.
+Solid scenery uses rounded footprints in Adventure and Battle, including during
+dodges, jumps and knockback. Open cliff edges still allow falls and ring-outs.
+BloomfallBridge.png and WestApproach.png are offline previews.
+
+Vegetation and west bridge update
+Forward movement guides you around the ends of the west bridge railings.
+The five Meshy trees appear in the orchard, court, foundry, observatory and glacier.
+Press R at the court to face north. Use A for Bloomfall, D for Emberwatch,
+W for the Astrarium or S for Frostveil. Approach the front steps and press E.
+Each bridge guides you past its entrance posts. Railings block lateral hits.
+DunPals-Crossings.png shows offline previews of the four landmarks and bridges.
+
+Open Environment under the camera controls. Click a setting to cycle it.
+Time — Cycle (6 minutes), Day, Dusk, Night, Dawn
+Weather — Auto, Clear, Rain, Snow, Fog
+Effects — Full or Low (lower resolution, fewer particles and distant trees)
+Sound — Off by default. Enable for wind, rain, water and district ambience.
+Escape pauses the world and sound. The built-in recording stays silent.
+DunPals-Weather.png is an offline lighting comparison with approximate shading.
+
+HUMAN RESIDENTS • SUNSPIRE REPAIR
+Open Adventure and press Q. Select Track beside Nia, then follow the gold ring
+southwest to the fountain. Press E beside Nia or Cog. Choose an answer with
+the mouse or number keys. Escape exits the conversation. If you need a demo,
+visit Mr. Cam at the workshop and press G. E still enters class.
+Step moves Cog one valve in his current direction. Turn reverses him in place.
+Predict the final valve, review the trace after a miss and try again. A correct
+prediction lights the fountain and earns the Sunspire Pump badge. Return to
+Nia for the reverse trial and Valve Master. Badges appear in the journal.
+
+Track the Orchard Seller in Bloomfall, Foundry Apprentice in Emberwatch,
+Astronomer in the Astrarium and Pier Attendant in Frostveil for short puzzles.
+December 1 through January 6 (local date), visit Noelle at the Sunspire market,
+Nick outside the workshop and Holly in Frostveil. Solve all three for the
+Winter Festival badge. The four DunPal keepers still handle beacon quests.

@@ -1,0 +1,70 @@
+// Exercise UI logic with lightweight DOM and graphics stubs. No GPU required.
+const fs=require('fs'),vm=require('node:vm'),assert=require('node:assert/strict')
+const js=fs.readFileSync(__dirname+'/DunPals.html','utf8').split('<script>')[1].split('</script>')[0];
+const graphics=new Proxy({},{get:(_,key)=>key==="createLinearGradient"?()=>({addColorStop(){}}):()=>true}),elements={}
+const get=id=>elements[id]??={style:{},hidden:true,getContext:()=>graphics,blur(){},add(){},value:'shadowpuff'}
+let tick
+const context=vm.createContext({document:{getElementById:get},innerWidth:1400,innerHeight:800,Image:class{async decode(){}},Option:class{},atob,localStorage:{getItem(){return null},setItem(){}},requestAnimationFrame:f=>tick=f})
+;(async()=>{
+ await vm.runInContext(js,context)
+ assert(tick,get('msg').textContent);tick(10)
+ get('tour').onclick();tick(20)
+ const key=code=>{context.onkeydown({code,preventDefault(){}});context.onkeyup({code})}
+ const run=code=>vm.runInContext(code,context)
+ const world=get('world');world.setPointerCapture=()=>{}
+ world.onpointerdown({button:0,clientX:0,clientY:0})
+ world.onpointermove({clientX:Math.PI/.012,clientY:10});world.onpointerup()
+ world.onwheel({deltaY:-100,preventDefault(){}})
+ assert(run('cam.zoom<1 && cam.pitch>.48'))
+ context.onkeydown({code:'KeyW'});tick(36);context.onkeyup({code:'KeyW'})
+ assert(run('team[0].x>0 && Math.abs(team[0].z)<.001'))
+ key('KeyV');tick(40);assert(run('cam.classic && cam.dist===0'))
+ key('KeyV');key('KeyR');tick(45);assert(run('cam.angle===0 && cam.zoom===1 && cam.dist>0'))
+ key('KeyQ');assert(!get('journal').hidden);key('Escape');assert(get('journal').hidden);
+ context.onkeydown({code:'KeyA'});for(let i=1;i<=230;i++)tick(45+16.667*i)
+ context.onkeyup({code:'KeyA'});assert(get('quest').textContent.includes('Bloomfall'))
+ get('start').onclick();tick(4000);key('KeyK');tick(4016);assert(get('hud').innerHTML.includes('Dusk Veil'))
+ assert(run(`(()=>{
+ team[0].x=-6;team[1].x=6;team[1].y=3;
+ for(let i=0;i<36;i++){
+  cam.angle=i*tau/36;view(.016)
+  for(const p of team)for(const h of [0,p.y+2.7]){
+   const [x,y]=project(p.x,p.z,h)
+   if(!(x>0&&x<width&&y>0&&y<height))return false
+  }
+ }
+ return true
+ })()`))
+ // Exercise controls with an in-memory audio graph. No speaker or GPU required.
+ const parameter=()=>({value:0,setTargetAtTime(n){this.value=n},setValueAtTime(n){this.value=n},exponentialRampToValueAtTime(n){this.value=n}})
+ const node=()=>({gain:parameter(),frequency:parameter(),Q:parameter(),connect(){},start(){},stop(){}})
+ context.AudioContext=class {
+  constructor(){this.sampleRate=48000;this.currentTime=1;this.destination={}}
+  createBuffer(ch,n){return {getChannelData:()=>new Float32Array(n)}}
+  createGain(){return node()}createOscillator(){return node()}createBiquadFilter(){return node()}createBufferSource(){return node()}
+  async resume(){}
+ }
+ await get('sound').onclick()
+ assert(run('audioBus.master.value>0'))
+ for(let i=0;i<5;i++){
+  for(let j=0;j<5;j++){
+   assert(run('env.time')===i&&run('env.weather')===j)
+   run('audioBus.ac.currentTime+=6;render()')
+   if(j)assert.equal(run('climate(0,1).weather'),j+1)
+   if(j===2)assert(run('audioBus.rain.value>0'))
+   get('weatherMode').onclick()
+  }
+  get('skyMode').onclick()
+ }
+ for(let z=0;z<5;z++)run('audioBus.ac.currentTime+=6;ambience(climate(0,'+z+'),'+z+')')
+ assert(run('climate(0,1).day===1&&climate(180,1).day===0&&climate(360,1).day===1'))
+ assert(run('climate(0,4).weather===4 && climate(0,2).weather===2'))
+ key('Escape');tick(4030);assert(run('audioBus.master.value===0'))
+ key('Escape');tick(4046);assert(run('audioBus.master.value>0'))
+ await get('sound').onclick();assert(run('audioBus.master.value===0'))
+ get('quality').onclick();assert(run('env.low && world.width===width'));tick(4062)
+ get('quality').onclick();assert(run('!env.low && world.width===width*1.5'))
+ console.log('25 lighting/weather combinations, low effects and ambient audio controls passed with stubs')
+ console.log('Camera controls and 36 duel angles passed')
+ console.log('Menu, journal, west bridge walk, battle and special passed with stub graphics')
+})().catch(e=>{console.error(e);process.exitCode=1})

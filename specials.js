@@ -33,14 +33,31 @@ function drawSignature(a,fx,h){
  }
  const dir=Math.atan2(dy,dx);
  switch(a.id){
- case 'shadowpuff':
-  for(let i=0;i<15;i++){
-   const l=i*2.4+t*3,r=.52+.48*burst+.14*S(7*l);
-   oval(C(l)*r,S(l)*r-.29*t,.21+.14*C(i)**2,.27,'#542393',.58);
-   if(i%2)star(C(l)*r,S(l)*r-.29*t,.12,'#edcaff')
+ case 'shadowpuff':{
+  // Keep the face clear. Sweep two tapered trails beneath the hovering body.
+  const scale=h/1.7,phase=t*4.6,radius=1.02+.24*burst;
+  ctx.scale(scale,scale);
+  for(let side of [-1,1]){
+   const trail=[];
+   for(let k=0;k<=24;k++){
+    const f=k/24,angle=phase+Math.PI*side*.5-2.65*f;
+    const u=radius*C(angle),v=.65+.29*S(angle)-.12*burst;
+    trail.push(u,v);
+    if(!k)star(u,v,.12,'#ffdeff');
+    if(k%6===3)oval(u,v-.18*f,.072,.072,'#caa2ff',.75*(1-f))
+   }
+   for(let k=0;k<24;k++){
+    const segment=trail.slice(2*k,2*k+4),w=1-k/24;
+    path(segment,'#52239c',.19*w,.48*w);
+    path(segment,'#e4bcff',.055*w,.95*w)
+   }
   }
-  if(!fx.preview)for(let j of [-1,1])path([j*.12,-.09,j*.48,-.23,j*.32,-.03,j*.18,.01],'#fff3ab',0,1,true);
+  for(let i=0;i<6;i++){
+   const f=(i*.37+t)%1,u=(i%2?1:-1)*(1.08+.16*S(i+phase));
+   star(u,.61-1.25*f,.087*S(Math.PI*f),'#dabaff')
+  }
   break;
+ }
  case 'bonepup':
   for(let i=0;i<4;i++){
    const f=fx.preview?ramp(t-i*.11,0,.54):(t*1.55+i/4)%1,r=.25+.68*f;

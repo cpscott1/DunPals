@@ -55,6 +55,15 @@ const context=vm.createContext({matchMedia:()=>({get matches(){return !!context.
    assert(!run('team[0].cast.hit'))
    run('clock+=.1;render()')
  }
+ get('pick').value='shadowpuff'
+ run('reset(true);team[1].x=-1;strike(...team,1)')
+ assert.equal(run('team[0].veil'),.65)
+ for(let i=0;i<=60;i++){
+   const m=run('clock=team[0].cast.start+team[0].cast.duration*'+i+'/60;pose(team[0],clock)')
+   assert(m[0]>.99,'Dusk Veil turned away from opponent')
+   assert(m.every(Number.isFinite))
+ }
+ run('clock=team[0].cast.start+.15')
  context.reduced=true
  assert.equal(run('signatureTime(team[0])'),.38)
  run('render()')

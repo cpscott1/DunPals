@@ -1,0 +1,49 @@
+name: Deploy DunPals to GitHub Pages
+
+on:
+  push:
+    branches:
+      - main
+      - integration/first-light
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Stage static game bundle (runtime assets only)
+        run: |
+          rm -rf _site
+          mkdir -p _site/audio/mp3
+          cp DunPals.html _site/index.html
+          cp audio/mp3/*.mp3 _site/audio/mp3/
+          printf '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=./"><title>DunPals</title><a href="./">Play DunPals</a>\n' > _site/DunPals.html
+          python3 -c 'import glob, json; print(json.dumps(sorted(glob.glob("audio/mp3/*.mp3")), indent=2))' > _site/audio/catalog.json
+          touch _site/.nojekyll
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

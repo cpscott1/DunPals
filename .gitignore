@@ -14,3 +14,6 @@ build-legacy.py
 *.pdf
 *.blend
 *.blend1
+_site/
+*.pem
+*.key

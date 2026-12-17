@@ -40,18 +40,27 @@ function guidePlayer(a,i,near){
   marker.style.transform='translate(-50%,-50%) rotate('+(off?angle:0)+'rad)';
   setLabel('waypoint',off?'➤':'◆')
  }
- setLabel('hints',near?'E  ·  '+near.verb+(near.shop?'   /   G  ·  Talk':''):'WASD  Move    ·    Space  Jump')
+ setLabel('hints',near?'E  ·  '+near.verb+(near.shop?'   /   G  ·  Talk':''):'WASD Move · Hold Shift to run · Tap to dodge · Space Jump')
 }
 const trainers=['hana','kai','leo','maya','sora','zuri'];
 let trainer=trainers.find(n=>progress.has('trainer:'+n)),previewTrainer=trainer||trainers[0];
 const trainerName=n=>n?n[0].toUpperCase()+n.slice(1):'You';
+let previewStart=0;
+function cycleTrainer(step){
+ const n=trainers[(trainers.indexOf(previewTrainer)+step+trainers.length)%trainers.length];
+ previewChoice(n);
+}
+$('priorTrainer').onclick=()=>cycleTrainer(-1);
+$('nextTrainer').onclick=()=>cycleTrainer(1);
 function previewChoice(n){
+ previewStart=clock;
+ setLabel('trainerLabel',trainerName(n));
  previewTrainer=n;
  for(const id of trainers)$('trainer-'+id).setAttribute?.('aria-pressed',String(id===n));
  setLabel('confirmTrainer','Play as '+trainerName(n)+'  →');
 }
 function trainerMenu(open){
- $('trainers').hidden=!open;
+ $('trainerCaption').hidden=$('trainers').hidden=!open;
  $('launchMenu').hidden=$('palRoster').hidden=$('prefs').hidden=open;
  $('cancelTrainer').hidden=!trainer;
  if(open)previewChoice(trainer||previewTrainer);
@@ -94,7 +103,7 @@ function menu(open){
  $('returnHome').hidden=!$('home').hidden;
  setLabel('toolTitle',playing?'Paused':$('home').hidden?'Match over':'Settings');
  setLabel('resume',playing?'Resume':'Back');
- setLabel('controlList','WASD move · C walk · Space double jump · Shift dodge. '+(exploring?'E interact · Q quests · M face workshop in Sunspire.':'J strike · K special · L guard · U ultimate at full charge.')+' Drag to orbit. Scroll to zoom.');
+ setLabel('controlList','WASD move · C slow walk · Space double jump · '+(exploring?'Hold Shift to run · Tap Shift to dodge · E interact · Q quests · M face workshop in Sunspire.':'Shift dodge · J strike · K special · L guard · U ultimate at full charge.')+' Drag to orbit. Scroll to zoom.');
 }
 
 // Keep adventure choices in the existing save, independent of Arena picks.
@@ -132,7 +141,7 @@ function startJourney(){
 }
 const personalities={
  shadowpuff:'Playful trickster',bonepup:'Loyal scout',cogcritter:'Curious tinkerer',
- cuddlecrown:'Kindhearted royal',runturtle:'Steady protector',flufflelgolem:'Gentle giant',
+ runturtle:'Steady protector',flufflelgolem:'Gentle giant',
  gemmuncher:'Treasure hunter',lanternwhisp:'Fearless guide',mistkitty:'Quiet explorer',
  puddleimp:'Mischief maker',slimebun:'Bouncy optimist'
 };
@@ -145,14 +154,14 @@ function renderOpening(){
  $('tryMove').hidden=$('styles').hidden=!choosing;
  setLabel('tryMove','Preview special');
  $('skipStory').hidden=choosing;
- setLabel('chapter',choosing?'Mr. Cam  /  Try a trail or browse all 11':openingStep==='warning'?'Bloomfall  /  Two fading chimes':'Mr. Cam  /  Sunspire Court');
+ setLabel('chapter',choosing?'Mr. Cam  /  Try a trail or browse all '+ids.length:openingStep==='warning'?'Bloomfall  /  Two fading chimes':'Mr. Cam  /  Sunspire Court');
  const [move,,,effect]=abilities[pick.value];
  setLabel('beat',choosing?names[pick.value]:openingStep==='warning'?'A light went out':'Welcome, '+trainerName(trainer)+'!');
  setLabel('line',choosing?move+' · '+effect+'.':openingStep==='warning'?'“Look across the west bridge! Bloomfall’s beacon has gone dark. The little Pals need that light to find their way home.”':'“I’m Mr. Cam. Pip needs two petals to relight the beacon. See those tracks? Follow a trail to meet a Pal who can help.”');
  setLabel('advance',choosing?'Adventure with '+names[pick.value]:openingStep==='warning'?'How can I help?':'Follow the tracks');
  if(choosing){
-  setLabel('palIndex',personalities[pick.value]+'  ·  '+(ids.indexOf(pick.value)+1)+' / 11');
-  setLabel('trait','Browse all 11')
+  setLabel('palIndex',personalities[pick.value]+'  ·  '+(ids.indexOf(pick.value)+1)+' / '+ids.length);
+  setLabel('trait','Browse all '+ids.length)
  }
 }
 function refreshPal(){
@@ -182,6 +191,7 @@ $('advance').onclick=()=>{
  for(const flag of progress)if(flag.startsWith('partner:'))progress.delete(flag);
  if(!hasJourney())progress.add('talk1');
  mark('partner:'+selected);
+ if(musicEnabled)score.playStinger('newpal');
  leaveOpening();enterJourney(selected);
  say(names[selected]+' joined you!',2);
  if(!still())$('guide').animate?.([{opacity:0,translate:'0 -12px'},{opacity:1,translate:'0 0'}],{duration:360,easing:'ease-out'})
@@ -191,7 +201,12 @@ $('changePal').onclick=()=>{
 };
 
 function openingCamera(narrow,focal){
- if(!$('trainers').hidden||openingStep==='request'){
+ if(!$('trainers').hidden){
+  unit=Math.min(width*(narrow?.24:.145),height*(narrow?.098:.207));
+  Object.assign(cam,{up:1,down:0,x:narrow?0:-width*.221/unit,focus:1.45-height*(narrow?.316:.032)/unit,dist:22});
+  return
+ }
+ if(openingStep==='request'){
   cam.focus=(narrow?1.34-height*.19/unit:1.42);
   return
  }
@@ -204,9 +219,10 @@ function openingCamera(narrow,focal){
   cam.z=0;cam.up=C(.58);cam.down=S(.58);
   cam.focus=narrow?1-height*.17/unit:1;
  }else{
-  unit=Math.min(width*.111,height*(narrow?.098:.135));
-  cam.x=narrow?0:-width*.205/unit;
-  cam.focus=narrow?1-height*.15/unit:1;
+  const mix=demo.frame;
+  unit+=(Math.min(width*.118,height*(narrow?.098:.135))-unit)*mix;
+  cam.x=narrow?0:-width*(.23-.025*mix)/unit;
+  cam.focus=narrow?1-height*(.17-.02*mix)/unit:1.06-.06*mix;
  }
  cam.dist=focal/unit
 }
@@ -228,9 +244,9 @@ function drawOutage(){
 $('tryMove').onclick=()=>{
  if(openingStep!=='selection')return;
  const a=fighter(pick.value,0),b=fighter(pick.value==='slimebun'?'bonepup':'slimebun',1);
- a.x=-1.15;b.x=1.15;a.yaw=Math.PI/2;b.yaw=-Math.PI/2;
+ a.x=0;b.x=a.id==='mistkitty'?0:1.16;a.yaw=Math.PI/2;b.yaw=-Math.PI/2;
  a.hp=a.id==='cuddlecrown'?32:0;b.guard=a.id==='flufflelgolem';
- team=[a,b];particles=[];demo={elapsed:0,hit:false,returnHit:false};
+ team=[a,b];particles=[];demo={frame:0,rivalScale:0,elapsed:0,hit:false,returnHit:false};
  setLabel('tryMove','Replay special');
  setLabel('line',abilities[a.id][0]+' · '+abilities[a.id][3]+'.');
  if(still()){stepDemo(.43);stepDemo(.48)}
@@ -238,10 +254,15 @@ $('tryMove').onclick=()=>{
 function stepDemo(dt){
  const [a,b]=team;
  demo.elapsed+=dt;
- const t=demo.elapsed;
+ const t=demo.elapsed, cat=a.id==='mistkitty',left=cat?-2.12:-1.16;
+ const frame=demo.frame=still()?1:ramp(t,0,.39)*(1-ramp(t,2.12,2.65));
+ demo.rivalScale=still()?1:ramp(t,.21,.41)*(1-ramp(t,1.94,2.15));
+ if(!demo.hit)a.x=left*frame;
  for(const p of team)for(const key of ['attack','hit','veil','shell','burn','cd'])p[key]=Math.max(0,(p[key]||0)-dt);
  if(!demo.hit&&t>=.42){
-  demo.hit=true;strike(a,b,1);particles=[];
+  demo.hit=true;a.x=left;strike(a,b,1);particles=[];
+  if(a.cast)Object.assign(a.cast,{duration:1.08,preview:true});
+  a.attack=b.hit=0;
   const results={cuddlecrown:'Damage 32 → '+a.hp,gemmuncher:'Charge +'+Math.round(a.charge),
    flufflelgolem:'Guard broken',mistkitty:'Slipped behind the rival',cogcritter:'Ready again in '+a.cd+'s'};
   setLabel('line',abilities[a.id][0]+' · '+(results[a.id]||abilities[a.id][3])+'.')
@@ -250,13 +271,21 @@ function stepDemo(dt){
   demo.returnHit=true;strike(b,a,0);particles=[];
   setLabel('line',a.veil?'Dusk Veil · Counterattack avoided.':'Shell Wall · Reduced knockback.')
  }
- if(still()){a.attack=b.attack=0;return;}
- const f=Math.min(1,Math.max(0,(t-.42)/.72));
- if(a.id!=='mistkitty'){
-  b.x=1.15+Math.sign(b.vx)*f*(a.id==='puddleimp'?1.15:.6);
-  b.y=4*f*(1-f)*Math.max(0,b.vy)*.14
- }
- if(a.id==='runturtle'&&demo.returnHit)a.x=-1.15-.24*Math.min(1,(t-.89)*4);
+ if(still()){a.attack=b.attack=0;if(cat){a.x=2.12;b.yaw=1.25}return;}
+ // Stage the reaction separately from the immediate combat calculation.
+ const contact={lanternwhisp:.88,slimebun:.86,bonepup:.99,flufflelgolem:.68,mistkitty:.79}[a.id]??.74;
+ const age=t-contact, pull=a.id==='puddleimp',kick=a.id==='slimebun';
+ const recoil=ramp(age,0,pull?.56:.32)*(1-ramp(t,1.7,2.1));
+ const arc=Math.min(1,Math.max(0,age/(kick?.84:.49)));
+ b.hit=age<0?0:.19*(1-ramp(age,0,.24));
+ b.x=cat?-.42*recoil:1.16+(pull?-.64:.52)*recoil;
+ b.y=4*arc*(1-arc)*(kick?1.18:pull?0:.24);
+ const cross=cat?ramp(t,.42,.8):0;
+ a.x=(left+(cat?4.24*cross:0)-(a.id==='runturtle'?.24*ramp(t,.89,1.14):0))*frame;
+ const idle=-.24+.22*S(clock*.95);
+ a.yaw=idle+((1-2*cross)*1.26-idle)*frame;
+ b.yaw=-1.25+2.5*cross;
+ if(cat)a.y=1.48*S(Math.PI*cross);
  if(t>2.65)refreshPal()
 }
 
@@ -446,7 +475,7 @@ $('resetPetals').onclick=()=>{
 
 // Practice swaps in two temporary fighters and never calls the campaign or KO loops.
 let trialState=null,rewardAt=null,prizeOpen=false;
-function beaconCharge(){return countLit()*10}
+function beaconCharge(){return countLit()*10+(progress.has('sun-chest')?5:0)}
 function offerCharge(result=null){
  rewardAt=null;prizeOpen=paused=true;keys.clear();cam.drag=null;
  $('prize').hidden=false;
@@ -519,32 +548,93 @@ function stepTrial(dt){
 for(const [i,key] of ['J','K','U'].entries())$('trial'+key).onclick=()=>practiceHit(i);
 $('trialExit').onclick=()=>endTrial();
 
-// Follow the Pal's actual path around corners and across narrow bridges.
+// Have the Pal follow the trainer’s path around corners and across narrow bridges.
 let escort;
+const companionGap=.86;
 function followPal(a,dt){
  if(!trainer)return;
- if(!escort||distance(escort,a)>4){
+ if(!escort||distance(escort,a)>10){
   escort=null;
-  for(const [dx,dz] of [[-1,.75],[1,.75],[0,-1.3],[0,1.3]]){
+  for(const [dx,dz] of [[-1.05,1.05],[1.05,1.05],[0,-1.3],[0,1.3]]){
    const x=a.x+dx,z=a.z+dz;
    if(ground(x,z)&&clearPath(x,z,.32)&&openLine(a,{x,z},.22)){
-    escort={x,z,yaw:Math.atan2(-dx,-dz),stride:0,walk:0,path:[]};break
+    escort={x,z,yaw:Math.atan2(-dx,-dz),stride:0,walk:0,speed:0,path:[]};break
    }
   }
  }
  const p=escort;
  if(!p)return;
+ // Drop stale footprints when the Pal doubles back past the trainer.
+ if(distance(p,a)<1.1&&openLine(p,a,.22))p.path.length=0;
  const end=p.path.at(-1)||p;
  if(distance(end,a)>.09&&ground(a.x,a.z))p.path.push({x:a.x,z:a.z});
- let moved=0,budget=dt*8;
- while(p.path.length&&budget>0&&(distance(p,a)>1.28||p.path.length>17)){
+ // Track remaining trail length instead of switching between zero and full speed.
+ let remaining=0,prev=p;
+ for(const point of p.path){remaining+=distance(prev,point);prev=point}
+ const gap=Math.max(0,remaining-1.28);
+ // Ease into a brisk walk. Keep a small reserve for catching up after a dodge.
+ const speed=Math.min(3.45,Math.sqrt(20*gap),gap*6);
+ p.speed+=Math.max(-12*dt,Math.min(9*dt,speed-p.speed));
+ let moved=0,budget=Math.min(gap,dt*p.speed);
+ while(p.path.length&&budget>0){
   const target=p.path[0],d=distance(p,target);
-  if(d<.001){p.path.shift();continue}
+  if(d<.00001){p.path.shift();continue}
   const step=Math.min(d,budget);
-  p.yaw=Math.atan2(target.x-p.x,target.z-p.z);
-  p.x+=step*Math.sin(p.yaw);p.z+=step*Math.cos(p.yaw);
-  budget-=step;moved+=step
+  const x=p.x+(target.x-p.x)*step/d,z=p.z+(target.z-p.z)*step/d;
+  // A looping trail can cross the trainer even when its remaining length is long.
+  const nextGap=Math.hypot(x-a.x,z-a.z);
+  if(nextGap<companionGap&&nextGap<distance(p,a)){
+   p.path.length=0;p.speed=0;break
+  }
+  p.x=x;p.z=z;
+  budget-=step;moved+=step;
+  if(step===d)p.path.shift()
  }
- p.stride+=moved*3.6;
- p.walk+=((moved>0?1:0)-p.walk)*Math.min(1,dt*12)
+ if(moved>.0001){
+  const next=p.path[1]||p.path[0]||a;
+  const turn=Math.atan2(next.x-p.x,next.z-p.z)-p.yaw;
+  p.yaw+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-18*dt))
+ }
+ const run=Math.min(1,Math.max(0,(p.speed-1.55)/1.45));
+ p.stride=(p.stride+moved*2*Math.PI/(1.26+.52*run))%(2*Math.PI);
+ p.walk+=(Math.min(1,moved/Math.max(dt,.00001))*(.7+.3*run)-p.walk)*(1-Math.exp(-18*dt))
+}
+
+// The roster has its own lighting so an Adventure storm can't obscure faces.
+function renderTrainerStage(){
+ const id=previewTrainer,i=trainers.indexOf(id),t=still()?0:clock;
+ const age=still()?2:Math.max(0,t-previewStart),p=Math.min(1,age/1.16);
+ const beat=Math.sin(Math.PI*p)**2,tilt=Math.sin(2*Math.PI*p)*Math.sin(Math.PI*p);
+ const [x,y]=project(0,0),r=unit*1.39,mid=y-r;
+ const hue=['#4e9889','#4296b0','#cb8542','#c57484','#547fc6','#a173ae'][i];
+ const gradient=bg.createLinearGradient(0,0,width,height*.34);
+ gradient.addColorStop(0,'#091d38');gradient.addColorStop(.56,'#163c5a');gradient.addColorStop(1,hue);
+ bg.fillStyle=gradient;bg.fillRect(0,0,width,height);
+ bg.save();bg.translate(x,mid);
+ function circle(radius,line,fill){
+  bg.beginPath();bg.arc(0,0,radius,0,tau);
+  if(fill){bg.fillStyle=fill;bg.fill()}
+  bg.strokeStyle=line;bg.stroke()
+ }
+ circle(r*1.08,'#ffffff4a','#ffffff12');circle(r*1.15,'#ffffff40');
+ for(let k=0;k<48;k++){
+  bg.rotate(tau/48);bg.fillStyle=k%6?'#ffffff57':'#ffe499';
+  bg.fillRect(-1,r*1.1,2,r*(k%6?.021:.054))
+ }
+ for(let k=0;k<12;k++){
+  const a=k*2.4+t*.036,rad=r*(.65+.36*(k%3)+beat*.17);
+  bg.save();bg.translate(rad*C(a),rad*S(a));bg.rotate(.785);
+  bg.fillStyle=k%2?'#fff3bd':'#cafffa';const size=3+beat*4+S(t*2+k);
+  bg.fillRect(-size/2,-size/2,size,size);bg.restore()
+ }
+ bg.beginPath();bg.ellipse(0,r,unit*.84,unit*.104,0,0,tau);bg.fillStyle='#041d3966';bg.fill();bg.restore();
+ gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ gl.uniform2f(u('size'),2*unit/width,2*unit/height);
+ gl.uniform4f(u('axes'),1,0,1,0);gl.uniform2f(u('lens'),cam.focus,cam.dist);
+ gl.uniform3f(u('illumination'),1.12,1.09,1.06);gl.uniform3f(u('sunDir'),-.4,.53,.75);
+ for(const key of ['land','hallMesh'])gl.uniform1i(u(key),0);
+ gl.uniform1i(u('actor'),1);
+ const yaw=.11*S(t*.9)+[.46,-.64,.7,-.38,.42,-.75][i]*tilt;
+ const hop=[.045,.17,.09,.12,0,.06][i]*beat;
+ lab.showHuman(id,0,0,2.85,t,yaw,hop,0,0,0,{id,age,beat,tilt})
 }

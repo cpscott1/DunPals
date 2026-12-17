@@ -6,7 +6,11 @@ dst=root/'rigged'
 dst.mkdir(exist_ok=True)
 pack=lambda n:struct.pack('<I',n)
 def fit(name,sh,hip,aw):
- d=(root/(name+'.glb')).read_bytes()
+ source=root/(name+'.glb')
+ if root.name=='trainers' and name=='maya':
+  clean=root.parent/'art/maya/Maya-clean.glb'
+  if clean.exists():source=clean
+ d=source.read_bytes()
  end=20+int.from_bytes(d[12:16],'little')
  doc=json.loads(d[20:end]);buf=bytearray(d[end+8:])
  pr=doc['meshes'][0]['primitives'][0];attr=pr['attributes']
@@ -15,6 +19,12 @@ def fit(name,sh,hip,aw):
   return np.frombuffer(buf,dt,dim*a['count'],v.get('byteOffset',0)).copy().reshape(-1,dim)
  p=read(attr['POSITION'],3)
  origin=(p.min(0)+p.max(0))/2;origin[1]=p[:,1].min();h=np.ptp(p[:,1])
+ ind=read(pr['indices'],1,'<u2' if doc['accessors'][pr['indices']]['componentType']==5123 else '<u4').reshape(-1,3)
+ is_trainer=root.name=='trainers'
+ if is_trainer:
+  from trainer_hands import FITS,free_hand,refine,articulate
+  pos,norm,uv,ind=refine(name,(p-origin)/h,read(attr['NORMAL'],3),read(attr['TEXCOORD_0'],2),ind)
+  p=pos*h+origin
  x,y,z=((p-origin)/h).T
  joints=[[0,hip,0],[0,hip+.09,0],[0,sh-.04,0],[0,sh+.06,0]]
  names=['Hips','Spine','Chest','Head'];parents=[-1,0,1,2]
@@ -52,21 +62,42 @@ def fit(name,sh,hip,aw):
   knee=smooth(hip*.54-y,.085);foot=smooth(.09-y,.052)
   w[:,a:a+6]=np.stack([arm*(1-fore),arm*fore*(1-palm),arm*palm,lower*(1-knee),lower*knee*(1-foot),lower*foot],1)
  # Weld split UV seams and diffuse across neighboring triangles.
- ind=read(pr['indices'],1,'<u2' if doc['accessors'][pr['indices']]['componentType']==5123 else '<u4').reshape(-1,3)
  _,inv=np.unique(np.round(p/h,5),axis=0,return_inverse=True);inv=inv.ravel()
  edges=inv[ind];u=edges.ravel();v=np.roll(edges,1,axis=1).ravel()
  for _ in range(3):
   avg=np.zeros((inv.max()+1,16));np.add.at(avg,u,w[np.roll(ind,1,axis=1).ravel()]);np.add.at(avg,v,w[ind.ravel()])
   w=.55*w+.45*(avg/np.maximum(avg.sum(1,keepdims=True),1))[inv]
+ if name=='hana':
+  # Keep the boot rigid through its upper and blend into the shin above it.
+  boot=1-smooth(y-.108,.055)
+  w*=1-boot[:,None]
+  w[np.arange(len(x)),np.where(x<0,9,15)]+=boot
+ if is_trainer:
+  wrist,seed,rest=np.array(FITS[name])
+  joint=6 if wrist[0]<0 else 12
+  joints[joint]=wrist.tolist()
+  mask=free_hand(name,pos,ind)
+  depth=(pos-wrist)@((seed-wrist)/np.linalg.norm(seed-wrist))
+  if name!='maya':depth=wrist[1]-y
+  bind=smooth(depth+.058,.055)*mask
+  palm=smooth(depth,.038)
+  w*=1-bind[:,None]
+  w[:,joint]+=palm*bind;w[:,joint-1]+=(1-palm)*bind
+  assert np.count_nonzero(bind>.99)>40,name
+  w=articulate(name,pos,w,joint,joints,parents,names)
  ids=np.argsort(-w,axis=1)[:,:4];wt=np.take_along_axis(w,ids,axis=1);wt/=wt.sum(1,keepdims=True)
- assert np.isfinite(wt).all() and len(set(ids[wt>.1]))==16, (name,wt.max(),set(ids[wt>.1]))
+ assert np.isfinite(wt).all() and len(set(ids[wt>.1]))==len(joints), (name,wt.max(),set(ids[wt>.1]))
  def add(arr,kind,dt=5126):
-  arr=np.asarray(arr,dtype='<f4' if dt==5126 else 'u1')
+  arr=np.asarray(arr,dtype='<f4' if dt==5126 else '<u4' if dt==5125 else 'u1')
   while len(buf)%4:buf.append(0)
   views=doc['bufferViews'];views.append(dict(buffer=0,byteOffset=len(buf),byteLength=arr.nbytes));buf.extend(arr.tobytes())
   acc=dict(bufferView=len(views)-1,componentType=dt,count=len(arr),type=kind)
   if kind=='SCALAR':acc.update(min=[float(arr.min())],max=[float(arr.max())])
   doc['accessors'].append(acc);return len(doc['accessors'])-1
+ if is_trainer:
+  attr.update(POSITION=add(p,'VEC3'),NORMAL=add(norm,'VEC3'),TEXCOORD_0=add(uv,'VEC2'))
+  doc['accessors'][attr['POSITION']].update(min=p.min(0).tolist(),max=p.max(0).tolist())
+  pr['indices']=add(ind.ravel().tolist(),'SCALAR',5125)
  attr.update(JOINTS_0=add(ids,'VEC4',5121),WEIGHTS_0=add(wt,'VEC4'))
  nodes=doc['nodes'];nodes[0]['skin']=0;doc['scenes'][0]['nodes'].append(1)
  bind=[]
@@ -75,8 +106,9 @@ def fit(name,sh,hip,aw):
   nodes.append(dict(name=names[k],translation=local.tolist()))
   if parent>=0:nodes[parent+1].setdefault('children',[]).append(k+1)
   M=np.eye(4);M[3,:3]=-j;bind.append(M)
- doc['skins']=[dict(name=name,skeleton=1,joints=list(range(1,17)),inverseBindMatrices=add(bind,'MAT4'))]
+ doc['skins']=[dict(name=name,skeleton=1,joints=list(range(1,len(joints)+1)),inverseBindMatrices=add(bind,'MAT4'))]
  doc['extras']=dict(pivots=joints,parents=parents)
+ if is_trainer:doc['extras']['freeHand']=joint
  doc['animations']=[]
  for clip,tracks in [('Idle',[(2,0,[0,.027,0,-.02,0]),(3,1,[0,.07,0,-.07,0])]),('Greet',[(3,0,[0,.12,0,.08,0]),(4,0,[0,-.23,-.24,-.2,0]),(5,0,[0,-.96,-1.14,-.96,0]),(6,2,[0,.22,-.22,.22,0])])]:
   if name=='mentor' and clip=='Greet':

@@ -63,7 +63,7 @@ const lab=(()=>{
   if(result==='passed')return '<p class="note">✓ All four tests passed · Emergency Shield equipped</p><p>When a hit would bring damage to 75 or more, your shield absorbs up to 15 damage across hits. Once per battle. Watch the meter!</p>'+row(button('fight','Try in Battle','primary')+button('inside','Back to workshop'));
   const choice=(id,label,selected)=>button(id,label,selected?'chosen':'',testing);
   const code='if damage '+(op||'?')+' '+(limit||'?')+':';
-  return '<p><strong>Mr. Cam</strong> · At 100 damage Cog loses a life. Turn his shield on at 75 damage or higher.</p>'+
+  return '<p class="labPrompt"><strong>Mr. Cam</strong> Cog loses a life at 100 damage. Turn on his shield at 75 or higher.</p>'+
    '<pre class="program">'+code.replace('<','&lt;')+'<br>    activate_shield()</pre>'+
    row(['<','>','>='].map((v,i)=>choice('op'+i,['&lt; less than','&gt; greater than','≥ at least'][i],op===v)).join(''))+
    row([50,75,90].map(v=>choice('limit'+v,v,limit===v)).join('')+button('test',testing?'Testing…':'Test on Cog','primary',testing||!op||!limit))+
@@ -211,8 +211,8 @@ const lab=(()=>{
   if(e.target!==root)return;
   const [x,y,r]=project(.55,.35,.26);
   if(room===-1&&!bench){
-   const [bx,by,bp]=project(0,-2.16,1.1);
-   if(Math.abs(e.clientX-bx)<bp*1.6&&Math.abs(e.clientY-by)<bp*1.1)return act('bench')
+   const [bx,by,bp]=project(0,-2.16,1.51);
+   if(Math.abs(e.clientX-bx)<bp*1.6&&Math.abs(e.clientY-by)<bp*1.45)return act('bench')
   }
   if(room===-1&&Math.hypot((e.clientX-x)/r,(e.clientY-y)/(r*.55))<1.7)act('hatch');
   else if(room===-2&&Math.abs(e.clientX-width/2)<unit*2.5)act('inside')
@@ -227,7 +227,73 @@ const lab=(()=>{
   if(e.code==='Digit1')act('S');if(e.code==='Digit2')act('B');
   if(e.code==='Backspace'){e.preventDefault();act('undo')}
  }
- function scenery({box,drum,ring,halo,pool,tri,quad}){
+ // Build the instrument as part of the cached room mesh. The lit facets use
+ // the actual shield rule, so failed comparisons also show the player's result.
+ function shieldStation({box,drum,tri,quad,halo,material}){
+  const navy='#102637',blue='#215465',edge='#397482',brass='#ce8740',rim='#ffda83',wood='#743e28';
+  const z=-2.16;
+  function dial(x,y,Z,r,color){
+   for(let i=0;i<40;i++){
+    const pt=a=>[x+r*C(a),y+r*S(a),Z];
+    tri([x,y,Z],pt(i*tau/40),pt((i+1)*tau/40),color)
+   }
+  }
+  // Chamfered cabinet, copper edging and recessed drawers.
+  function casework(y,w,h,d,col){
+   const points=[[w-.14,d],[-w+.14,d],[-w,d-.14],[-w,-d+.14],[-w+.14,-d],[w-.14,-d],[w,-d+.14],[w,d-.14]];
+   const at=(i,Y)=>[points[i%8][0],Y,z+points[i%8][1]];
+   for(let i=0;i<8;i++){
+    quad(at(i,y),at(i+1,y),at(i+1,y+h),at(i,y+h),col,[.88,.72,.55,.5,.48,.66,.68,1][i]);
+    tri([0,y+h,z],at(i,y+h),at(i+1,y+h),col)
+   }
+  }
+  casework(.01,1.47,.12,.59,navy);casework(.13,1.49,.045,.61,brass);
+  casework(.175,1.44,.72,.56,blue);
+  for(const side of [-1,1]){
+   for(let j=0;j<2;j++){
+    const x=side*.91,y=.22+j*.33;
+    box(x,y,-1.58,.8,.30,.06,navy);
+    box(x,y+.025,-1.54,.74,.24,.04,edge);
+    box(x,y+.14,-1.49,.29,.047,.08,rim)
+   }
+   box(side*1.335,.18,-1.59,.045,.7,.08,brass)
+  }
+  for(let j=0;j<6;j++)box(0,.25+.1*j,-1.587,.83,.052,.06,navy);
+  casework(.89,1.58,.13,.67,wood);casework(1.02,1.59,.042,.68,rim);
+  casework(1.062,1.55,.055,.64,blue);
+  // Twin energy cells, brass compression fittings and terminal switches.
+  for(const side of [-1,1]){
+   const x=side*1.17;
+   drum(x,1.117,z,.28,.22,.16,32,navy);
+   drum(x,1.27,z,.183,.183,.91,32,blue);
+   for(let i=0;i<5;i++){
+    material(15);drum(x,1.32+i*.161,z,.207,.207,.115,32,'#ffffff');material(0)
+   }
+   for(const y of [1.23,2.13])drum(x,y,z,.25,.25,.094,32,brass,rim);
+   drum(x,2.224,z,.21,.09,.13,32,blue);drum(x,2.354,z,.095,.07,.07,24,rim);
+   for(const dx of [-.174,.174])box(x+dx,1.31,z+.135,.036,.82,.045,brass);
+   for(let j=0;j<3;j++)drum(side*(.77+j*.21),1.117,-1.73,.074,.065,.078,16,navy,j===0?rim:'#e57b43')
+  }
+  const y=2.02;
+  box(0,1.1,-2.5,.62,1.04,.29,brass);
+  dial(0,y,-2.32,.924,navy);halo(0,y,-2.3,.91,brass);
+  dial(0,y,-2.28,.797,blue);dial(0,y,-2.26,.73,navy);
+  for(let i=0;i<36;i++){
+   const a=i*tau/36;
+   dial(.766*C(a),y+.766*S(a),-2.24,i%3?.013:.031,rim)
+  }
+  // Domed enamel escutcheon with a raised gold border and crystal core.
+  const outline=[[0,.57],[.51,.39],[.48,-.05],[.39,-.29],[.23,-.45],[0,-.61],[-.23,-.45],[-.39,-.29],[-.48,-.05],[-.51,.39]];
+  const point=(i,r,Z)=>[outline[i%10][0]*r,y+outline[i%10][1]*r,Z];
+  for(let i=0;i<10;i++){
+   quad(point(i,1,-2.21),point(i+1,1,-2.21),point(i+1,.85,-2.13),point(i,.85,-2.13),i<5?brass:rim);
+   material(15);tri(point(i,.85,-2.13),point(i+1,.85,-2.13),[0,y,-1.99],'#ffffff',i<5?.61:.91);material(0)
+  }
+  for(const side of [-1,1])tri([0,y+.32,-1.97],[.19*side,y,-1.97],[0,y-.33,-1.97],side<0?'#fffae4':rim);
+  for(let j=0;j<8;j++)box((j-3.5)*.146,1.118,-1.74,.12,.045,.22,j%3?rim:'#61cabe')
+ }
+ function scenery(parts){
+  const {box,drum,ring,halo,pool,tri,quad}=parts;
   const gold='#e7ab51',oak='#804a39',teal='#186568',coal='#282138',ivory='#ffdc87';
   const outside=room===-2;
   if(outside){
@@ -278,25 +344,64 @@ const lab=(()=>{
    }
    return
   }
-  for(let i=0;i<28;i++)box(0,-.21,-7+i*.53,25,.21,.512,['#78422f','#65382c','#884d33'][i%3]);
-  box(0,0,-4.42,28,11,.4,coal);
-  for(let j=-7;j<=7;j++){
-   const x=j*1.65;
-   box(x,.06,-4.16,1.56,6,.11,j%2?'#244553':'#21434a');
-   box(x-.8,0,-4,.13,7,.25,oak);box(x-.8,.1,-3.85,.047,7,.03,gold);
+  box(0,-.21,2,32,.21,18,oak);
+  box(0,0,-4.5,32,11,.36,'#162c39');
+  // Framed wall panels, brass chair rail, and illuminated clock faces.
+  for(let j=-6;j<=6;j++){
+   const x=j*2.52;
+   box(x,.04,-4.24,2.45,7,.12,'#224653');
+   box(x,.03,-4.15,2.38,1.18,.11,'#493029');
+   box(x-1.26,0,-4.12,.16,7,.28,'#573022');
+   box(x-1.26,.1,-3.97,.034,7,.025,gold);
    if(j%2===0){
-    box(x,2.1,-3.74,.46,1.55,.28,ivory);
-    for(let k=0;k<4;k++)box(x,2.08+k*.5,-3.55,.53,.064,.12,oak)
+    for(let k=-2;k<=2;k++)box(x+k*.36,1.56,-4.12,.315,2.35,.09,'#376271');
+    for(const y of [1.56,2.31,3.06,3.81])box(x,y,-4.03,1.87,.045,.1,gold);
    }else{
-    halo(x,3.15,-3.66,.62,gold);
-    for(let k=0;k<12;k++)box(x+.63*C(k*tau/12),3.06+.63*S(k*tau/12),-3.65,.16,.18,.14,gold)
+    const at=(a,r,z)=>[x+r*C(a),2.79+r*S(a),z];
+    for(let k=0;k<64;k++)tri([x,2.79,-3.95],at(k*tau/64,.76,-3.95),at((k+1)*tau/64,.76,-3.95),'#12323e');
+    halo(x,2.79,-3.93,.79,gold);halo(x,2.79,-3.92,.19,oak);
+    function hand(a,r,w,col,z){
+     const end=at(a,r,z),b=at(a+Math.PI/2,w,z),d=at(a-Math.PI/2,w,z);
+     tri(b,d,end,col);tri(b,d,at(a,-.11,z),col)
+    }
+    for(let k=0;k<12;k++){
+     const a=k*tau/12;
+     quad(at(a-.035,.58,-3.9),at(a+.035,.58,-3.9),at(a+.035,.68,-3.9),at(a-.035,.68,-3.9),ivory)
+    }
+    hand(2.56,.43,.061,gold,-3.87);hand(.87,.56,.041,ivory,-3.85);
    }
   }
+  for(const y of [.16,1.21,4.08]){
+   box(0,y,-4,32,.14,.21,'#693826');box(0,y+.14,-3.98,32,.03,.24,gold)
+  }
   for(const x of [-5.8,5.8]){
-   for(let k=0;k<3;k++)box(x,k*.75,-2.29,1.54,.12,1.2,oak);
-   for(let k=-2;k<=2;k++)drum(x+.27*k,1.62,-2.25,.1,.15,.34+.07*k,8,k%2?gold:teal)
+   box(x,.025,-2.45,2.04,1.39,.98,'#452b28');
+   for(const side of [-1,1]){
+    box(x+side*.48,.14,-1.94,.91,1.17,.1,teal);
+    box(x+side*.16,.69,-1.84,.09,.22,.08,gold);
+    box(x+side*.95,1.39,-2.72,.09,1.5,.14,oak)
+   }
+   for(const y of [1.39,2.16,2.91]){
+    box(x,y,-2.4,2.16,.11,1.17,oak);box(x,y+.02,-1.8,2.1,.026,.035,gold)
+   }
+   for(let k=-4;k<=4;k++){
+    const h=.48+.095*C(k*4+x);
+    box(x+.19*k,1.5,-2.13,.17,h,.42,[teal,'#963f31',ivory,'#35475a'][(k+4)&3]);
+    box(x+.19*k,1.62,-1.91,.16,.025,.024,gold)
+   }
+   for(let k=-2;k<=2;k++){
+    const h=.32+.09*S(k*3+x),X=x+.36*k;
+    drum(X,2.27,-2.33,.145,.145,h,24,k%2?teal:'#a95834');
+    drum(X,2.27+h,-2.33,.15,.12,.056,24,gold)
+   }
   }
   if(room===-1){
+   for(const [x,z,r] of [[-2.27,.15,.69],[2.45,.39,.53]]){
+    pool(x,z,r,r*.64,'#663827',.004,40);pool(x,z,r*.74,r*.45,'#492b24',.007,40)
+   }
+  }
+  if(room===-1){
+   shieldStation(parts);
    drum(.55,0,.35,1.91,1.85,.1,52,coal);ring(.55,.11,.35,1.86,.08,ivory);
    for(let j=0;j<12;j++)drum(.55+1.75*C(j*tau/12),.11,.35+1.75*S(j*tau/12),.055,.055,.045,8,gold)
   }else{
@@ -326,7 +431,9 @@ const lab=(()=>{
   gl.uniformMatrix4fv(u('bones[0]'),false,bones);
   gl.vertexAttrib4f(3,0,0,0,0);gl.vertexAttrib4f(4,1,0,0,0);
   gl.uniform1f(u('yaw'),yaw);gl.uniform1f(u('flash'),0);
-  gl.drawElements(gl.TRIANGLES,m.count,gl.UNSIGNED_INT,0)
+  if(m===studioAssets.mentor)gl.uniform1i(u('branded'),1);
+  gl.drawElements(gl.TRIANGLES,m.count,gl.UNSIGNED_INT,0);
+  if(m===studioAssets.mentor)gl.uniform1i(u('branded'),0)
  }
  function badge(text,x,z,y,color='#ffe3a1'){
   const [a,b]=project(x,z,y);
@@ -337,14 +444,21 @@ const lab=(()=>{
   const outside=room===-2,vault=room>=0;
   Object.assign(cam,{classic:false,angle:0,x:0,z:outside?1.98:vault?1.45:1.1,focus:outside?2.54:vault?.24:.5,c:1,s:0,dist:13,up:C(outside?.235:vault?.49:.53),down:S(outside?.235:vault?.49:.53)});
   unit=Math.min(width/(vault?12.8:11.4),height/(outside?11.7:8.8));
+  if(bench){
+   cam.up=C(.26);cam.down=S(.26);cam.focus=.59;cam.z=.4;
+   unit=Math.min(width/8.7,height/7.3)
+  }
   ctx.clearRect(0,0,width,height);if(outside)drawSky(climate(26,1));else{bg.fillStyle='#21182b';bg.fillRect(0,0,width,height)}
   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform2f(u('size'),2*unit/width,2*unit/height);
   gl.uniform4f(u('axes'),1,0,cam.up,cam.down);gl.uniform2f(u('lens'),cam.focus,cam.dist);
   gl.uniform3f(u('illumination'),1,.97,.92);gl.uniform3f(u('sunDir'),-.35,.66,.72);gl.uniform3f(u('hazeColor'),.63,.45,.31);
   gl.uniform1f(u('haze'),0);gl.uniform1f(u('night'),0);gl.uniform1i(u('lite'),1);gl.uniform1i(u('actor'),0);
-  gl.uniform1i(u('hallMesh'),0);gl.uniform1i(u('scenery'),0);gl.uniform1f(u('time'),t);
+  gl.uniform1i(u('hallMesh'),0);gl.uniform1f(u('time'),t);
+  gl.uniform1f(u('shieldState'),bench&&sample>=0?Number(shieldRule(samples[sample],op,limit)):-1);
+  gl.uniform1i(u('interior'),!outside);gl.uniform1i(u('labFloor'),room===-1);
   const land=stage();gl.uniform1i(u('land'),1);gl.uniform3f(u('base'),0,0,-cam.z);
   gl.bindVertexArray(land.vao);gl.drawArrays(gl.TRIANGLES,0,land.count);gl.uniform1i(u('land'),0);
+  gl.uniform1i(u('interior'),0);
   const {ClockWorkshop:house,VaultHatch:hatch,VaultDummy:dummy,VaultGate:door,mentor}=studioAssets;
   if(outside){
    draw(grove.Laurel,-4.95,0,-3.7,4.9,.35);
@@ -354,8 +468,8 @@ const lab=(()=>{
    draw(house,0,.092,-1.53,7.48);
   }
   if(room===-1){
-   draw(studioAssets.ShieldBench,0,0,-2.16,2.18,0);
-   if(!bench)badge('Shield lab',0,-2.16,2.35,'#89fff0');
+
+   if(!bench)badge('Shield lab',0,-2.16,3.13,'#89fff0');
    draw(hatch,.55,.11,.35,hatch.thickness);
    if(!bench)badge('Open hatch  ·  E',.55,1.96,.12)
   }
@@ -416,9 +530,9 @@ const lab=(()=>{
   }
   if(d<3.1||pin===p.id)badge(p.npc,p.x,p.z,y+p.h+.23)
  }
- function showHuman(id,x,z,h,t,yaw,y=0,stride=0){
+ function showHuman(id,x,z,h,t,yaw,y=0,phase=0,walk=0,run=0,gesture=null){
   const m=studioAssets[id];
-  draw(m,x,y+.02,z,h,yaw,residentPose(m,t,-1,stride))
+  draw(m,x,y+.008,z,h,yaw,m.clips?stridePose(m,t,phase,walk,run):residentPose(m,t,-1,phase,walk,run,gesture))
  }
  return {enter,exit,key,frame,guide,resident,showHuman,get active(){return active}}
 })();

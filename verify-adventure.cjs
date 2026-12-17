@@ -72,10 +72,16 @@ for(let j=0;j<600;j++){
  const p=delivery(j/60);assert(Math.hypot(p.x,p.z)>4.88 && ground(p.x,p.z) && clearPath(p.x,p.z))
 }
 assert(!clearPath(5.08,-3.27));assert(clearPath(5.08,-2.05));
+// At walking pace the courier reaches the center lane on the return trip.
 team[0].x=5.15;team[0].z=0;
+keys.add('KeyW')
+for(let j=0;j<79;j++)step(1/60)
+keys.clear();assert(Math.abs(team[0].y-.36)<1e-6)
+reset(true,true)
+team[0].x=6.2;team[0].z=0;
 for(const k of ['KeyW','KeyS']){
  keys.add(k);
- for(let j=0;j<20;j++){
+ for(let j=0;j<79;j++){
   step(1/60);const a=team[0];
   assert(Math.abs(a.y-marketHeight(a.x,a.z))<1e-6)
  }

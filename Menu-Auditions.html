@@ -1,0 +1,25 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DunPals · Menu auditions</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top left,#204852,transparent 70%),#0c1326;color:#fcf3df;font:16px/1.55 system-ui;min-height:100vh}main{width:min(640px,92%);margin:auto;padding:7vh 0}header{color:#ffd285;font:bold 13px system-ui;letter-spacing:.2em}h1{font:normal clamp(36px,7vw,54px) Georgia;margin:18px 0}p,small{color:#bed3da}button{width:100%;display:flex;gap:20px;align-items:center;text-align:left;background:#152639;color:inherit;border:1px solid #405465;padding:16px 20px;margin:10px 0;border-radius:14px;font:600 18px system-ui;cursor:pointer}button:hover,button[aria-pressed=true]{border-color:#ffce82;background:#234350}b{color:#ffd285}small{display:block;font:14px/1.6 system-ui}audio{width:100%;margin:14px 0}#status{color:#96e3d1}
+</style><main><header>✦ &nbsp; DUNPALS &nbsp; / &nbsp; MUSIC ROOM</header><h1>Choose the opening mood</h1><p>Switch themes to compare the same moment. Each track loops. Your game stays unchanged.</p><section></section><audio controls loop preload="metadata" src="audio/mp3/menu_horizon.mp3"></audio><div id="status" role="status">Beyond the Rift (active menu) selected</div></main>
+<script>
+const player=document.querySelector('audio'),statusLine=document.querySelector('#status')
+player.volume=.22
+const themes=[['menu_horizon','Beyond the Rift','Active Lyria 4 menu · felt piano, flute, cello & strings'],['menu_twilight','Sunspire After Hours','Electric piano · tenor sax · twilight groove'],['menu_beacon','The Last Beacon','Low strings · French horn · orchestral adventure'],['title_theme','Original menu','Previous 30s menu track']]
+let selected=0
+themes.forEach(([file,name,description],i)=>{
+ const btn=document.createElement('button')
+ btn.innerHTML='<b>'+('ABC•'[i])+'</b><span>'+name+'<small>'+description+'</small></span>'
+ btn.setAttribute('aria-pressed',i===selected)
+ btn.onclick=async()=>{
+ const t=player.currentTime
+ selected=i
+ document.querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-pressed',i===j))
+ player.src='audio/mp3/'+file+'.mp3'
+ player.onloadedmetadata=()=>{player.currentTime=t%player.duration}
+ statusLine.textContent=name
+ try{await player.play()}catch(e){if(e.name!=='AbortError')statusLine.textContent='Track unavailable. Finish generation and try again.'}
+ }
+ document.querySelector('section').append(btn)
+})
+</script></html>

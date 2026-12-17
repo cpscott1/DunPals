@@ -1,7 +1,7 @@
 {
-  "task_id": "01a271d2-fbd5-71c2-bbbb-7d8cba87aad9",
+  "task_id": "01a271f0-0f41-7680-8e09-9088bd3ab154",
+  "credits_used": 30,
   "type": "image-to-3d",
   "status": "SUCCEEDED",
-  "progress": 100,
-  "credits_used": 15
+  "progress": 100
 }

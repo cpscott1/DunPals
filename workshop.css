@@ -24,3 +24,8 @@ body.inWorkshop #world{pointer-events:none}
  #studio .row{gap:4px}#studio .rail,#studio p{margin:3px}#studio small{font-size:9px}
 }
 #studio .program{margin:5px auto;padding:7px 14px;border-left:3px solid #71ead6;border-radius:6px;background:#0c1728;color:#91ffea;text-align:left;width:max-content;font:bold 16px/1.4 monospace} #studio .program+.row{margin-bottom:6px}
+
+#studio .labPrompt strong{font:800 14px system-ui;letter-spacing:0;color:#ffda83;margin-right:8px}
+#studio .panel:has(.labPrompt){background:linear-gradient(140deg,#173648fa,#0a1c2afa);border:1px solid #c48c4f;box-shadow:inset 0 0 0 4px #102636,0 10px 28px #10192980}
+#studio .panel:has(.labPrompt) .chosen{background:#84eddb;color:#072738}
+#studio .panel:has(.labPrompt) .program{background:#091b26;border-color:#69dfca}

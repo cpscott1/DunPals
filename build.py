@@ -16,16 +16,26 @@ for n in ['RockShelf','PetalPatch','FruitBooth','BrassKiln']:
     props[n]=json.loads((here/f'{n}-job.json').read_text())['task_id']
 sizes={'PetalShed':(3.36,2.87,2.85),'KilnHouse':(3.28,4.85,2.87),'StarDome':(2.98,5.13,2.93),'SnowLodge':(3.31,4.12,2.89)}
 siteJobs={n:json.loads((here/f'{n}-job.json').read_text())['task_id'] for n in sizes}
-workshopFiles={k:here/f'{k}.glb' for k in ['ClockWorkshop','VaultHatch','VaultDummy','VaultGate','ShieldBench']}
+workshopFiles={k:here/f'{k}.glb' for k in ['ClockWorkshop','VaultHatch','VaultDummy','VaultGate']}
 residents='mentor Nia Seller Apprentice Astronomer Attendant Noelle Nick Holly'.split()
 workshopFiles.update({name:here/'npc'/'rigged'/(name+'.glb') for name in residents})
+for name,fit in json.loads((here/'art/strides/fits.json').read_text()).items():
+    if fit.get('resident'):
+        workshopFiles[name]=here/'art/strides'/f'{name}-stride.glb'
 for name in 'hana kai leo maya sora zuri'.split():
     workshopFiles[name]=here/'trainers'/'rigged'/(name+'.glb')
     residents.append(name)
+from stride_clips import extract
+workshopFiles['mayaStride']=here/'art/maya/stride/Maya-stride.glb'
+residents.append('mayaStride')
+for trainer in ('hana','kai','leo','sora','zuri'):
+    key=trainer+'Stride'
+    workshopFiles[key]=here/'art/strides'/f'{trainer}-stride.glb'
+    residents.append(key)
 workshopFiles['ClockWorkshop']=here/'Clocktower.glb'
-for name,job in {**jobs,**{n:'local' for n in workshopFiles},**siteJobs,**treeJobs,**props,'bridge':json.loads((here/'BloomfallBridge-job.json').read_text())['task_id'],'fountain':json.loads((here/'SunspireFountain-job.json').read_text())['task_id'],'market':json.loads((here/'SunspireStall-job.json').read_text())['task_id'],'beacon':'01a268a1-2d17-7684-b610-c84bb91e927f'}.items():
+for name,job in {**jobs,**{n:'local' for n in workshopFiles},**siteJobs,**treeJobs,**props,'bridge':json.loads((here/'BloomfallBridge-job.json').read_text())['task_id'],'fountain':json.loads((here/'SunspireFountain-job.json').read_text())['task_id'],'market':json.loads((here/'SunspireStall-job.json').read_text())['task_id'],'beacon':'01a276ea-60f3-7528-9fb7-55e06d37092d'}.items():
     path=models/f'rift_{name}_{job[-6:]}.glb'
-    raw=(workshopFiles[name] if name in workshopFiles else here/f'{name}.glb' if name in props or name in treeJobs or name in siteJobs else here/'BloomfallBridge.glb' if name=='bridge' else here/'SunspireFountain.glb' if name=='fountain' else here/'SunspireStall.glb' if name=='market' else here/'BeaconHall.glb' if name=='beacon' else path).read_bytes()
+    raw=(workshopFiles[name] if name in workshopFiles else here/f'{name}.glb' if name in props or name in treeJobs or name in siteJobs else here/'BloomfallBridge.glb' if name=='bridge' else here/'SunspireFountain.glb' if name=='fountain' else here/'SunspireStall.glb' if name=='market' else here/'BeaconHallSuncrest.glb' if name=='beacon' else path).read_bytes()
     assert raw[:4]==b'glTF' and len(raw)==int.from_bytes(raw[8:12],'little')
     end=20+int.from_bytes(raw[12:16],'little')
     doc=json.loads(raw[20:end])
@@ -49,7 +59,8 @@ for name,job in {**jobs,**{n:'local' for n in workshopFiles},**siteJobs,**treeJo
                 src=Path(folder)/'base.png'
                 dst=Path(folder)/'base.jpg'
                 src.write_bytes(view(image['bufferView']))
-                subprocess.run(['sips','-Z','1024','-s','format','jpeg','-s','formatOptions','90',str(src),'--out',str(dst)],stdout=subprocess.DEVNULL,check=True)
+                detailed = name.endswith('Stride') or 'armRest' in doc.get('extras',{})
+                subprocess.run(['sips','-Z','1536' if (detailed or name in ('kai','maya','beacon')) else '1024','-s','format','jpeg','-s','formatOptions','94' if (detailed or name in ('kai','maya','beacon')) else '90',str(src),'--out',str(dst)],stdout=subprocess.DEVNULL,check=True)
                 assets[name]['tex']='data:image/jpeg;base64,'+encode(dst.read_bytes())
     if indices['componentType']==5123:
         from array import array
@@ -57,6 +68,7 @@ for name,job in {**jobs,**{n:'local' for n in workshopFiles},**siteJobs,**treeJo
     if name in residents: assets[name].update(doc['extras'])
     if name in residents:
         assets[name]['rig']=[encode(view(doc['accessors'][attrs[k]]['bufferView'])) for k in ('JOINTS_0','WEIGHTS_0')]
+    if name.endswith('Stride'): assets[name]['clips']=extract(doc,view)
     if name=='cogcritter': fit_key(assets[name])
     if name=='shadowpuff': seat_wings(assets[name])
     print(name,len(base64.b64decode(assets[name]['mesh'][3]))//12,'triangles')
@@ -76,7 +88,7 @@ for i in (0,1):
         lid['thickness']=3.12*(lid['hi'][1]-lid['lo'][1])/(lid['hi'][0]-lid['lo'][0])
     lid['mesh'][i]=encode(v.tobytes())
 grove={name:assets.pop(name) for name in treeJobs}
-template=(here/'game.html').read_text()
+template=(here/'game.html').read_text().replace('/*SPECIALS*/',(here/'specials.js').read_text())
 for key,ext in [('HOME','html'),('SKIN','css'),('GUIDE','js')]:
     template=template.replace('/*'+key+'*/',(here/('interface.'+ext)).read_text())
 for portrait in (here/'trainers').glob('*.jpg'):
@@ -84,6 +96,7 @@ for portrait in (here/'trainers').glob('*.jpg'):
 template=template.replace('/*WORDMARK*/',encode((here/'art'/'Dunpals-text-logo.webp').read_bytes()))
 if template.count('/*ASSETS*/')!=1:
     raise ValueError('Invalid template. Preserving the previous build.')
+template=template.replace('/*SCORE*/','\n'.join((here/'music'/f).read_text() for f in ('dunpals_audio_manager.js','score.js','effects.js')))
 tmp=here/'DunPals.tmp'
 fountain=assets.pop('fountain')
 assert template.count('/*FOUNTAIN*/')==1
@@ -162,6 +175,8 @@ for bound in (lo,hi):
     for i in range(3): bound[i]*=factors[i]
 assert template.count('/*MARKET*/')==1
 hall=assets.pop('beacon')
+from hall_roof import repair_roof
+repair_roof(hall)
 assert template.count('/*HALL*/')==1
 template=template.replace('/*RESIDENTS*/',(here/'residents.js').read_text()).replace('/*QUEST_ART*/',encode((here/'npc'/'cog-see.jpg').read_bytes()))
 template=template.replace('/*STUDIO*/',(here/'workshop.js').read_text()).replace('/*STUDIO_CSS*/',(here/'workshop.css').read_text()).replace('/*MODELS*/',json.dumps(workshopModels))

@@ -1,0 +1,98 @@
+// Short, self-contained voices. No samples or API calls during play.
+let fxBus=null, nearbyKey=null, nextDiscovery=0;
+function enableEffects(){
+ if(!score)return;
+ try{
+  score.initAudioContext();
+  if(score.prefs.nature)audioBus??=buildSound(score.ctx);
+  if(!fxBus){
+   const ac=score.ctx, out=ac.createGain(), noise=ac.createBuffer(1,Math.ceil(ac.sampleRate*.55),ac.sampleRate);
+   const samples=noise.getChannelData(0);
+   for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1;
+   out.gain.value=score.prefs.sfx;out.connect(ac.destination);
+   fxBus={ac,out,noise};
+  }
+ }catch{ /* Audio disabled by browser */ }
+}
+if(score){
+ const nature=$('natureVol'),fieldButton=$('sound');
+ nature.value=Math.round(score.prefs.nature*100);
+ nature.oninput=()=>{
+  score.setVolume('nature',nature.value/100);
+  enableEffects();soundLevel()
+ };
+ function fieldLabel(){
+  const label=score.prefs.fieldMusic===2?'Continuous':score.prefs.fieldMusic===1?'Adaptive':'Off';
+  fieldButton.textContent='Exploration music · '+label;
+  fieldButton.setAttribute('aria-pressed',String(!!score.prefs.fieldMusic))
+ }
+ fieldButton.onclick=()=>{
+  const next=score.prefs.fieldMusic===2?1:score.prefs.fieldMusic===1?0:2;
+  score.setVolume('fieldMusic',next);
+  fieldLabel();updateScore();fieldButton.blur()
+ };
+ fieldLabel();
+ const steps=$('footstepVol');
+ steps.value=Math.round(100*score.prefs.footsteps);
+ steps.oninput=()=>score.setVolume('footsteps',steps.value/100);
+ steps.onchange=()=>gameSound('step',1);
+ const level=$('effectVol');
+ level.value=Math.round(100*score.prefs.sfx);
+ level.oninput=()=>{
+  enableEffects();score.setVolume('sfx',level.value/100);
+  if(fxBus)fxBus.out.gain.setTargetAtTime(level.value/100,fxBus.ac.currentTime,.02)
+ };
+ level.onchange=()=>gameSound('item');
+ for(const event of ['pointerdown','keydown'])window.addEventListener(event,enableEffects,{once:true});
+ window.addEventListener('blur',()=>{if(fxBus)fxBus.out.gain.setTargetAtTime(0,fxBus.ac.currentTime,.025)});
+ window.addEventListener('focus',()=>{if(fxBus)fxBus.out.gain.setTargetAtTime(score.prefs.sfx,fxBus.ac.currentTime,.025)});
+}
+function gameSound(kind,id,hit=false){
+ fieldMoment(kind);
+ if(!fxBus||!musicFocus||!score.prefs.sfx)return;
+ const {ac,noise,out}=fxBus,now=ac.currentTime+.004;
+ function voice(start,end,len,vol,delay=0,type='sine'){
+  const t=now+delay,g=ac.createGain(),air=type==='air';
+  const s=air?ac.createBufferSource():ac.createOscillator();
+  let pitch;
+  if(air){
+   s.buffer=noise;
+   const f=ac.createBiquadFilter();f.type='bandpass';f.Q.value=.84;
+   s.connect(f).connect(g);pitch=f.frequency
+  }else{s.type=type;s.connect(g);pitch=s.frequency}
+  pitch.setValueAtTime(start,t);pitch.exponentialRampToValueAtTime(end,t+len);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.006);
+  g.gain.exponentialRampToValueAtTime(.0001,t+len);
+  g.connect(out);s.start(t);s.stop(t+len+.01)
+ }
+ const bells=(notes,gap,level,delay=0)=>notes.forEach((hz,i)=>{
+  voice(hz,hz,.44,level,delay+i*gap);voice(hz*2.01,hz*2,.11,level*.18,delay+i*gap)
+ });
+ if(kind==='step'){
+  if(!score.prefs.footsteps)return;
+  const pitch=([540,850,720,920,1100,400][id]||700)*(.86+.28*Math.random());
+  voice(pitch,pitch*.55,.09,.016*score.prefs.footsteps,0,'air');
+ }else if(kind==='near')bells([784,1175],.12,.038);
+ else if(kind==='item')bells([659,880,1319],.067,.078);
+ else if(kind==='quest')bells([523,659,880,784,1047,1319],.129,.085);
+ else if(kind==='chest'){
+  voice(600,160,.1,.13,0,'triangle');voice(280,770,.34,.14,.06,'air');
+  voice(190,87,.18,.09,.26);bells([392,587,784,988,1175],.085,.079,.31)
+ }else if(kind==='special'){
+  const [a,b,n]=({shadowpuff:[420,76,2],bonepup:[290,550,3],cogcritter:[680,340,5],
+   runturtle:[392,784,2],flufflelgolem:[154,48,3],gemmuncher:[784,1175,4],
+   lanternwhisp:[220,932,2],mistkitty:[1320,440,2],puddleimp:[175,523,5],
+   slimebun:[130,830,3],cuddlecrown:[587,146,4]})[id]||[440,880,2];
+  voice(a*2,b*2,.34,.10,0,'air');
+  for(let i=0;i<n;i++)voice(a*(1+i*.15),b,.19,.062,i*.055,id==='cogcritter'?'triangle':'sine');
+  if(hit){voice(190,56,.19,.105,.18);voice(1800,350,.15,.15,.18,'air')}
+ }
+}
+function relicHint(a){
+ const near=relics.find(r=>!lit(r.i)&&!progress.has(r.key)&&distance(r,a)<3.6);
+ if(!near){nearbyKey=null;return}
+ if(near.key!==nearbyKey&&clock>nextDiscovery&&distance(near,a)>1.2){
+  gameSound('near');nextDiscovery=clock+5
+ }
+ nearbyKey=near.key
+}

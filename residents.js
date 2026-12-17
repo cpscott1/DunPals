@@ -12,36 +12,150 @@ const people=[
  ...(winterMarket(new Date())?[
  ['Noelle','Noelle',1,3.53,-1.37,1.48,'Cocoa cart'],
  ['Nick','Nick',1,3.78,1.48,1.65,'Clockwork toys'],
- ['Holly','Holly',4,2.36,-1.97,1.32,'Winter festival']
+ ['Holly','Holly',4,2.03,-1.06,1.32,'Winter festival']
  ]:[])
 ].map(([id,npc,i,x,z,h,task])=>({id,npc,i,x:x+islands[i][0],z:z+islands[i][1],h,task,yaw:Math.atan2(-x,-z),near:false,wave:-10}))
 const helperCog={x:-2.63,z:4.96,npc:'Cog Critter'};
-function residentPose(m,t,wave,stride=0){
- const out=new Float32Array(256),a=wave>=0&&wave<1.5?Math.sin(Math.PI*wave/1.5):0;
- for(let k=0;k<16;k++){
+// Sample the GLB clips by distance travelled. Blend local rotations before
+// composing the hierarchy so limbs stay the same length when changing speed.
+function stridePose(m,t,phase,walk,run){
+ const {Idle,Walk,Run}=m.clips,n=m.pivots.length;
+ const out=new Float32Array(n*16),local=new Float32Array(16);
+ const idle=(t/3%1+1)%1*48,step=(phase/tau%1+1)%1*48;
+ const a=Math.floor(idle),b=Math.floor(step);
+ function sample(i){
+  const rest=Idle[a][i]+(Idle[(a+1)%48][i]-Idle[a][i])*(idle-a);
+  const w=Walk[b][i]+(Walk[(b+1)%48][i]-Walk[b][i])*(step-b);
+  const r=Run[b][i]+(Run[(b+1)%48][i]-Run[b][i])*(step-b);
+  return rest+(w+(r-w)*run-rest)*walk
+ }
+ for(let k=0;k<n;k++){
+  let x=sample(k*4),y=sample(k*4+1),z=sample(k*4+2),w=sample(k*4+3);
+  const s=2/(x*x+y*y+z*z+w*w);
+  local.set([1-s*(y*y+z*z),s*(x*y+z*w),s*(x*z-y*w),0,
+   s*(x*y-z*w),1-s*(x*x+z*z),s*(y*z+x*w),0,
+   s*(x*z+y*w),s*(y*z-x*w),1-s*(x*x+y*y),0,0,0,0,1]);
+  const p=m.pivots[k];
+  for(let i=0;i<3;i++)local[12+i]=p[i]-local[i]*p[0]-local[i+4]*p[1]-local[i+8]*p[2]+(k===0?sample(n*4+i):0);
+  if(k===0){
+   // Interpolated knees straighten as the trainer starts or stops.
+   local[13]+=.009*walk*(1-walk);
+   out.set(local);continue
+  }
+  for(let j=0;j<16;j++){
+   const row=m.parents[k]*16+j%4,col=j-j%4;
+   out[16*k+j]=out[row]*local[col]+out[row+4]*local[col+1]+out[row+8]*local[col+2]+out[row+12]*local[col+3]
+  }
+ }
+ return out
+}
+function residentPose(m,t,wave,phase=0,walk=0,run=0,gesture=null){
+ const hana=m===studioAssets.hana&&walk>0;
+ const free=m.freeHand;
+ const out=new Float32Array(16*m.pivots.length),a=wave>=0&&wave<1.5?Math.sin(Math.PI*wave/1.5):0;
+ for(let k=0;k<m.pivots.length;k++){
   let rx=0,ry=0,rz=0;
   if(k===2)rx=.022*Math.sin(t*2.2)
   if(k===3){ry=.065*Math.sin(t*1.6);rx=a*.13+.018*Math.cos(t*2)}
   if(k===4||k===10){rx=-.035+.023*Math.sin(t*2);rz=(k===4?1:-1)*.115}
-  if(m===studioAssets.mentor&&k===10){rx=0;rz=0}
   if(k===4)rx-=.25*a
   if(k===5)rx=-1.12*a
   if(k===6)rz=.32*a*Math.sin(wave*12)
-  if(m===studioAssets.mentor){
-   if(k===3)rx=.16*a+.018*Math.cos(t*2);
-   if(k===4){rx=-.042*a;rz=-.039*a}
-   if(k===5)rx=-.066*a
-   if(k===6)rz=0
+  if(m.armRest){
+   // Lower the straight reference arms and lift the right forearm to greet.
+   if(k===4)rz=m.armRest-.57*a
+   if(k===10)rz=-m.armRest
+   if(k===5){rx=-1.16*a;rz=-.5*a}
+   if(k===6)rz=.16*a*Math.sin(wave*12)
   }
-  if(k===7||k===13)rx+=(k===7?1:-1)*stride*.39;
-  if(k===4||k===10)rx-=(k===4?1:-1)*stride*.15;
-  const local=rotation(...m.pivots[k],rx,ry,rz),p=m.parents[k]*16
+  if(gesture){
+   const {id,beat,tilt,age}=gesture;
+   if(k===3){rx+=beat*.14;rz+=tilt*.13;ry+=tilt*.16}
+   if(k===2){ry+=tilt*.14;rx+=beat*(id==='sora'?.19:.05)}
+   if(id==='maya'&&k===11)rz+=beat*.28*Math.sin(age*16);
+   if(id==='leo'&&k===10)rx-=beat*.32;
+   if(id==='kai'&&k===11)rx-=beat*.42;
+   if(id==='hana'&&k===4)rx-=beat*.26;
+   if(id==='zuri'&&k===10)rz+=beat*.24;
+  }
+  // Bend the trailing knee on recovery and counter-swing the opposite arm.
+  const side=k<10?1:-1,wPhase=hana?-Math.cos(phase):Math.sin(phase),wCos=hana?Math.sin(phase):Math.cos(phase);
+  const swing=side*wPhase*walk,lag=side*wCos*walk,fwd=Math.max(0,swing);
+  const bend=Math.max(0,-side*Math.cos(phase))*walk;
+  if(hana&&(k>=7&&k<=9||k>=13&&k<=15)){out.set(rotation(0,0,0,0,0,0),16*k);continue}
+  if(k===7||k===13)rx+=swing*.59-bend*.24;
+  if(k===8||k===14)rx+=bend*(free?.7:.52);
+  if(k===9||k===15)rx-=swing*.49+bend*.24;
+  if(k===4||k===10)rx-=swing*(free?0:.2);
+  if(k===5||k===11)rx-=free?0:walk*.16;
+  if(k===2)ry+=wPhase*walk*(free?.145:.055);
+  if(free&&walk>0){
+   if(k===0&&!hana){ry-=wPhase*(.065+.035*run)*walk;rz+=wCos*(.032+.018*run)*walk}
+   if(k===1){rx+=.055*walk+.02*Math.cos(2*phase)*walk;rz+=wCos*(.03+.015*run)*walk}
+   if(k===2){ry+=wPhase*.06*run*walk;rx+=(.018+.025*run)*Math.cos(2*phase)*walk}
+   if(k===3){rx-=.045*walk-.016*Math.cos(2*phase)*walk;ry-=wPhase*(.09+.03*run)*walk;rz-=wCos*.02*walk}
+  }
+  if(run){
+   if(k===1)rx+=.15*run;
+   if(k===3)rx-=.1*run;
+   if(k===7||k===13)rx+=swing*.18*run;
+   if(k===8||k===14)rx+=bend*.35*run;
+   if(!free&&(k===4||k===10))rx-=swing*.18*run;
+   if(!free&&(k===5||k===11))rx-=walk*.38*run
+  }
+  if(free){
+   // Keep the hip/strap-resting arm anchored to avoid stretching the scan mesh; animate the free arm cleanly.
+   const anchor=free===6?12:6,maya=m===studioAssets.maya;
+   const fOut=free===6?-1:1;
+   if(k>=anchor-2&&k<=anchor)rx=ry=rz=0;
+   if(k===free-2){
+    rx-=swing*(maya?.06+.04*run:.42+.24*run);
+    ry+=fOut*(maya?.03:.05)*fwd;
+    rz=(gesture&&gesture.id==='zuri'?gesture.beat*.24:0)+fOut*(maya?.035+.015*walk:.04+.03*walk)
+   }
+   if(k===free-1){
+    rx-=walk*(maya?.03+.04*run:.2+.28*run)+fwd*(maya?.04+.03*run:.32+.2*run)-(maya?0:Math.max(0,-swing)*.06);
+    if(maya)rz+=.04*lag
+   }
+   if(k===free){
+    if(!maya)ry+=free===6?-.48:m===studioAssets.sora?-.45:.35;
+    rx+=((maya?.12:.14)+(maya?.06:.08)*run)*lag-(maya?0:.06*fwd);
+    ry+=fOut*(maya?.06:.09)*lag;
+    rz+=fOut*((maya?.09:.08)+.04*run)*swing
+   }
+  }
+  if(k>=16){
+   // Thumb has two segments. Each remaining digit has three.
+   const finger=k<18?0:1+Math.floor((k-18)/3);
+   const segment=k<18?k-16:(k-18)%3;
+   const beat=gesture?.beat||0;
+   const amount=beat*(.5+.5*Math.sin(11*(gesture?.age||0)-finger*.62-segment*.24));
+   const freeSide=free===6?1:-1;
+   const maya=m===studioAssets.maya;
+   const fLag=maya?finger*.08+segment*.1:finger*.28+segment*.18;
+   const pump=(.5+.5*(freeSide*wPhase*Math.cos(fLag)-freeSide*wCos*Math.sin(fLag)))*walk;
+   const walkCurl=maya?walk*(.08+.08*run)+pump*(.09+.07*run):walk*(.12+.22*run)+pump*(.14+.16*run);
+   const relax=.03*(1+Math.sin(t*2.2-finger*.4))+walkCurl;
+   if(maya){
+    // Her palm faces forward. Curl toward the viewer, then fan out.
+    const curl=(relax+amount*.23)*(finger===0?.56:1)*(segment===2?.62:1);
+    rx=curl*(finger===0?1:.64);ry=finger===0?.16*curl:-.77*curl;
+    if(!segment)rz=[.05,.126,.057,-.064,-.15][finger]*(.55+.45*beat-.15*walk)
+   }else{
+    const curl=(relax+amount*.12)*(finger===0?.45:1)*(segment===2?.65:1);
+    rz=freeSide*curl;
+    if(!segment)rx=(finger-2.5)*.023*(.7+beat-.25*walk)
+   }
+  }
+  const lift=k===0&&!hana?-(Math.sin(phase)**2)*(.034+.018*run)*walk*walk:0;
+  const local=rotation(...m.pivots[k],rx,ry,rz,lift),p=m.parents[k]*16
   if(k===0){out.set(local);continue}
   for(let j=0;j<16;j++){
    const row=p+j%4,col=j-j%4;
    out[k*16+j]=out[row]*local[col]+out[row+4]*local[col+1]+out[row+8]*local[col+2]+out[row+12]*local[col+3]
   }
  }
+ if(hana)hanaLegs(out,phase,walk,run);
  return out
 }
 let speaking=false,choices=[],speaker=null;
@@ -99,4 +213,55 @@ function meet(p){
  }]))
  if(progress.has(flag))talk(p.npc,'Welcome back! '+hint,[['Play again',greet]])
  else greet()
+}
+
+// Hana's scan has a staggered stance. Map each leg segment from its measured
+// rest endpoints to a bent knee and a shoe that stays level during contact.
+function hanaLegs(out,phase,weight,run=0){
+ const cycle=phase/(2*Math.PI),reach=(1.36+.54*run)/(4*1.58);
+
+ const drop=weight*(.008+(.022+.024*run)*Math.cos(phase)**2);
+ const sway=-.017*Math.sin(phase)*weight;
+ for(let j=0;j<out.length/16;j++)if(j<7||j>=10&&j<=12||j>=16){out[j*16+12]+=sway;out[j*16+13]-=drop}
+ for(const side of [-1,1]){
+  const k=side<0?7:13;
+  const hip=[side*.063,.395,0],knee=side<0?[-.063,.23,-.031]:[.077,.23,.021];
+  const ankle=side<0?[-.097,.08,-.052]:[.131,.08,.026];
+  const f=(cycle+(side>0?.5:0))%1,u=2*f-1;
+  // The planted shoe travels backward exactly as far as the body advances.
+  const z=reach*(u<0?-1-2*u:-1-2*u+4*u*u*(3-2*u));
+  // Roll around a stationary heel at landing and toe at push-off.
+  const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
+  const pitch=u<=0?-.15*(1-smooth((u+1)/.16))+.48*smooth((u+.29)/.29)
+                   :.48+.12*Math.sin(Math.PI*u)-.63*smooth(u/.86);
+  const pivot=u<=0?(u<-.5?-.055:.092):.092-.147*smooth(u/.65);
+  const lift=u>0?(.048+.05*run)*Math.sin(Math.PI*u)**2:0;
+  const c=Math.cos(pitch),s=Math.sin(pitch);
+  const foot=[side*.063,.08*c+pivot*s+lift,z+pivot*(1-c)+.08*s];
+  const y=.395-drop-foot[1],d=Math.hypot(y,foot[2]);
+  const along=(d*d+.165**2-.15**2)/(2*d);
+  const bend=Math.sqrt(Math.max(0,.165**2-along**2));
+  const h=[hip[0]+sway,hip[1]-drop,0];
+  const joint=[side*.066+sway*.45,h[1]+(-along*y+bend*foot[2])/d,(along*foot[2]+bend*y)/d];
+  function bone(index,a,b,A,B){
+   // Rotate in the sagittal plane and interpolate lateral stance correction.
+   const j=index*16,dy=b[1]-a[1],dz=b[2]-a[2],Y=B[1]-A[1],Z=B[2]-A[2];
+   const len=dy*dy+dz*dz,c=(dy*Y+dz*Z)/len,s=(dy*Z-dz*Y)/len;
+   const shear=(B[0]-A[0]-b[0]+a[0])/dy;
+   out[j+4]=weight*shear;
+   out[j+5]=out[j+10]=1+weight*(c-1);
+   out[j+6]=weight*s;out[j+9]=-weight*s;
+   out[j+12]=weight*(A[0]-a[0]-shear*a[1]);
+   out[j+13]=weight*(A[1]-c*a[1]+s*a[2]);
+   out[j+14]=weight*(A[2]-s*a[1]-c*a[2])
+  }
+  bone(k,hip,knee,h,joint);bone(k+1,knee,ankle,joint,foot);
+  // Neutralize the splayed toes in the scan before pitching each boot.
+  const turn=side<0?.70:-.29,C=Math.cos(turn),S=Math.sin(turn);
+  const basis=[C,s*S,-c*S,0,0,c,s,0,S,-s*C,c*C,0];
+  const j=(k+2)*16;
+  for(let l=0;l<12;l++)out[j+l]=(l%5===0?1-weight:0)+weight*basis[l];
+  for(let axis=0;axis<3;axis++)out[j+12+axis]=weight*(foot[axis]-
+   basis[axis]*ankle[0]-basis[4+axis]*ankle[1]-basis[8+axis]*ankle[2])
+ }
 }

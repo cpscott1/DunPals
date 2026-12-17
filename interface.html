@@ -1,12 +1,13 @@
 <main id="home">
  <section id="trainers" hidden aria-label="Trainer selection">
-  <small>THE FOUR BEACONS</small>
+  <small>DUNPALS  /  THE FOUR BEACONS</small>
   <h2>Choose your trainer</h2>
-  <p>Mr. Cam will help you find your first Pal. Every trainer can befriend all 11.</p>
+  <p>Pick a trainer, then meet Mr. Cam to find your first Pal.</p>
   <div><button id="trainer-hana" aria-pressed="false"><img src="data:image/jpeg;base64,/*face-hana*/" alt="">Hana</button><button id="trainer-kai" aria-pressed="false"><img src="data:image/jpeg;base64,/*face-kai*/" alt="">Kai</button><button id="trainer-leo" aria-pressed="false"><img src="data:image/jpeg;base64,/*face-leo*/" alt="">Leo</button><button id="trainer-maya" aria-pressed="false"><img src="data:image/jpeg;base64,/*face-maya*/" alt="">Maya</button><button id="trainer-sora" aria-pressed="false"><img src="data:image/jpeg;base64,/*face-sora*/" alt="">Sora</button><button id="trainer-zuri" aria-pressed="false"><img src="data:image/jpeg;base64,/*face-zuri*/" alt="">Zuri</button></div>
   <button id="confirmTrainer" disabled></button>
   <button id="cancelTrainer" hidden>Cancel</button>
  </section>
+ <div id="trainerCaption" hidden><button id="priorTrainer" aria-label="Previous trainer">‹</button><strong id="trainerLabel" aria-live="polite"></strong><button id="nextTrainer" aria-label="Next trainer">›</button></div>
  <div class="launch" id="launchMenu">
   <div class="title"><h1 class="logo"><img src="data:image/webp;base64,/*WORDMARK*/" alt="DunPals"></h1><div class="subtitle">The Four Beacons</div></div>
   <button id="switchTrainer"></button>
@@ -27,13 +28,14 @@
  </section>
  <section class="roster" id="palRoster"><small id="palIndex">Choose your DunPal</small><div><button id="prevPal" aria-label="Previous DunPal">‹</button><select aria-label="Fighter" id="pick"></select><button id="nextPal" aria-label="Next DunPal">›</button></div><div id="trait"></div><button id="changePal" hidden>Change companion</button></section>
 </main>
-<nav id="playbar"><button id="quests" hidden>Quests · Q</button><button id="prefs">Settings</button></nav>
+<nav id="playbar"><button id="quests" hidden>Quests · Q</button><button id="musicToggle" aria-pressed="false">♫ Music off</button><button id="prefs">Settings</button></nav>
 <div id="petalAlert" hidden role="status"><b>✿ Petal nearby</b><small>Walk into it to collect</small></div>
 <section id="guide" hidden><small id="region"></small><div id="task"></div><span id="reward"></span><button id="showPetal" hidden>H · Show me</button></section>
 <div id="waypoint" hidden>◆</div><div id="hints" hidden></div>
 <section id="tools" hidden role="dialog" aria-label="Game menu"><div class="sheet"><h2 id="toolTitle">Settings</h2>
-<small>Controls</small><p id="controlList"></p>
-<div id="cameraBar"><button id="mode">Orbit · V</button><button id="recenter">Reset · R</button><button id="capture">Record</button><span id="cameraHelp">Drag to orbit · Scroll to zoom</span><details><summary>Performance</summary><span id="perf">Loading camera…</span></details><details open id="environment"><summary>Environment</summary><section><button id="skyMode">Time · Cycle</button><button id="weatherMode">Weather · Auto</button><button id="quality">Effects · Full</button><button id="sound">Sound · Off</button></section></details></div>
+<label for="musicVol">Music volume</label> <input id="musicVol" type="range" min="0" max="100" value="35"><div><label for="effectVol">Sound effects</label> <input id="effectVol" type="range" min="0" max="100" value="55"></div><div><label for="footstepVol">Footsteps</label> <input id="footstepVol" type="range" min="0" max="100" value="0"></div><div><label for="natureVol">Nature sounds</label> <input id="natureVol" type="range" min="0" max="100" value="28"></div>
+<button id="sound">Exploration music · On</button><br><small>Controls</small><p id="controlList"></p>
+<div id="cameraBar"><button id="mode">Orbit · V</button><button id="recenter">Reset · R</button><button id="capture">Record</button><span id="cameraHelp">Drag to orbit · Scroll to zoom</span><details><summary>Performance</summary><span id="perf">Loading camera…</span></details><details open id="environment"><summary>Environment</summary><section><button id="skyMode">Time · Cycle</button><button id="weatherMode">Weather · Auto</button><button id="quality">Effects · Full</button></section></details></div>
 
 <div class="row"><button id="resetPetals">Restart Bloomfall</button><button id="resume">Back</button><button id="restart">Restart battle</button><button id="returnHome">Main menu</button></div>
 </div></section>

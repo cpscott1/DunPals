@@ -48,7 +48,7 @@ for(const {u,v} of roads)for(const dir of [-1,1])for(const z of [-1.75,-1.4,-1.0
  Object.assign(a,{x:start*u-z*v,z:start*v+z*u});a.y=marketHeight(a.x,a.z)
  assert(clearPath(a.x,a.z,bodyRadius),'approach '+a.x+' '+a.z)
  cam.angle=orbit; keys.add(u?(dir*u>0?'KeyA':'KeyD'):(dir*v>0?'KeyW':'KeyS'))
- for(let n=0;n<hz*2.5;n++){
+ for(let n=0;n<hz*7;n++){
   if(n===Math.floor(.08*hz))a.dodge=.22
   step(1/hz)
   assert(clearPath(a.x,a.z,bodyRadius)&&a.y>=0,'clipped bridge '+[u,v,dir,z,hz,orbit,a.x,a.z])
@@ -92,6 +92,23 @@ for(const mode of [true,false]){
  moveBody(a,0,-10);assert(a.z>-2.2&&a.z<-1.9)
 }
 reset(true,true)
+trainer='maya'
+for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1],[.6,.8],[-.6,-.8]]){
+ for(const stepSize of [.03,.105,.8,3]){
+  const a=team[0];Object.assign(a,{x:0,z:0})
+  escort={x:dx*1.25,z:dz*1.25,path:[],speed:0,stride:0,walk:0,yaw:0}
+  for(let i=0;i<Math.ceil(2/stepSize);i++){
+   moveBody(a,dx*stepSize,dz*stepSize,true)
+   followPal(a,1/60)
+   assert(distance(a,escort)>=companionGap-1e-7,'trainer crossed companion')
+  }
+  const before=distance(a,escort)
+  moveBody(a,-dx*.4,-dz*.4)
+  assert(distance(a,escort)>before,'trainer must be able to back away')
+ }
+}
+console.log('Companion collisions passed for six directions and four movement speeds')
+escort=null;Object.assign(team[0],{x:0,z:0})
 moveBody(team[0],-4,-3);assert(distance(team[0],keepers[1])>=.759)
 reset(true)
 Object.assign(team[0],{x:3.85,z:-4.4})
@@ -100,4 +117,33 @@ for(const a of team)assert(clearPath(a.x,a.z,bodyRadius),"start");team[0].charge
 for(let i=0;i<360&&!team[0].hp;i++){clock+=1/60;step(1/60)}
 assert(team[0].hp>0,'Opponent must navigate around the market')
 console.log('Obstacle, bridge, knockback, dodge and opponent checks passed')
+`)
+
+// Test coplanar triangles in the Frostveil ground layer using separating axes.
+run(`
+const v=makeLand(),layers=new Map()
+for(let k=0;k<v.length;k+=21){
+ const y=v[k+1]
+ if(y<0||y>.25||v[k+8]!==y||v[k+15]!==y||v[k+2]<14)continue
+ const pts=[k,k+7,k+14].map(i=>[v[i],v[i+2]])
+ const paint=[...v.slice(k+3,k+7)].join(',')
+ if(!layers.has(y))layers.set(y,[])
+ layers.get(y).push({pts,paint})
+}
+function separate(a,b){
+ return a.some(([x,z],i)=>{
+  const [u,w]=a[(i+1)%3],project=([X,Z])=>(X-x)*(w-z)-(Z-z)*(u-x)
+  const A=a.map(project),B=b.map(project)
+  return Math.max(...A)<=Math.min(...B)+1e-7||Math.max(...B)<=Math.min(...A)+1e-7
+ })
+}
+let conflicts=0
+for(const [y,list] of layers){
+ for(const [i,a] of list.entries())for(const b of list.slice(i+1)){
+  if(a.paint===b.paint||separate(a.pts,b.pts)||separate(b.pts,a.pts))continue
+  conflicts++
+ }
+}
+console.log('Frostveil overlapping differently shaded ground triangles',conflicts)
+assert.equal(conflicts,0)
 `)

@@ -1,0 +1,50 @@
+const fs=require('node:fs'),assert=require('node:assert/strict')
+const html=fs.readFileSync(__dirname+'/DunPals.html','utf8')
+const models=JSON.parse(html.split('const studioAssets=')[1].split(';\n')[0])
+const pose=new Function('tau',html.slice(html.indexOf('function stridePose('),html.indexOf('function residentPose('))+';return stridePose')(2*Math.PI)
+const floats=s=>new Float32Array(Uint8Array.from(Buffer.from(s,'base64')).buffer)
+for(const id of ['maya','hana','kai','leo','sora','zuri']){
+const m=models[id+'Stride']
+assert(m.clips&&!models[id].clips)
+const pos=floats(m.mesh[0]),ids=Buffer.from(m.rig[0],'base64'),wt=floats(m.rig[1])
+const h=m.hi[1]-m.lo[1],org=m.lo.map((v,i)=>i===1?v:(v+m.hi[i])/2)
+// Wrists must follow their forearms without a separate oscillation.
+for(const clip of Object.values(m.clips)) for(const hand of [6,12]){
+ const q=frame=>frame.slice(hand*4,hand*4+4)
+ for(const frame of clip) assert.deepEqual(q(frame),q(clip[0]))
+}
+let count=0
+for(const [walk,run] of [[0,0],[1,0],[1,1],[.5,.5]]){
+ let arms=[[],[]],feet=[[],[]],lateral=[[],[]]
+ for(let f=0;f<48;f++){
+  const M=pose(m,f/16,f*Math.PI/24,walk,run)
+  assert(M.every(Number.isFinite))
+  let low=Infinity,sum=[0,0],samples=[0,0]
+  for(let i=0;i<pos.length/3;i++){
+   let y=0,x=0
+   for(let j=i*4;j<i*4+4;j++){
+    const k=ids[j]*16
+    x+=wt[j]*(M[k+12]+(M[k]*(pos[3*i]-org[0])+M[k+4]*(pos[3*i+1]-org[1])+M[k+8]*(pos[3*i+2]-org[2]))/h)
+    y+=wt[j]*(M[k+13]+(M[k+1]*(pos[3*i]-org[0])+M[k+5]*(pos[3*i+1]-org[1])+M[k+9]*(pos[3*i+2]-org[2]))/h)
+   }
+   const restX=(pos[3*i]-org[0])/h
+   if((ids[i*4]===6||ids[i*4]===12)&&wt[i*4]>.95){const side=Number(restX>0);sum[side]+=x;samples[side]++}
+   low=Math.min(low,y)
+  }
+  assert(low>-.006&&low<.035,'sole height '+low)
+  for(let side=0;side<2;side++){
+   assert(samples[side]>20,id+" missing hand vertices");lateral[side].push(sum[side]/samples[side])
+   const z=k=>m.pivots[k].reduce((v,x,j)=>v+x*M[16*k+4*j+2],M[16*k+14])
+   arms[side].push(z(6+6*side));feet[side].push(z(9+6*side))
+  }
+  count++
+ }
+ if(walk) for(let s=0;s<2;s++){
+  assert(Math.max(...lateral[s])-Math.min(...lateral[s])<.024,"excess lateral hand travel")
+  const mean=a=>a.reduce((x,y)=>x+y)/48
+  assert(arms[s].reduce((v,x,i)=>v+(x-mean(arms[s]))*(feet[s][i]-mean(feet[s])),0)<0)
+ }
+}
+console.log(id,count,'poses passed')
+
+}

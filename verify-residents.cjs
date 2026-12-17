@@ -11,9 +11,25 @@ context.Date=class extends Date{constructor(...args){super(...(args.length?args:
  assert(tick,get('msg').textContent);tick(10);get('confirmTrainer').onclick()
  const run=code=>vm.runInContext(code,context)
  get('tour').onclick();get('skipStory').onclick();get('advance').onclick();tick(25)
- const poses={}
+ // Include seasonal residents, keepers and Cog, even outside the winter event.
+ for(const p of run('[...people,...keepers,camGuide,helperCog]')){
+  for(const [kind,x,,z,h] of run('plantings')){
+   const clearance=Math.hypot(x-p.x,z-p.z)-h*.36
+   assert(clearance>=1.32,p.npc+' conversation area blocked by '+kind)
+  }
+  if(p.id==='Holly')for(const [kind,x,,z,h] of run('regionalProps')){
+   if(kind==='IceSpire')assert(Math.hypot(x-p.x,z-p.z)>h*.23+1.32)
+  }
+ }
+ const poses={},fits=JSON.parse(fs.readFileSync(__dirname+'/art/strides/fits.json','utf8'))
+ const tasks=new Set()
  for(const id of ['Nia','Seller','Apprentice','Astronomer','Attendant','Noelle','Nick','Holly','mentor']){
   const m=run('studioAssets.'+id)
+  assert(fits[id]?.resident && m.sourceTask, id+' missing resident mesh')
+  assert.equal(m.sourceTask,fits[id].task,id+' stale model')
+  assert.equal(m.armRest,fits[id].angle,id+' incorrect arm pose')
+  assert(!tasks.has(m.sourceTask),id+' duplicate model')
+  tasks.add(m.sourceTask)
   assert.equal(m.pivots.length,16)
   const ids=Buffer.from(m.rig[0],'base64'),w=Buffer.from(m.rig[1],'base64')
   assert.equal(ids.length,Buffer.from(m.mesh[0],'base64').length/3)

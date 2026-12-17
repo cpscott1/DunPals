@@ -12,3 +12,5 @@ build-legacy.py
 !Residents.png
 *.gif
 *.pdf
+*.blend
+*.blend1

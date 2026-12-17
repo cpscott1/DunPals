@@ -2,19 +2,55 @@
 const fs=require('fs'),vm=require('node:vm'),assert=require('node:assert/strict')
 const js=fs.readFileSync(__dirname+'/DunPals.html','utf8').split('<script>')[1].split('</script>')[0];
 const graphics=new Proxy({},{get:(_,key)=>key==="createLinearGradient"?()=>({addColorStop(){}}):()=>true}),elements={}
-const get=id=>elements[id]??={style:{},hidden:true,getContext:()=>graphics,blur(){},add(){},value:'shadowpuff'}
+const get=id=>elements[id]??={style:{},hidden:true,getContext:()=>graphics,blur(){},options:[],add(o){this.options.push(o)},value:'shadowpuff'}
 let tick,persisted
-const context=vm.createContext({document:{getElementById:get},innerWidth:1400,innerHeight:800,Image:class{async decode(){}},Option:class{},atob,localStorage:{getItem(){return persisted||null},setItem(k,v){persisted=v}},requestAnimationFrame:f=>tick=f})
+const context=vm.createContext({document:{getElementById:get},innerWidth:1400,innerHeight:800,Image:class{async decode(){}},Option:class{constructor(text,value){this.value=value}},atob,localStorage:{getItem(){return persisted||null},setItem(k,v){persisted=v}},requestAnimationFrame:f=>tick=f})
 ;(async()=>{
  await vm.runInContext(js,context)
  assert(tick,get('msg').textContent);tick(10)
  const run=code=>vm.runInContext(code,context)
+ assert.equal(get('pick').options.length,10)
+ assert(!get('pick').options.some(o=>o.value==='cuddlecrown'))
+ assert(run("combatIds.includes('cuddlecrown') && !ids.includes('cuddlecrown')"))
+ run("progress.add('partner:cuddlecrown')")
+ assert.equal(run("savedPal()"),undefined)
+ run("progress.delete('partner:cuddlecrown')")
  const click=id=>get(id).onclick()
  const home=()=>{click('prefs');click('returnHome')}
  assert(!get('trainers').hidden&&get('launchMenu').hidden)
  for(const n of run('trainers')){
   click('trainer-'+n);tick(20)
   assert.equal(run('previewTrainer'),n)
+  const model=run('studioAssets[previewTrainer]')
+  assert.equal(model.freeHand,n==='hana'?6:12)
+  assert(model.count/3<=20000)
+  const joints=Buffer.from(model.rig[0],'base64'),weights=Buffer.from(model.rig[1],'base64')
+  assert.equal(model.pivots.length,30)
+  const fingers=new Set()
+  let bound=0
+  for(let i=0;i<joints.length;i+=4){
+   for(let j=i;j<i+4;j++){
+    assert(joints[j]<30)
+    if(joints[j]>=16&&weights.readFloatLE(j*4)>.1)fingers.add(joints[j])
+   }
+   if(joints[i]===model.freeHand&&weights.readFloatLE(i*4)>.99)bound++
+  }
+  assert.equal(fingers.size,14,n+' finger weights')
+  assert(bound>20,n+' wrist binding')
+  for(const t of [0,.24,.5,.8,1.16]){
+   const bones=run('residentPose(studioAssets[previewTrainer],'+t+',-1,0,0,0,{id:previewTrainer,age:'+t+',tilt:.4,beat:1})')
+   assert.equal(bones.length,480)
+   assert(bones.every(Number.isFinite))
+   for(let k=16;k<30;k++){
+    const parent=model.parents[k]
+    assert(parent<k)
+    const pivot=[...model.pivots[k],1]
+    for(let axis=0;axis<3;axis++){
+     const at=j=>pivot.reduce((v,x,l)=>v+x*bones[16*j+axis+l*4],0)
+     assert(Math.abs(at(k)-at(parent))<1e-5,n+' joint detached')
+    }
+   }
+  }
   assert(!persisted)
  }
  click('confirmTrainer')
@@ -53,10 +89,10 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
   assert.equal(vm.runInContext('savedPal()',fresh),id)
  }
  for(const flag of ['talk2','find00','lit0','crown']){
-  run("progress.clear();progress.add('partner:removed');progress.add('"+flag+"')")
+  run("progress.clear();progress.add('partner:cuddlecrown');progress.add('"+flag+"')")
   if(flag==='crown')run("progress.add('lit0');progress.add('lit2');progress.add('lit3');progress.add('lit4')")
   click('tour');assert.equal(run('openingStep'),'selection')
-  click('advance');assert(run("progress.has('"+flag+"')&&!progress.has('partner:removed')"))
+  click('advance');assert(run("progress.has('"+flag+"')&&!progress.has('partner:cuddlecrown')"))
   assert.notEqual(run('routeGoal()?.label'),'Meet Lyra')
   home()
  }
@@ -64,5 +100,5 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
  click('tour');click('skipStory');click('advance')
  assert(run('!durable&&exploring&&savedPal()'))
  console.log('Legacy flags, stale IDs and session-only storage passed')
- console.log('All 11 specials, partner saves, Arena isolation, cancellation and reload passed')
+ console.log('All 10 companion specials, partner saves, Arena isolation, cancellation and reload passed')
 })().catch(e=>{console.error(e);process.exitCode=1})

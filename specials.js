@@ -34,27 +34,43 @@ function drawSignature(a,fx,h){
  const dir=Math.atan2(dy,dx);
  switch(a.id){
  case 'shadowpuff':{
-  // Keep the face clear. Sweep two tapered trails beneath the hovering body.
-  const scale=h/1.7,phase=t*4.6,radius=1.02+.24*burst;
-  ctx.scale(scale,scale);
-  for(let side of [-1,1]){
-   const trail=[];
-   for(let k=0;k<=24;k++){
-    const f=k/24,angle=phase+Math.PI*side*.5-2.65*f;
-    const u=radius*C(angle),v=.65+.29*S(angle)-.12*burst;
-    trail.push(u,v);
-    if(!k)star(u,v,.12,'#ffdeff');
-    if(k%6===3)oval(u,v-.18*f,.072,.072,'#caa2ff',.75*(1-f))
-   }
-   for(let k=0;k<24;k++){
-    const segment=trail.slice(2*k,2*k+4),w=1-k/24;
-    path(segment,'#52239c',.19*w,.48*w);
-    path(segment,'#e4bcff',.055*w,.95*w)
+  // Launch from the cast point even if Puff moves during recovery.
+  const arrival=fx.preview?.35:.18,flight=ramp(t,0,arrival);
+  const impact=ramp(t,arrival,.86),size=h/1.7;
+  const ax=dx-originX,ay=dy-originY,heading=Math.atan2(ay,ax);
+  const arc=Math.min(.32*size,Math.hypot(ax,ay)*.13);
+  const point=f=>[originX+ax*f,originY+ay*f-arc*S(Math.PI*f)];
+  const [u,v]=point(flight);
+  // Two strands converge into a single violet bolt. Retract the tail on arrival.
+  if(!neutral&&t<arrival+.29){
+   const tail=ramp(t,arrival*.36,arrival+.29);
+   for(const side of [-1,1]){
+    let previous=point(tail);
+    for(let i=1;i<=20;i++){
+     const f=tail+(flight-tail)*i/20,[px,py]=point(f);
+     const bend=side*.17*size*S(Math.PI*f)*S(tau*f+.8);
+     const next=[px-S(heading)*bend,py+C(heading)*bend];
+     const segment=[...previous,...next],w=i/20;
+     path(segment,'#492187',.22*w*size,.73*w);
+     path(segment,side>0?'#cf94ff':'#faeaff',.075*w*size,.94*w);
+     previous=next
+    }
    }
   }
-  for(let i=0;i<6;i++){
-   const f=(i*.37+t)%1,u=(i%2?1:-1)*(1.08+.16*S(i+phase));
-   star(u,.61-1.25*f,.087*S(Math.PI*f),'#dabaff')
+  if(t<arrival||!target){
+   const r=.25*size*(1-impact);
+   oval(u,v,r*1.45,r*1.45,'#8133d7',.32);
+   oval(u,v,r,r,'#421478',.95);
+   star(u,v,r*.89,'#ffeaff')
+  }else{
+   const r=(.28+.86*impact)*size;
+   oval(dx,dy,r,r,'#6525ae',.85,.115*size*(1-impact));
+   oval(dx,dy,r*1.09,r*1.09,'#ecc2ff',.91,.034*size);
+   for(let i=0;i<8;i++){
+    const angle=heading+i*tau/8+.42*impact;
+    star(dx+r*C(angle),dy+r*S(angle),(.16-.09*impact)*size,i%2?'#f5d4ff':'#bd80ff')
+   }
+   star(dx,dy,.43*size*(1-ramp(t,arrival,arrival+.2)),'#fff4c8')
   }
   break;
  }

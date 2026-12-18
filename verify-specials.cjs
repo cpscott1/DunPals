@@ -64,6 +64,26 @@ const context=vm.createContext({matchMedia:()=>({get matches(){return !!context.
    assert(m.every(Number.isFinite))
  }
  run('clock=team[0].cast.start+.15')
+ // Exercise the actual key handlers, not just direct strike() calls.
+ run(`reset(true);team[1].x=-1;team[1].cd=5;
+   globalThis.tapJ=()=>{onkeydown({code:'KeyJ'});onkeyup({code:'KeyJ'})};
+   globalThis.advanceCombat=n=>{for(let i=0;i<n;i++){
+    Object.assign(team[1],{x:-1,z:0,y:0,vx:0,vy:0,vz:0});
+    clock+=1/60;step(1/60)
+   }};
+   onkeydown({code:'KeyJ'})`)
+ assert.equal(run('team[1].hp'),12)
+ assert.equal(run('advanceCombat(21);team[1].hp'),12)
+ assert.equal(run('advanceCombat(4);team[1].hp'),24)
+ assert.equal(run("onkeyup({code:'KeyJ'});advanceCombat(30);team[1].hp"),24)
+ run("onkeydown({code:'KeyK'});onkeyup({code:'KeyK'});advanceCombat(52);tapJ()")
+ assert.equal(run('team[1].hp'),40)
+ assert.equal(run('advanceCombat(8);team[1].hp'),52)
+ run("reset(true);onkeydown({code:'KeyJ'});team[1].cd=5;for(let i=0;i<27;i++)step(1/60)")
+ assert.equal(run('team[1].hp'),0)
+ assert.equal(run('team[0].cd'),0)
+ assert.equal(run('advanceCombat(1);team[1].hp'),12)
+ run("onkeyup({code:'KeyJ'});reset(true);strike(...team,1);clock+=.15")
  context.reduced=true
  assert.equal(run('signatureTime(team[0])'),.38)
  run('render()')

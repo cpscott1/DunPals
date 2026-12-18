@@ -1021,7 +1021,7 @@ let exploring=false;
 const tour=$('tour'),map=$('map');
 function notice(t){msg.innerHTML='<span>'+t+'</span>'}
 let team,playing=false,paused=false,round=0,clock=0,particles=[];
-function fighter(id,side){return {id,side,cast:null,burn:0,shell:0,veil:0,phase:0,motion:0,x:side?3:-3,z:0,y:0,vx:0,vz:0,vy:0,jumps:0,hp:0,lives:3,charge:0,yaw:(side?-1:1)*(id==="cogcritter"?1.29:.6),cd:0,hit:0,dodge:0,attack:0,guard:false}}
+function fighter(id,side){return {id,side,strikeBuffer:0,cast:null,burn:0,shell:0,veil:0,phase:0,motion:0,x:side?3:-3,z:0,y:0,vx:0,vz:0,vy:0,jumps:0,hp:0,lives:3,charge:0,yaw:(side?-1:1)*(id==="cogcritter"?1.29:.6),cd:0,hit:0,dodge:0,attack:0,guard:false}}
 // The Four Beacons — local progression is independent of quick battle results.
 const abilities={
  shadowpuff:['Dusk Veil',4.4,16,'Dodge the counterattack'],
@@ -2894,13 +2894,16 @@ function loseLife(p,fall){
  koUntil=playing?clock+(left?1.5:3):Infinity;hud()
 }
 function jump(a){if(a.jumps<2&&!a.hit){a.jumps++;a.vy=9}}
+function inStrikeRange(a,b,range){
+ return distance(a,b)<range&&Math.abs(a.y-b.y)<2.2&&openLine(a,b,.04)
+}
 function strike(a,b,type){
  if(a.hp>=100||a.cd||a.hit||a.dodge||a.guard||(type===2&&a.charge<100))return;
  const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz)||.001;
  a.yaw=Math.atan2(dx,dz);a.cd=[.38,.95,1.2][type];a.attack=.23;a.move=type;
  if(type===2)a.charge=0;
  const range=[2.5,abilities[a.id][1],6][type];a.range=range;
- const connects=d<range&&openLine(a,b,.04)&&Math.abs(a.y-b.y)<2.2&&!b.dodge&&!b.veil;
+ const connects=inStrikeRange(a,b,range)&&!b.dodge&&!b.veil;
  if(type===1)gameSound('special',a.id,connects);
  if(type===1&&a.id!=='cuddlecrown'){
   const travel=Math.min(d,range)/d;
@@ -2965,7 +2968,12 @@ onkeydown=e=>{
     a.shiftPress={code:e.code,start:e.timeStamp,elapsed:0}
   }else if(!a.cd&&!a.hit){a.dodge=.24;a.cd=.68}
  }
- const type=['KeyJ','KeyK','KeyU'].indexOf(e.code);if(type>=0&&!exploring)strike(a,b,type)
+ const type=['KeyJ','KeyK','KeyU'].indexOf(e.code);
+ if(type>=0&&!exploring){
+  // Preserve a quick tap just before recovery, including after a special.
+  if(type===0&&!down('KeyL')&&(a.cd||a.hit||a.guard||a.dodge))a.strikeBuffer=.15;
+  else{a.strikeBuffer=0;strike(a,b,type)}
+ }
 };
 onfocus=()=>soundLevel();onkeyup=e=>{
  const held=keys.delete(e.code);
@@ -3620,6 +3628,16 @@ function step(dt){
   [dx,dz]=[dx*cos+dz*sin,dz*cos-dx*sin]
  }
  p.guard=!p.side&&down('KeyL')&&!p.hit&&!p.attack&&!p.dodge;
+ if(!p.side&&!exploring){
+  if(down('KeyL'))p.strikeBuffer=0;
+  // Recheck held input on game ticks instead of relying on OS key repeat.
+  // Do not spend a second cooldown swinging at an out-of-range opponent.
+  if(!p.cd&&!p.hit&&!p.guard&&!p.dodge&&b.hp<100&&
+     (p.strikeBuffer>0||(down('KeyJ')&&!b.dodge&&!b.veil&&inStrikeRange(p,b,2.5)))){
+   p.strikeBuffer=0;strike(p,b,0)
+  }
+  p.strikeBuffer=Math.max(0,p.strikeBuffer-dt)
+ }
  if(p.side){
  dx=a.x-p.x;dz=a.z-p.z;let d=Math.hypot(dx,dz);
  if(d<2&&!p.hit&&openLine(p,a,.04)){dx=dz=0;strike(p,a,Math.sin(clock*4)>.55?1:0)}
@@ -3731,27 +3749,43 @@ function drawSignature(a,fx,h){
  const dir=Math.atan2(dy,dx);
  switch(a.id){
  case 'shadowpuff':{
-  // Keep the face clear. Sweep two tapered trails beneath the hovering body.
-  const scale=h/1.7,phase=t*4.6,radius=1.02+.24*burst;
-  ctx.scale(scale,scale);
-  for(let side of [-1,1]){
-   const trail=[];
-   for(let k=0;k<=24;k++){
-    const f=k/24,angle=phase+Math.PI*side*.5-2.65*f;
-    const u=radius*C(angle),v=.65+.29*S(angle)-.12*burst;
-    trail.push(u,v);
-    if(!k)star(u,v,.12,'#ffdeff');
-    if(k%6===3)oval(u,v-.18*f,.072,.072,'#caa2ff',.75*(1-f))
-   }
-   for(let k=0;k<24;k++){
-    const segment=trail.slice(2*k,2*k+4),w=1-k/24;
-    path(segment,'#52239c',.19*w,.48*w);
-    path(segment,'#e4bcff',.055*w,.95*w)
+  // Launch from the cast point even if Puff moves during recovery.
+  const arrival=fx.preview?.35:.18,flight=ramp(t,0,arrival);
+  const impact=ramp(t,arrival,.86),size=h/1.7;
+  const ax=dx-originX,ay=dy-originY,heading=Math.atan2(ay,ax);
+  const arc=Math.min(.32*size,Math.hypot(ax,ay)*.13);
+  const point=f=>[originX+ax*f,originY+ay*f-arc*S(Math.PI*f)];
+  const [u,v]=point(flight);
+  // Two strands converge into a single violet bolt. Retract the tail on arrival.
+  if(!neutral&&t<arrival+.29){
+   const tail=ramp(t,arrival*.36,arrival+.29);
+   for(const side of [-1,1]){
+    let previous=point(tail);
+    for(let i=1;i<=20;i++){
+     const f=tail+(flight-tail)*i/20,[px,py]=point(f);
+     const bend=side*.17*size*S(Math.PI*f)*S(tau*f+.8);
+     const next=[px-S(heading)*bend,py+C(heading)*bend];
+     const segment=[...previous,...next],w=i/20;
+     path(segment,'#492187',.22*w*size,.73*w);
+     path(segment,side>0?'#cf94ff':'#faeaff',.075*w*size,.94*w);
+     previous=next
+    }
    }
   }
-  for(let i=0;i<6;i++){
-   const f=(i*.37+t)%1,u=(i%2?1:-1)*(1.08+.16*S(i+phase));
-   star(u,.61-1.25*f,.087*S(Math.PI*f),'#dabaff')
+  if(t<arrival||!target){
+   const r=.25*size*(1-impact);
+   oval(u,v,r*1.45,r*1.45,'#8133d7',.32);
+   oval(u,v,r,r,'#421478',.95);
+   star(u,v,r*.89,'#ffeaff')
+  }else{
+   const r=(.28+.86*impact)*size;
+   oval(dx,dy,r,r,'#6525ae',.85,.115*size*(1-impact));
+   oval(dx,dy,r*1.09,r*1.09,'#ecc2ff',.91,.034*size);
+   for(let i=0;i<8;i++){
+    const angle=heading+i*tau/8+.42*impact;
+    star(dx+r*C(angle),dy+r*S(angle),(.16-.09*impact)*size,i%2?'#f5d4ff':'#bd80ff')
+   }
+   star(dx,dy,.43*size*(1-ramp(t,arrival,arrival+.2)),'#fff4c8')
   }
   break;
  }

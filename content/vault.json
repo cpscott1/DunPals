@@ -1,0 +1,41 @@
+[
+  {
+    "id": "steps",
+    "title": "Three Steps",
+    "tiles": 4,
+    "dummies": [],
+    "limit": 3,
+    "lesson": "Reach the glowing fourth tile. Step moves Cog one tile right."
+  },
+  {
+    "id": "clunk",
+    "title": "Clunk",
+    "tiles": 4,
+    "dummies": [
+      3
+    ],
+    "limit": 3,
+    "lesson": "Stop beside the dummy. Bump hits the next tile without moving."
+  },
+  {
+    "id": "too-close",
+    "title": "Too Close",
+    "tiles": 3,
+    "dummies": [
+      2
+    ],
+    "limit": 3,
+    "lesson": "The dummy moved closer. Fix the old plan. Empty slots are fine."
+  },
+  {
+    "id": "gate",
+    "title": "Gate Trial",
+    "tiles": 6,
+    "dummies": [
+      2,
+      5
+    ],
+    "limit": 6,
+    "lesson": "Clear both dummies and finish on the brass tile in six commands."
+  }
+]

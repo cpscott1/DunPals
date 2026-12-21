@@ -12,6 +12,16 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
  const go=p=>run('Object.assign(team[0],{x:('+p+').x,z:('+p+').z,y:0});exploreStep(team[0]);render()')
  const key=code=>{context.onkeydown({code,preventDefault(){}});context.onkeyup({code})}
  assert(run('[...petalPaths,...relics.slice(0,2)].every(p=>clearPath(p.x,p.z,bodyRadius))'))
+ // Sweep the walking lane over the landing, orchard walk and both banks.
+ for(const [a,b] of [[[-7.6,0],[-23,0]],[[-23,0],[-21.65,2.46]],[[-18.35,2.46],[-19.1,4.7]]]){
+  for(let j=0;j<=80;j++){
+   const x=a[0]+(b[0]-a[0])*j/80,z=a[1]+(b[1]-a[1])*j/80
+   assert(run('ground('+x+','+z+')&&clearPath('+x+','+z+',bodyRadius)'),[x,z].join(','))
+  }
+ }
+ // Keep the market pennants out of the approach and the low stones walkable.
+ assert(run('Array.from({length:34},(_,j)=>clearPath(-21.65+j*.1,2.46,bodyRadius)).every(Boolean)'))
+ assert(run('clearPath(-23.75,3.3,bodyRadius)'))
  for(const n of [0,1]){
   run('progress.clear();pin=null;reset(true,true);mark("talk1")')
   assert.equal(run('routeGoal().x'),-7.6)
@@ -45,6 +55,7 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
   run('render()');assert.equal(run('returningPals().length'),2)
   run('clock+=2;render()')
   assert(run("bloomModels().length===12&&bloomModels().every(m=>m[0]==='PetalPatch'&&m[4]>0)"))
+  assert(run("bloomModels().every(([,x,,z])=>Math.hypot(x+23,z)>1.35 && Math.hypot(x+24.55,z+1.22)>.58)"))
   run('env.low=true');assert.equal(run('bloomModels().length'),6);run('env.low=false')
   assert((await resume()).hint.includes('Beacon lit'))
   key('KeyE');assert.equal(run('checkpoint'),1)

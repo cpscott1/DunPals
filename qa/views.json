@@ -1,0 +1,12 @@
+{
+  "roots": ["Blossom","Laurel","Ember","Astral","Frost"],
+  "assets": ["trees","props","halls","cast","archive"],
+  "menu": ["trainer", "home", "roster", "settings"],
+  "sunspire": ["spawn", "cargo", "cargoSide", "fountain", "workshop", "night", "north", "market", "hall", "approach", "west", "east", "south"],
+  "bloomfall": ["hana","spawn", "cargo", "cargoSide", "bridge", "keeper", "night", "grove", "rootsWest", "rootsNorth", "rootsEast", "meadow", "market", "return", "restored", "bank", "conversation"],
+  "emberwatch": ["spawn", "cargo", "cargoSide", "bridge", "keeper", "night", "kilns", "crossing", "spill", "return", "bank", "rail", "rim", "rimNight", "folds"],
+  "astrarium": ["orbitSide","gate","gateBack","spawn", "bridge", "keeper", "night"],
+  "frostveil": ["spawn", "bridge", "keeper", "night", "pier","floe","floeNight"],
+  "workshop": ["entrance", "floor", "shield", "portrait", "blink", "greet", "teaching", "room", "success"],
+  "arena": ["crown","start", "guard", "special", "knockout"]
+}

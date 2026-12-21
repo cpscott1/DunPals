@@ -1,4 +1,9 @@
 """Package saved DunPals jobs offline. Never generate, upload or charge credits."""
+from production import validate, pack, check_release
+from asset_qa import check_skin, compact_indices
+from glb_normals import prepare
+sites, rooms = validate()
+cast_report = []
 from key_geometry import fit_key
 from wing_fit import seat_wings
 import base64, json, struct
@@ -12,6 +17,7 @@ jobs=json.loads((here/'meshy-jobs.json').read_text())
 trees=['Blossom','Laurel','Ember','Astral','Frost']
 treeJobs={n:json.loads((here/f'{n}-job.json').read_text())['task_id'] for n in trees if (here/f'{n}.glb').exists()}
 props=json.loads((here/'environment-jobs.json').read_text())
+props.pop('TradeCrate')  # OrchardCrate is baked into the static scenery.
 for n in ['RockShelf','PetalPatch','FruitBooth','BrassKiln']:
     props[n]=json.loads((here/f'{n}-job.json').read_text())['task_id']
 sizes={'PetalShed':(3.36,2.87,2.85),'KilnHouse':(3.28,4.85,2.87),'StarDome':(2.98,5.13,2.93),'SnowLodge':(3.31,4.12,2.89)}
@@ -37,6 +43,7 @@ for name,job in {**jobs,**{n:'local' for n in workshopFiles},**siteJobs,**treeJo
     path=models/f'rift_{name}_{job[-6:]}.glb'
     raw=(workshopFiles[name] if name in workshopFiles else here/f'{name}.glb' if name in props or name in treeJobs or name in siteJobs else here/'BloomfallBridge.glb' if name=='bridge' else here/'SunspireFountain.glb' if name=='fountain' else here/'SunspireStall.glb' if name=='market' else here/'BeaconHallSuncrest.glb' if name=='beacon' else path).read_bytes()
     assert raw[:4]==b'glTF' and len(raw)==int.from_bytes(raw[8:12],'little')
+    raw=prepare(raw,name)
     end=20+int.from_bytes(raw[12:16],'little')
     doc=json.loads(raw[20:end])
     def view(i):
@@ -59,7 +66,7 @@ for name,job in {**jobs,**{n:'local' for n in workshopFiles},**siteJobs,**treeJo
                 src=Path(folder)/'base.png'
                 dst=Path(folder)/'base.jpg'
                 src.write_bytes(view(image['bufferView']))
-                detailed = name.endswith('Stride') or 'armRest' in doc.get('extras',{})
+                detailed = name=='mentor' or name.endswith('Stride') or 'armRest' in doc.get('extras',{})
                 subprocess.run(['sips','-Z','1536' if (detailed or name in ('kai','maya','beacon')) else '1024','-s','format','jpeg','-s','formatOptions','94' if (detailed or name in ('kai','maya','beacon')) else '90',str(src),'--out',str(dst)],stdout=subprocess.DEVNULL,check=True)
                 assets[name]['tex']='data:image/jpeg;base64,'+encode(dst.read_bytes())
     if indices['componentType']==5123:
@@ -67,7 +74,15 @@ for name,job in {**jobs,**{n:'local' for n in workshopFiles},**siteJobs,**treeJo
         assets[name]['mesh'][3]=encode(array('I',array('H',view(indices['bufferView']))).tobytes())
     if name in residents: assets[name].update(doc['extras'])
     if name in residents:
+        bones=check_skin(name,doc,attrs,view)
+        cast_report.append((name,indices['count']//3,bones,pos['count']))
         assets[name]['rig']=[encode(view(doc['accessors'][attrs[k]]['bufferView'])) for k in ('JOINTS_0','WEIGHTS_0')]
+    if name=='mentor':
+        from mentor_fit import fit_mentor
+        fit_mentor(assets[name])
+    elif assets[name].get("armRest"):
+        from mentor_fit import fit_resident
+        fit_resident(name, assets[name])
     if name.endswith('Stride'): assets[name]['clips']=extract(doc,view)
     if name=='cogcritter': fit_key(assets[name])
     if name=='shadowpuff': seat_wings(assets[name])
@@ -88,11 +103,34 @@ for i in (0,1):
         lid['thickness']=3.12*(lid['hi'][1]-lid['lo'][1])/(lid['hi'][0]-lid['lo'][0])
     lid['mesh'][i]=encode(v.tobytes())
 grove={name:assets.pop(name) for name in treeJobs}
+# These static vertex-painted GLBs share the land shader and its draw call.
+def scenery_mesh(name,area):
+    import struct
+    raw=(here/'art'/area/(name+'.glb')).read_bytes()
+    magic,version,total,n,chunk=struct.unpack_from('<4sIII4s',raw)
+    assert (magic,version,total,chunk)==(b'glTF',2,len(raw),b'JSON')
+    model=json.loads(raw[20:20+n])
+    prim=model['meshes'][0]['primitives'][0]
+    def stream(index,kind,shape):
+        a=model['accessors'][index]
+        assert (a['componentType'],a['type'])==(kind,shape)
+        view=model['bufferViews'][a['bufferView']]
+        offset=28+n+view.get('byteOffset',0)
+        return encode(raw[offset:offset+view['byteLength']])
+    return [stream(prim['attributes']['POSITION'],5126,'VEC3'),
+            stream(prim['attributes']['COLOR_0'],5121,'VEC4'),
+            stream(prim['indices'],5123,'SCALAR')]
+
+bloom_names=['OrchardWalk','CottageSill','BrookCrossing']+['MossOutcrop'+str(i) for i in range(4)]
 template=(here/'game.html').read_text().replace('/*SPECIALS*/',(here/'specials.js').read_text())
 for key,ext in [('HOME','html'),('SKIN','css'),('GUIDE','js')]:
     template=template.replace('/*'+key+'*/',(here/('interface.'+ext)).read_text())
 for portrait in (here/'trainers').glob('*.jpg'):
     template=template.replace('/*face-'+portrait.stem+'*/',encode(portrait.read_bytes()))
+sun_names='SolarRose FrostLantern EmberLantern AstralLantern OrchardLantern BeaconLantern SunPortal SpringSill SpringJewel WorkshopTerrace HallLanding TradeSteps MarketFinial MarketSilks CourierCase BridgeApron OrchardCrate'.split()
+ember_names='CogBridge LoadingQuay Davit RailStop BrickLane BasaltShelf CinderGroup'.split()
+scenery={k:scenery_mesh(k,area) for area,names in [('bloomfall',bloom_names),('sunspire',sun_names),('emberwatch',ember_names),('frostveil',['SplitFloe'])] for k in names}
+template=template.replace('/*BLOOM_MESHES*/',json.dumps(scenery))
 template=template.replace('/*WORDMARK*/',encode((here/'art'/'Dunpals-text-logo.webp').read_bytes()))
 if template.count('/*ASSETS*/')!=1:
     raise ValueError('Invalid template. Preserving the previous build.')
@@ -105,7 +143,7 @@ market=assets.pop('market')
 from array import array
 # Fit each unique building to the formerly shared lodge footprint.
 # Match the replacement props to their gameplay footprints.
-propSizes={'BrassKiln':(1.88,4.6,1.77),'RockShelf':(3.38,2.35,1.74),'PetalPatch':(.84,.43,.63),'FruitBooth':(2.35,2.12,1.24),'TradeCrate':(.69,.65,.64),'OreCart':(.98,.98,1.26),'OrchardBench':(1.25,1,.82),'StarPillar':(.87,3.5,.87),'IceSpire':(1.22,2.8,1.22)}
+propSizes={'BrassKiln':(1.88,4.6,1.77),'RockShelf':(3.38,2.35,1.74),'PetalPatch':(.84,.43,.63),'FruitBooth':(2.35,2.12,1.24),'OreCart':(.98,.98,1.26),'OrchardBench':(1.25,1,.82),'StarPillar':(.87,3.5,.87),'IceSpire':(1.22,2.8,1.22)}
 assert props.keys()==propSizes.keys()
 sizes.update(propSizes)
 for name,model in {**buildings,**{n:assets[n] for n in props}}.items():
@@ -179,7 +217,19 @@ from hall_roof import repair_roof
 repair_roof(hall)
 assert template.count('/*HALL*/')==1
 template=template.replace('/*RESIDENTS*/',(here/'residents.js').read_text()).replace('/*QUEST_ART*/',encode((here/'npc'/'cog-see.jpg').read_bytes()))
+# Compact after all fitting passes, which edit 32-bit triangle lists.
+scenery={**workshopModels,**buildings,**grove,**{n:assets[n] for n in props},
+         'bridge':bridge,'fountain':fountain,'market':market,'beacon':hall}
+saved=sum(compact_indices(n,m) for n,m in scenery.items())
+print('Index bytes saved',saved,'Joint GPU bytes saved',sum(v*12 for _,_,_,v in cast_report))
+for n,t,b,v in cast_report:
+    model=workshopModels[n]
+    print('Cast',n,t,'triangles',b,'bones',len(model.get('clips',{})),'embedded clips',
+          len(json.dumps(model).encode()),'bytes', 'OVER 10k' if t>10000 else '')
 template=template.replace('/*STUDIO*/',(here/'workshop.js').read_text()).replace('/*STUDIO_CSS*/',(here/'workshop.css').read_text()).replace('/*MODELS*/',json.dumps(workshopModels))
 grove.update({n:assets.pop(n) for n in props})
+template=template.replace('/*ISLAND_DATA*/',pack(sites,'landmark keeper pal item hint relics'))
+template=template.replace('/*VAULT_DATA*/',pack(rooms,'title tiles dummies limit lesson'))
 tmp.write_text(template.replace('/*ASSETS*/',json.dumps(assets)).replace('/*BUILDINGS*/',json.dumps(buildings)).replace('/*GROVE*/',json.dumps(grove)).replace('/*TREE_IDS*/',json.dumps([n if n in grove else None for n in trees])).replace('/*BRIDGE*/',json.dumps(bridge)).replace('/*FOUNTAIN*/',json.dumps(fountain)).replace('/*MARKET*/',json.dumps(market)).replace('/*HALL*/',json.dumps(hall)))
+check_release(tmp)
 tmp.replace(here/'DunPals.html')

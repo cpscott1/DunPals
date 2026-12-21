@@ -3,20 +3,68 @@ const src=fs.readFileSync(__dirname+'/DunPals.html','utf8').split('<script>')[1]
 new Function(src)
 const names=new Function(src.slice(src.indexOf('const names='),src.indexOf('const $='))+'return names')()
 const raw=src.slice(src.indexOf('const islands='),src.indexOf('const terrain='))+src.slice(src.indexOf('function clearPath'),src.indexOf('function ellipse'))
+// Inspect transformed outcrop vertices before terrain batching discards the model names.
+const probe=raw.replace('if(!decodedScenery.has(name)){', "if(name==='OrchardCrate')crates.push([name,x,lift,z]);if(!decodedScenery.has(name)){").replace('const u=points[3*k],v=points[3*k+2];',`
+ $&
+ if(name.startsWith('MossOutcrop'))rockPoints.push([x+c*u-s*v,z+s*u+c*v]);
+`)
 const storage=new Map(),localStorage={getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)}
 function run(test){
- new Function('assert','fs','names','localStorage',`
- const data=names,els={},$=k=>els[k]??={style:{}},pick={value:'shadowpuff'},start={},msg={};
+ new Function('assert','fs','names','localStorage','bundleSource',`
+ const rockPoints=[],crates=[],data=names,els={},$=k=>els[k]??={style:{}},pick={value:'shadowpuff'},start={},msg={};
  let cx=0,cz=0,width=1280,height=720,unit=60;
- `+src.slice(src.indexOf('const rigs='),src.indexOf('async function load'))+raw+test)(assert,fs,names,localStorage)
+ `+src.slice(src.indexOf('const rigs='),src.indexOf('async function load'))+probe+test)(assert,fs,names,localStorage,src)
 }
 run(`
-makeLand()
-assert.equal(new Set(regionalProps.map(p=>p[0])).size,7)
-for(const [name,x,y,z] of regionalProps)assert(!clearPath(x,z),name+' missing collision')
+const land=makeLand()
+const courtRocks=rockPoints.filter(([x,z])=>Math.hypot(x,z)<10)
+assert(courtRocks.length,'missing Sunspire outcrop samples')
+for(const [x,z] of courtRocks){
+ assert(Math.hypot(x-5.14,z-5.18)>3.16,'rock on workshop terrace')
+ assert(Math.hypot(x+4.58,z-4.58)>1.54,'rock on spring sill')
+ assert(Math.abs(x+3.99)>1.905||Math.abs(z+4.17)>1.925,'rock in Beacon Hall')
+ assert(x<3.3||x>6.85||z< -4.55||z>-.35,'rock in market')
+}
+console.log('Sunspire foundation clearance passed')
+assert.equal(crates.length,8)
+assert.equal(new Set([...regionalProps,...crates].map(p=>p[0])).size,7)
+for(const [name,x,y,z] of [...regionalProps,...crates])assert(!clearPath(x,z),name+' missing collision')
 console.log(regionalProps.length,'regional placements checked')
 assert.equal(new Set(plantings.map(t=>t[0])).size,5)
-for(const [,x,,z] of plantings){
+const liquids=[]
+for(let k=0;k<land.length;k+=21)if([1,6,9,10,14].includes(land[k+6])){
+ const tri=[0,7,14].map(j=>[land[k+j],land[k+j+2]])
+ const [[a,b],[c,d],[e,f]]=tri
+ if(Math.abs((c-a)*(f-b)-(e-a)*(d-b))>1e-10)liquids.push(tri)
+}
+const models=JSON.parse(bundleSource.split('const grove=')[1].split(';\\n')[0])
+for(const [id,x,y,z,h,yaw] of plantings){
+ const m=models[id],scale=h/(m.hi[1]-m.lo[1])
+ const p=Buffer.from(m.mesh[0],'base64'),i=district(x,z),[a,b]=islands[i]
+ // Only the trunk should break the surface on models with baked ground pads.
+ const pad={Laurel:.16,Ember:.065,Frost:.061}[id]
+ if(pad)assert(-y/h>=pad,id+' terrain patch above soil')
+ let buried=0,r=0
+ for(let k=0;k<p.length;k+=12){
+  if(y+scale*(p.readFloatLE(k+4)-m.lo[1])>0)continue
+  buried++
+  r=Math.max(r,scale*Math.hypot(p.readFloatLE(k)-(m.lo[0]+m.hi[0])/2,p.readFloatLE(k+8)-(m.lo[2]+m.hi[2])/2))
+ }
+ assert(buried>5&&r>.04,id+' unsupported roots')
+ for(let j=0;j<64;j++){
+  const u=x+(r+.035)*C(j*tau/64),v=z+(r+.035)*S(j*tau/64)
+  assert(Math.hypot(u-a,v-b)<edge(i,Math.atan2(v-b,u-a)),id+' overhang')
+ }
+ for(const tri of liquids){
+  let inside=0
+  for(let j=0;j<3;j++){
+   const [u,v]=tri[j],[w,d]=tri[(j+1)%3],dx=w-u,dz=d-v
+   const t=Math.min(1,Math.max(0,((x-u)*dx+(z-v)*dz)/(dx*dx+dz*dz)))
+   assert(Math.hypot(x-u-dx*t,z-v-dz*t)>r+.05,id+' root touches liquid')
+   inside+=Math.sign(dx*(z-v)-dz*(x-u))
+  }
+  assert(Math.abs(inside)<3,id+' inside liquid')
+ }
  assert(!clearPath(x,z))
  assert(!(x> -16.5&&x< -5.5&&Math.abs(z)<2.1))
 }
@@ -60,7 +108,7 @@ for(const {u,v} of roads)for(const dir of [-1,1])for(const z of [-1.75,-1.4,-1.0
 console.log(crossings,'bidirectional off-center crossings passed')
 reset(true,true)
 const [fx,fz]=islands[4]
-assert(!regionalProps.some(([name,x,,z])=>name==="TradeCrate" && Math.hypot(x-fx,z-fz)<8.5),"Unexpected crate in Frostveil")
+assert(!crates.some(([name,x,,z])=>name==="OrchardCrate" && Math.hypot(x-fx,z-fz)<8.5),"Unexpected crate in Frostveil")
 for(const offset of [-.36,-.22,0,.22,.36]){
  const p=team[0]
  Object.assign(p,{x:fx-1.9,z:fz+1.9+offset})
@@ -146,4 +194,25 @@ for(const [y,list] of layers){
 }
 console.log('Frostveil overlapping differently shaded ground triangles',conflicts)
 assert.equal(conflicts,0)
+`)
+
+run(`
+makeLand()
+for(const [left,right,z] of [[23.55,27.46,0],[23.55,27.46,.44],[23.55,27.46,-.44],[21.73,22.95,3.78]]){
+ for(const sign of [-1,1])for(const hz of [30,60,120]){
+  reset(true,true);keys.clear();cam.angle=0
+  const a=team[0],x=sign===1?left:right,end=sign===1?right:left
+  Object.assign(a,{x,z,y:marketHeight(x,z)})
+  keys.add(sign===1?'KeyD':'KeyA')
+  let peak=a.y
+  for(let f=0;f<hz*4&&(end-a.x)*sign>0;f++){
+   step(1/hz)
+   peak=Math.max(peak,a.y)
+   assert(Math.abs(a.y-marketHeight(a.x,a.z))<1e-5,'Lost floor on Emberwatch crossing')
+  }
+  assert((end-a.x)*sign<=0&&peak>=.31,'Blocked Emberwatch path '+[x,z,a.x,a.z,peak])
+ }
+}
+for(const [x,z] of [[25.5,1.01],[25.5,-1.01],[18.51,3.78],[20.25,2.46]])assert(!clearPath(x,z))
+console.log('Emberwatch bridge and loading stairs passed in both directions at 30/60/120 Hz')
 `)

@@ -27,7 +27,9 @@ function guidePlayer(a,i,near){
  setLabel('reward',pin!==null?'Tracking · Q to change':target?.npc==='Lyra'?'Find the gold diamond':i===1&&target?.label.startsWith('Cross')?'Follow the gold arrow':i===1?'The Four Beacons':'Beacon reward · +10 boss charge');
  bloomGuide(a,target);
  const nearby=petalIndicator(a);
- marker.hidden=!!nearby||!target||distance(a,target)<(target.petal&&revealPetal?.7:1.3);
+ // Pip already has a name tag in talking range.
+ const pipTagged=target?.npc===keepers[0].npc&&target.x===keepers[0].x&&distance(a,target)<3.6;
+ marker.hidden=pipTagged||nearby||!target||distance(a,target)<(target.petal&&revealPetal?.7:1.3);
  if(!marker.hidden){
   const [px,py]=project(target.x,target.z,1.96);
   const dx=target.x-a.x,dz=target.z-a.z;
@@ -35,12 +37,23 @@ function guidePlayer(a,i,near){
   const off=px<24||px>width-24||py<105||py>height-106;
   const angle=Math.atan2(along,side);
   const radius=Math.min(width*.39/Math.max(.01,Math.abs(C(angle))),height*.29/Math.max(.01,Math.abs(S(angle))));
-  marker.style.left=(off?width/2+radius*C(angle):px)+'px';
-  marker.style.top=(off?height/2+radius*S(angle):py+3*S(clock*3))+'px';
+  const [tx,ty]=project(a.x,a.z,a.y+1.86),[,feet]=project(a.x,a.z,a.y);
+  const crowded=!off&&Math.abs(tx-px)<44&&py>ty-24&&py<feet+18;
+  marker.style.left=(off?width/2+radius*C(angle):crowded?tx+(px<tx?-54:54):px)+'px';
+  marker.style.top=(off?height/2+radius*S(angle):py+(still()?0:3*S(clock*3)))+'px';
   marker.style.transform='translate(-50%,-50%) rotate('+(off?angle:0)+'rad)';
   setLabel('waypoint',off?'➤':'◆')
  }
- setLabel('hints',near?'E  ·  '+near.verb+(near.shop?'   /   G  ·  Talk':''):'WASD Move · Hold Shift to run · Tap to dodge · Space Jump')
+ // Only offer a first-session nudge after a stationary pause.
+ if(!countLit()&&!progress.has('talk0')&&pin===null&&!speaking&&!paused){
+  if(!a.anchor||distance(a,a.anchor)>.2||a.anchor.verb!==near?.verb)
+   a.anchor={x:a.x,z:a.z,verb:near?.verb,at:clock};
+  if(clock-a.anchor.at>5&&!a.anchor.prompted&&clock>=until&&!retryBoss&&a.motion<.02){
+   a.anchor.prompted=true;
+   say(near?'Press E · '+near.verb:'W A S D to move · Follow the gold marker',3)
+  }
+ }
+ setLabel('hints',retryBoss?'Enter · Retry boss   /   Move to explore':near?'E  ·  '+near.verb+(near.shop?'   /   G  ·  Talk':''):a.sprinting?'Running · Release Shift to walk · Space to jump':'Shift + WASD or arrows to run · Tap Shift alone to dodge · Space to jump')
 }
 const trainers=['hana','kai','leo','maya','sora','zuri'];
 let trainer=trainers.find(n=>progress.has('trainer:'+n)),previewTrainer=trainer||trainers[0];
@@ -96,6 +109,7 @@ function showMode(home){
 }
 function menu(open){
  $('tools').hidden=!open;paused=open;keys.clear();cam.drag=null;
+ if(team[0]){team[0].strikeBuffer=0;team[0].shiftPress=null}
  if(!open)return;
  $('resetPetals').hidden=!exploring&&$('home').hidden;
  setLabel('resetPetals','Restart Bloomfall');
@@ -103,13 +117,21 @@ function menu(open){
  $('returnHome').hidden=!$('home').hidden;
  setLabel('toolTitle',playing?'Paused':$('home').hidden?'Match over':'Settings');
  setLabel('resume',playing?'Resume':'Back');
- setLabel('controlList','WASD move · C slow walk · Space double jump · '+(exploring?'Hold Shift to run · Tap Shift to dodge · E interact · Q quests · M face workshop in Sunspire.':'Shift dodge · J strike · K special · L guard · U ultimate at full charge.')+' Drag to orbit. Scroll to zoom.');
+ setLabel('controlList','WASD move · C slow walk · Space double jump · '+(exploring?'Shift + WASD or arrows to run · Tap Shift alone to dodge · E interact · Q quests · M face workshop in Sunspire.':'Shift dodge · J strike · K special · L guard · U ultimate at full charge. Release L to recharge guard. Collect ◆ for a full refill.')+' Drag to orbit. Scroll to zoom.');
 }
 
 // Keep adventure choices in the existing save, independent of Arena picks.
 let openingStep=null,previousPick,arenaPick,demo,storyStart=0;
 const motionPreference=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
-const still=()=>motionPreference?.matches;
+let reduceMotion=false;
+try{reduceMotion=localStorage.getItem('dunpals-motion')==='reduced'}catch{}
+const still=()=>reduceMotion||motionPreference?.matches;
+function motionLabel(){setLabel('motion',reduceMotion?'Motion · Reduced':'Motion · System')}
+motionLabel();
+$('motion').onclick=()=>{
+ reduceMotion=!reduceMotion;motionLabel();
+ try{localStorage.setItem('dunpals-motion',reduceMotion?'reduced':'system')}catch{}
+};
 function enterJourney(id){
  arenaPick=pick.value;pick.value=id;reset(true,true);tour.blur()
 }
@@ -379,21 +401,22 @@ function bloomModels(){
  if(!lit(0)){
   for(const r of relics){
    if(r.i!==0||progress.has(r.key)||distance(team[0],r)>6)continue;
-   models.push(['PetalPatch',r.x,.015,r.z,.46,0])
+   models.push(['PetalPatch',r.x,r.key==='find01'?.068:.015,r.z,.46,0])
   }
   return models
  }
- const h=halls[0],{age}=bloomTiming();
+ const {age}=bloomTiming();
+ // Paired beds avoid Pip, the two returning Pals, mosaic and pond treads.
+ const beds=[[-25.84,-.40],[-25.32,-1.96],[-25.33,-.15],[-24.68,-2.04],
+  [-24.79,.19],[-23.97,-1.89],[-24.36,.66],[-23.38,-1.58],
+  [-23.84,1.12],[-22.71,-1.47],[-23.14,1.43],[-22.04,-1.54]];
  for(let j=0;j<12;j++){
   if(env.low&&j%4>1)continue;
-  const side=j%2?1:-1,step=Math.floor(j/2);
+  const step=Math.floor(j/2);
   const t=Math.min(1,(age-.55-step*.17)/.55);
   if(t<=0)continue;
   // Stagger the two borders, keeping the footpath and Pip clear.
-  const x=h.x+1.05+step*.79+.16*S(j*2.7);
-  const f=Math.max(0,Math.min(1,(-23-x)/3.65));
-  const center=-1.45*f-.45*S(f*Math.PI);
-  const z=center+side*(1.32+.12*C(j*1.7));
+  const [x,z]=beds[j];
   const height=(.27+.08*C(j*4))*t*t*(3-2*t);
   models.push(['PetalPatch',x,-.01,z,height,j*2.4])
  }
@@ -403,7 +426,9 @@ function drawBloomfall(a){
  if(distance(a,keepers[0])>14)return;
  const h=halls[0],done=lit(0),{age,light}=bloomTiming();
  const [x,y,p]=project(h.x,h.z,2.65);
- if(p>0){
+ // Show sockets only during the quest, beside a readable house label.
+ if(p>0&&distance(a,h)<=5&&(done||found(0)||progress.has('talk0'))&&
+    $('petalAlert').hidden&&y>120&&x>76&&x<width-76){
   for(let k=0;k<2;k++){
    const u=x+17*(k?1:-1);
    ellipse(u,y,14,14,'#162b49','#ffe09c');
@@ -453,8 +478,16 @@ function petalIndicator(a){
  alert.hidden=!petal;
  if(!petal)return false;
  const [x,y]=project(petal.x,petal.z,.68);
- alert.style.left=Math.max(88,Math.min(width-88,x))+'px';
- alert.style.top=Math.max(155,Math.min(height-98,y-24))+'px';
+ // Keep the pickup visible even when projected just beneath the HUD.
+ const below=y<170;
+ const [trainerX,trainerY]=project(a.x,a.z,a.y+1.82);
+ // Nudge the card sideways when its edge would cover the trainer tag.
+ const close=Math.abs(x-trainerX)<115&&Math.abs(y+(below?49:-49)-trainerY)<41;
+ const left=Math.max(88,Math.min(width-88,x+(close?(x<trainerX?-57:57):0)));
+ alert.style.setProperty?.('--tip',Math.max(-58,Math.min(58,x-left))+'px');
+ alert.className=below?'below':'';
+ alert.style.left=left+'px';
+ alert.style.top=(below?Math.max(105,y+24):Math.min(height-86,y-24))+'px';
  return true
 }
 $('resetPetals').onclick=()=>{

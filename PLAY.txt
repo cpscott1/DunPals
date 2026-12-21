@@ -14,10 +14,6 @@ Tracking resets on reload. Your saved quest progress is independent.
 
 Drag to orbit, scroll to zoom, R to face north, V to switch to the fixed view.
 Movement follows the camera. The minimap stays north-up. Combat zooms out automatically.
-Record starts a silent gameplay capture in supported browsers. Stop & save downloads it.
-For a test run, start recording in Adventure, visit Lyra, cross the west bridge,
-return to the compass and select Menu → Main menu → Battle Arena. Save after a full duel. Repeat with V.
-Log the device, viewport, ready time and FPS in each mode with recording off.
 SunspireStall.png is an offline geometry preview without real-time lighting or HUD.
 Follow Pip from the east bridge up to the striped awning. Try walking both ways.
 Talk to Lyra with E. Walk to the worn steps to switch to the Beacon Hall prompt.
@@ -38,7 +34,7 @@ does not cost a turn. Trace advances one command at a time. Backspace undoes.
 Escape returns to the room list, then back to the main game.
 After the Gate Trial, replay any room to save one plan or use a Lookahead
 Tick. Saving replaces the previous plan. Load it in the room it came from.
-Three ticks are awarded once per save. Voice uses your browser’s speech feature.
+Three ticks are awarded once per save.
 Adventure-Scale.png shows offline model views without the interface.
 
 Choose a fighter. Adventure starts in Sunspire Court. Walk northwest to Lyra
@@ -82,7 +78,7 @@ Time — Cycle (6 minutes), Day, Dusk, Night, Dawn
 Weather — Auto, Clear, Rain, Snow, Fog
 Effects — Full or Low (lower resolution, fewer particles and distant trees)
 Sound — Off by default. Enable for wind, rain, water and district ambience.
-Escape pauses the world and sound. The built-in recording stays silent.
+Escape pauses the world and sound.
 DunPals-Weather.png is an offline lighting comparison with approximate shading.
 
 HUMAN RESIDENTS • SUNSPIRE REPAIR

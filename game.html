@@ -48,9 +48,15 @@ html{background:#79c2ea}body{min-height:100vh}
 #talk{position:absolute;inset:0;z-index:40;background:#09142785;display:grid;place-items:center;padding:12px}
 #talk[hidden]{display:none}#talk section{background:#112940;color:#f8fafb;padding:20px;border:1px solid #7caeac;border-radius:22px;width:min(490px,94vw);max-height:89vh;overflow:auto;box-shadow:0 14px 70px #00132677}
 #talk img{width:100%;border-radius:12px;max-height:33vh;object-fit:cover}#talk h2{font-size:22px;color:#ffdf87;margin:9px 0}#talk p{line-height:1.5;font-weight:500;white-space:pre-line}
-#talk button{padding:10px 14px;margin:3px;background:#22516a}#talk button:first-of-type{background:#ffda76;color:#122744}#talk small{color:#9fe7d9}
+#talk button{padding:10px 14px;margin:3px;background:#22516a;color:#fff}#talk button:first-of-type{background:#ffda76;color:#122744}#talk small{color:#9fe7d9}
 /*SKIN*/
 </style>
+<section id="boot" role="status">
+ <div><small>DUNPALS &nbsp; / &nbsp; THE FOUR BEACONS</small>
+ <h2 id="bootStage">Loading the islands…</h2>
+ <progress id="bootMeter" aria-label="Preparing game assets"></progress>
+ <button id="bootRetry" hidden onclick="this.disabled=true;location.reload()">Try again</button></div>
+</section>
 <canvas id="sky"></canvas><canvas id="world"></canvas>
 <canvas id="effects"></canvas><canvas id="map" width="300" height="300"></canvas>/*HOME*/
 <div id="ko" role="status"></div><div id="msg"></div><div id="hud"></div>
@@ -67,7 +73,7 @@ const merchant=/*MARKET*/;
 const guild=/*HALL*/;
 const names={shadowpuff:'Shadow Puff',bonepup:'Bone Pup',cogcritter:'Cog Critter',cuddlecrown:'Cuddle Crown',runturtle:'Rune Turtle',flufflelgolem:'Fluffel Golem',gemmuncher:'Gem Muncher',lanternwhisp:'Lantern Wisp',mistkitty:'Mist Kitty',puddleimp:'Puddle Imp',slimebun:'Slime Bun'};
 const $=id=>document.getElementById(id),pick=$('pick'),start=$('start'),msg=$('msg'),sky=$('sky'),world=$('world'),bg=sky.getContext('2d'),ctx=$('effects').getContext('2d'),gl=world.getContext('webgl2',{antialias:true});
-if(!gl){$('home').hidden=true;msg.textContent='Enable WebGL 2 in your browser to play.';throw Error('WebGL 2 unavailable')}
+if(!gl){$('boot').hidden=true;$('home').hidden=true;msg.textContent='Enable WebGL 2 in your browser to play.';throw Error('WebGL 2 unavailable')}
 const program=gl.createProgram();
 function shader(type,src){
  const s=gl.createShader(type);gl.shaderSource(s,'#version 300 es\n'+src);gl.compileShader(s);
@@ -94,6 +100,8 @@ layout(location=3) in vec4 joints;
 layout(location=4) in vec4 weights;
 uniform mat4 bones[30];
 uniform float scale,yaw,modelHeight;
+uniform bool branded;
+uniform vec2 expression;
 out vec3 restPoint;out vec2 tex;out float light;out vec3 tint;
 uniform bool land;uniform float time;uniform vec3 sunDir;out float materialId;
 void main(){
@@ -116,6 +124,9 @@ void main(){
   if(uv.x>2.5&&uv.x<4.5){
    float wind=.065+.052*sin(time*2.8-p.x*.9-p.z*.35);
    w.x+=wind*(uv.x>3.5?.55:1.);w.z+=wind*.32;
+   if(uv.x==3.&&abs(p.z+3.93)<.2&&p.x>3.6&&p.x<6.55){
+    w.xz=mix(p.xz,w.xz,smoothstep(.0,.35,min(p.x-3.72,6.43-p.x)));
+   }
   }
   // Store the signed cross-stream position separately from the basin coordinates.
   if(uv.x==1.)tex=n.yz;
@@ -146,7 +157,14 @@ void main(){
  mat4 skin=bones[int(joints.x)]*weights.x+bones[int(joints.y)]*weights.y+
            bones[int(joints.z)]*weights.z+bones[int(joints.w)]*weights.w;
  restPoint=(p-origin)/modelHeight;
- vec3 v=R*(skin*vec4(restPoint,1.)).xyz*scale;
+ vec3 posed=restPoint;
+ if(branded){
+  // Move the chin with the beard, leaving the nose and sideburns anchored.
+  float jaw=(1.-smoothstep(.758,.791,posed.y))*smoothstep(.69,.734,posed.y)
+             *smoothstep(.016,.068,posed.z)*(1.-smoothstep(.032,.084,abs(posed.x)));
+  posed.y-=jaw*.007*expression.y;
+ }
+ vec3 v=R*(skin*vec4(posed,1.)).xyz*scale;
  pos=v;vec3 q=v+base;
  gl_Position=projectWorld(q);
  tex=uv;light=.74+.42*max(0.,dot(normalize(R*mat3(skin)*n),normalize(sunDir)));
@@ -158,6 +176,8 @@ in float materialId;
 in vec3 restPoint;
 uniform sampler2D embroidery;
 uniform bool branded,interior,labFloor;
+uniform vec2 expression;
+uniform vec2 mentorFeet;
 uniform float shieldState;
 uniform float time;
 uniform vec3 illumination,hazeColor,sunDir;
@@ -266,7 +286,13 @@ vec3 oakFloor(vec2 p){
  c*=.54+.46*wall;
  c*=.76+.32*contact(p,vec2(6.,4.));
  c*=1.-.68*contact(vec2(abs(p.x)-5.8,p.y+2.29),vec2(1.1,.84));
+ vec2 feet=p-mentorFeet;
+ c*=1.-.37*contact(feet-vec2(.13,-.13),vec2(.78,.49));
+ c*=1.-.63*contact(vec2(abs(feet.x)-.24,feet.y-.015),vec2(.21,.29));
  if(labFloor){
+  c+=vec3(.11,.063,.022)*contact(p-vec2(-2.6,.34),vec2(1.8,1.25));
+  c+=vec3(.018,.068,.081)*contact(p-vec2(0.,-1.38),vec2(1.22,.78));
+  c*=1.-.51*contact(p-vec2(2.45,0.),vec2(.48,.29));
   vec2 q=p-vec2(.55,.35);
   float r=length(q);
   float band=abs(r-2.19);
@@ -291,15 +317,31 @@ void main(){
    float shade=(1.-smoothstep(1.1,1.47,d.x))*(1.-smoothstep(.4,.85,d.y));
    c*=mix(vec3(1.),vec3(.59,.66,.78),shade);
   }
-  if(!lite && pos.y<.46 && pos.y>-.03){
+  if(!interior && pos.y<.46 && pos.y>-.03){
    float shade=max(shadow(pos.xz-feet.xy),shadow(pos.xz-feet.zw));
-   c*=mix(vec3(1.),vec3(.51,.51,.61),shade);
+   // Soft contact remains readable on low quality and bright snow.
+   c*=mix(vec3(1.),vec3(.53,.54,.65),shade);
+  }
+  if(!interior&&pos.x< -14.&&materialId<.1&&abs(pos.y)<.05){
+   // Subtle mineral streaks fade at distance to keep the walk stable in motion.
+   if(!lite&&pos.y>.012){
+    vec2 grain=pos.xz*vec2(4.2,8.);
+    float mask=1.-smoothstep(.015,.065,length(fwidth(pos.xz)));
+    float vein=waterNoise(grain+waterNoise(grain*.51)*2.);
+    c*=1.+mask*(.115*(vein-.5)+.063*(waterNoise(grain*5.)-.5));
+   }
+   // Feather the cottage footing into the lawn. Ground Pip on pale stone too.
+   vec2 porch=max(abs(pos.xz-vec2(-26.65,-3.19))-vec2(1.45,1.34),0.);
+   float occlusion=1.-smoothstep(0.,.52,length(porch));
+   float pip=1.-smoothstep(.04,.44,length(pos.xz-vec2(-24.55,-1.22)));
+   c*=1.-.21*occlusion-.28*pip;
   }
   if(materialId<.1&&abs(pos.y)<.003&&!lite){
    vec2 uv=pos.xz;
    float wash=sin(uv.x*2.3+sin(uv.y*1.7))*cos(uv.y*3.1+sin(uv.x));
    float fleck=fract(52.982*fract(dot(floor(uv*18.),vec2(.06711,.00584))));
-   c*=.975+.067*wash+.05*fleck;
+   float grainFade=1.-smoothstep(.018,.07,length(fwidth(uv)));
+   c*=1.+.05*wash+.038*(fleck-.5)*grainFade;
   }
   if(abs(materialId-10.)<.1){
    // Signed cross-channel position and downstream distance stay continuous over the lip.
@@ -346,11 +388,30 @@ void main(){
    c=glow*tint.r*(1.+.08*sin(3.*time+pos.y*5.));
   }
   vec3 shade=litColor(c,eye.z);
+  // Lift the established trail ribbons at night without brightening the cliffs.
+  if(!interior&&materialId<.1&&pos.y>.008&&(pos.y<.025||(pos.x< -14.&&pos.y<.05)))
+   shade+=night*(c*.23+vec3(.085,.077,.058));
   if(pos.y>.63&&pos.y<1.55){
    vec2 lane=abs(pos.xz);
    float along=max(lane.x,lane.y);
    if(along>7.&&along<15.&&abs(min(lane.x,lane.y)-1.52)<.27)
     shade+=night*c*c*.68;
+  }
+  if(materialId==16.){
+   // Keep charcoal neutral under the violet night sky. Only the veins emit light.
+   float seam=smoothstep(.27,.41,c.r-c.g);
+   shade=mix(shade,vec3(dot(shade,vec3(.3,.56,.14)))*vec3(1.02,1.,.98),.68*night);
+   shade=mix(shade,vec3(1.,.36,.06),seam*(.68+.22*night));
+  }
+  // Foundry lanterns, warm reflected light on the ironwork and deck.
+  if(!interior&&pos.x>17.5&&pos.x<27.5&&pos.z> -1.4&&pos.z<5.){
+   vec3 d=abs(pos-vec3(25.5,0.,0.))-vec3(1.38,.61,1.01);
+   vec3 crane=pos-vec3(19.59,2.39,3.78);
+   float lamp=min(length(d),length(crane));
+   float glass=1.-smoothstep(.125,.17,lamp);
+   shade+=vec3(1.,.57,.16)*(.24+.82*night)*glass*smoothstep(.32,.53,c.g);
+   shade+=night*vec3(.33,.16,.042)*(1.-smoothstep(.1,1.15,lamp));
+   if(abs(pos.x-25.5)<1.63&&abs(pos.z)<1.18)shade+=night*c*.30;
   }
   if(repaired&&(jet||abs(materialId-6.)<.1))shade+=vec3(.035,.115,.095)*(.8+.2*sin(time*3.));
   if(abs(materialId-7.)<.1)shade+=(night+(repaired?.55:0.))*c*.45;
@@ -358,13 +419,32 @@ void main(){
  }vec3 albedo=tex.x < -1. ? vec3(.91,.94,1.)*tex.y : texture(art,tex).rgb;
 if(branded){
   // Sample in unposed coordinates so the print follows the head and chest.
-  bool cap=restPoint.y>.914;
-  vec2 uvLogo=(restPoint.xy-(cap?vec2(0.,.944):vec2(0.,.646)))/(cap?vec2(.17,-.070):vec2(.105,-.052))+.5;
-  vec4 thread=texture(embroidery,clamp(uvLogo,0.,1.));
-  if((cap&&restPoint.z>.028&&restPoint.z<.11)||
-     (abs(restPoint.x)<.054&&abs(restPoint.y-.646)<.031&&restPoint.z>.03)){
-   albedo=mix(vec3(.066,.078,.101)+.06*abs(restPoint.x)*9.,thread.rgb,thread.a);
+  vec3 q=restPoint;
+  bool cap=q.y>.91;
+  vec2 uvLogo=(q.xy-(cap?vec2(0.,.944):vec2(0.,.646)))/(cap?vec2(.151,-.068):vec2(.099,-.050))+.5;
+  vec4 thread=texture(embroidery,clamp(uvLogo,.001,.999));
+  float panel=cap?smoothstep(.018,.045,q.z)*(1.-smoothstep(.104,.116,q.z))*smoothstep(.91,.916,q.y):
+   smoothstep(.03,.045,q.z)*(1.-smoothstep(.049,.058,abs(q.x)))*(1.-smoothstep(.024,.034,abs(q.y-.646)));
+  vec3 cloth=vec3(.063,.071,.087)+.10*min(albedo,vec3(.11));
+  albedo=mix(albedo,mix(cloth,thread.rgb,thread.a),panel);
+  if(q.z>.026){
+   vec2 eye=vec2(abs(q.x)-.040,q.y-.842);
+   float lens=length(eye/vec2(.026,.019));
+   float lid=expression.x;
+   float line=eye.y+.003-.004*pow(eye.x/.023,2.);
+   float closed=smoothstep(.022*(1.-lid)-.002,.022*(1.-lid),abs(line));
+   float cover=(1.-smoothstep(.98,1.10,lens))*closed*smoothstep(.0,.2,lid);
+   vec3 skinTone=vec3(.70,.425,.269)+eye.y*2.;
+   albedo=mix(albedo,skinTone,cover);
+   albedo=mix(albedo,vec3(.15,.069,.042),lid*(1.-smoothstep(.001,.0025,abs(line)))*(1.-smoothstep(.016,.022,abs(eye.x))));
+   float lip=q.y-.774-.004*pow(q.x/.023,2.);
+   float opening=length(vec2(q.x/.025,lip/(.0005+.005*expression.y)));
+   albedo=mix(albedo,vec3(.24,.083,.054),smoothstep(.0,.3,expression.y)*(1.-smoothstep(.78,1.,opening)));
   }
+  // Cool fill on the grey knit, warm key on skin and leather.
+  float knit=smoothstep(.27,.49,albedo.g)*(1.-smoothstep(.04,.14,abs(albedo.r-albedo.b)));
+  albedo*=mix(vec3(1.04,1.015,1.),vec3(.99,1.025,1.075),knit);
+
  }
 vec3 surface=albedo*light;
  if(hallMesh && pos.y>.52){
@@ -372,6 +452,7 @@ vec3 surface=albedo*light;
   surface=mix(surface,vec3(1.25,.80,.28)+night*vec3(.19,.08,.02),amber);
  }
  surface=litColor(surface,eye.z);
+ if(actor&&!interior)surface+=night*vec3(.055,.055,.065)*(1.-albedo);
  if(!actor)surface+=night*vec3(.47,.21,.045)*smoothstep(.61,.92,albedo.r)*smoothstep(.16,.45,albedo.r-albedo.b);
  color=vec4(mix(surface,vec3(1.,.85,.55),flash),1.);}`);
 gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
@@ -381,9 +462,9 @@ const u=k=>gl.getUniformLocation(program,k);
 if(document.createElement){
  const patch=document.createElement('canvas');patch.width=768;patch.height=384;
  const ink=patch.getContext('2d');ink.fillStyle='white';ink.textAlign='center';
- ink.font='bold 166px Arial';ink.fillText('between',438,169,605);ink.fillText('two divs',438,331,605);
+ ink.font='900 172px Arial';ink.fillText('between',438,169,605);ink.fillText('two divs',438,331,605);
  ink.strokeStyle='#58c8ff';ink.lineWidth=38;ink.beginPath();ink.moveTo(39,324);ink.lineTo(111,53);ink.stroke();
- ink.fillStyle='#58c8ff';ink.beginPath();ink.arc(47,73,23,0,Math.PI*2);ink.fill();
+ ink.fillStyle='#58c8ff';ink.beginPath();ink.arc(47,106,20,0,Math.PI*2);ink.fill();
  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,patch);
  gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
@@ -512,6 +593,10 @@ function pose(a,t){
    case 'slimebun':lift=.27*pulse-.19*snap;bow=-.42*pulse;kick=1.45*pulse;break;
   }
  }
+ if(a.tell&&time===null){
+  if(a.id==='flufflelgolem'){arms=-2*a.tell;bow=.29*a.tell}
+  else {lift=.16*a.tell;lean=-.14*a.tell;arms=-1.1*a.tell}
+ }
  const torso=rotation(0,.37,0,bow+.018*Math.sin(3*t)+run*.065+duck*.22+swing*.15-hit*.27+roll*.36,
    spin+swing*(a.range>3?.84:.42)+a.dodge/.24*Math.PI*2,lean+cycle*.04+hit*.13,lift+rise+.08*roll+.05*swing);
  const bones=new Float32Array(96);bones.set(torso);
@@ -546,14 +631,14 @@ async function load([id,m]){
  let target=i===3?gl.ELEMENT_ARRAY_BUFFER:gl.ARRAY_BUFFER,bytes=Uint8Array.from(atob(str),ch=>ch.charCodeAt(0));
  const buffer=gl.createBuffer();gl.bindBuffer(target,buffer);gl.bufferData(target,bytes,gl.STATIC_DRAW);
  if(i===0&&(m.rig||Object.hasOwn(data,id))){
-  let rig=m.rig?{joints:Float32Array.from(atob(m.rig[0]),c=>c.charCodeAt(0)),weights:new Float32Array(Uint8Array.from(atob(m.rig[1]),c=>c.charCodeAt(0)).buffer)}:bindRig(id,m,new Float32Array(bytes.buffer));
+  let rig=m.rig?{joints:Uint8Array.from(atob(m.rig[0]),c=>c.charCodeAt(0)),weights:new Float32Array(Uint8Array.from(atob(m.rig[1]),c=>c.charCodeAt(0)).buffer)}:bindRig(id,m,new Float32Array(bytes.buffer));
   [rig.joints,rig.weights].forEach((values,j)=>{
    gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,values,gl.STATIC_DRAW);
-   gl.enableVertexAttribArray(j+3);gl.vertexAttribPointer(j+3,4,gl.FLOAT,false,0,0)
+   gl.enableVertexAttribArray(j+3);gl.vertexAttribPointer(j+3,4,values instanceof Uint8Array?gl.UNSIGNED_BYTE:gl.FLOAT,false,0,0)
   });
   gl.bindBuffer(target,buffer)
  }
- if(i<3){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,i===2?2:3,gl.FLOAT,false,0,0)}else m.count=bytes.length/4
+ if(i<3){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,i===2?2:3,gl.FLOAT,false,0,0)}else m.count=bytes.length/(m.indexBytes||4)
  });
  let img=new Image();img.src=m.tex;await img.decode();m.texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,m.texture);
  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);gl.generateMipmap(gl.TEXTURE_2D);
@@ -752,7 +837,8 @@ let exploring=false;
 const tour=$('tour'),map=$('map');
 function notice(t){msg.innerHTML='<span>'+t+'</span>'}
 let team,playing=false,paused=false,round=0,clock=0,particles=[];
-function fighter(id,side){return {id,side,strikeBuffer:0,cast:null,burn:0,shell:0,veil:0,phase:0,motion:0,x:side?3:-3,z:0,y:0,vx:0,vz:0,vy:0,jumps:0,hp:0,lives:3,charge:0,yaw:(side?-1:1)*(id==="cogcritter"?1.29:.6),cd:0,hit:0,dodge:0,attack:0,guard:false}}
+const guardDuration=3,guardRecovery=5;
+function fighter(id,side){return {id,side,airMix:0,landTime:0,runMix:0,gait:0,blend:0,tell:0,rehearsal:false,energy:guardDuration,exhausted:false,rest:0,boost:null,boostDelay:0,strikeBuffer:0,windup:0,impact:null,danger:false,cast:null,burn:0,shell:0,veil:0,phase:0,motion:0,x:side?3:-3,z:0,y:0,vx:0,vz:0,vy:0,jumps:0,hp:0,lives:3,charge:0,yaw:(side?-1:1)*(id==="cogcritter"?1.29:.6),cd:0,hit:0,dodge:0,attack:0,guard:false}}
 // The Four Beacons — local progression is independent of quick battle results.
 const abilities={
  shadowpuff:['Dusk Veil',4.4,16,'Dodge the counterattack'],
@@ -767,13 +853,7 @@ const abilities={
  runturtle:['Shell Wall',3.4,19,'Resist knockback for 2 seconds'],
  slimebun:['Spring Kick',3.3,21,'Launch your rival upward']
 };
-const sites=[
- ['Petal House','Pip','slimebun','petals','Look beside the west grove and southeast meadow.',[[-5.7,-2],[3.9,4.7]]],
- ['Beacon Hall','Lyra','lanternwhisp','', 'Follow the four bridges. Find two relics on each island and light its beacon.',[]],
- ['Brass Foundry','Tock','cogcritter','cogs','Try the northeast lookout and the southern cliff.',[[3.85,-5.32],[-1.9,5.8]]],
- ['Star Archive','Nyx','mistkitty','stars','Search the west rim and the east telescope.',[[-5.8,1.8],[4.25,-2.15]]],
- ['Glacier Lodge','Reef','runturtle','shards','Check behind the western spires and the southeast ice shelf.',[[-5.75,-3.73],[4.5,4.3]]]
-];
+const sites=/*ISLAND_DATA*/;
 const saveKey='dunpals.beacons.v3';
 let saved={},durable=true;
 try{saved=JSON.parse(localStorage.getItem(saveKey)||'{}')||{}}catch{durable=false}
@@ -874,22 +954,30 @@ function interact(){
 function beginBoss(level){
  reset(true);boss=level;warning=level===1?4:3.3;
  team[1]=fighter(level===1?'flufflelgolem':'cuddlecrown',1);
- team[1].lives=level===1?2:3;team[0].charge=beaconCharge();
+ team[1].rehearsal=true;team[1].lives=level===1?2:3;team[0].charge=beaconCharge();
  team[0].lives=progress.has('warden')?4:3;
- hud();say(level===1?'Moss Warden • Jump the ground wave':'Crown Regent • Dodge the royal pulse')
+ hud();say(level===1?'Practice wave · Space to jump · No damage':'Practice pulse · Shift to dodge · No damage',2)
 }
 function bossStep(dt){
  const [a,b]=team;
  warning-=dt;pulse=Math.max(0,pulse-dt);
+ b.tell=warning>0&&warning<1.3?(still()?1:1-warning/1.3):0;
  if(warning<=0){
   pulse=.36;warning=boss===1?5:3.7;
   const d=distance(a,b)||.01;
-  if(d<(boss===1?5:6)&&!a.veil&&!a.dodge&&a.y<.85){
+  if(b.rehearsal){
+   b.rehearsal=false;b.cd=.85;
+   say(a.y>=.85||a.dodge||d>=(boss===1?5:6)?'Clear! Next one is live.':'Practice complete · Next one deals damage',1.6)
+  }else if(d<(boss===1?5:6)&&!a.veil&&!a.dodge&&a.y<.85){
    const force=(a.guard||a.shell?3:13);
    takeDamage(a,a.guard?3:17);a.vx=(a.x-b.x)/d*force;a.vz=(a.z-b.z)/d*force;a.vy=force*.5;a.hit=.17;hud()
   }
  }
- if(warning<1.05)notice(boss===1?'Ground wave • Jump!':'Royal pulse • Dodge!');
+ if(warning<1.3){
+  const [x,y]=project(b.x,b.z,1);
+  const where=x<0?'← ':x>width?'→ ':y<0?'↑ ':y>height?'↓ ':'';
+  notice(where+(b.rehearsal?'Practice · ':'')+(boss===1?'Ground wave · Space to jump':'Royal pulse · Shift to dodge'))
+ }
  else if(clock>until)notice((boss===1?'Moss Warden':'Crown Regent')+' • '+b.lives+' lives left')
 }
 function exploreStep(a){
@@ -953,7 +1041,20 @@ function journal(){
  el.scrollTop=0;
  $('closeBook').onclick=journal
 }
-let koUntil=0;
+let koUntil=0,retryBoss=0,lastHitLight=-Infinity;
+function enterArena(){
+ reset(true);
+ if(!progress.has('arena-practice')){
+  team[1].practiceStrike=true;
+  say('Practice · Hold L to guard the first strike. No damage.',3)
+ }
+}
+function hitLight(p){
+ // Reserve one shared light pulse across both fighters. Damage labels stay independent.
+ if(still()||!p.hit)return 0;
+ if(p.lightStart===undefined&&clock-lastHitLight>=.36)p.lightStart=lastHitLight=clock;
+ return p.lightStart===undefined?0:.32*Math.max(0,1-(clock-p.lightStart)/.14)
+}
 // The workbench and actual combat use the same condition on incoming damage.
 function shieldRule(damage,op='>=',limit=75){
  return op==='>='?damage>=limit:op==='>'?damage>limit:damage<limit
@@ -966,6 +1067,9 @@ function takeDamage(p,amount){
  const blocked=Math.min(amount,p.absorb||0);
  p.absorb=(p.absorb||0)-blocked;
  p.hp=projected-blocked;
+ // Merge close hits and burn ticks, but keep blocked damage separate.
+ const last=p.impact&&clock-p.impact.at<.45?p.impact:null;
+ p.impact={at:clock,damage:(last?.damage||0)+amount-blocked,blocked:(last?.blocked||0)+blocked};
  return amount-blocked
 }
 function reset(run,free=false){
@@ -974,7 +1078,7 @@ function reset(run,free=false){
  if(!run&&!free&&arenaPick){pick.value=arenaPick;arenaPick=null}
  routeTime=0;
  centerView();cam.dist=0;
- $('ko').innerHTML='';koUntil=0;
+ $('ko').innerHTML='';koUntil=retryBoss=0;
  $('journal').hidden=true;
  boss=warning=pulse=until=0;checkpoint=1;$('quest').textContent='';
 
@@ -988,20 +1092,53 @@ function reset(run,free=false){
  showMode(!run);
  if(free){team.length=1;team[0].x=0}
  msg.textContent='';
- if(run&&!free)say('100% damage or a ring-out costs one life. Last fighter standing wins.',4)
+ if(run&&!free)say('100 damage or a ring-out costs a life. Last fighter standing wins.',3)
 
  if(free){msg.textContent='';guidePlayer(team[0],1,null)}
  hud()
 }
+function guardLabel(p){
+ const pct=Math.floor(100*p.energy/guardDuration);
+ return p.exhausted?'Guard charging · '+Math.ceil((1-p.energy/guardDuration)*guardRecovery)+'s':'L · Guard '+pct+'%';
+}
+function updateGuard(p,dt,held){
+ const before=guardLabel(p),drop=p.boost;
+ p.boostDelay=Math.max(0,p.boostDelay-dt);
+ if(drop){
+  drop.time-=dt;
+  if(drop.time<=0)p.boost=null;
+  else if(p.energy<guardDuration&&p.y>=0&&p.y<1.3&&Math.hypot(p.x-drop.x,p.z-drop.z)<.95){
+   p.energy=guardDuration;p.exhausted=false;p.boost=null;p.rest=0;
+   gameSound('block',p.id)
+  }
+ }
+ p.guard=held&&!p.exhausted;
+ if(p.guard){
+  p.energy=Math.max(0,p.energy-dt);p.rest=.6;
+  if(p.energy<1e-6){p.energy=0;p.guard=false;p.exhausted=true;p.rest=0}
+ }else if(p.rest>0)p.rest=Math.max(0,p.rest-dt);
+ else if(p.energy<guardDuration){
+  p.energy=Math.min(guardDuration,p.energy+dt*guardDuration/guardRecovery);
+  if(p.energy>=guardDuration-1e-6){p.energy=guardDuration;p.exhausted=false}
+ }
+ if(!p.boostDelay&&!p.boost&&p.energy<=guardDuration/2){
+  p.boost={x:p.x<0?1.5:-1.5,z:p.z<0?1.8:-1.8,time:8};p.boostDelay=16
+ }
+ if(before!==guardLabel(p)||drop!==p.boost)hud()
+}
 function hud(){
  $('hud').innerHTML=team.map((a,i)=>{
   const damage=Math.min(100,Math.floor(a.hp)),charge=Math.floor(a.charge);
+  a.danger=a.hp>=(a.danger?65:75);
+  const warning=[a.danger?'⚠ High damage':'',a.lives===1?'◆ Last life':''].filter(Boolean).join(' ');
   return '<article style="--c:'+colors[i]+'"><span class="lives">'+a.lives+(a.lives===1?' life':' lives')+'</span>'+
    (i?(boss?'BOSS':'CPU'):trainerName(trainer))+' · '+names[a.id]+'<br>Damage <b>'+damage+' / 100</b>'+
+   (warning?'<span class="danger">'+warning+'</span>':'')+
    '<div class="meter damage"><i style="width:'+damage+'%"></i></div>'+
    '<small>'+(charge>=100?'ULTIMATE READY'+(i?'':' · U'):'Ultimate '+charge+'%')+'</small>'+
    '<div class="meter"><i style="width:'+charge+'%"></i></div>'+
-   (!i&&!exploring&&progress.has('shield-v1')?'<small style="color:#80ffef">◆ Shield '+(a.shieldReady?'ready at 75':a.absorb?'active · '+Math.ceil(a.absorb)+' left':'spent')+'</small><br>':'')+
+   (!i&&!exploring?'<small style="color:'+(a.exhausted?'#ffda74':'#80ffef')+'">'+guardLabel(a)+(a.boost?' · ◆ Boost on field':'')+'</small><div class="meter"><i style="background:'+(a.exhausted?'#ffda74':'#53ebdb')+';width:'+100*a.energy/guardDuration+'%"></i></div>':'')+
+   (!i&&!exploring&&progress.has('shield-v1')?'<small style="color:#80ffef">◆ Emergency Shield '+(a.shieldReady?'ready at 75':a.absorb?'active · '+Math.ceil(a.absorb)+' left':'spent')+'</small><br>':'')+
    (!i?'K · '+abilities[a.id][0]+' — '+abilities[a.id][3]:'')+'</article>'
  }).join('')
 }
@@ -1015,15 +1152,16 @@ function loseLife(p,fall){
  }else if(level){
   if(p.side)mark(level===1?'warden':'crown');
   reset(true,true);
-  say(p.side?(level===1?'Warden defeated • Extra life unlocked. Restore the remaining beacons.':'Crown Regent defeated • You earned the Skykeeper title!'):'Try again at Beacon Hall • Your progress is safe.',5)
+  if(!p.side)retryBoss=level;
+  say(p.side?(level===1?'Warden defeated • Extra life unlocked. Restore the remaining beacons.':'Crown Regent defeated • You earned the Skykeeper title!'):'Enter to retry the boss · Move to keep exploring.',5)
  }else{
-  p.lives=0;playing=false;pick.disabled=false;$('restart').hidden=false;setLabel('hints','Menu  ·  Rematch or choose another DunPal');round++;
-  notice(p.side?'Rift secured • Open Menu for a rematch':'Rival wins • Open Menu to retry')
+  p.lives=0;playing=false;pick.disabled=false;$('restart').hidden=false;setLabel('hints','Enter · Rematch   /   Menu · Choose another DunPal');round++;
+  notice(p.side?'Rift secured · Enter to play again':'Rival wins · Enter to retry')
  }
  $('ko').innerHTML=title+'<small>'+detail+'</small>';
- koUntil=playing?clock+(left?1.5:3):Infinity;hud()
+ koUntil=playing?clock+(left?.95:1.8):Infinity;hud()
 }
-function jump(a){if(a.jumps<2&&!a.hit){a.jumps++;a.vy=9}}
+function jump(a){if(a.jumps<2&&!a.hit){a.launchPhase=a.jumps?a.jumpPhase:0;a.jumps++;a.vy=9;a.jumpPhase=0}}
 function inStrikeRange(a,b,range){
  return distance(a,b)<range&&Math.abs(a.y-b.y)<2.2&&openLine(a,b,.04)
 }
@@ -1042,7 +1180,10 @@ function strike(a,b,type){
  if(connects){
  if(type===1&&a.id==="flufflelgolem")b.guard=false;
  let damage=([12,abilities[a.id][2],38][type]+(a.y>.1?4:0))*(b.guard?.16:1);
- damage=takeDamage(b,damage);a.charge=Math.min(100,a.charge+damage*1.6);
+ damage=takeDamage(b,damage);
+ if(type!==1)gameSound(b.guard||!damage?'block':'impact',a.id);
+ b.lightStart=undefined;b.windup=b.tell=0;
+ a.charge=Math.min(100,a.charge+damage*1.6);
  let power=(6+b.hp*.133+type*3)*(b.guard?.18:1)*(b.shell?.38:1)*(boss&&b.side?.85:1);
  b.vx=dx/d*power;b.vz=dz/d*power;b.vy=power*.48;b.hit=b.guard?.04:.26;
  if(type===1)playSpecial(a,b,dx,dz,d);
@@ -1052,7 +1193,8 @@ function strike(a,b,type){
 const holdShiftMs=180;
 const down=(...k)=>k.some(v=>keys.has(v));
 onkeydown=e=>{
- if(!$('trainers').hidden){
+ if(e.metaKey||e.ctrlKey||e.altKey)return;
+ if(!$('home').hidden&&!$('trainers').hidden){
   if(['ArrowLeft','ArrowRight'].includes(e.code)){
    e.preventDefault();cycleTrainer(e.code==='ArrowLeft'?-1:1);
    $('trainer-'+previewTrainer).focus?.()
@@ -1069,20 +1211,29 @@ onkeydown=e=>{
   }
   return
  }
+ if(!$('home').hidden&&!$('palRoster').hidden&&['ArrowLeft','ArrowRight'].includes(e.code)){
+  e.preventDefault?.();if(!e.repeat)$(e.code==='ArrowLeft'?'prevPal':'nextPal').onclick();return
+ }
  if(openingStep){if(e.code==='Escape')leaveOpening();return}
  if(speaking){if(e.code==='Escape')closeTalk();else if(!e.repeat&&/^Digit[1-6]$/.test(e.code))answer(+e.code.slice(-1)-1);return}
  if(lab.active){lab.key(e);return}
  if(!$('tools').hidden){if(e.code==='Escape'&&!e.repeat)menu(false);return}
+ if(!e.repeat&&e.code==='Enter'&&!paused&&$('home').hidden&&$('journal').hidden&&
+    (retryBoss||!playing&&koUntil===Infinity)&&e.target?.tagName!=='BUTTON'){
+  e.preventDefault?.();if(retryBoss)beginBoss(retryBoss);else enterArena();return
+ }
  if(e.target===pick&&!playing)return;
  if(!playing&&!$('home').hidden&&e.code!=='Escape')return;
  if(!playing&&e.code==='Escape'&&!e.repeat){menu(true);return}
  if(!e.repeat&&e.code==='KeyV'){toggleCamera();return}
  if(!e.repeat&&e.code==='KeyR'){centerView();return}
- if(e.code==='Space')e.preventDefault();if(e.repeat||!playing)return;
+ if(e.code==='Space'||(playing&&!paused&&e.code.startsWith('Arrow')))e.preventDefault?.();
+ if(e.repeat||!playing)return;
  if(e.code==='KeyQ'&&exploring){journal();return}
  if(!$('journal').hidden){if(e.code==='Escape')journal();return}
  if(e.code==='Escape'){menu(!paused);return}
  if(paused)return;keys.add(e.code);const [a,b]=team;
+ if(retryBoss&&/^(Key[WASDE]|Arrow|Space)/.test(e.code)){retryBoss=0;until=0;msg.textContent=''}
  if(e.code==='KeyM'&&exploring&&district(team[0].x,team[0].z)===1){
   if(cam.classic)toggleCamera();
   cam.drag=null;cam.pitch=.27;cam.zoom=1.16;
@@ -1111,11 +1262,11 @@ onfocus=()=>soundLevel();onkeyup=e=>{
  const a=team[0],press=a.shiftPress;
  if(!press||press.code!==e.code)return;
  a.shiftPress=null;
- if(!held||paused||speaking||lab.active||trialState||a.hit||a.cd)return;
+ if(!held||press.used||paused||speaking||lab.active||trialState||a.hit||a.cd)return;
  if(Math.max(press.elapsed,e.timeStamp-press.start||0)<holdShiftMs){
   a.dodge=.24;a.cd=.68
  }
-};onblur=()=>{if(trialState)endTrial();keys.clear();if(audioBus){audioBus.level=0;audioBus.master.setTargetAtTime(0,audioBus.ac.currentTime,.04)}if(playing&&!paused&&!lab.active&&!speaking&&$('journal').hidden)menu(true)};
+};onblur=()=>{if(team[0]){team[0].shiftPress=null;team[0].strikeBuffer=0}if(trialState)endTrial();keys.clear();if(audioBus){audioBus.level=0;audioBus.master.setTargetAtTime(0,audioBus.ac.currentTime,.04)}if(playing&&!paused&&!lab.active&&!speaking&&$('journal').hidden)menu(true)};
 // Hand-placed sky districts, with repeatable faceted scenery.
 const districts=['Bloomfall','Sunspire Court','Emberwatch','The Astrarium','Frostveil'];
 const palette=[
@@ -1140,6 +1291,16 @@ function ground(x,z){
 }
 // The market slopes on all four sides. Match its triangulated corners exactly.
 function marketHeight(x,z){
+ // The thirteen pier boards run from x=-1.8735 to 2.5135 at deck level .20.
+ if(z>=24.16&&z<=25.64&&x>=-1.8735&&x<=2.5135)return .20;
+ // Emberwatch deck and eastern steps match the Blender profiles.
+ if(x>16){
+  const u=(x-25.5)/1.62;
+  if(Math.abs(u)<=1&&Math.abs(z)<=1.1)return .035+.31*(1-u*u);
+  if(Math.abs(x-19.95)<=1.9&&Math.abs(z-3.78)<=1.02)return .32;
+  if(x>21.85&&x<22.69&&Math.abs(z-3.78)<=.59)return .251-.074*Math.floor((x-21.85)/.21);
+  return 0
+ }
  return .36*Math.max(0,Math.min(1,(x-3.3)/.55,(6.85-x)/.55,(-z-.35)/1.15,(z+4.55)/.55))
 }
 function delivery(t){
@@ -1166,6 +1327,7 @@ function touches(o,x,z,pad){
 let routeTime=0;
 
 const treeIds=/*TREE_IDS*/,plantings=[],regionalProps=[],landDetails=[];
+const sceneryData=/*BLOOM_MESHES*/;
 function makeLand(stage){
  if(!stage){
  plantings.length=regionalProps.length=landDetails.length=0;
@@ -1181,6 +1343,23 @@ function makeLand(stage){
  solid(4.39,-2.24,.04,.36,.22);
  }
  let seed=7142,verts=[],fx=0;
+ const decodedScenery=new Map(),rimRocks=[],saplings=[];
+ function sceneryMesh(name,x,z,size=1,yaw=0,lift=0){
+  if(!decodedScenery.has(name)){
+   const bytes=sceneryData[name].map(str=>Uint8Array.from(atob(str),ch=>ch.charCodeAt(0)));
+   decodedScenery.set(name,[new Float32Array(bytes[0].buffer),bytes[1],new Uint16Array(bytes[2].buffer)])
+  }
+  const [points,paint,indices]=decodedScenery.get(name),c=size*C(yaw),s=size*S(yaw);
+  const volcanic=name==='BasaltShelf'||name==='CinderGroup';
+  for(const k of indices){
+   const u=points[3*k],v=points[3*k+2];
+   // Seat the portal's gold collars on the rail and extend the enamel uprights.
+   const y=points[3*k+1];
+   const height=name==='SunPortal'&&y<1.6?y-.92:y;
+   verts.push(x+c*u-s*v,lift+size*height,z+s*u+c*v,
+    paint[4*k]/255,paint[4*k+1]/255,paint[4*k+2]/255,volcanic?16:fx)
+  }
+ }
  const rnd=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
  const white='#fff2c6',gold='#ffbe55',stone='#f3d8ad',ink='#364064',aqua='#78fff0';
  function tri(a,b,c,col,f=1){
@@ -1210,8 +1389,7 @@ function makeLand(stage){
   let [,leaf,lit]=palette[i];
   // Keep the island terrain visible right up to the trunk.
   if(y===0&&treeIds[i]){
-   plantings.push([treeIds[i],x,0,z,h,Math.sin(x*7+z*3)*1.3]);
-   solid(x,z,h*.108);
+   saplings.push([x,z,h,i]);
    return
   }
   drum(x,y,z,h*.108,h*.04,h*.78,6,'#724258');
@@ -1261,10 +1439,10 @@ function makeLand(stage){
   const l=Math.hypot(dx,dz),u=dx/l,v=dz/l;
   const pt=(f,s,y)=>[x+dx*f-v*(bend*S(f*Math.PI)+s),y,z+dz*f+u*(bend*S(f*Math.PI)+s)];
   for(let j=0;j<14;j++){
-   let a=j/14,b=(j+1)/14;
-   quad(pt(a,w,height),pt(a,-w,height),pt(b,-w,height),pt(b,w,height),col,.93+.06*rnd())
+   const a=j/14,b=(j+1)/14;
+   quad(pt(a,w,height),pt(a,-w,height),pt(b,-w,height),pt(b,w,height),col,.93+.06*rnd());
    for(let k=0;k<3;k++){
-    let [X,,Z]=pt(a+.06*rnd(),(rnd()-.5)*w*2,.018);
+    const [X,,Z]=pt(a+.06*rnd(),(rnd()-.5)*w*2,.018);
     pool(X,Z,.09+.15*rnd(),.09,stone,.019,6)
    }
   }
@@ -1274,7 +1452,7 @@ function makeLand(stage){
   emit(A,l,t);emit(B,r,t);emit(D,r,u);emit(D,r,u);emit(E,l,u);emit(A,l,t)
  }
  function crate(x,z,y=0){
-  regionalProps.push(['TradeCrate',x,y,z,.65,0]);
+  sceneryMesh('OrchardCrate',x,z,1,0,y);
   if(y<.46)solid(x,z,.015,.345,.32)
  }
  function stall(x,z){
@@ -1313,13 +1491,14 @@ function makeLand(stage){
     for(let q=0;q<4;q++){
      let l=.3+rnd()*.94;
      let dx=.09*q*S(a),dz=-.09*q*C(a);
+     if(i===0)continue; // No pointed hanging ribbons beneath the grass ledge.
      tri([X+dx,-.13,Z+dz],[X+dx+.18*S(a),-.13,Z+dz-.18*C(a)],[X+dx+.14*C(a),-l,Z+dz+.14*S(a)],i===4?'#c6ffff':leaf,.65+q*.08)
     }
    }
    let A=point(k,1,0),B=point(k+1,1,0);
-   tri([x,0,z],A,B,grass,.97+rnd()*.04);
+   tri([x,0,z],A,B,grass,i===0?.985+rnd()*.01:.97+rnd()*.04);
    let P=A,Q=B;
-   for(let [l,y,c] of [[1.01,-.19,leaf],[1,-.44,rock],[.82,-1.75,rock],[.51,-3,ink],[.06,-5,ink]]){
+   for(let [l,y,c] of [[1.01,-.19,i===0?'#689561':leaf],[1,-.44,rock],[.82,-1.75,rock],[.51,-3,ink],[.06,-5,ink]]){
     let V=point(k,l,y),W=point(k+1,l,y);
     tri(P,Q,V,c,f);tri(W,V,Q,c,f*.88);P=V;Q=W
    }
@@ -1334,29 +1513,27 @@ function makeLand(stage){
     let [X,,Z]=point(k,.937,0);
     if(roads.some(({u,v,l})=>Math.abs(Z*u-X*v)<2.55&&X*u+Z*v>0&&X*u+Z*v<l))continue;
     let size=.24+rnd()*.38; if(Math.abs(X)<2.9&&Math.abs(Z)>14&&Math.abs(Z)<17)size=Math.min(size,.38);
-    if(!nearWater(a)){
-     landDetails.push(['RockShelf',X,-size*.28,Z,size*.89,Math.PI/2-a]);
-     if(size*.65>.29)solid(X,Z,size);
-    }
+    if(!nearWater(a))rimRocks.push({i,k,X,Z,size,a});
     if(S(a)<-.15&&rnd()>.6&&i!==2)tree(X,0,Z,1.5+rnd()*1.65,i);
-    else if(rnd()>.65)gem(X,.05,Z,.34+rnd()*.55,lit)
+    else if(rnd()>.65){
+     const height=.34+rnd()*.55;
+     if(i===0){
+      // Seat clumps inland beside the rock, never through it or the feeder.
+      const [px,,pz]=point(k,.846,0);
+      if(!nearWater(a)&&Math.abs(pz)>1.1&&Math.hypot(px+28.7,pz+2)>1)
+       landDetails.push(['PetalPatch',px,-.012,pz,size*.35+height*.14,a])
+     }
+     else if(i===1){
+      const [px,,pz]=point(k,.85,0);
+      if(Math.hypot(px-workshopSite.x,pz-workshopSite.z)>3.25)landDetails.push(['PetalPatch',px,-.012,pz,.36*height,a])
+     }else if(i!==2)gem(X,.05,Z,height,lit)
+    }
    }
   }
   // Flagstone mosaics, compass and etched inlay.
   if(i===1){
-  let R=r*.61;
-  for(let j=0;j<4;j++)for(let k=0;k<32;k++){
-   let a=(k+j*.5)*tau/32,b=a+tau/32-.004;
-   const at=(t,l)=>polar(x,.012,z,R*l,t);
-   quad(at(a,j/4),at(b,j/4),at(b,(j+1)/4-.006),at(a,(j+1)/4-.006),i===1?'#efe2bc':grass,.91+rnd()*.09)
-  }
-  ring(x,.018,z,R,.11,white);ring(x,.021,z,R*.93,.05,ink);ring(x,.023,z,R*.55,.07,gold);
-  for(let k=0;k<12;k++){
-   let a=tau*k/12;
-   let A=polar(x,.025,z,R*.14,a),B=polar(x,.025,z,R*.46,a+.145),D=polar(x,.025,z,R*.46,a-.145),E=polar(x,.025,z,R*(k%3?.65:.87),a);
-   tri(A,B,E,white);tri(A,D,E,k%3?gold:leaf);
-  }
-  drum(x,.03,z,R*.16,R*.16,.008,12,ink);ring(x,.045,z,R*.13,.07,aqua);
+   sceneryMesh('SolarRose',x,z);
+   for(let k=0;k<128;k++)rnd(); // Preserve foliage seed after removing the randomized tiles.
   }
   for(let n=0;n<110;n++){
    let a=rnd()*tau,[X,,Z]=polar(x,0,z,r*(.75+rnd()*.17),a);
@@ -1364,8 +1541,10 @@ function makeLand(stage){
    if(roads.some(({u,v})=>X*u+Z*v>6.45&&X*u+Z*v<16.6&&Math.abs(Z*u-X*v)<1.82))continue;
    if(i===1&&Math.hypot(X-spring.x,Z-spring.z)<1.45)continue;
    if(nearWater(a)||marketHeight(X,Z)>0||n%4)continue;
+   if(i===1&&X< -5.8&&Math.abs(Z)<1.63)continue;
    if(i===1&&Math.hypot(X-workshopSite.x,Z-workshopSite.z)<3.2)continue;
    const flower=i===0||i===1||(i===3&&n%8===0);
+   if(i===2)continue; // Basalt clusters replace the scattered shelf fragments.
    landDetails.push([flower?'PetalPatch':'RockShelf',X,-.025,Z,.13+h*1.34,a*3]);
   }
   // Shared strand edges form a continuous lip, then separate into ribbons.
@@ -1436,13 +1615,19 @@ function makeLand(stage){
    fx=0;
   }
   // Distinct paths radiate from the bridge landings. Keep the court open.
-  if(i!==1){
-   const trail=['#eab78c',stone,'#85534b','#6966a4','#d9f5f7'][i];
-   // Separate crossing trails and keep the stepping stones above pond water (.030).
-   path(x,z,-3.65,-1.45,.48,trail,.56,.009);
-   path(x,z,-x/r*.34*r,-z/r*.34*r,-.45,trail,.86);
-   pool(x,z,1.28,1.12,trail,.024,12);
-   for(let j=0;j<3;j++)pool(x+.64*j,z+.62*j,.39,.29,stone,.041,6);
+  if(i===0){
+   sceneryMesh('OrchardWalk',x,z);
+   // Preserve the original two trail seeds for the other islands.
+   for(let n=0;n<2*14*10;n++)rnd();
+  }else if(i===2){
+   sceneryMesh('BrickLane',x,z);
+   for(let n=0;n<280;n++)rnd(); // Same seeded draws as the two old paths.
+  }else if(i!==1){
+    const trail=['',stone,'#85534b','#6966a4','#d9f5f7'][i];
+    path(x,z,-3.65,-1.45,.48,trail,.56,.009);
+    path(x,z,-x*.34,-z*.34,-.45,trail,.86);
+    pool(x,z,1.28,1.12,trail,.024,12);
+    for(let j=0;j<3;j++)pool(x+.64*j,z+.62*j,.39,.29,stone,.041,6);
   }
   if(i===0){
    // Sorting bench tucked beside the packing shed, away from the doorway.
@@ -1450,12 +1635,12 @@ function makeLand(stage){
    solid(x-5.31,z-1.14,.02,.625,.41);
    // Orchard workers pack fruit by the stream, below a blossom canopy.
    for(let j=0;j<5;j++)tree(x+1.2+j*.96,0,z-5+.72*S(j*2),j===1?4.8:2.35+.6*C(j),0);
-   pool(x+3,z+2.5,2.2,1.44,'#539688',.012);
-   fx=9;pool(x+3,z+2.5,2.02,1.32,'#5bc6cd',.03);fx=0;
-   for(let j=0;j<7;j++)pool(x+1.5+j*.48,z+2.4+.45*S(j),.24,.18,stone,.055,7);
+   pool(x+3,z+2.5,2.17,1.43,'#648e78',.012,48);
+   fx=9;pool(x+3,z+2.5,2.02,1.32,'#5bc6cd',.03,48);fx=0;
+   sceneryMesh('BrookCrossing',x,z);
    // Preserve the seed sequence of the former ten painted glints.
    for(let j=0;j<20;j++)rnd();
-   stall(x-3.5,z+2.9);garland(x-5.5,z+3.1,x-.75,z+3.3,2.65,'#ef7398');
+   stall(x-3.5,z+2.9);garland(x-4.58,z+2.45,x-2.42,z+2.45,2.91,'#ef7398');
    for(let j=0;j<65;j++){
     let X=x+1+rnd()*4,Z=z-4+rnd()*3;
     pool(X,Z,.074,.046,j%3?'#ffbac0':'#fff1ce',.048,5)
@@ -1465,21 +1650,13 @@ function makeLand(stage){
    // Laurel pairs frame the market and the southern approach without narrowing lanes.
    tree(3.08,0,-5.67,3.45,1);
    tree(-6.55,0,3.05,2.55,1);
-   drum(workshopSite.x,-1.58,workshopSite.z,2.48,3.16,1.65,16,'#6b5153','#ba956c');
-   ring(workshopSite.x,.076,workshopSite.z,3.1,.10,gold);
-   for(let j=0;j<8;j++)drum(2.14+.24*j,.047,2.06+.26*j,.54,.51,.016+j*.007,8,'#cda66d','#fee4ad');
+   sceneryMesh('WorkshopTerrace',workshopSite.x,workshopSite.z);
    ring(2.6,.134,2.5,.77,.10,gold);ring(2.6,.138,2.5,.61,.055,aqua);
-   // Arrival plaza, guild steps, traders and parcel stacks.
-   // Beacon Hall includes its own threshold and steps.
-   box(-3.99,.025,-4.17,3.8,.055,3.86,stone);
-   for(let j=0;j<4;j++){
-    for(let side of [-1,1])box(-3.99+side*.36,.05,-2.20+j*.31,.70,.018,.295,(j+(side>0))%2?stone:white);
-   }
+   sceneryMesh('HallLanding',-3.99,-4.17);
    // Sunspire spring. The two pools and parabolic streams use animated flow bands.
    {
     const {x:X,z:Z,low,high,lip,bowl}=spring;
-    drum(X,.002,Z,1.44,1.39,.053,32,'#726058','#c3a67b');
-    ring(X,.058,Z,1.37,.038,gold);
+    sceneryMesh('SpringSill',X,Z);
     fx=6;
     pool(X,Z,bowl,bowl,spring.water,low,48);
     pool(X,Z,lip,lip,spring.water,high,36);
@@ -1499,43 +1676,24 @@ function makeLand(stage){
      sprayAt([X+.89*C(a),low+.02,Z+.89*S(a)],12,8)
     }
     fx=7;
-    const mid=high+.69;
-    for(let j=0;j<6;j++){
-     const a=j*tau/6,b=a+tau/6;
-     const P=polar(X,mid,Z,.265,a),Q=polar(X,mid,Z,.265,b);
-     tri(P,Q,[X,mid+.54,Z],['#ffd74f','#fff6ac','#ffae15'][j%3]);
-     tri(Q,P,[X,mid-.43,Z],j%2?'#ff9b16':'#ffce31')
-    }
+    sceneryMesh('SpringJewel',X,Z,1,0,high+.69);
     fx=0;
    }
-
-   // Sandstone apron and sloped edges share the collision profile.
-   const base=[[3.3,-4.55],[6.85,-4.55],[6.85,-.35],[3.3,-.35]];
-   const top=[[3.85,-4],[6.3,-4],[6.3,-1.5],[3.85,-1.5]];
-   const vertex=([x,z])=>[x,marketHeight(x,z),z];
-   quad(...top.map(vertex),'#d9a172');
-   for(let j=0;j<4;j++){
-    const k=(j+1)%4;
-    quad(...[base[j],base[k],top[k],top[j]].map(vertex),j===2?'#edc898':'#b88061')
+   sceneryMesh('TradeSteps',0,0);
+   for(const post of [3.72,6.43]){
+    sceneryMesh('MarketFinial',post,-3.93);
+    solid(post,-3.93,.07)
    }
-   for(let j=0;j<6;j++){
-    let z=-.61-j*.156;
-    const at=(x,z)=>[x,marketHeight(x,z)+.005,z];
-    quad(at(4.46,z),at(5.86,z),at(5.86,z-.025),at(4.46,z-.025),'#ae7150')
-   }
-   const startMarket=verts.length;
-
-   garland(3.72,-3.93,6.43,-3.93,2.95,'#198988');
-   for(let j=startMarket;j<verts.length;j+=7)verts[j+1]+=.36;
+   fx=3;sceneryMesh('MarketSilks',0,0);fx=0;
    regionalProps.push(['OrchardBench',4.36,.36,-2.25,.71,.04]);
    solid(4.36,-2.25,.02,.44,.29);
    crate(sunChest.x,sunChest.z);
-   fx=5;box(0,1.08,0,.52,.43,.46,'#bc7144');box(0,1.075,0,.09,.45,.47,white);fx=0;
-   for(let s of [-1,1]){
-    drum(s*2.48,0,-6.87,.39,.24,1.55,7,ink);
-    gem(s*2.48,1.55,-6.87,.83,aqua)
+   fx=5;sceneryMesh('CourierCase',0,0,.83,0,-.105);fx=0;
+   for(const s of [-1,1]){
+    sceneryMesh('BeaconLantern',s*2.48,-6.87);
+    solid(s*2.48,-6.87,.39)
    }
-   halo(0,2.1,-7.5,1.6,gold);halo(0,2.1,-7.5,1.38,aqua)
+   sceneryMesh('SunPortal',0,-7.5)
   }
   if(i===2){
    tree(x-1.42,0,z-5.48,3.65,2);tree(x+5.35,0,z+2.27,3.05,2);
@@ -1561,34 +1719,37 @@ function makeLand(stage){
      const l=1-k/6,r=1-(k+1)/6;
      lavaQuad(at(t,l),at(t,r),at(u,r),at(u,l),l,r,t*10,u*10)
     }
+    // Share the channel edge so cooled crust never floats on bare ground.
     for(const side of [-1,1]){
      const rock=v=>channel(v,side*(width(v)+.21+.07*S(v*49+side)),.031);
-     quad(at(t,side),rock(t),rock(u),at(u,side),'#502933',.85+.15*C(j*1.3))
-    }
-    if(j%3===0&&j<48){
-     const [X,,Z]=channel(t,j%2?1.18:-1.18,0);
-     if(Math.abs(Z-z)>1)landDetails.push(['RockShelf',X,-.052,Z,.19+.067*C(j),j*.4])
+     const crust='#502933',tone=.85+.15*C(j*1.3);
+     quad(at(t,side),rock(t),rock(u),at(u,side),crust,tone);
+     if(j===51){
+      // Continue both banks across the last stretch to the waterfall lip.
+      const angle=.95+.084*(1-side),lip=polar(x,.046,z,edge(i,angle)+.12,angle);
+      const outer=polar(x,.031,z,edge(i,angle)+.06,angle-side*.012);
+      quad(at(u,side),rock(u),outer,lip,crust,tone)
+     }
     }
    }
    // Preserve the seeded scenery downstream of the retired 14-section trail.
    for(let j=0;j<14*10;j++)rnd();
-   // Keep the footbridge flush and its edges passable.
-   for(let j=0;j<9;j++){
-    const Z=z-.78+j*.195;
-    box(x+2.5,.055,Z,2.58,.055,.184,['#80432c','#a95d36','#995433'][j%3]);
-    for(const side of [-1,1])drum(x+2.5+side*1.08,.11,Z,.037,.03,.018,8,gold)
-   }
-   for(const side of [-1,1])box(x+2.5,.109,z+side*.825,2.65,.033,.074,ink);
-   for(let j=0;j<6;j++)crate(x-4+(j%3)*.76,z+3+Math.floor(j/3)*.78);
-   for(let j=0;j<13;j++)box(x-2.75,.013,z+.15+j*.38,1.14,.04,.14,'#643b31');
-   for(let k=0;k<2;k++)box(x-3.1+k*.7,.026,z+2.45,.08,.06,5,ink);
-   // Loaded ore wagon on the clear section between the kiln and crates.
-   const wagon=x-2.75;
-   regionalProps.push(['OreCart',wagon,.08,z+1.51,.98,0]);
-   solid(wagon,z+1.51,.02,.49,.63);
+   sceneryMesh('CogBridge',25.5,0);
+   for(const side of [-1,1])solid(25.5,side*1.01,.03,1.57,.14);
+   sceneryMesh('LoadingQuay',19.95,3.78);
+   sceneryMesh('Davit',18.51,3.78,1,0,.32);
+   solid(18.51,3.78,.39);
+   for(const side of [-1,1])solid(19.95,3.78+side*.95,.04,1.86,.06);
+   solid(18.08,3.78,.04,.05,.96);
+   for(let j=0;j<6;j++)crate(19.39+(j%3)*.76,3.39+Math.floor(j/3)*.78,.32);
+   sceneryMesh('RailStop',20.25,.24);
+   solid(20.25,2.46,.02,.52,.09);
+   regionalProps.push(['OreCart',20.25,.117,1.41,.98,0]);
+   solid(20.25,1.41,.02,.49,.63);
   }
   if(i===3){
-   tree(x+.78,0,z-4.04,3.42,3);tree(x-4.85,0,z+4.05,2.8,3);
+   // Leave the orbital crystal clear of branches and trunk collision.
+   tree(x-4.85,0,z+4.05,2.8,3);
    // An open observatory with a broken colonnade and inlaid orbital rings.
    for(let j=0;j<11;j++){
     let a=-1.76+j*.245,[X,,Z]=polar(x,0,z,5.6,a),H=j===4?3.44:.66+rnd()*2.4;
@@ -1609,7 +1770,7 @@ function makeLand(stage){
    // Blue ice shelf, a small fishing pier and clustered snow pines.
    pool(x+2.25,z+2,3.8,2.54,'#eefbfe',.012);
    fx=9;pool(x+2.25,z+2,3.53,2.32,'#488eb3',.03);fx=0;
-   for(let k=0;k<3;k++)pool(x+3+k*.8,z+2+.6*S(k*4),.64,.53,'#b3f1fc',.045,6);
+   sceneryMesh('SplitFloe',x+3.93,z+2.06,1,-.16);
    for(let j=-3;j<10;j++)box(x-.7+j*.34,.09,z+1.9,.307,.11,1.48,'#a36b4f');
    for(let s of [-1,1])drum(x+2.3,.02,z+1.9+s*.7,.12,.12,.65,7,ink);
    for(let j=0;j<6;j++){
@@ -1622,13 +1783,95 @@ function makeLand(stage){
  });
  halls.forEach(({x,z},i)=>{
   if(i===1)return;
-  pool(x+.23,z+.23,2.22,1.4,['#719461',ink,'#9f6844','#6f649f','#6ca1b4'][i],.035);
+  if(i!==0)pool(x+.23,z+.23,2.22,1.4,['#719461',ink,'#9f6844','#6f649f','#6ca1b4'][i],.035);
   const stonework=['#bf7d61',stone,'#7e5045','#595792','#6392ab'][i];
   const radius=i===3?1.36:1.52;
   if(i===3)solid(x,z-.39,1.33);else solid(x,z-.39,.13,1.34,1.22);
-  box(x,.01,z-.39,radius*2+.3,.054,2.97,stonework);
+  if(i===0){
+   sceneryMesh('CottageSill',x,z);
+   return
+  }else box(x,.01,z-.39,radius*2+.3,.054,2.97,stonework);
   for(let k=0;k<3;k++)box(x,.047+k*.03,z+1.49-.2*k,1.43-.15*k,.032,.215,k===2?gold:stone);
  });
+ // Resolve roots after the water, lava and architecture have been laid out.
+ // Bury the imported grass, earth and snow pads so the island shader
+ // supplies the ground all the way to the bark, including at night.
+ const soilLine={Blossom:.043,Laurel:.164,Ember:.07,Astral:.04,Frost:.068};
+ const wet=[];
+ for(let k=0;k<verts.length;k+=21){
+  if(![1,6,9,10,14].includes(verts[k+6]))continue;
+  const triangle=[0,7,14].map(j=>[verts[k+j],verts[k+j+2]]);
+  wet.push(triangle)
+ }
+ function nearSegment(x,z,[a,b],[c,d],r){
+  const u=c-a,v=d-b,t=Math.max(0,Math.min(1,((x-a)*u+(z-b)*v)/(u*u+v*v||1)));
+  return (x-a-t*u)**2+(z-b-t*v)**2<r*r
+ }
+ function nearLiquid(x,z,r){
+  return wet.some(tri=>{
+   if(tri.every(([u])=>u<x-r)||tri.every(([u])=>u>x+r)||
+      tri.every(([,v])=>v<z-r)||tri.every(([,v])=>v>z+r))return false;
+   let side=0;
+   for(let j=0;j<3;j++){
+    const a=tri[j],b=tri[(j+1)%3];
+    if(nearSegment(x,z,a,b,r))return true;
+    side+=Math.sign((b[0]-a[0])*(z-a[1])-(b[1]-a[1])*(x-a[0]))
+   }
+   return Math.abs(side)===3
+  })
+ }
+ const banks=islands.map(([x,z],i)=>Array.from({length:72},(_,j)=>{
+  const a=j*tau/72;return [x+edge(i,a)*C(a),z+edge(i,a)*S(a)]
+ }));
+ for(const [X,Z,h,i] of saplings){
+  const [a,b]=islands[i],bank=banks[i],r=h*[.18,.16,.17,.16,.21][i]+.09;
+  function dry(x,z){
+   const angle=(Math.atan2(z-b,x-a)+tau)%tau,j=Math.floor(angle*72/tau)%72;
+   const [u,v]=bank[j],[w,d]=bank[(j+1)%72];
+   if((w-u)*(z-v)-(d-v)*(x-u)<=0||bank.some((p,k)=>nearSegment(x,z,p,bank[(k+1)%72],r)))return false;
+   if(!clearPath(x,z,r)||marketHeight(x,z)>0||nearLiquid(x,z,r+.14))return false;
+   if(roads.some(({u,v})=>Math.abs(z*u-x*v)<2.08+r&&x*u+z*v>5.8&&x*u+z*v<17))return false;
+   if(i===3&&Math.hypot(x-.6,z+27.2)<2.4)return false;
+   if(i===1&&Math.hypot(x-workshopSite.x,z-workshopSite.z)<3.16+r)return false;
+   if([...people,...keepers].some(p=>Math.hypot(p.x-x,p.z-z)<1.35+h*.36))return false;
+   if(relics.some(p=>Math.hypot(p.x-x,p.z-z)<1.1+r))return false;
+   if(plantings.some(([,tx,,tz,th])=>Math.hypot(tx-x,tz-z)<.22*(h+th)))return false;
+   return true
+  }
+  // Try the original position, then short inward and lateral shifts. Don't consume scenery RNG.
+  const inward=Math.atan2(b-Z,a-X);
+  search:for(let n=0;n<=13;n++)for(let j=0;j<(n?16:1);j++){
+   const t=inward+Math.ceil(j/2)*(j%2?1:-1)*tau/16,x=X+n*.2*C(t),z=Z+n*.2*S(t);
+   if(!dry(x,z))continue;
+   plantings.push([treeIds[i],x,-h*soilLine[treeIds[i]],z,h,Math.sin(X*7+Z*3)*1.3]);
+   solid(x,z,h*.108);
+   break search
+  }
+ }
+ // Reserve root space for both seeded trees and hand-placed trees before adding rock colliders.
+ for(const {i,k,X,Z,size,a} of rimRocks){
+  if(i===1){
+   // Clear the full stone foundations, including the edges outside the wall colliders.
+   const margin=size*1.25+.15;
+   const nearRect=(cx,cz,w,d)=>Math.hypot(Math.max(0,Math.abs(X-cx)-w),Math.max(0,Math.abs(Z-cz)-d))<=margin;
+   if(Math.hypot(X-workshopSite.x,Z-workshopSite.z)<=3.16+margin ||
+      Math.hypot(X-spring.x,Z-spring.z)<=1.54+margin ||
+      nearRect(-3.99,-4.17,1.905,1.925) || nearRect(5.075,-2.45,1.775,2.10))continue;
+  }
+  if(plantings.some(([,tx,,tz,h])=>Math.hypot(X-tx,Z-tz)<size*1.25+h*.21))continue;
+  if(i<=1)sceneryMesh('MossOutcrop'+(k/2%4),X,Z,size,a*3);
+  else if(i===2){
+   // Leave the spillway, loading yard, foundry, kilns and quest items clear.
+   if(Math.hypot(X-19.95,Z-3.78)<=2.7||Math.hypot(X-19.35,Z+3.19)<=2.7||
+      (Z>0&&Math.abs(a-1.034)<.36)||
+      regionalProps.some(([id,x,,z,h])=>id==='BrassKiln'&&Math.hypot(X-x,Z-z)<h*.21+size)||
+      relics.some(r=>r.i===2&&Math.hypot(X-r.x,Z-r.z)<1.1))continue;
+   const shelf=k%6!==0;
+   sceneryMesh(shelf?'BasaltShelf':'CinderGroup',X,Z,size*1.53,a+Math.PI/2);
+  }
+  else landDetails.push(['RockShelf',X,-size*.28,Z,size*.89,Math.PI/2-a]);
+  if(size*.65>.29)solid(X,Z,size);
+ }
  // All four decks share the same clear span, rotated with their approach lanes.
  for(const {u,v} of roads){
   const east=u===1,north=v===-1,south=v===1;
@@ -1653,19 +1896,19 @@ function makeLand(stage){
    }
   }
   // Extend each landing to meet the irregular shoreline, even at the corners.
-  for(const t of [6.25,6.75,15.25,15.75,16.25,16.75]){
+  sceneryMesh('BridgeApron',0,0,1,Math.atan2(v,u));
+  for(const t of [15.25,15.75,16.25,16.75]){
+   if(u===-1&&t>15)continue; // OrchardWalk extends to the deck.
    const width=t>=15.5||t<=6.5?4.08:2.65;
    slab(t,-.19,0,.505,.21,width,flags[1]);
    slab(t,.02,0,.056,.008,width,cap)
   }
   for(const t of [7.3,9.75,12.25,14.7])for(const s of [-1,1]){
+   if(north&&t===7.3)continue; // The arch occupies this pair of rail mounts.
    const [x,z]=at(t,s*1.52);
-   slab(t,.41,s*1.52,.39,.28,.39,band);
-   drum(x,.69,z,.23,.2,.08,8,cap);
-   if(north){gem(x,.77,z,.69,light);halo(x,1.04,z,.3,gold)}
-   else if(south){drum(x,.77,z,.19,.13,.28,6,light);drum(x,1.05,z,.28,0,.47,6,cap)}
-   else if(east){drum(x,.77,z,.2,.27,.18,8,wall);gem(x,.92,z,.45,light)}
-   else {drum(x,.77,z,.15,.16,.31,8,light,white);drum(x,1.08,z,.24,.045,.19,8,band);gem(x,1.27,z,.16,gold)}
+   // Keep the shaft within the continuous rail collider.
+   const lantern=north?'AstralLantern':south?'FrostLantern':east?'EmberLantern':'OrchardLantern';
+   sceneryMesh(t===7.3?'BeaconLantern':lantern,x,z,.49,0,.392)
   }
   for(const s of [-1,1]){
    const [x,z]=at(11,s*1.54);
@@ -1744,7 +1987,7 @@ function moveBody(p,dx,dz,steer=false){
 }
 function step(dt){
  if(koUntil&&clock>=koUntil){$('ko').innerHTML='';koUntil=0}
- if(!boss&&until&&clock>=until){msg.textContent='';until=0}
+ if(!boss&&until&&clock>=until){retryBoss=0;msg.textContent='';until=0}
  if(boss)bossStep(dt);
  const [a,b]=team;
  for(let p of team){
@@ -1757,8 +2000,16 @@ function step(dt){
   const cos=C(cam.angle),sin=S(cam.angle);
   [dx,dz]=[dx*cos+dz*sin,dz*cos-dx*sin]
  }
- p.guard=!p.side&&down('KeyL')&&!p.hit&&!p.attack&&!p.dodge;
+ const holding=!p.side&&down('KeyL')&&!p.hit&&!p.attack&&!p.dodge;
+ if(!p.side&&!exploring)updateGuard(p,dt,holding);
+ else p.guard=holding;
  if(!p.side&&!exploring){
+  if(!boss&&!b.practiceStrike&&!p.triedStrike&&p.lives===3){
+   if(down('KeyJ','KeyK')||p.attack||p.cd)p.triedStrike=true;
+   else if(p.motion<.02&&!p.guard&&!p.hit&&distance(a,b)<3.2&&clock>=until){
+    say('Press J to strike up close',2);p.triedStrike=true
+   }
+  }
   if(down('KeyL'))p.strikeBuffer=0;
   // Recheck held input on game ticks instead of relying on OS key repeat.
   // Do not spend a second cooldown swinging at an out-of-range opponent.
@@ -1768,9 +2019,23 @@ function step(dt){
   }
   p.strikeBuffer=Math.max(0,p.strikeBuffer-dt)
  }
- if(p.side){
+ if(p.side&&boss&&(p.rehearsal||warning<1.3)){dx=dz=p.windup=0}
+ else if(p.side){
  dx=a.x-p.x;dz=a.z-p.z;let d=Math.hypot(dx,dz);
- if(d<2&&!p.hit&&openLine(p,a,.04)){dx=dz=0;strike(p,a,Math.sin(clock*4)>.55?1:0)}
+ // Lock the choice at wind-up. A hit interrupts it and retreat cancels it.
+ if(d<2&&!p.hit&&openLine(p,a,.04)){
+  dx=dz=0;
+  if(!p.cd){
+   if(!p.windup){p.queuedMove=!p.practiceStrike&&Math.sin(clock*4)>.55?1:0;p.windup=p.practiceStrike?1.1:p.queuedMove?.48:.32}
+   p.windup=Math.max(0,p.windup-dt);
+   if(!p.windup&&p.practiceStrike){
+    p.practiceStrike=false;p.attack=.23;p.move=0;p.range=2.5;p.cd=2;
+    mark('arena-practice');
+    say((a.guard?'Guarded! ':a.dodge?'Dodged! ':'Practice over. ')+'J to strike · Next hit is live',2)
+   }else if(!p.windup)strike(p,a,p.queuedMove)
+  }
+ }else p.windup=0;
+ p.tell=p.windup?(still()?.8:1-p.windup/(p.practiceStrike?1.1:p.queuedMove?.48:.32)):0;
  if((d>=2||!openLine(p,a,.04))&&p.y>=0){
   // Route opponents across the nearest bridge when a direct path crosses the void.
   let safe=true;
@@ -1796,7 +2061,9 @@ function step(dt){
  }
  const press=exploring&&p.shiftPress;
  if(press&&keys.has(press.code))press.elapsed+=dt*1000;
- const running=press&&keys.has(press.code)&&press.elapsed>=holdShiftMs;
+ // Movement with either Shift is immediate. Time only distinguishes a solo dodge tap.
+ const running=exploring&&down('ShiftLeft','ShiftRight')&&!!(dx||dz);
+ if(running&&press)press.used=true;
  let length=Math.hypot(dx,dz)||1,speed=p.hit?0:p.dodge?16:p.guard?1.6:p.side?(boss?4.2:3.2):exploring?(down('KeyC')?1.12:running?3.15:1.75):down('KeyC')?2.6:6;
  const target=(dx||dz)&&!p.dodge?speed/6:0;
  p.motion+=(target-p.motion)*(1-Math.exp(-dt*14));
@@ -1814,12 +2081,20 @@ function step(dt){
  moveBody(p,(dx/length*speed+p.vx)*dt,(dz/length*speed+p.vz)*dt,!p.hit&&(dx||dz)&&Math.hypot(p.vx,p.vz)<1);
  if(exploring&&trainer){
   const moved=Math.hypot(p.x-oldX,p.z-oldZ);
-  const walking=!p.dodge&&p.jumps===0&&moved>.0001;
-  const sprint=walking&&running&&speed>2;
-  p.runMix=(p.runMix||0)+((sprint?1:0)-(p.runMix||0))*(1-Math.exp(-dt*16));
+  const grounded=!p.jumps&&Math.abs(old-oldFloor)<.045&&ground(oldX,oldZ);
+  const walking=grounded&&!p.dodge&&moved>.0001;
+  p.landTime=Math.max(0,p.landTime-dt);
+  if(!grounded)p.landTime=0;
+  p.jumpPhase=grounded?0:Math.max(0,Math.min(1,(9-p.vy+22*dt)/18));
+  p.airMix+=(Number(!grounded)-p.airMix)*(1-Math.exp(-dt*(grounded?28:22)));
+  const sprint=running&&speed>2&&!p.dodge&&moved>.0001;
+  p.sprinting=sprint&&grounded;
+  p.runMix=(p.runMix||0)+((sprint?1:0)-(p.runMix||0))*(1-Math.exp(-dt*25));
   if(walking){
    const before=p.gait||0;
-   p.gait=(before+moved*tau/(1.36+.54*p.runMix))%tau;
+   // Match cadence to actual travel, including glancing off scenery.
+   const strideLength=1.36+.46*p.runMix;
+   p.gait=(before+moved*tau/strideLength)%tau;
    if((before<Math.PI)!==(p.gait<Math.PI)&&Math.abs(p.y-oldFloor)<.05){
     const along=Math.max(Math.abs(p.x),Math.abs(p.z));
     gameSound('step',along>7&&along<15?5:district(p.x,p.z))
@@ -1829,7 +2104,10 @@ function step(dt){
  }
  p.vx*=Math.exp(-2.8*dt);p.vz*=Math.exp(-2.8*dt);p.vy-=22*dt;p.y+=p.vy*dt;
  const floor=marketHeight(p.x,p.z);
- if(old>=oldFloor-.001&&p.vy<=0&&(p.y<=floor||old<=oldFloor+.001)&&ground(p.x,p.z)){p.y=floor;p.vy=p.jumps=0}
+ if(old>=oldFloor-.001&&p.vy<=0&&(p.y<=floor||old<=oldFloor+.001)&&ground(p.x,p.z)){
+  if(exploring&&trainer&&p.vy< -3&&p.airMix>.2)p.landTime=.16;
+  p.y=floor;p.vy=p.jumps=0
+ }
  if(p.y< -4||Math.abs(p.x)>34||Math.abs(p.z)>34){
  if(exploring){travel(checkpoint);continue}
  loseLife(p,true);return
@@ -1869,45 +2147,6 @@ world.onwheel=e=>{
  if(!playing||cam.classic||paused||e.ctrlKey)return;
  e.preventDefault();cam.zoom=Math.min(1.8,Math.max(.76,cam.zoom*Math.exp(Math.max(-.2,Math.min(.2,e.deltaY*.001)))))
 };
-let frameTimes=[],previousFrame=0;
-let sampleStart=0,readyMs=0,recording=null,recordCanvas=null;
-function diagnostics(t){
- if(!sampleStart||t-previousFrame>1000){sampleStart=t;frameTimes=[]}
- else frameTimes.push(t-previousFrame);
- previousFrame=t;
- if(t-sampleStart>=1000){
-  frameTimes.sort((a,b)=>a-b);
-  const slow=frameTimes[Math.ceil(frameTimes.length*.95)-1];
-  $('perf').textContent=readyMs+' ms ready · '+Math.round(frameTimes.length*1000/(t-sampleStart))+' FPS · '+Math.round(slow)+' ms p95 · '+width+' × '+height;
-  frameTimes=[];
-  sampleStart=t
- }
- if(recording&&recording.state==='recording'){
-  const c=recordCanvas.getContext('2d'),w=recordCanvas.width,h=recordCanvas.height;
-  for(const layer of [sky,world,$('effects')])c.drawImage(layer,0,0,w,h);
-  if(exploring)c.drawImage(map,15,h-135,120,120);
-  c.font='bold 17px system-ui';c.fillStyle='#101b36e0';c.fillRect(0,0,w,40);c.fillStyle='white';
-  c.fillText((cam.classic?'Classic':'Orbit')+'   /   '+(exploring?districts[district(team[0].x,team[0].z)]:team.map(p=>names[p.id]+' '+p.lives+' lives').join('    '))+'   /   '+$('perf').textContent,15,26)
- }
-}
-$('capture').onclick=()=>{
- const btn=$('capture');btn.blur();
- if(recording){if(recording.state==='recording')recording.stop();return}
- let stream;
- try{
-  recordCanvas=document.createElement('canvas');recordCanvas.width=1280;recordCanvas.height=Math.round(640*height/width)*2;
-  stream=recordCanvas.captureStream(30);
-  const chunks=[],rec=new MediaRecorder(stream);recording=rec;
-  rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
-  rec.onstop=()=>{
-   stream.getTracks().forEach(t=>t.stop());recording=null;btn.textContent='Record';
-   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(chunks,{type:rec.mimeType}));
-   a.download='Sunspire-'+Date.now()+(rec.mimeType.includes('mp4')?'.mp4':'.webm');a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
-  };
-  rec.start(1000);btn.textContent='Stop & save'
- }catch{stream?.getTracks().forEach(t=>t.stop());recording=null;btn.textContent='Unavailable'}
-};
-
 // Match projectWorld's four side planes and keep a margin for edge pixels.
 function sceneryVisible(x,y,z,r,halfW,halfH){
  const dx=x-cam.x,dz=z-cam.z,dy=y-cam.focus;
@@ -1954,23 +2193,34 @@ function render(){
   }
   dot(team[0].x,team[0].z,9,'#13234a');dot(team[0].x,team[0].z,6,'white');
   if(district(team[0].x,team[0].z)===1){
-   const [bx,by]=project(-7.6,0,1.15);
-   ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.fillStyle='#142844e8';
-   ctx.fillRect(bx-73,by-17,146,24);ctx.fillStyle='#fff5cb';ctx.fillText('WEST · Bloomfall',bx,by)
+   // Sign the closest bridge and the tracked destination without covering the trainer.
+   const player=team[0],goal=target?district(target.x,target.z):1;
+   const [px,py]=project(player.x,player.z,player.y+1.86);
+   for(const i of outer){
+    const [dx,dz]=islands[i],x=dx/23*7.6,z=dz/23*7.6;
+    if(i!==goal&&Math.hypot(x-player.x,z-player.z)>4.8)continue;
+    const [bx,by]=project(x,z,1.15);
+    if(by<105||by>height-85||bx<82||bx>width-82||Math.abs(px-bx)<112&&Math.abs(py-by)<96)continue;
+    ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.fillStyle='#142844ef';
+    ctx.fillRect(bx-81,by-17,162,24);ctx.fillStyle=['#ffcedd','','#ffbe86','#ded2ff','#aceeff'][i];
+    ctx.fillText(['WEST','','EAST','NORTH','SOUTH'][i]+' · '+districts[i],bx,by)
+   }
   }
   drawBloomfall(team[0]);
   if(!progress.has('sun-chest')&&distance(team[0],sunChest)<6){
-   const [x,y,p]=project(sunChest.x,sunChest.z,1+.07*S(clock*3));
+   const [x,y,p]=project(sunChest.x,sunChest.z,1+(still()?0:.07*S(clock*3)));
    if(p>0){ctx.save();ctx.font='bold 21px system-ui';ctx.textAlign='center';ctx.fillStyle='#ffe46e';ctx.shadowColor='#452000';ctx.shadowBlur=5;ctx.fillText('✦',x,y);ctx.restore()}
   }
   for(const r of relics){
    if(lit(r.i)||progress.has(r.key)||distance(r,team[0])>5.8)continue;
-   let [x,y]=project(r.x,r.z,.64+.14*S(clock*3+r.x));
+   let [x,y]=project(r.x,r.z,.64+(still()?0:.14*S(clock*3+r.x)));
    if(r.i===0){
     const [u,v,s]=project(r.x,r.z,.68);
     if(s>0){
      ctx.save();ctx.shadowColor='#ffcc62';ctx.shadowBlur=6;
-     flower(u,v,Math.min(10,s*.092));ctx.restore()
+     const radius=Math.min(10,s*.116);
+     ellipse(u,v,radius*1.65,radius*1.65,'#542c49e8','#ffe4a3');
+     flower(u,v,radius);ctx.restore()
     }
     continue
    }
@@ -1979,14 +2229,15 @@ function render(){
   for(let i=0;i<halls.length;i++){
    const hall=halls[i],[x,y]=project(hall.x,hall.z,i===1?3.6:1.85);
    if(distance(hall,team[0])>5)continue;
+   if(i===0&&(!$('petalAlert').hidden||y<120||x<76||x>width-76))continue;
    ctx.font='bold 14px system-ui';ctx.textAlign='center';ctx.fillStyle='#162643ed';ctx.fillRect(x-74,y-16,148,24);
    ctx.fillStyle=lit(i)?'#78ffdc':'#ffdf78';ctx.fillText((lit(i)?'✓ ':'')+hall.house,x,y+1)
   }
  }
- if(boss&&(warning<1.05||pulse>0)){
+ if(boss&&(warning<1.3||pulse>0)){
   const b=team[1],r=unit*(boss===1?5:6);
   ctx.beginPath();for(let i=0;i<=64;i++){let t=tau*i/64;ctx.lineTo(...project(b.x+C(t)*r/unit,b.z+S(t)*r/unit).slice(0,2))}
-  ctx.fillStyle=pulse?'#fff4cc7a':'#ff365733';ctx.strokeStyle='#ff4866';ctx.fill();ctx.stroke()
+  ctx.fillStyle=pulse&&!still()?'#fff4cc56':'#ff365733';ctx.strokeStyle=team[1].rehearsal?'#62ffed':'#ff4866';ctx.fill();ctx.stroke()
  }
  drawOutage();
  precipitation(e);
@@ -1998,7 +2249,7 @@ function render(){
  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform2f(u('size'),2*unit/width,2*unit/height);
  gl.uniform4f(u('axes'),cam.c,cam.s,cam.up,cam.down);gl.uniform2f(u('lens'),cam.focus,cam.dist);
  const pip=delivery(routeTime);
- const other=exploring?pip:team[1];
+ const other=exploring?(escort||pip):team[1];
  gl.uniform4f(u('feet'),team[0].x,team[0].z,other.x,other.z);
  gl.uniform3f(u('courier'),pip.x,exploring&&distance(pip,team[0])<13?pip.y:-50,pip.z);
  gl.uniform1i(u('land'),1);gl.uniform1f(u('time'),clock);gl.uniform3f(u('base'),-cam.x,0,-cam.z);
@@ -2006,7 +2257,7 @@ function render(){
  gl.uniform1i(u('land'),0);
  const halfW=(width/2+3)/unit,halfH=(height/2+3)/unit;
  for(const [model,x,y,z,h,yaw] of [[studioAssets.ClockWorkshop,workshopSite.x,.08,workshopSite.z,studioAssets.ClockWorkshop.worldHeight,workshopSite.yaw],[guild,-3.99,.08,-4.17,4.09,0],[merchant,5.08,.36,-3.27,2.2,0],[fountain,spring.x,.055,spring.z,spring.h,0],...roads.map(({u,v})=>[bridge,11*u,bridge.lo[1],11*v,bridge.hi[1]-bridge.lo[1],v?Math.PI/2:0]),...outer.map(i=>{const m=buildings[houses[i]],p=halls[i];return [m,p.x,.064,p.z-.39,m.hi[1]-m.lo[1],rotations[i]]}),...plantings,...regionalProps,...landDetails,...bloomModels()]){
-  if((openingStep==='selection'||!$('launchMenu').hidden)&&!$('home').hidden&&z>1&&Math.abs(x)<8)continue;
+  if(model!==fountain&&(openingStep==='selection'||!$('launchMenu').hidden)&&!$('home').hidden&&z>1&&Math.abs(x)<8)continue;
   const m=typeof model==='string'?grove[model]:model;
   if(typeof model==='string'&&Math.hypot(cam.x-x,cam.z-z)>(env.low?15:36))continue;
   if((model==='PetalPatch'||model==='RockShelf')&&Math.hypot(cam.x-x,cam.z-z)>(env.low?10:19))continue;
@@ -2024,7 +2275,7 @@ function render(){
   gl.uniformMatrix4fv(u('bones[0]'),false,identityBones);
   gl.vertexAttrib4f(3,0,0,0,0);gl.vertexAttrib4f(4,1,0,0,0);
   gl.uniform1f(u('yaw'),yaw);gl.uniform1f(u('flash'),0);
-  gl.drawElements(gl.TRIANGLES,m.count,gl.UNSIGNED_INT,0)
+  gl.drawElements(gl.TRIANGLES,m.count,m.indexBytes===2?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT,0)
  }
  gl.uniform1i(u('actor'),1);gl.uniform1i(u('hallMesh'),0);gl.clear(gl.DEPTH_BUFFER_BIT);
  const preview=!$('home').hidden&&openingStep==='request';
@@ -2032,9 +2283,11 @@ function render(){
  if(playing&&!exploring&&!trialState&&trainer)lab.showHuman(trainer,-3,-3,1.58,clock,.55);
  if(exploring&&trainer){
   const lead=team[0];
-  lab.showHuman(trainer+'Stride',lead.x,lead.z,1.58,clock,lead.yaw,lead.y,lead.gait||0,lead.blend||0,lead.runMix||0);
+  lab.showHuman(trainer+'Stride',lead.x,lead.z,1.58,clock,lead.yaw,lead.y,lead.gait||0,lead.blend||0,lead.runMix||0,lead);
   ctx.fillStyle=colors[0];ctx.font='bold 14px system-ui';ctx.textAlign='center';
-  ctx.fillText('YOU ▼',...project(lead.x,lead.z,lead.y+1.86).slice(0,2))
+  const [lx,ly]=project(lead.x,lead.z,lead.y+1.86);
+  ctx.save();ctx.fillStyle='#0d2339eb';ctx.fillRect(lx-29,ly-15,58,21);
+  ctx.fillStyle='#8affef';ctx.fillText('YOU ▼',lx,ly);ctx.restore()
  }
  if(exploring&&distance(team[0],camGuide)<11)lab.guide(clock);
  if(exploring)for(const p of people)if(distance(p,team[0])<12)lab.resident(p,clock);
@@ -2062,7 +2315,6 @@ function render(){
  }
  if(a.shieldTime>0||a.absorb){
   ellipse(x,y-pixels,pixels*1.32,pixels*1.32,'#49fff32f','#74fff0');
-  if(a.shieldTime>0){ctx.fillStyle='#a5fff5';ctx.font='bold 15px system-ui';ctx.textAlign='center';ctx.fillText('◆ Emergency Shield',x,y-2.65*pixels)}
  }
  if(!demo&&castTime===null&&(a.guard||a.attack||a.shell||a.veil)){let r=pixels*(!a.attack?1.5:a.range*(1-a.attack*3));ellipse(x,y-pixels*.85,r,r*(a.guard?1:.43),'#ffffff33',colors[a.side])}
  ctx.fillStyle=colors[a.side];ctx.shadowColor='#112341';ctx.shadowBlur=5;ctx.font='bold 14px system-ui';ctx.textAlign='center';if(!a.following&&!trialState&&!a.guest&&$('home').hidden&&(!a.npc||distance(a,team[0])<3.6||routeGoal()?.npc===a.npc))ctx.fillText(a.npc?('◆ '+a.npc):a.side?(boss?'BOSS ▼':'CPU ▼'):'YOU ▼',...project(a.x,a.z,a.y+h+.27+(a.npc&&distance(a,team[0])<2?.95:0)).slice(0,2));
@@ -2073,16 +2325,51 @@ function render(){
  gl.uniformMatrix4fv(u('bones[0]'),false,dummy?identityBones:pose(a,clock+a.side));
 
  gl.uniform1f(u('yaw'),dummy?-.35+(still()?0:.28*S((1-a.hit/.26)*tau)*a.hit/.26):!$('home').hidden&&!demo?-.24+.22*S(clock*.95):a.yaw);
- gl.uniform1f(u('flash'),a.hit*3);
- gl.drawElements(gl.TRIANGLES,m.count,gl.UNSIGNED_INT,0)
+ gl.uniform1f(u('flash'),hitLight(a));
+ gl.drawElements(gl.TRIANGLES,m.count,m.indexBytes===2?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT,0)
  }
- for(let q of particles)ellipse(...project(q.x,q.z,q.y).slice(0,2),5,5,'#fff8ad')
+ if(playing&&!exploring&&!demo&&!trialState){
+  const boost=team[0].boost;
+  if(boost){
+   const [x,y,scale]=project(boost.x,boost.z,.08);
+   const lift=still()?0:3*S(clock*4);
+   ctx.save();
+   ellipse(x,y,scale*.48,scale*.19,'#0d525aaa','#80ffef');
+   ellipse(x,y-27+lift,16,16,'#084359','#80ffef');
+   ctx.fillStyle='#80ffef';ctx.font='bold 20px system-ui';ctx.textAlign='center';
+   ctx.fillText('◆',x,y-21+lift);
+   ctx.fillStyle='#082137';ctx.fillRect(x-46,y-64,92,19);
+   ctx.fillStyle='#a2fff4';ctx.font='bold 12px system-ui';ctx.fillText('Guard refill',x,y-50);
+   ctx.restore()
+  }
+  let previousTag;
+  for(const a of team){
+   const recent=a.impact&&clock-a.impact.at<.82;
+   const cue=a.windup>0?(a.practiceStrike?'Practice · Hold L':a.queuedMove?'Special · Shift to dodge':team[0].exhausted?'Strike · Shift to dodge':'Strike · L to guard'):'';
+   const hit=recent?a.impact:null;
+   if(!hit&&!cue&&!(a.shieldTime>0))continue;
+   const [px,py]=project(a.x,a.z,a.y+(boss&&a.side?3.15:a.id==='shadowpuff'?1.7:2.2)+.27);
+   const loss=hit?Math.round(hit.damage*10)/10:0;
+   const label=cue||(!hit?'◆ Emergency Shield':[(loss?'+'+loss+' damage':''),hit.blocked?'◆ Shield blocked '+Math.round(hit.blocked):''].filter(Boolean).join('  '));
+   ctx.save();ctx.font='bold 14px system-ui';ctx.textAlign='center';
+   const w=(ctx.measureText(label)?.width||110)+22;
+   const x=Math.max(w/2+5,Math.min(width-w/2-5,px));
+   let y=Math.max(34,py-54);
+   if(previousTag&&Math.abs(previousTag.x-x)<(w+previousTag.w)/2+5&&Math.abs(previousTag.y-y)<30)
+    y=previousTag.y>=64?previousTag.y-30:previousTag.y+30;
+   previousTag={x,y,w};
+   ctx.fillStyle='#0b1834f5';ctx.fillRect(x-w/2,y-17,w,25);
+   ctx.fillStyle=cue?'#ffda74':(!hit||hit.blocked)?'#85fff2':'#fff4df';
+   ctx.fillText(label,x,y);ctx.restore()
+  }
+ }
+ if(!still())for(let q of particles)ellipse(...project(q.x,q.z,q.y).slice(0,2),5,5,'#fff8ad')
 }
 /*STUDIO*/
 $('prefs').onclick=()=>menu(true);
 $('resume').onclick=()=>menu(false);
 $('returnHome').onclick=()=>{menu(false);reset(false)};
-$('restart').onclick=()=>{menu(false);if(boss)beginBoss(boss);else reset(true)};
+$('restart').onclick=()=>{menu(false);if(boss)beginBoss(boss);else enterArena()};
 $('quests').onclick=()=>journal();
 for(const [id,dir] of [['prevPal',-1],['nextPal',1]])$(id).onclick=()=>{
  if(!team||playing)return;
@@ -2094,13 +2381,33 @@ function frame(t){
  if(musicEnabled)updateScore();
  const elapsed=Math.max(0,(t-last)/1000),dt=Math.min(.05,elapsed);last=t;
  if(lab.active){lab.frame(dt);requestAnimationFrame(frame);return}
- if(wasPaused!==paused){wasPaused=paused;sampleStart=0;soundLevel()}
- if(!paused){clock+=dt;if(trialState)stepTrial(elapsed);else if(playing)step(dt);else if(demo&&!still())stepDemo(dt);view(dt);render();diagnostics(t)}requestAnimationFrame(frame)
+ if(wasPaused!==paused){wasPaused=paused;soundLevel()}
+ if(!paused){clock+=dt;if(trialState)stepTrial(elapsed);else if(playing)step(dt);else if(demo&&!still())stepDemo(dt);view(dt);render()}requestAnimationFrame(frame)
 }
 for(const id of ids)pick.add(new Option(names[id],id));
-Promise.all([...Object.entries(data),['guild',guild],['merchant',merchant],['fountain',fountain],['bridge',bridge],...Object.entries(grove),...Object.entries(buildings),...Object.entries(studioAssets)].map(load)).then(()=>{
- $('confirmTrainer').disabled=false;readyMs=Math.round(globalThis.performance?.now?.()||0);reset(false);$('workshop').disabled=false;tour.disabled=start.disabled=false;tour.onclick=startJourney;pick.onchange=refreshPal;start.onclick=()=>{if(boss)beginBoss(boss);else reset(!playing||exploring);start.blur()};requestAnimationFrame(frame)
- if(globalThis.location?.hash==="#frostveil-pier"){reset(true,true);checkpoint=4;team[0].x=cx=-1.65;team[0].z=cz=24.9;cam.pitch=.81;cam.zoom=.72}
- if(globalThis.location?.hash==="#emberwatch"){reset(true,true);checkpoint=2;team[0].x=cx=24.15;team[0].z=cz=1.1;cam.pitch=.85;cam.zoom=.74}
-}).catch(e=>{$('home').hidden=true;msg.textContent='Loading failed: '+e.message})
+const bundle=[...Object.entries(data),['guild',guild],['merchant',merchant],['fountain',fountain],['bridge',bridge],...Object.entries(grove),...Object.entries(buildings),...Object.entries(studioAssets)];
+async function prepareGame(){
+ const meter=$('bootMeter');
+ meter.max=bundle.length;meter.value=0;
+ let next=0;
+ // Limit simultaneous image decodes and yield between batches on slow GPUs.
+ async function worker(){
+  while(next<bundle.length){
+   const entry=bundle[next++];
+   await load(entry);
+   meter.value++;
+   setLabel('bootStage','Preparing models · '+meter.value+' / '+bundle.length);
+   if(meter.value%8===0&&globalThis.setTimeout)await new Promise(resolve=>setTimeout(resolve,0))
+  }
+ }
+ await Promise.all(Array.from({length:4},worker))
+}
+prepareGame().then(()=>{
+ $('boot').hidden=true;
+ $('confirmTrainer').disabled=false;reset(false);$('workshop').disabled=false;tour.disabled=start.disabled=false;tour.onclick=startJourney;pick.onchange=refreshPal;start.onclick=()=>{if(boss)beginBoss(boss);else if(!playing||exploring)enterArena();else reset(false);start.blur()};requestAnimationFrame(frame)
+}).catch(e=>{
+ $('boot').hidden=false;$('bootMeter').hidden=true;
+ setLabel('bootStage','Couldn’t prepare the game. Check your connection and retry.');
+ $('bootRetry').hidden=false;console.error(e)
+})
 </script>

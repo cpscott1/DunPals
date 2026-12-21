@@ -1,14 +1,9 @@
 // Tumbleton and Vault 1 share the world renderer and save flags.
 const lab=(()=>{
- const root=$('studio'),rooms=[
-  ['Three Steps',4,[],3,'Reach the glowing fourth tile. Step moves Cog one tile right.'],
-  ['Clunk',4,[3],3,'Stop beside the dummy. Bump hits the next tile without moving.'],
-  ['Too Close',3,[2],3,'The dummy moved closer. Fix the old plan. Empty slots are fine.'],
-  ['Gate Trial',6,[2,5],6,'Clear both dummies and finish on the brass tile in six commands.']
- ];
+ const root=$('studio'),rooms=/*VAULT_DATA*/;
  let active=false,room=-2,plan=[],pos=0,targets=[],guess=-1,run=false,demo=false,won=false,
    index=0,elapsed=0,t=0,message='',bubble='',react=0,asked=false,gate=0,
-   savedCam,prevPause,voice=false,blips=true,tone,stepMode=false,clunk=0,slide=0;
+   savedCam,prevPause,blips=true,tone,stepMode=false,clunk=0,bumped=0,celebrate=0,slide=0;
  const cog=fighter('cogcritter',0),cache=new Map();
  const ticks=()=>3-[1,2,3].filter(i=>progress.has('lookahead'+i)).length;
  function storedPlan(){
@@ -25,9 +20,15 @@ const lab=(()=>{
   g.gain.exponentialRampToValueAtTime(.0001,now+length);
   o.connect(g);g.connect(tone.destination);o.start();o.stop(now+length)
  }
+ let cue=-10;
+ function mentorExpression(now,age){
+  const blink=Math.min(Math.abs(now%8.7-3.15),Math.abs(now%8.7-7.03));
+  const voice=age>=0&&age<2?Math.sin(age*Math.PI/2)*(.55+.29*S(age*21)+.16*S(age*31)):0;
+  gl.uniform2f(u('expression'),still()?0:Math.max(0,1-blink/.105),still()?0:voice)
+ }
  function greet(words){
-  if(asked)return;asked=true;bubble=words;react=t+2;
-  chirp(580);if(voice&&globalThis.speechSynthesis)speechSynthesis.speak(new SpeechSynthesisUtterance(words))
+  if(asked)return;asked=true;cue=t;bubble=words;react=t+2;
+  chirp(580)
  }
  function enter(inside=false){
   if(active||!team)return;
@@ -38,12 +39,12 @@ const lab=(()=>{
  }
  function exit(){
   active=false;root.hidden=true;document.body?.classList.remove('inWorkshop');
-  if(voice)globalThis.speechSynthesis?.cancel();
   Object.assign(cam,savedCam);unit=savedCam.unit;paused=prevPause;keys.clear();soundLevel();
   if($('home').hidden===false)showMode(true);
   view(0);render()
  }
  function rewind(){
+  bumped=celebrate=clunk=0;
   pos=0;targets=room<0?[]:rooms[room][2].slice();index=0;elapsed=0;gate=0;
   run=won=stepMode=false;clunk=0
  }
@@ -75,7 +76,7 @@ const lab=(()=>{
   bench=testing=false;sample=-1;
   intro=i===0&&(replayLesson||!progress.has('vault-demo'));
   coaching=intro;
-  room=i;guess=-1;asked=demo=false;message=bubble='';react=0;slide=intro?1.28:0;
+  cue=t;room=i;guess=-1;asked=demo=false;message=bubble='';react=0;slide=intro?1.28:0;
   plan=i===2?['S','S','B']:[];rewind();ui()
  }
  function button(id,label,style='',disabled=false){
@@ -116,7 +117,7 @@ const lab=(()=>{
   }
   root.innerHTML='<div class="strip"><div><small>'+level+'</small><h2>'+title+'</h2></div>'+row(
    (room>=0||bench?button('inside','Rooms'):'')+button('blips',blips?'Blips on':'Blips off')+
-   (globalThis.speechSynthesis?button('voice',voice?'Voice on':'Voice off'):'')+button('leave','Exit  ×'))+'</div><div class="panel">'+panel+'</div>'
+   button('leave','Exit  ×'))+'</div><div class="panel">'+panel+'</div>'
  }
  function start(single){
   if(!plan.length||won||run)return;
@@ -127,7 +128,7 @@ const lab=(()=>{
   const n=Math.min(index+1,plan.length),where=pos+1;
   rewind();clunk=t+.44;
   message='Clunk on command '+n+' at tile '+where+'. '+reason+' '+(room===3?'Bump from one tile away, then walk through.':'');
-  greet('Try a different order.');chirp(145,.24);ui()
+  greet(reason.includes('dummy blocks')?'Bump before Step.':reason.includes('directly ahead')?'Step closer before Bump.':'Trace each tile in order.');chirp(145,.24);ui()
  }
  function advance(){
   const r=rooms[room],action=plan[index],next=pos+1;
@@ -137,7 +138,7 @@ const lab=(()=>{
    pos++;chirp(430+pos*65)
   }else{
    if(!targets.includes(next))return fail('No dummy directly ahead.');
-   targets=targets.filter(k=>k!==next);chirp(810,.22)
+   targets=targets.filter(k=>k!==next);bumped=t+.32;chirp(810,.22)
   }
   index++;elapsed=0;
   if(index===plan.length){
@@ -147,7 +148,7 @@ const lab=(()=>{
    run=stepMode=false;won=true;mark('vault1-'+room);
    if(room===3)mark('vault1-rewards');
    message='Gate open! '+(guess<0?'':guess===pos?'Your prediction matched.':'You guessed '+(guess+1)+'. Cog stopped on '+(pos+1)+'.');
-   greet('You cracked the sequence!');chirp(990,.45)
+   celebrate=t+.65;greet('You cracked the sequence!');chirp(990,.45)
   }else{if(stepMode)run=false;message=(run?'Running command ':'Next command ')+(index+1)+' of '+plan.length}
   ui()
  }
@@ -156,7 +157,6 @@ const lab=(()=>{
   if(blips&&!tone&&globalThis.AudioContext){try{tone=new AudioContext()}catch{}}
   if(id==='leave')return exit();
   if(id==='inside')return change(-1);
-  if(id==='voice'){voice=!voice;if(!voice)globalThis.speechSynthesis?.cancel();return ui()}
   if(id==='blips'){blips=!blips;return ui()}
   if(bench){
    if(id==='fight'&&result==='passed'){exit();reset(true);return}
@@ -167,7 +167,7 @@ const lab=(()=>{
    else return;
    result='';sample=-1;return ui()
   }
-  if(id==='bench'&&room===-1){asked=false;bench=true;op=result='';limit=0;return ui()}
+  if(id==='bench'&&room===-1){asked=false;cue=t;bench=true;op=result='';limit=0;return ui()}
   if(id==='tutorial'&&room===-1)return change(0,true);
   if(id==='hatch'){const i=rooms.findIndex((_,i)=>!done(i));return change(i<0?0:i)}
   if(id.startsWith('room'))return change(+id.slice(4));
@@ -432,12 +432,16 @@ const lab=(()=>{
   gl.vertexAttrib4f(3,0,0,0,0);gl.vertexAttrib4f(4,1,0,0,0);
   gl.uniform1f(u('yaw'),yaw);gl.uniform1f(u('flash'),0);
   if(m===studioAssets.mentor)gl.uniform1i(u('branded'),1);
-  gl.drawElements(gl.TRIANGLES,m.count,gl.UNSIGNED_INT,0);
+  gl.drawElements(gl.TRIANGLES,m.count,m.indexBytes===2?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT,0);
   if(m===studioAssets.mentor)gl.uniform1i(u('branded'),0)
  }
  function badge(text,x,z,y,color='#ffe3a1'){
   const [a,b]=project(x,z,y);
   ctx.font='bold 14px system-ui';ctx.textAlign='center';const w=(ctx.measureText(text)?.width||text.length*8)+18;
+  if(exploring&&!active&&trainer){
+   const p=team[0],[px,top]=project(p.x,p.z,p.y+1.86),[,bottom]=project(p.x,p.z,p.y);
+   if(Math.abs(a-px)<w/2+32&&b>top-23&&b<bottom+16)return
+  }
   ctx.fillStyle='#10192dec';ctx.fillRect(a-w/2,b-16,w,23);ctx.fillStyle=color;ctx.fillText(text,a,b)
  }
  function paint(){
@@ -456,6 +460,8 @@ const lab=(()=>{
   gl.uniform1i(u('hallMesh'),0);gl.uniform1f(u('time'),t);
   gl.uniform1f(u('shieldState'),bench&&sample>=0?Number(shieldRule(samples[sample],op,limit)):-1);
   gl.uniform1i(u('interior'),!outside);gl.uniform1i(u('labFloor'),room===-1);
+  const mx=outside?-2.05:vault?-4.54+slide:-2.27,mz=outside?3.07:vault?-1.45:.15,mh=outside?2.04:vault?2.65:3.08;
+  gl.uniform2f(u('mentorFeet'),mx,mz);
   const land=stage();gl.uniform1i(u('land'),1);gl.uniform3f(u('base'),0,0,-cam.z);
   gl.bindVertexArray(land.vao);gl.drawArrays(gl.TRIANGLES,0,land.count);gl.uniform1i(u('land'),0);
   gl.uniform1i(u('interior'),0);
@@ -478,25 +484,32 @@ const lab=(()=>{
    for(const k of targets)draw(dummy,tile(k),.265,0,1.48,-.35);
    for(let k=0;k<rooms[room][1];k++)badge((k===guess?'⚑ ':'')+(k+1),tile(k),.99,.18,k===guess?'#ffcc56':'#fff');
   }
-  const mx=outside?-2.05:vault?-4.54+slide:-2.27,mz=outside?3.07:vault?-1.45:.15,mh=outside?2.04:vault?2.65:3.08;
-  const waving=won||outside||demo;
-  const bones=residentPose(mentor,t,waving?t%3.6:-1);
-  draw(mentor,mx,outside?.11:clunk>t?.055*S(t*38):.015,mz,mh,Math.atan2(-mx,cam.z+cam.dist*cam.up-mz),bones);
+  const age=t-cue,quiet=still();
+  const beat=quiet||age>=2?0:S(Math.PI*age/2);
+  const wave=quiet||!(won||outside||demo)?-1:won?t-celebrate+.65:age;
+  mentorExpression(t,age);
+  const bones=residentPose(mentor,quiet?0:t,wave,0,0,0,{explain:outside?0:beat,beat:0,tilt:0});
+  draw(mentor,mx,outside?.11:clunk>t&&!still()?.055*S(t*38):.015,mz,mh,Math.atan2(-mx,cam.z+cam.dist*cam.up-mz),bones);
   badge(react>t?bubble:'Mr. Cam',mx,mz,mh+.18);
   const f=Math.min(1,elapsed/.56),moving=run&&plan[index]==='S'&&!targets.includes(pos+1)&&pos+1<rooms[room][1];
   const x=vault?tile(pos)+(moving?1.32*f:run?.24*S(f*Math.PI):0):outside?1.95:2.45;
   cog.phase=t*10;cog.motion=moving?1:0;cog.attack=run&&!moving?.23*(1-f):0;
-  draw(data.cogcritter,x+(clunk>t?.12*S(t*55):0),vault?.27:outside?.11:.05,vault?0:outside?3.02:.39,mh*adventurePalHeight/1.58,vault?1.12:-.44,pose(cog,t));
+  const reaction=clunk>t?'Blocked':celebrate>t?'Gate open':bumped>t?'Bump':'';
+  if(vault&&reaction)badge(reaction,x,0,1.28);
+  cog.hit=clunk>t&&!still()?.22*(clunk-t)/.44:0;
+  if(bumped>t&&!still())cog.attack=.23*(bumped-t)/.32;
+  const hop=celebrate>t&&!still()?.32*S(Math.PI*(celebrate-t)/.65):0;
+  draw(data.cogcritter,x+(clunk>t&&!still()?.12*S(t*55):0),vault?.27+hop:outside?.11:.05,vault?0:outside?3.02:.39,mh*adventurePalHeight/1.58,vault?1.12:-.44,pose(cog,t));
   if(bench&&sample>=0){
    const on=shieldRule(samples[sample],op,limit),[px,py,u]=project(x,.39,.95);
    if(on)ellipse(px,py,u*1.18,u*1.18,'#47ffe935','#76fff0');
    badge(samples[sample]+' damage · '+(on?'ON':'OFF'),x,.39,2.18,on?'#87fff0':'#ffdb80')
   }
-  if(won&&gate<1)for(let i=0;i<22;i++){
+  if(won&&!still()&&gate<1)for(let i=0;i<22;i++){
    const a=tau*i/22,[px,py]=project(3.27,-3,1.3);
    ellipse(px+C(a)*gate*unit*1.8,py+S(a)*gate*unit*1.7-gate*unit,3,3,i%2?'#ffe283':'#80fff2')
   }
-  if(clunk>t)badge('CLUNK',x,0,1.96,'#ff9076')
+
  }
  function frame(dt){
   t+=dt;
@@ -513,6 +526,7 @@ const lab=(()=>{
   if(near&&!camGuide.near)camGuide.wave=clock;
   camGuide.near=near;
   const mentor=studioAssets.mentor;
+  mentorExpression(clock,clock-(camGuide.wave??-10));
   draw(mentor,x,.04,z,1.58,yaw,residentPose(mentor,clock,clock-(camGuide.wave??-10)));
   badge('Mr. Cam',x,z,1.82)
  }
@@ -532,7 +546,8 @@ const lab=(()=>{
  }
  function showHuman(id,x,z,h,t,yaw,y=0,phase=0,walk=0,run=0,gesture=null){
   const m=studioAssets[id];
-  draw(m,x,y+.008,z,h,yaw,m.clips?stridePose(m,t,phase,walk,run):residentPose(m,t,-1,phase,walk,run,gesture))
+  if(id==='mentor')mentorExpression(t,gesture?.age??-1);
+  draw(m,x,y+.008,z,h,yaw,m.clips?stridePose(m,t,phase,walk,run,gesture):residentPose(m,t,-1,phase,walk,run,gesture))
  }
  return {enter,exit,key,frame,guide,resident,showHuman,get active(){return active}}
 })();

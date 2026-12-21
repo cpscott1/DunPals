@@ -21,9 +21,19 @@ for(let j=0;j<t.length;j+=7)if(t[j+6]===6||t[j+6]===11){
  const color=[3,4,5].map(k=>Math.round(255*t[j+k]).toString(16).padStart(2,'0')).join('')
  assert.equal('#'+color,spring.water,'Fountain color mismatch')
 }
-assert.equal(tagCount(9),2*20*3)
+assert.equal(tagCount(9),(48+20)*3)
 assert(tagCount(1)>0&&tagCount(10)>0)
 assert.equal(tagCount(14),2*32*3)
+// Each ground-level lava edge vertex must also belong to the cooled bank.
+const bank=new Set(),channelEdge=new Set()
+for(let k=0;k<t.length;k+=7){
+ if(t[k]<16||Math.abs(t[k+1]-.046)>1e-6)continue
+ const key=t[k]+','+t[k+2]
+ if(t[k+6]===0)bank.add(key)
+ if(t[k+6]===10&&Math.abs(t[k+3])===1)channelEdge.add(key)
+}
+assert(channelEdge.size===108,'Missing Emberwatch bank samples')
+for(const key of channelEdge)assert(bank.has(key),'Gap at lava edge '+key)
 // Follow actual shared triangle vertices from each basin to below its cliff.
 const water=new Map()
 for(let j=0;j<t.length;j+=21){

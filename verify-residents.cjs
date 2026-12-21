@@ -11,6 +11,11 @@ context.Date=class extends Date{constructor(...args){super(...(args.length?args:
  assert(tick,get('msg').textContent);tick(10);get('confirmTrainer').onclick()
  const run=code=>vm.runInContext(code,context)
  get('tour').onclick();get('skipStory').onclick();get('advance').onclick();tick(25)
+ const pier=run("people.find(p=>p.id==='Attendant')")
+ assert(Math.hypot((pier.x-2.25)/3.8,(pier.z-25)/2.54)>1.1,"Pier attendant must be on shore")
+ assert.equal(run("marketHeight(1.34,25.15)"),.20,"Pier walking height must match the boards")
+ assert.equal(run("marketHeight(.48,26.46)"),0,"Deck must end before the pond")
+ assert(run("plantings.every(([,x,,z])=>Math.hypot(x-.6,z+27.2)>1.2)"),"Keep the Astrarium crystal clear")
  // Include seasonal residents, keepers and Cog, even outside the winter event.
  for(const p of run('[...people,...keepers,camGuide,helperCog]')){
   for(const [kind,x,,z,h] of run('plantings')){
@@ -21,6 +26,12 @@ context.Date=class extends Date{constructor(...args){super(...(args.length?args:
    if(kind==='IceSpire')assert(Math.hypot(x-p.x,z-p.z)>h*.23+1.32)
   }
  }
+ // Hold the feet fixed during the teaching gesture and check the hand moves.
+ const neutral=run('residentPose(studioAssets.mentor,.75,-1)')
+ const lesson=run('residentPose(studioAssets.mentor,.75,-1,0,0,0,{explain:1,beat:0,tilt:0})')
+ assert(lesson.every(Number.isFinite))
+ assert.deepEqual(lesson.slice(13*16),neutral.slice(13*16))
+ assert.notDeepEqual(lesson.slice(12*16,13*16),neutral.slice(12*16,13*16))
  const poses={},fits=JSON.parse(fs.readFileSync(__dirname+'/art/strides/fits.json','utf8'))
  const tasks=new Set()
  for(const id of ['Nia','Seller','Apprentice','Astronomer','Attendant','Noelle','Nick','Holly','mentor']){

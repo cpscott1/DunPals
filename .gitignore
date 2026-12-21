@@ -17,3 +17,6 @@ build-legacy.py
 _site/
 *.pem
 *.key
+
+# Locally reproducible review evidence
+/proof/

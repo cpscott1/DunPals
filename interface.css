@@ -103,7 +103,7 @@ button:focus-visible,select:focus-visible{outline:3px solid #fff;outline-offset:
 
 #petalAlert{position:absolute;pointer-events:none;transform:translate(-50%,-100%);background:#321d3ef5;color:#ffcada;border:2px solid #ffd3dc;border-radius:14px;padding:6px 11px;text-align:center;box-shadow:0 3px 12px #18092755;font-size:15px;white-space:nowrap}
 #petalAlert small{display:block;color:white;font-size:12px}
-#petalAlert:after{content:'';position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);border-top:7px solid #ffd3dc;border-inline:8px solid transparent}
+#petalAlert:after{content:'';position:absolute;left:calc(50% + var(--tip,0px));bottom:-8px;transform:translateX(-50%);border-top:7px solid #ffd3dc;border-inline:8px solid transparent}
 body.inWorkshop #petalAlert,body:has(#journal:not([hidden]),#talk:not([hidden]),#tools:not([hidden])) #petalAlert{display:none}
 
 #petalAlert b{font-size:15px;color:#ffcada;margin:0}
@@ -179,4 +179,22 @@ body:has(#trial:not([hidden])) :is(#playbar,#hud,#guide,#hints,#quest,#msg,#map,
 @media(max-width:760px),(orientation:portrait){
  #home:has(.launch:not([hidden])) .logo{width:min(44vw,22vh)}
  #home:has(.launch:not([hidden])) .roster{bottom:calc(3% + 245px)}
+}
+
+/* Visible before the embedded model bundle finishes downloading. */
+#boot{position:fixed;inset:0;z-index:100;display:grid;place-items:center;text-align:center;background:radial-gradient(ellipse at 50% 90%,#236875,#102942 66%,#091a32);color:#fff6de}
+#boot[hidden]{display:none}
+#boot small{letter-spacing:.2em;color:#92efda;font:800 12px system-ui}
+#boot h2{font-size:clamp(20px,3vw,32px);margin:12px 0 18px}
+#boot progress{width:min(70vw,340px);height:12px;accent-color:#ffcd66}
+#bootRetry,#tools #motion{background:#ffda80;color:#10243c}
+#hud .danger{display:inline-block;margin-left:8px;padding:2px 7px;font:bold 12px system-ui;color:#ffe599;background:#602c32;border-radius:6px}
+@media(max-width:760px){#hud .danger{display:block;width:max-content;margin:2px 0;font-size:10px}}
+
+#petalAlert.below{transform:translateX(-50%)}
+#petalAlert.below:after{top:-8px;bottom:auto;border-top:none;border-bottom:7px solid #ffd3dc}
+
+/* Keep the objective below the controls when both cannot fit side by side. */
+@media(max-width:540px){
+ #guide{top:calc(3% + 39px);max-width:calc(95% - 24px)}
 }

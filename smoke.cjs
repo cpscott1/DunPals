@@ -21,7 +21,7 @@ context.window=context
  get('gear').onclick();assert.equal(get('pick').value,'cogcritter')
  get('quick').onclick();get('advance').onclick();tick(20)
  assert(get('home').hidden && get('task').textContent==='Cross to Bloomfall')
- assert(!get('waypoint').hidden && get('hints').textContent.includes('Move'))
+ assert(!get('waypoint').hidden && get('hints').textContent.includes('Shift + WASD'))
  get('prefs').onclick();get('returnHome').onclick();assert(!get('home').hidden)
  get('tour').onclick();tick(21)
  const key=code=>{context.onkeydown({code,preventDefault(){}});context.onkeyup({code})}

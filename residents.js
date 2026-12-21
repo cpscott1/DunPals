@@ -8,7 +8,7 @@ const people=[
  ['Seller','Orchard Seller',0,-2.66,4.1,1.46,'Pack the harvest'],
  ['Apprentice','Foundry Apprentice',2,1.07,-2.49,1.51,'Sort the ore'],
  ['Astronomer','Astronomer',3,2.46,-1.34,1.62,'Read the sky'],
- ['Attendant','Pier Attendant',4,.48,3.46,1.54,'Check the pier'],
+ ['Attendant','Pier Attendant',4,-.62,4.32,1.54,'Check the pier'],
  ...(winterMarket(new Date())?[
  ['Noelle','Noelle',1,3.53,-1.37,1.48,'Cocoa cart'],
  ['Nick','Nick',1,3.78,1.48,1.65,'Clockwork toys'],
@@ -18,7 +18,21 @@ const people=[
 const helperCog={x:-2.63,z:4.96,npc:'Cog Critter'};
 // Sample the GLB clips by distance travelled. Blend local rotations before
 // composing the hierarchy so limbs stay the same length when changing speed.
-function stridePose(m,t,phase,walk,run){
+function stridePose(m,t,phase,walk,run,body=null){
+ const air=body?.airMix||0;
+ const landing=Math.sin(Math.PI*(body?.landTime||0)/.16);
+ // One airborne stride per impulse. Trade leading legs, then reach for the ground.
+ const u=body?.jumpPhase??Math.max(0,Math.min(1,(9-(body?.vy||0))/18));
+ const lead=(Math.sin(phase)>=0?1:-1)*(body?.jumps===2?-1:1);
+ // Carry momentum through a second press instead of snapping to straight legs.
+ const previous=body?.launchPhase||0;
+ const blend=body?.jumps===2?Math.min(1,u/.14):1;
+ const cycle=Math.sin(tau*u),last=Math.sin(tau*previous);
+ const sweep=cycle*blend-last*(1-blend);
+ const tuck=Math.sin(Math.PI*u)*blend+Math.sin(Math.PI*previous)*(1-blend);
+ const reach=Math.max(0,-cycle)*blend+Math.max(0,-last)*(1-blend);
+ const drive=.78*sweep+.18*tuck*(2*blend-1);
+ walk*=1-air;
  const {Idle,Walk,Run}=m.clips,n=m.pivots.length;
  const out=new Float32Array(n*16),local=new Float32Array(16);
  const idle=(t/3%1+1)%1*48,step=(phase/tau%1+1)%1*48;
@@ -31,6 +45,26 @@ function stridePose(m,t,phase,walk,run){
  }
  for(let k=0;k<n;k++){
   let x=sample(k*4),y=sample(k*4+1),z=sample(k*4+2),w=sample(k*4+3);
+  // Pitch in parent space, keeping the authored elbow and wrist chain intact.
+  // Emphasize the swing leg only, keeping the planted foot on the ground.
+  const sprint=run*walk;
+  let pitch=0;
+  if(k===1)pitch=.36*run*walk+.16*air+.19*landing;
+  if(k===3)pitch=-.26*run*walk-.11*air-.13*landing;
+  if(k>=4){
+   const limb=(k-4)%6,front=(k<10?1:-1)===lead;
+   const side=front?1:-1;
+   // Run already swings each shoulder. Only offset the extra torso lean.
+   const lift=sprint*Math.max(0,(k<10?1:-1)*Math.cos(phase));
+   if(limb===0)pitch=(side*drive*.75-.24*tuck)*air-.18*landing-.30*sprint;
+   if(limb===3)pitch=air*(-.54*tuck-side*drive*(1-.46*reach))-.22*landing-.34*lift;
+   if(limb===4)pitch=air*(1.25*tuck-side*.31*sweep-.34*reach)+.44*landing+.39*lift;
+   if(limb===5)pitch=air*(-.32*tuck+side*.24*sweep)-.22*landing+.09*lift;
+  }
+  if(pitch){
+   const c=Math.cos(pitch/2),s=Math.sin(pitch/2);
+   [x,y,z,w]=[c*x+s*w,c*y-s*z,c*z+s*y,c*w-s*x]
+  }
   const s=2/(x*x+y*y+z*z+w*w);
   local.set([1-s*(y*y+z*z),s*(x*y+z*w),s*(x*z-y*w),0,
    s*(x*y-z*w),1-s*(x*x+z*z),s*(y*z+x*w),0,
@@ -39,7 +73,7 @@ function stridePose(m,t,phase,walk,run){
   for(let i=0;i<3;i++)local[12+i]=p[i]-local[i]*p[0]-local[i+4]*p[1]-local[i+8]*p[2]+(k===0?sample(n*4+i):0);
   if(k===0){
    // Interpolated knees straighten as the trainer starts or stops.
-   local[13]+=.009*walk*(1-walk);
+   local[13]+=.009*walk*(1-walk)-.008*landing;
    out.set(local);continue
   }
   for(let j=0;j<16;j++){
@@ -63,10 +97,22 @@ function residentPose(m,t,wave,phase=0,walk=0,run=0,gesture=null){
   if(k===6)rz=.32*a*Math.sin(wave*12)
   if(m.armRest){
    // Lower the straight reference arms and lift the right forearm to greet.
-   if(k===4)rz=m.armRest-.57*a
+   const lift=a*a;
+   if(k===4){rz=m.armRest-.99*lift;rx=-.04-.18*lift}
    if(k===10)rz=-m.armRest
-   if(k===5){rx=-1.16*a;rz=-.5*a}
-   if(k===6)rz=.16*a*Math.sin(wave*12)
+   if(k===5){rx=-.29*lift;rz=-1.07*lift}
+   if(k===6)rz=.078*lift*Math.sin(wave*10)
+  }
+  if(m===studioAssets.mentor){
+   const breath=Math.sin(t*1.92),explain=gesture?.explain||0;
+   if(k===2){rx=.026*breath;ry=.053*explain}
+   if(k===3){ry+=.16*explain;rx+=.044*explain*Math.sin(t*5);rz=.023*Math.sin(t*1.17)}
+   const lift=a*a;
+   if(k===4){rz=m.armRest+.012*breath-1.13*lift;rx=-.045-.22*lift}
+   if(k===5){rx=-.06-.32*lift;rz=-.96*lift}
+   if(k===6)rz=.085*lift*Math.sin(wave*10);
+   if(k===10)rz+=.34*explain;
+   if(k===11){rx=-.06-.34*explain;rz=.25*explain}
   }
   if(gesture){
    const {id,beat,tilt,age}=gesture;

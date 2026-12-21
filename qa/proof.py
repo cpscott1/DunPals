@@ -15,7 +15,7 @@ parser.add_argument('--clay',action='store_true',help='Neutral material for scen
 parser.add_argument('--serve',action='store_true')
 args = parser.parse_args()
 if args.serve: shots.extend("roots/"+k+"Inland" for k in views["roots"])
-if args.serve: shots.extend(['bloomfall/walk','sunspire/cross','sunspire/orbit','emberwatch/orbit','emberwatch/traverse','residents/peak','residents/rest','residents/turn','workshop/wave','replay/run','camera/live','camera/frostveil-pier','camera/emberwatch'])
+if args.serve: shots.extend(['bloomfall/walk','sunspire/cross','sunspire/orbit','emberwatch/orbit','emberwatch/traverse','residents/peak','residents/rest','residents/turn','workshop/wave','replay/run','replay/ultimates','camera/live','camera/ultimate','camera/skykeeper','camera/pip','camera/meadow','camera/grove','camera/frostveil-pier','camera/emberwatch'])
 if not args.label.replace('-','').replace('_','').isalnum(): parser.error('Use a simple pass name')
 for v in args.views:
     if v not in shots and v not in views: parser.error('Unknown view '+v)
@@ -38,12 +38,30 @@ camera=camera+"""
 hooks=(QA/'replay.js').read_text()+"""
 function __proofBoot(){
  const [area,shot]=location.pathname.slice(1).split('/');
+ if(area==='replay'&&shot==='ultimates'){ultimateSheet();return}
  if(area==='replay'){
   __proofReplay().catch(e=>{document.title=String(e);console.error(e)});return
  }
  if(area==='camera'){
   $('cameraBar').insertAdjacentHTML('beforeend','<button id="capture">Record</button><span id="perf"></span>');
  """+camera+"""
+ if(shot==='ultimate'){
+  trainerMenu(false);pick.value='shadowpuff';reset(true,true);startPractice(false);team[0].charge=100;trialHUD()
+ }
+ if(['pip','grove','meadow'].includes(shot)){
+  progress.clear();trainerMenu(false);trainer='maya';pick.value='shadowpuff';reset(true,true);checkpoint=0;
+  const a=team[0];progress.add('talk1');
+  if(shot!=='pip')progress.add('talk0');
+  if(shot==='meadow')progress.add('find00');
+  const point={pip:[-23.33,-.42],grove:[-27.1,-1.25],meadow:[-21.38,4.68]}[shot];
+  a.x=cx=point[0];a.z=cz=point[1];cam.pitch=.62;cam.zoom=.78
+ }
+ if(shot==='skykeeper'){
+  progress.clear();
+  trainerMenu(false);trainer='maya';reset(true,true);checkpoint=0;
+  for(const flag of ['talk0','find00','find01','lit0'])progress.add(flag);
+  team[0].x=cx=-23.69;team[0].z=cz=.52;cam.pitch=.68;cam.zoom=.78;offerCharge()
+ }
  if(shot==='frostveil-pier'){trainerMenu(false);trainer='maya';reset(true,true);checkpoint=4;team[0].x=cx=-1.65;team[0].z=cz=24.9;cam.pitch=.81;cam.zoom=.72}
  if(shot==='emberwatch'){trainerMenu(false);trainer='maya';reset(true,true);checkpoint=2;team[0].x=cx=24.15;team[0].z=cz=1.1;cam.pitch=.85;cam.zoom=.74}
  function measure(t){diagnostics(t);requestAnimationFrame(measure)}

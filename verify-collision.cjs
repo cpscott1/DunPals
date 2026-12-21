@@ -70,23 +70,26 @@ for(const [id,x,y,z,h,yaw] of plantings){
 }
 console.log(plantings.length,'tree placements checked')
  // Explore connected walkable space from spawn without teleporting to objectives.
+let metTurtle=false;
 const visits=new Set([0]),queue=[[0,0]],doors=new Set(),talked=new Set(),humans=new Set(),items=new Set()
 for(let n=0;n<queue.length;n++){
  const [i,j]=queue[n],x=i*.2,z=j*.2;
  const near=interaction({x,z})
- if(near?.person)humans.add(near.person.id);else if(near)(near.npc?talked:doors).add(near.i)
+ if(near?.guarded)metTurtle=true;
+ else if(near?.person)humans.add(near.person.id);
+ else if(near&&!near.shop&&!near.chest&&!near.sky)(near.npc?talked:doors).add(near.i)
  for(const r of relics)if(distance({x,z},r)<.9)items.add(r.key)
  for(const [a,b] of [[i+1,j],[i-1,j],[i,j+1],[i,j-1]]){
   const k=a*1024+b
   if(visits.has(k))continue
   visits.add(k)
   const u=a*.2,v=b*.2
-  if(ground(u,v)&&clearPath(u,v,bodyRadius)&&[...keepers,...people,camGuide,helperCog].every(q=>distance({x:u,z:v},q)>.76))queue.push([a,b])
+  if(ground(u,v)&&clearPath(u,v,bodyRadius)&&[...keepers,...people,camGuide,helperCog,meadowGuard].every(q=>distance({x:u,z:v},q)>.76))queue.push([a,b])
  }
 }
 assert.equal(humans.size,people.length);for(const p of people)assert(clearPath(p.x,p.z,.32),p.id);
 console.log('From spawn:',doors.size,'doors',talked.size,'keepers',items.size,'relics')
-assert.equal(doors.size,5);assert.equal(talked.size,5);assert.equal(items.size,8)
+assert(metTurtle);assert.equal(doors.size,5);assert.equal(talked.size,5);assert.equal(items.size,8)
 // Hold one direction from off-center approaches, with a dodge at the mouth.
 let crossings=0
 for(const {u,v} of roads)for(const dir of [-1,1])for(const z of [-1.75,-1.4,-1.05,0,1.05,1.4,1.75])for(const hz of [20,60,120])for(const orbit of [0,-.22,.22]){

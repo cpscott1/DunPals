@@ -19,6 +19,8 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
    assert(run('ground('+x+','+z+')&&clearPath('+x+','+z+',bodyRadius)'),[x,z].join(','))
   }
  }
+ assert(run('ground(meadowGuard.x,meadowGuard.z)&&clearPath(meadowGuard.x,meadowGuard.z,.34)'),'Rune Turtle needs open ground')
+ assert(run('distance(meadowGuard,relics[1])>1'))
  // Keep the market pennants out of the approach and the low stones walkable.
  assert(run('Array.from({length:34},(_,j)=>clearPath(-21.65+j*.1,2.46,bodyRadius)).every(Boolean)'))
  assert(run('clearPath(-23.75,3.3,bodyRadius)'))
@@ -35,6 +37,7 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
    const nodes={},fresh=vm.createContext({...context,document:{getElementById:id=>nodes[id]??={...get(id)}}})
    await vm.runInContext(js,fresh)
    vm.runInContext('reset(true,true)',fresh)
+   assert.equal(vm.runInContext('coinBalance()',fresh),run('coinBalance()'))
    return vm.runInContext('bloomGoal(team[0])',fresh)
   }
   assert.equal((await resume()).key,'find0'+n)
@@ -43,6 +46,9 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
   key('KeyH');assert.equal(run('routeGoal().x'),run('relics['+n+'].x'))
   run("pin='class'");assert(run("routeGoal().label.includes('Workshop')"));run('pin=null')
   go('relics['+n+']');assert.equal(run('found(0)'),1)
+  assert.equal(get('coins').textContent,'10 Coins')
+  assert.equal(get('goalCount').textContent,'1 / 2')
+  assert.equal(get('goalMeter').value/get('goalMeter').max,.5)
   assert.equal(run('routeGoal().key'),'find0'+(1-n))
   assert.equal((await resume()).key,'find0'+(1-n))
   run('travel(1);lab.enter(true)')
@@ -69,6 +75,7 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
  go('keepers[0]');key('KeyE');key('Digit2');go('relics[0]')
  assert.equal(run('routeGoal().key'),'find01')
  run("mark('shield-v1');mark('lit2');mark('lit0');menu(true)")
+ assert.equal(run('coinBalance()'),240)
  get('resetPetals').onclick();assert(run('lit(0)'))
  get('resetPetals').onclick()
  assert(run("!lit(0)&&!found(0)&&lit(2)&&progress.has('shield-v1')"))
@@ -77,10 +84,20 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
  go('relics[0]');assert(get('petalAlert').hidden)
  go('{x:-20.5,z:4.7}');assert(!get('petalAlert').hidden)
  go('relics[1]');assert(get('petalAlert').hidden)
+ assert.equal(run('coinBalance()'),240)
  run("progress.clear();progress.add('lit0');clock+=10")
  go('{x:-25.55,z:-.77}')
  assert(get('petalAlert').hidden)
  assert(run("found(0)===2&&returningPals().length===2"))
  assert(run("returningPals().every(p=>p.motion<.001&&clearPath(p.x,p.z,.23))"))
+ for(const i of [2,3,4]){
+  run("progress.clear();pin=null;reset(true,true)")
+  run('mark("talk'+i+'")')
+  for(const k of [0,1]){
+   go('relics.find(r=>r.i==='+i+'&&r.key.endsWith("'+k+'"))')
+   assert.equal(get('goalCount').textContent,(k+1)+' / 2')
+   assert.equal(get('coins').textContent,10*(k+1)+' Coins')
+  }
+ }
  console.log('Pip route choice, clues, journal, restoration and return passed')
 })().catch(e=>{console.error(e);process.exitCode=1})

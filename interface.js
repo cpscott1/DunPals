@@ -1,5 +1,6 @@
 // Use the campaign flags for guidance. Explicit journal pins always take priority.
 function routeGoal(){
+ const field=skyGoal(team[0]);if(field)return field;
  const chosen=destination();
  if(chosen)return chosen;
  if(district(team[0].x,team[0].z)===1&&!hasJourney())return {...keepers[1],label:'Meet Lyra'};
@@ -13,23 +14,96 @@ function routeGoal(){
  if(i==null)return null;
  if(i===0)return bloomGoal(team[0]);
  const [house,keeper,,item]=sites[i];
- if(found(i)===2)return {...halls[i],label:'Light the beacon at '+house};
+ if(found(i)===2)return {...halls[i],i,label:'Light the beacon at '+house};
  if(!progress.has('talk'+i))return {...keepers[i],label:here===1?'Cross to '+districts[i]:'Meet '+keeper};
  return {...relics.find(r=>r.i===i&&!progress.has(r.key)),label:'Collect '+item+' · '+found(i)+'/2'}
 }
 function setLabel(id,value){
  const node=$(id);if(node.textContent!==value)node.textContent=value
 }
+// Derive awards from one-time receipts, including milestones in older saves.
+function coinBalance(){
+ let total=progress.has('winter-claimed')?150:0;
+ for(const i of outer){
+  if(lit(i)||progress.has('paid:lit'+i))total+=100;
+  for(const k of [0,1])if(lit(i)||progress.has('find'+i+k)||progress.has('paid:find'+i+k))total+=10
+ }
+ return total
+}
+function objectiveMeter(target){
+ const i=target?.i;
+ const collecting=outer.includes(i)&&!lit(i)&&(target.petal||target.key||found(i)===2);
+ let n=countLit(),max=4,label='Beacons';
+ if(collecting){
+  n=found(i);max=2;label=i===0?'Bloomfall Petals':sites[i][3];
+  if(n<2)setLabel('task',i===0?label:'Collect '+label);
+  if(i!==0)setLabel('reward',n===2?'Both found · Light the beacon':'Follow the gold marker')
+ }else if(target?.sky){n=target.sky-1;max=3;label='Skykeeper'}
+ const bar=$('goalMeter');
+ bar.max=max;bar.value=n;
+ bar.setAttribute?.('aria-label',label);
+ setLabel('goalCount',(max===4?'◆ ':'')+n+' / '+max);
+ setLabel('coins',coinBalance()+' Coins')
+}
+let promptTarget=null;
+function positionPrompt(near){
+ const box=$('interactPrompt');
+ promptTarget=null;box.hidden=true;
+ if(!near||near.sky?.sky===2&&!skyReady())return;
+ const p=near.person||near.sky||(near.guarded?meadowGuard:near.chest?sunChest:near.shop?camGuide:near.npc?keepers[near.i]:halls[near.i]);
+ const [x,y,s]=project(p.x,p.z,near.chest?1.2:near.person?near.person.h+.56:near.shop?2.1:near.npc||near.sky||near.guarded?1.65:2.45);
+ if(!(s>0)||x<0||x>width)return;
+ promptTarget=p;
+ setLabel('promptVerb',near.verb);
+ box.hidden=false;
+ const margin=(box.offsetWidth||170)/2+8;
+ box.style.left=Math.max(margin,Math.min(width-margin,x))+'px';
+ box.style.top=Math.max(130,Math.min(height-92,y))+'px'
+}
+const retryHints={
+ bonepup:'Hold L before Bone Pup howls.',
+ cogcritter:'Guard Overclock, then counter with J.',
+ shadowpuff:'Wait out Dusk Veil, then strike with J.',
+ flufflelgolem:'Dodge Boulder Break, then counter with J.',
+ gemmuncher:'Guard Crystal Surge with L.',
+ lanternwhisp:'Dodge the flames with Shift.',
+ mistkitty:'Turn after Mist Step and counter with J.',
+ puddleimp:'Guard with L before Undertow pulls you in.',
+ runturtle:'Wait for Shell Wall to fade before striking.',
+ slimebun:'Dodge Spring Kick, then strike with J.',
+ cuddlecrown:'Dodge Royal Drain to stop the heal.'
+};
+function showRetry(rival,level,fall){
+ paused=true;keys.clear();cam.drag=null;
+ $('retrySheet').hidden=false;
+ setLabel('retryTip',fall?'Jump twice toward the center to recover.':level===1?'Jump over the ground wave with Space.':level===2?'Dodge the royal pulse with Shift.':retryHints[rival]||'Hold L to guard, then counter with J.');
+ setLabel('retryFight',level?'Retry boss':'Retry battle');
+ $('retryFight').focus?.()
+}
+$('retryFight').onclick=()=>{
+ if(retryBoss)beginBoss(retryBoss);
+ else enterArena()
+};
+$('retryLeave').onclick=()=>{
+ pick.value=savedPal()||pick.value;
+ reset(true,true)
+};
 function guidePlayer(a,i,near){
  const target=routeGoal(),marker=$('waypoint');
  setLabel('region',trainerName(trainer)+' + '+names[a.id]+'  /  '+districts[i]);
  setLabel('task',target?.label||'All four beacons restored');
  setLabel('reward',pin!==null?'Tracking · Q to change':target?.npc==='Lyra'?'Find the gold diamond':i===1&&target?.label.startsWith('Cross')?'Follow the gold arrow':i===1?'The Four Beacons':'Beacon reward · +10 boss charge');
  bloomGuide(a,target);
+ if(target?.sky){
+  setLabel('task','Skykeeper · '+names[target.id]);
+  setLabel('reward',target.sky===1?'Calm · Walk close and press E':skyReady()?'Quiet · Press E to greet':'Shy · Hold C nearby to gain trust')
+ }
+ objectiveMeter(target);winterGuide(i,near);
+ positionPrompt(near);
  const nearby=petalIndicator(a);
  // Pip already has a name tag in talking range.
  const pipTagged=target?.npc===keepers[0].npc&&target.x===keepers[0].x&&distance(a,target)<3.6;
- marker.hidden=pipTagged||nearby||!target||distance(a,target)<(target.petal&&revealPetal?.7:1.3);
+ marker.hidden=!!promptTarget||pipTagged||nearby||!target||distance(a,target)<(target.petal&&revealPetal?.7:1.3);
  if(!marker.hidden){
   const [px,py]=project(target.x,target.z,1.96);
   const dx=target.x-a.x,dz=target.z-a.z;
@@ -50,10 +124,17 @@ function guidePlayer(a,i,near){
    a.anchor={x:a.x,z:a.z,verb:near?.verb,at:clock};
   if(clock-a.anchor.at>5&&!a.anchor.prompted&&clock>=until&&!retryBoss&&a.motion<.02){
    a.anchor.prompted=true;
-   say(near?'Press E · '+near.verb:'W A S D to move · Follow the gold marker',3)
+   if(!near)say('W A S D to move · Follow the gold marker',3)
   }
  }
- setLabel('hints',retryBoss?'Enter · Retry boss   /   Move to explore':near?'E  ·  '+near.verb+(near.shop?'   /   G  ·  Talk':''):a.sprinting?'Running · Release Shift to walk · Space to jump':'Shift + WASD or arrows to run · Tap Shift alone to dodge · Space to jump')
+ if(near?.guarded&&!target?.sky)setLabel('reward',progress.has('meadow-friend')?'Friendly · Rematch available':'Guarded · Optional friendly duel');
+ if(target?.sky){
+  const close=near?.sky;
+  setLabel('hints',target.sky===1?(close?'Calm · Approach gently':'Follow the diamond to Bone Pup'):
+   !close?'Hold C + move toward Mist Kitty':skyReady()?'Mist Kitty trusts you':quietSince===null?'Hold C · Let Mist Kitty settle':'Stay quiet…');
+  return
+ }
+ setLabel('hints',retryBoss?'Enter · Retry boss   /   Move to explore':near?.shop?'G · Talk to Mr. Cam':a.sprinting?'Running · Release Shift to walk · Space to jump':'Shift + WASD Run · Tap Shift Dodge · Hold C Quiet Walk · Space Jump')
 }
 const trainers=['hana','kai','leo','maya','sora','zuri'];
 let trainer=trainers.find(n=>progress.has('trainer:'+n)),previewTrainer=trainer||trainers[0];
@@ -92,7 +173,8 @@ $('confirmTrainer').onclick=()=>{
 function showMode(home){
  $('home').hidden=!home;
  $('prefs').textContent=home?'Settings':'Menu';
- $('quests').hidden=$('guide').hidden=!exploring;
+ $('retrySheet').hidden=$('interactPrompt').hidden=true;promptTarget=null;
+ $('coins').hidden=$('quests').hidden=$('guide').hidden=!exploring;
  $('waypoint').hidden=$('petalAlert').hidden=true;
  $('hints').hidden=home;
  $('tools').hidden=true;
@@ -105,19 +187,27 @@ function showMode(home){
   $('changePal').hidden=!hasJourney()||!!openingStep;
   setLabel('palIndex',(hasJourney()?'Arena fighter':'Your DunPal')+'  ·  '+(ids.indexOf(pick.value)+1)+' / '+ids.length);
   setLabel('trait',abilities[pick.value][0]);
- }else if(!exploring)setLabel('hints','J  Strike   ·   K  Special   ·   L  Guard   ·   Shift  Dodge')
+ }else if(!exploring)setLabel('hints','J  Strike   ·   K  Special   ·   L  Guard   ·   U  Ultimate   ·   Shift  Dodge')
 }
 function menu(open){
  $('tools').hidden=!open;paused=open;keys.clear();cam.drag=null;
- if(team[0]){team[0].strikeBuffer=0;team[0].shiftPress=null}
+ if(team[0]){team[0].strikeBuffer=0;team[0].shiftPress=null;team[0].ultimateQueued=false;ultimateControl()}
  if(!open)return;
+ $('tools').querySelector?.('.sheet')?.scrollTo?.(0,0);
  $('resetPetals').hidden=!exploring&&$('home').hidden;
  setLabel('resetPetals','Restart Bloomfall');
  $('restart').hidden=exploring||!$('home').hidden;
  $('returnHome').hidden=!$('home').hidden;
- setLabel('toolTitle',playing?'Paused':$('home').hidden?'Match over':'Settings');
- setLabel('resume',playing?'Resume':'Back');
- setLabel('controlList','WASD move · C slow walk · Space double jump · '+(exploring?'Shift + WASD or arrows to run · Tap Shift alone to dodge · E interact · Q quests · M face workshop in Sunspire.':'Shift dodge · J strike · K special · L guard · U ultimate at full charge. Release L to recharge guard. Collect ◆ for a full refill.')+' Drag to orbit. Scroll to zoom.');
+ const home=!$('home').hidden;
+ $('preferences').open=home;
+ setLabel('toolTitle',home?'Settings':playing?'Paused · Controls':'Match over');
+ setLabel('resume',playing?(exploring?'Resume adventure':'Resume battle'):'Back');
+ const rows=[['WASD','Move'],['Space','Double jump'],['C','Quiet walk']];
+ if(exploring||home)rows.push(['Shift + move','Run'],['Tap Shift','Dodge'],['E','Interact'],['Q','Quests'],['M','Face workshop']);
+ if(!exploring)rows.push(['Shift','Dodge'],['J','Strike'],['K','Special'],['L','Hold to guard'],['U','Ultimate at 100%']);
+ $('controlList').innerHTML=rows.map(([key,action])=>'<div><kbd>'+key+'</kbd>'+action+'</div>').join('')+
+  (exploring?'':'<p>Release L to recharge guard. Collect ◆ for a full refill.</p>');
+ $('resume').focus?.()
 }
 
 // Keep adventure choices in the existing save, independent of Arena picks.
@@ -161,11 +251,25 @@ function startJourney(){
  team[0].x=team[0].yaw=0;
  renderOpening();$("advance").focus?.()
 }
+const palReactions={
+ shadowpuff:'flutters in a circle',bonepup:'perks up and points',cogcritter:'clicks twice',
+ runturtle:'nods toward the flowers',flufflelgolem:'gives a gentle stomp',gemmuncher:'sniffs out a sparkle',
+ lanternwhisp:'glows brighter',mistkitty:'pounces softly',puddleimp:'splashes with delight',
+ slimebun:'bounces twice',cuddlecrown:'gives a happy wiggle'
+};
+let palCue=-Infinity;
+function companionReaction(a){
+ const t=clock-palCue;
+ if(still()||t<0||t>=.95)return a;
+ const beat=S(Math.PI*t/.95),bounce=Math.abs(S(t*tau/.95));
+ return {...a,y:a.y+beat*bounce*(a.id==='slimebun'?.44:.19),
+  yaw:a.yaw+(a.id==='shadowpuff'?tau*t/.95:.4*beat*S(t*tau/.95)),motion:beat,phase:t*10}
+}
 const personalities={
  shadowpuff:'Playful trickster',bonepup:'Loyal scout',cogcritter:'Curious tinkerer',
  runturtle:'Steady protector',flufflelgolem:'Gentle giant',
  gemmuncher:'Treasure hunter',lanternwhisp:'Fearless guide',mistkitty:'Quiet explorer',
- puddleimp:'Mischief maker',slimebun:'Bouncy optimist'
+ puddleimp:'Mischief maker',slimebun:'Bouncy optimist',cuddlecrown:'Kindhearted friend'
 };
 function renderOpening(){
  const choosing=openingStep==='selection';
@@ -179,7 +283,7 @@ function renderOpening(){
  setLabel('chapter',choosing?'Mr. Cam  /  Try a trail or browse all '+ids.length:openingStep==='warning'?'Bloomfall  /  Two fading chimes':'Mr. Cam  /  Sunspire Court');
  const [move,,,effect]=abilities[pick.value];
  setLabel('beat',choosing?names[pick.value]:openingStep==='warning'?'A light went out':'Welcome, '+trainerName(trainer)+'!');
- setLabel('line',choosing?move+' · '+effect+'.':openingStep==='warning'?'“Look across the west bridge! Bloomfall’s beacon has gone dark. The little Pals need that light to find their way home.”':'“I’m Mr. Cam. Pip needs two petals to relight the beacon. See those tracks? Follow a trail to meet a Pal who can help.”');
+ setLabel('line',choosing?move+' · '+effect+'.':openingStep==='warning'?'“Bone Pup and Mist Kitty are lost across the west bridge. Can you bring Bloomfall’s light back?”':'“I’m Mr. Cam. Pick a partner, cross the west bridge and help Pip find two beacon petals.”');
  setLabel('advance',choosing?'Adventure with '+names[pick.value]:openingStep==='warning'?'How can I help?':'Follow the tracks');
  if(choosing){
   setLabel('palIndex',personalities[pick.value]+'  ·  '+(ids.indexOf(pick.value)+1)+' / '+ids.length);
@@ -215,7 +319,7 @@ $('advance').onclick=()=>{
  mark('partner:'+selected);
  if(musicEnabled)score.playStinger('newpal');
  leaveOpening();enterJourney(selected);
- say(names[selected]+' joined you!',2);
+ palCue=clock;say(names[selected]+' joined you! '+(progress.has('talk0')||found(0)?'Check your guide for the next step.':'Follow the diamond west to Pip.'),4);
  if(!still())$('guide').animate?.([{opacity:0,translate:'0 -12px'},{opacity:1,translate:'0 0'}],{duration:360,easing:'ease-out'})
 };
 $('changePal').onclick=()=>{
@@ -359,7 +463,7 @@ function bloomGuide(a,target){
  $('showPetal').hidden=!key;
  if(!target?.hint)return;
  const n=found(0);
- setLabel('reward',(n?'●':'○')+(n===2?' ●':' ○')+'  '+target.hint);
+ setLabel('reward',target.hint);
  if(!key)return;
  const d=distance(a,relics[nextPetal()]);
  if(d<3.6){
@@ -367,7 +471,7 @@ function bloomGuide(a,target){
   setLabel('reward',n?'One more petal · Walk into the bloom':'First petal · Walk into the bloom')
  }
  if(d<2.9&&!reacted){
-  reacted=true;say(names[a.id]+' spotted a petal nearby!',2.4)
+  reacted=true;palCue=clock;say(names[a.id]+' '+(palReactions[a.id]||'looks up')+' · Petal nearby!',2.8)
  }
  if(!revealPetal&&clock-searchSince>=20)setLabel('showPetal','Need a clue? H · Show me')
 }
@@ -459,6 +563,16 @@ function drawBloomfall(a){
  }
  ctx.restore()
 }
+// Off the walking lane, with a clear approach from the second petal.
+const meadowGuard={x:-20.35,z:4.85,guest:true};
+function meadowVisitor(a){
+ const d=distance(a,meadowGuard);
+ if(d>11)return [];
+ const friendly=progress.has('meadow-friend');
+ return [{...fighter('runturtle',0),...meadowGuard,y:marketHeight(meadowGuard.x,meadowGuard.z),
+   guard:!friendly&&d<2.6,yaw:d<3?Math.atan2(a.x-meadowGuard.x,a.z-meadowGuard.z):-.6,
+   phase:clock*4,motion:still()?0:friendly?.42:.08}]
+}
 function returningPals(){
  if(!lit(0)||distance(team[0],keepers[0])>9)return [];
  const quiet=still();
@@ -468,7 +582,12 @@ function returningPals(){
   // The two Pals slow into their own places and turn toward the player.
   const x=-20.7-(3.05-j*.9)*u,z=-.8+j*1.03+.14*S(t*tau);
   const yaw=-Math.PI/2+(1.15-j*.28)*Math.max(0,(t-.7)/.3);
-  return {...fighter(id,0),x,z,y:.065*Math.abs(S(u*19))*stride,yaw,phase:u*19,motion:stride,guest:true}
+  const greeting=skyActive&&j===(progress.has('sky-calm')?0:1)&&distance(team[0],{x,z})<2;
+  const nearby=distance(team[0],{x,z})<2.6;
+  const alert=nearby&&j===0&&!down('KeyC')&&!trust&&!progress.has('sky-shy');
+  const face=greeting||nearby?Math.atan2(team[0].x-x,team[0].z-z):yaw;
+  const hop=!quiet&&skyBounce.id===id ? .15*Math.max(0,S(Math.PI*Math.min(1,(clock-skyBounce.at)/.46))):0;
+  return {...fighter(id,0),x,z,y:hop+(!quiet&&nearby&&j===1?.065*Math.max(0,S(clock*4)):0)+.065*Math.abs(S(u*19))*stride,yaw:face+(alert?1.12:0),phase:u*19,motion:stride,guest:true}
  })
 }
 
@@ -495,7 +614,8 @@ $('resetPetals').onclick=()=>{
   setLabel('resetPetals','Confirm reset of petals and Bloomfall beacon');
   return
  }
- for(const key of ['talk0','find00','find01','meadow-first','lit0'])progress.delete(key);
+ for(const key of ['find00','find01','lit0'])if(progress.has(key)||lit(0))progress.add('paid:'+key);
+ for(const key of ['sky-calm','sky-shy','sky-pass','talk0','find00','find01','meadow-first','lit0'])progress.delete(key);
  mark('talk1');
  restoredAt=-Infinity;searchKey=null;pin=0;
  menu(false);
@@ -506,20 +626,62 @@ $('resetPetals').onclick=()=>{
  say('Bloomfall restarted · Talk to Pip or follow the flowers.',3)
 };
 
+// Only completed steps persist. Returning to Pip resumes the next one.
+let skyActive=false,quietSince=null,trust=false,skyBounce={};
+function stopSky(){skyActive=false;quietSince=null;trust=false;skyBounce={}}
+function skyGoal(a){
+ if(!skyActive||!exploring)return null;
+ const shy=progress.has('sky-calm'),pal=returningPals()[shy?0:1];
+ return pal&&{...pal,sky:shy?2:1,label:'Greet '+names[pal.id]}
+}
+function skyReady(){return trust}
+function watchSky(a){
+ if(!skyActive)return;
+ const g=skyGoal(a);
+ if(!g){stopSky();return}
+ if(g.sky!==2||distance(a,g)>=1.55||a.y>=.2||a.dodge||a.sprinting){
+  quietSince=null;trust=false;return
+ }
+ if(!down('KeyC')){quietSince=null;return}
+ quietSince??=clock;
+ if(clock-quietSince>=.65)trust=true
+}
+function greetSky(g){
+ if(g.sky===2&&!skyReady()){say('Pip · Hold C beside Mist Kitty, then press E to greet her.',4);return}
+ skyBounce={id:g.id,at:clock};
+ mark(g.sky===1?'sky-calm':'sky-shy');gameSound('item');
+ if(g.sky===1)say('Bone Pup bounds up to you! Mist Kitty prefers quiet footsteps.',3);
+ else {stopSky();talk('Pip','Mist Kitty trusts you! Now help '+names[team[0].id]+' land one special on the practice dummy.',[
+  ['Practice · Step 3',()=>{closeTalk();startPractice(true)}],
+  ['Finish later',closeTalk]])}
+}
+$('skyStart').onclick=()=>{
+ if(!prizeOpen)return;
+ closePrize();
+ if(progress.has('sky-shy'))return startPractice(true);
+ skyActive=true;quietSince=null;
+ say(progress.has('sky-calm')?'Pip · Hold C near Mist Kitty.':'Pip · Greet Bone Pup first. Follow the diamond.',3)
+};
+
 // Practice swaps in two temporary fighters and never calls the campaign or KO loops.
 let trialState=null,rewardAt=null,prizeOpen=false;
-function beaconCharge(){return countLit()*10+(progress.has('sun-chest')?5:0)}
-function offerCharge(result=null){
+function beaconCharge(){return countLit()*10+(progress.has('sun-chest')?5:0)+(progress.has('winter-claimed')?10:0)}
+function offerCharge(result=null,skyResult=false){
+ stopSky();
+ const passed=progress.has('sky-pass');
+ setLabel('sparStart','Friendly duel · First to 3');
+ $('skyStart').hidden=passed;
+ setLabel('skyStart',progress.has('sky-shy')?'Skykeeper 3/3 · Land a special':progress.has('sky-calm')?'Skykeeper 2/3 · Meet Mist Kitty':'Skykeeper Trial · Meet the Pals');
  rewardAt=null;prizeOpen=paused=true;keys.clear();cam.drag=null;
  $('prize').hidden=false;
  setLabel('prizeCount','PETAL HOUSE   /   '+countLit()+' OF 4 BEACONS');
- setLabel('prizeTitle',result?'Practice complete':'Bloomfall restored!');
+ setLabel('prizeTitle',result?(skyResult?(passed?'Skykeeper Trial passed!':'One step left'):'Practice complete'):'Bloomfall restored!');
  setLabel('prizeNote',result?result:'Pip and the little Pals are home. This beacon adds 10 points to your ultimate meter in boss battles.');
- setLabel('prizePoints',beaconCharge()+' starting charge');
- setLabel('prizeHelp',result?objective():'Try a special on the training dummy. No lives or shields at risk.');
- setLabel('practiceStart',result?'Try again · 20s':'Try my charge · 20s');
+ setLabel('prizePoints',(passed?'Skykeeper ◆ ':'')+beaconCharge()+' starting charge');
+ setLabel('prizeHelp',skyResult&&!passed?'Choose Skykeeper 3/3 to try again.':result?objective():'Try a special on the training dummy. No lives or shields at risk.');
+ setLabel('practiceStart',skyResult?'Free practice · 20s':result?'Try again · 20s':'Try my charge · 20s');
  $('practiceClass').hidden=progress.has('shield-v1');
- $('practiceStart').focus?.()
+ $(skyResult&&!passed?'skyStart':'practiceStart').focus?.()
 }
 function closePrize(){
  $('prize').hidden=true;prizeOpen=paused=false;keys.clear();msg.textContent='';
@@ -529,33 +691,65 @@ $('practiceClass').onclick=()=>{closePrize();pin='class';say('Mr. Cam · Follow 
 $('practiceStart').onclick=()=>{
  if(!prizeOpen)return;
  closePrize();
+ startPractice(false)
+};
+$('sparStart').onclick=()=>{
+ if(!prizeOpen)return;
+ closePrize();startPractice(false,true)
+};
+function startPractice(sky,spar=false,meadow=false){
+ stopSky();
  const bonus=beaconCharge();
- trialState={team,cam:{...cam},cx,cz,particles,bonus,seconds:20,hits:0,earned:0,ultimates:0};
- team=[fighter(team[0].id,0),fighter('slimebun',1)];
+ trialState={sky,spar,meadow,roundTime:0,score:0,rival:0,team,cam:{...cam},cx,cz,particles,bonus,seconds:20,hits:0,earned:0,ultimates:0};
+ team=[fighter(team[0].id,0),fighter(meadow?'runturtle':spar&&team[0].id==='slimebun'?'bonepup':'slimebun',1)];
  Object.assign(team[0],{x:-1.05,yaw:Math.PI/2,charge:bonus});
- team[1].x=1.05;
+ team[1].x=1.05;team[1].yaw=-Math.PI/2;
+ $('trialGuard').hidden=!spar;$('trialU').hidden=false;
+ $('trialBonus').style.width='0%';$('trialEarned').style.width='0%';
  cx=cz=0;particles=[];exploring=false;cam.classic=false;
  $('trial').hidden=false;trialHUD()
 };
 function trialHUD(){
  const t=trialState,a=team[0],charge=Math.floor(a.charge),start=t.ultimates?0:t.bonus;
- setLabel('trialTime','TRAINING   /   '+Math.ceil(t.seconds)+'s');
+ if(t.spar){
+  const b=team[1],counter=t.roundTime>=2.4;
+  $('trialU').disabled=charge<100||!counter||!!t.feedback||a.guard;
+  setLabel('trialU',charge>=100?'U · Ultimate ready':'U · Ultimate '+charge+'%');
+  setLabel('trialTime','FRIENDLY DUEL   /   FIRST TO 3');
+  setLabel('trialStats',names[a.id]+'  '+t.score+'  ·  '+t.rival+'  '+names[b.id]);
+  setLabel('trialTip',t.feedback|| (counter?(charge>=100?'Release L and press U for your ultimate!':'Counter with J or K · +50 ultimate charge'):a.guard?'Guard up · Wait for the hit':'Incoming! Hold L or tap Guard'));
+  $('trialBonus').style.width=(counter?0:t.roundTime*100/2.4)+'%';
+  $('trialEarned').style.width=(counter&&!t.feedback?(4.6-t.roundTime)*100/2.2:0)+'%';
+  $('trialJ').disabled=$('trialK').disabled=!counter||!!t.feedback||a.guard;
+  $('trialGuard').disabled=counter||!!t.feedback;
+  setLabel('trialK','K · Special');setLabel('trialExit','Exit · Esc');return
+ }
+ setLabel('trialExit',t.passed?'See badge · Esc':'Exit · Esc');
+ setLabel('trialTime',(t.sky?'SKYKEEPER 3/3   /   ':'TRAINING   /   ')+Math.ceil(t.seconds)+'s');
  setLabel('trialStats',t.bonus+' start  ·  +'+t.earned+' earned  ·  '+charge+'/100 now');
  $('trialBonus').style.width=start+'%';$('trialEarned').style.width=(charge-start)+'%';
  const busy=a.cd>0;
  $('trialJ').disabled=$('trialK').disabled=busy;
- $('trialU').disabled=busy||charge<100;
+ $('trialU').disabled=charge<100;
+ setLabel('trialU',a.ultimateQueued?'U · Queued':charge>=100?'U · Ultimate ready':'U · Ultimate '+charge+'%');
  setLabel('trialK',busy?'Wait '+a.cd.toFixed(1)+'s':'K · Special');
- setLabel('trialTip',charge===100?'Full charge! Press U to unleash your ultimate.':t.ultimates?'Ultimate landed! Try another before time runs out.':t.hits?'Hit '+t.hits+'  ·  '+(100-charge)+' more charge to unlock U.':'Press K to try '+abilities[a.id][0]+'.')
+ setLabel('trialTip',t.sky?(t.passed?'Special landed! Trial passed · Esc to return':'Target: training dummy · K to use '+abilities[a.id][0]):charge===100?'Full charge! Press U to unleash your ultimate.':t.ultimates?'Ultimate landed! Try another before time runs out.':t.hits?'Hit '+t.hits+'  ·  '+(100-charge)+' more charge to unlock U.':'Press K to try '+abilities[a.id][0]+'.')
 }
 function practiceHit(type){
  if(!trialState)return;
  const [a,b]=team,t=trialState;
- if(a.cd>0||type===2&&a.charge<100)return;
+ if(t.spar&&(t.feedback||t.roundTime<2.4||down('KeyL')||a.guard))return;
+ if(type===2&&a.charge<100)return;
+ if(a.cd>0){if(type===2)a.ultimateQueued=true;return}
+ a.ultimateQueued=false;
  b.hp=0;
  const before=Math.floor(a.charge);
  strike(a,b,type);
  if(!b.hp)return;
+ if(t.sky&&type===1&&!t.passed){
+  mark('sky-pass');mark('scout-pin');t.passed=true;t.celebrate=.65;gameSound('quest')
+ }
+ if(t.spar){if(type!==2)a.charge=Math.min(100,before+50);t.score++;t.feedback=type===2?'Ultimate landed!':'Counter landed!';t.roundTime=4.6}
  t.hits++;if(type===2)t.ultimates++;
  t.earned+=Math.floor(a.charge)-(type===2?0:before);
  trialHUD()
@@ -566,8 +760,43 @@ function endTrial(timeout=false){
  team=t.team;particles=t.particles;cx=t.cx;cz=t.cz;Object.assign(cam,t.cam);
  trialState=null;exploring=true;keys.clear();$('trial').hidden=true;
  hud();guidePlayer(team[0],district(cx,cz),interaction(team[0]));
- const result=t.hits+(t.hits===1?' hit':' hits')+' · +'+t.earned+' charge earned · '+t.ultimates+(t.ultimates===1?' ultimate':' ultimates');
- if(timeout)offerCharge(result);else say(result,3)
+ const result=t.sky?(t.passed?'Pip · You earned your Skykeeper badge with '+names[team[0].id]+'!':'Press K to land a special. Steps 1 and 2 are saved.'):t.hits+(t.hits===1?' hit':' hits')+' · +'+t.earned+' charge earned · '+t.ultimates+(t.ultimates===1?' ultimate':' ultimates');
+ if(t.spar&&!timeout){say('Friendly duel ended · No lives spent.',2);return}
+ if(t.meadow&&timeout){
+  if(t.score===3)mark('meadow-friend');
+  view(0);render();
+  talk('Rune Turtle',t.score+' – '+t.rival+' · '+(t.score===3?'You earned the Meadow Friend badge! Rune Turtle lowers its guard.':'Guard first, then release L and counter with J or K. Your adventure is safe.'),
+   [['Rematch',()=>{closeTalk();startPractice(false,true,true)}],['Keep exploring',closeTalk]]);
+  return
+ }
+ if(t.spar&&timeout){
+  offerCharge(t.score===3?'Nice counters! No lives spent.':'Guard the hit, then release L and strike.');
+  setLabel('prizeTitle',t.score===3?'Friendly win!':'Good practice!');
+  setLabel('prizePoints',t.score+' – '+t.rival);setLabel('sparStart','Rematch · First to 3');
+  setLabel('practiceStart','Dummy practice · 20s');$('sparStart').focus?.();return
+ }
+ if(t.passed&&!progress.has('scout-shown')&&$('winterCard')?.showModal)return;
+ if(timeout||t.passed)offerCharge(result,t.sky);else say(result,3)
+}
+$('trialGuard').onclick=()=>{if(trialState?.spar&&trialState.roundTime<2.4)trialState.block=true};
+function stepSpar(t,a,b,dt){
+ const prev=t.roundTime;t.roundTime+=Math.min(dt,.1);
+ a.guard=!!(down('KeyL')||t.block);
+ b.tell=t.roundTime<2.4?t.roundTime/2.4:0;
+ const retreat=t.feedback?Math.min(1,(t.roundTime-4.6)/1.2):0;
+ b.x=1.05+(still()?0:.44*(t.roundTime<2.4?1-b.tell:retreat));
+ b.motion=still()?0:b.tell;b.phase=clock*7;
+ if(prev<2.4&&t.roundTime>=2.4){
+  b.attack=.23;b.move=0;b.range=2.5;b.tell=0;t.block=false;
+  if(a.guard){gameSound('block');a.guard=down('KeyL')}
+  else {a.hit=.26;t.rival++;t.feedback='Point to '+names[b.id]+' · Guard before the hit';t.roundTime=4.6;gameSound('impact')}
+ }
+ if(!t.feedback&&t.roundTime>=4.6)t.feedback='Guarded! Counter with J or K next time.';
+ if(t.roundTime>=5.8){
+  if(t.score>=3||t.rival>=3)return endTrial(true);
+  t.roundTime=0;t.feedback='';b.hp=0;b.tell=0
+ }
+ trialHUD()
 }
 function stepTrial(dt){
  const t=trialState,[a,b]=team;
@@ -575,6 +804,9 @@ function stepTrial(dt){
  for(const p of team)for(const key of ['attack','hit','veil','shell','burn','cd'])p[key]=Math.max(0,(p[key]||0)-dt);
  for(const q of particles){q.x+=q.dx*dt;q.y+=q.dy*dt;q.t-=dt}
  particles=particles.filter(q=>q.t>0);
+ if(t.sky&&t.passed&&(t.celebrate-=dt)<=0)return endTrial();
+ if(t.spar)return stepSpar(t,a,b,dt);
+ if(a.ultimateQueued&&!a.cd)practiceHit(2);
  trialHUD();
  if(!t.seconds)endTrial(true)
 }
@@ -670,4 +902,92 @@ function renderTrainerStage(){
  const yaw=.11*S(t*.9)+[.46,-.64,.7,-.38,.42,-.75][i]*tilt;
  const hop=[.045,.17,.09,.12,0,.06][i]*beat;
  lab.showHuman(id,0,0,2.85,t,yaw,hop,0,0,0,{id,age,beat,tilt})
+}
+
+// Winter progress is derived from the existing guest flags. Each reward has one durable receipt.
+function winterCount(){return ['Noelle','Nick','Holly'].filter(n=>progress.has('met'+n)).length}
+function winterGuide(i,near){
+ const el=$('winterStrip');
+ if(!el)return;
+ const names=['Noelle','Nick','Holly'],n=winterCount();
+ el.hidden=!(people.some(p=>p.id==='Holly')&&(i===4||names.includes(pin)||names.includes(near?.person?.id)||n>0&&!progress.has('winter-claimed')));
+ if(el.hidden)return;
+ const line='<b>Winter Festival · '+n+'/3</b><br>'+names.map(k=>k+(progress.has('met'+k)?' ✓':'')).join(' · ')+(progress.has('winter-claimed')?' · Badge earned':n===3?' · Badge ready':'');
+ if(el.innerHTML!==line)el.innerHTML=line
+}
+function demoReady(){return ['scout-pin','winter-claimed','lit0','shield-v1'].every(k=>progress.has(k))}
+function winterPanel(kind,html){
+ const panel=$('winterCard');
+ paused=true;keys.clear();cam.drag=null;msg.textContent='';
+ panel.className=kind;panel.innerHTML=html;panel.oncancel=e=>e.preventDefault();
+ panel.onkeydown=e=>e.stopPropagation();
+ panel.showModal();panel.querySelector('button').focus()
+}
+function dismissWinter(){
+ $('winterCard').close();document.body.classList.remove('winterHome');keys.clear();paused=false
+}
+function winterReward(festival){
+ guidePlayer(team[0],district(team[0].x,team[0].z),interaction(team[0]));
+ view(0);render();
+ const icon=festival?Array.from({length:6},(_,i)=>'<path transform="rotate('+60*i+' 60 60)" d="M60 60V25 M49 33L60 44L71 33"/>').join(''):'<path fill="#fff5bf" d="M60 26L69 49L94 51L75 67L81 92L60 78L39 92L45 67L26 51L51 49Z"/>';
+ winterPanel('award','<small>✦ '+(festival?'Winter Festival':'Skykeeper Trial passed')+' ✦</small><h2 id="winterTitle">'+(festival?'Winter Festival Badge':'Rank Up: Scout!')+'</h2>'+
+ '<svg viewBox="0 0 120 120" width="114" aria-hidden="true"><defs><linearGradient id="iceGold" x2=".35" y2="1"><stop stop-color="#fff3ac"/><stop offset="1" stop-color="#db8120"/></linearGradient></defs><path d="M60 5 Q76 22 105 25 L111 76 Q95 97 60 114 Q25 97 9 76 L15 25 Q44 22 60 5Z" fill="url(#iceGold)" stroke="#ffda6d" stroke-width="5"/><g stroke="#fff5bf" stroke-width="5" stroke-linecap="round" fill="none">'+icon+'</g></svg>'+
+ '<b>'+(festival?'150 Coins · +10 Beacon charge':'Scout lapel pin unlocked')+'</b><p>'+(festival?'You helped Noelle, Nick and Holly!':'Your rank and pin are in Quests.')+'</p><button id="winterClaim">'+(festival?'Claim All Rewards':'Continue')+'</button>');
+ $('winterClaim').onclick=()=>{
+  mark(festival?'winter-claimed':'scout-shown');dismissWinter();
+  if(festival)say('Winter Festival · '+coinBalance()+' Coins · '+beaconCharge()+' starting charge',3)
+ }
+}
+function winterSummary(){
+ const partner=savedPal()||team[0].id;
+ const roster=[...new Set([partner,sites[0][2],sites[4][2]])];
+ pin=null;arenaPick=null;demo=null;pick.value=partner;reset(false);trainerMenu(false);
+ document.body.classList.add('winterHome');
+ winterPanel('finish','<small>The Four Beacons · Christmas Demo</small><h2 id="winterTitle">Demo Complete<br>Scout Rank Earned! <span>★</span></h2>'+
+ ['Bloomfall Beacon Restored','Winter Festival 3/3','Workshop Shield Coded'].map(t=>'<div class="tick"><span>✓</span> '+t+'</div>').join('')+
+ '<small>Pal Book Preview · '+roster.length+' / '+ids.length+'</small><div class="portraits">'+roster.map(id=>'<figure><canvas width="180" height="180"></canvas><figcaption>'+(id===sites[0][2]?'Pip':id===sites[4][2]?'Reef':names[id])+'</figcaption></figure>').join('')+
+ '</div><button id="winterStay">Keep Exploring Sunspire →</button><button id="winterReplay">Play Again</button><p class="replayNote">Replay is temporary. Reload to return to your adventure.</p>');
+ $('winterStay').onclick=()=>{mark('demo-seen');dismissWinter();enterJourney(partner)};
+ $('winterReplay').onclick=()=>{
+  mark('demo-seen');dismissWinter();winterReplay=true;progress.clear();mark('trainer:'+trainer);
+  reset(false);startJourney()
+ };
+ // Render the existing models in the home camera once, restoring the real partner before paint.
+ const lead=team[0];
+ view(0);
+ try{
+  $('winterCard').querySelectorAll('canvas').forEach((canvas,i)=>{
+   const id=roster[i],a=team[0]=fighter(id,0);a.x=a.yaw=0;
+   render();
+   const [x,y,u]=project(0,0,id==='shadowpuff'?.95:1.1),size=u*3.2;
+   for(const layer of [sky,world]){
+    const scale=layer.width/width;
+    canvas.getContext('2d').drawImage(layer,(x-size/2)*scale,(y-size/2)*scale,size*scale,size*scale,0,0,180,180)
+   }
+  })
+ }finally{team[0]=lead;render()}
+}
+let reviewWinter=false;
+function winterUpdate(){
+ if(!playing||!exploring||paused||speaking||trialState||prizeOpen||rewardAt!==null)return;
+ if(progress.has('sky-pass')&&!progress.has('scout-pin'))mark('scout-pin');
+ if(progress.has('scout-pin')&&!progress.has('scout-shown'))return winterReward(false);
+ if(winterCount()===3&&!progress.has('winter-claimed'))return winterReward(true);
+ if(demoReady()&&(reviewWinter||!progress.has('demo-seen'))){
+  for(const id of [team[0].id,sites[0][2],sites[4][2]])if(!readyModel(data[id]))return;
+  reviewWinter=false;winterSummary()
+ }
+}
+
+function winterHint(){
+ if(!people.some(p=>p.id==='Holly'))return '';
+ let goal='Restore the Bloomfall beacon with Pip.';
+ if(lit(0)){
+  const next=['Noelle','Nick','Holly'].find(n=>!progress.has('met'+n));
+  if(!progress.has('scout-pin'))goal='Visit Pip in Bloomfall and choose the Skykeeper Trial.';
+  else if(next)goal='Track '+next+' in '+(next==='Holly'?'Frostveil':'Sunspire Court')+' for the Winter Festival ('+winterCount()+'/3).';
+  else if(!progress.has('winter-claimed'))goal='Claim your Winter Festival rewards.';
+  else goal='Build the Emergency Shield in Mr. Cam’s Workshop.';
+ }
+ return '<span class="demoHint">Christmas demo · '+goal+'</span>'
 }

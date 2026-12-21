@@ -44,6 +44,33 @@ const context=vm.createContext({matchMedia:()=>({get matches(){return !!context.
  }
  assert.equal(traces.size,10);assert.equal(poses.size,10)
  click('leaveStory')
+ const ultNames=new Set(),impacts=new Set()
+ run(`const originalUltimate=drawUltimate;
+ drawUltimate=(a,f,h)=>{
+   const start=record.length;
+   originalUltimate(a,f,h);
+   globalThis.impact=record.slice(start)
+ }`)
+ for(const id of run('ids')){
+  get('pick').value=id
+  run("reset(true);team[1].x=-1;strike(...team,2)")
+  assert(!run('team[0].cast'))
+  run("team[0].charge=100;strike(...team,2);view(.016)")
+  assert(run('team[0].cast.ultimate&&team[0].cast.hit&&team[1].hp===38&&team[0].charge<100'))
+  ultNames.add(run('finishers[team[0].id][0]'))
+  for(const age of [.06,.28,.6,.98]){
+   context.impact=[]
+   run('clock=team[0].cast.start+'+age+';render()')
+   if(age===.6){assert(context.impact.length,id);impacts.add(JSON.stringify(context.impact))}
+   assert(run('pose(team[0],clock).every(Number.isFinite)'))
+  }
+  run('clock+=.2');assert.equal(run('signatureTime(team[0])'),null)
+  run("reset(true);team[0].charge=100;team[1].dodge=.1;strike(...team,2);clock+=.27;render()")
+  assert(run('!team[0].cast.hit&&team[1].hp===0'))
+ }
+ assert.equal(ultNames.size,10)
+ assert.equal(impacts.size,10)
+ console.log('Ultimate charge, hit, dodge, animation and expiry passed for all ten partners')
  for(const id of run('ids')){
    get('pick').value=id
    run('reset(true);team[1].x=-1;strike(...team,1);clock+=.15;view(.016);globalThis.lastFX=null;render()')
@@ -119,7 +146,22 @@ const context=vm.createContext({matchMedia:()=>({get matches(){return !!context.
  run("reset(true);strike(...team,1);clock+=.15")
  run("progress.delete('arena-practice');enterArena();team[1].x=-1.2;for(let j=0;j<70;j++){clock+=1/60;step(1/60)}")
  assert(run("team[0].hp===0 && progress.has('arena-practice') && !team[1].practiceStrike"))
- run("team[0].lives=1;loseLife(team[0],false);onkeydown({code:'Enter'})")
+ run('reset(true);team[1].x=-1;team[0].charge=100;team[0].cd=.4;onkeydown({code:"KeyU"})')
+ assert(run('team[0].ultimateQueued'))
+ run('step(.42)')
+ assert(run('team[0].cast?.ultimate&&team[1].hp===38'))
+ run('reset(true);team[1].x=5;team[0].charge=100')
+ click('ultimateAction')
+ assert(run('team[0].charge===100&&!team[0].cast'))
+ run('team[1].x=-1')
+ click('ultimateAction')
+ assert(run('team[0].cast?.ultimate&&team[1].hp===38'))
+ const rival=run('team[1].id')
+ run("team[0].lives=1;loseLife(team[0],false)")
+ assert(!get('retrySheet').hidden&&get('retryTip').textContent)
+ run("onkeydown({code:'Enter'})")
+ assert(get('retrySheet').hidden)
+ assert.equal(run('team[1].id'),rival)
  assert(run("playing && !team[1].practiceStrike && team[0].lives===3"))
  run("beginBoss(2);team[0].lives=1;loseLife(team[0],false);onkeydown({code:'Enter'})")
  assert(run("boss===2 && playing && !exploring"))

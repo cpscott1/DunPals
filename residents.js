@@ -204,14 +204,34 @@ function residentPose(m,t,wave,phase=0,walk=0,run=0,gesture=null){
  if(hana)hanaLegs(out,phase,walk,run);
  return out
 }
+// Freeze the simulation during dialogue. Compose the shot without changing player position.
+let conversationFocus=null;
+function frameConversation(who,art){
+ const a=team[0],p=speaker||(who==='Pip'?keepers[0]:who==='Mr. Cam'?camGuide:null);
+ if(!conversationFocus&&exploring&&p&&distance(a,p)<4&&!art&&!still()&&!cam.classic){
+  const angle=Math.atan2(p.z-a.z,a.x-p.x);
+  // Keep the orchard pennants behind the camera.
+  const facing=p===keepers[0]?Math.max(-.18,Math.min(.36,Math.atan2(S(angle)*Math.sign(C(angle)),Math.abs(C(angle))))):
+   C(angle-cam.angle)<0?angle+Math.PI:angle;
+  conversationFocus={p,angle:facing,cam:{...cam},unit,yaw:p.yaw};
+  p.yaw=Math.atan2(a.x-p.x,a.z-p.z);
+  view(0);render()
+ }
+ $('talk').className=conversationFocus?'sceneTalk':''
+}
 let speaking=false,choices=[],speaker=null;
 function closeTalk(){
+ if(conversationFocus){
+  const shot=conversationFocus;conversationFocus=null;
+  Object.assign(cam,shot.cam);unit=shot.unit;shot.p.yaw=shot.yaw
+ }
  $('talk').hidden=true;paused=false;keys.clear();speaking=false;choices=[];
  if(speaker){speaker.wave=clock;speaker=null}
 }
 function answer(i){const choice=choices[i];if(choice)choice[1]()}
 function talk(who,line,actions,art=false){
  speaking=true;paused=true;keys.clear();choices=[...actions,['Leave',closeTalk]]
+ frameConversation(who,art);
  const el=$('talk');el.hidden=false;
  el.innerHTML='<section>'+(art?'<img alt="Nia and Cog at the Sunspire pump" src="data:image/jpeg;base64,/*QUEST_ART*/">':'')+'<small>DUNPALS　 /　 '+(durable?'ADVENTURE':'SESSION ONLY')+'</small><h2>'+who+'</h2><p>'+line+'</p>'+choices.map(([s],i)=>'<button data-answer="'+i+'">'+(i+1)+' · '+s+'</button>').join('')+'</section>'
  el.scrollTop=0;el.onclick=e=>{if(e.target.dataset.answer!==undefined)answer(+e.target.dataset.answer)}

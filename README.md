@@ -19,3 +19,9 @@ for test in smoke.cjs verify-*.cjs check-wing-fit.cjs; do
   node "$test" || exit 1
 done
 ```
+
+### Web release
+
+Run `python3 build.py` for the offline file and the split web build. To package an existing current standalone build for Pages, run `python3 web_build.py` with macOS sips or ImageMagick convert installed. Serve `_site/` over HTTP. The Pages workflow adds the music folder and catalog. For offline play use the standalone file.
+
+The shell keeps model bounds for visibility checks. Visible models request compressed packs relative to the site root. Scene loading pauses simulation until the required models are ready. Full-size textures replace previews after gameplay starts. The 20 MB budget covers the default opening route with music off. Browsing extra trainers or Pals downloads more packs.

@@ -107,6 +107,13 @@ button:focus-visible,select:focus-visible{outline:3px solid #fff;outline-offset:
 body.inWorkshop #petalAlert,body:has(#journal:not([hidden]),#talk:not([hidden]),#tools:not([hidden])) #petalAlert{display:none}
 
 #petalAlert b{font-size:15px;color:#ffcada;margin:0}
+#talk.sceneTalk~#map{visibility:hidden}
+body:has(#talk:not([hidden])) :is(#guide,#hints,#map,#waypoint,#quest,#msg,#playbar,#compass){display:none!important}
+#talk.sceneTalk{align-items:end;background:linear-gradient(transparent 40%,#05172cbc)}
+#talk.sceneTalk section{width:min(620px,95vw);max-height:46vh;padding:14px 20px;text-align:left}
+#talk.sceneTalk p{margin:5px 0 10px}
+#talk.sceneTalk h2{margin:4px 0}
+#trial #trialGuard{background:#86efda;color:#09273b}
 #prize,#trial{position:absolute;inset:0;z-index:24;text-align:center;color:#fffced;display:flex;align-items:center;justify-content:center;background:#09162980}
 #trial{background:none;flex-direction:column;justify-content:space-between;padding:3vh 0}
 #prize>div,#trial>div{background:#102640f7;border:1px solid #85e5d888;border-radius:24px;padding:22px;width:min(94vw,430px);box-shadow:0 8px 28px #071b3144;max-height:95vh;overflow:auto}
@@ -178,7 +185,7 @@ body:has(#trial:not([hidden])) :is(#playbar,#hud,#guide,#hints,#quest,#msg,#map,
 }
 @media(max-width:760px),(orientation:portrait){
  #home:has(.launch:not([hidden])) .logo{width:min(44vw,22vh)}
- #home:has(.launch:not([hidden])) .roster{bottom:calc(3% + 245px)}
+ #home:has(.launch:not([hidden])) .roster{bottom:calc(3% + 270px)}
 }
 
 /* Visible before the embedded model bundle finishes downloading. */
@@ -197,4 +204,85 @@ body:has(#trial:not([hidden])) :is(#playbar,#hud,#guide,#hints,#quest,#msg,#map,
 /* Keep the objective below the controls when both cannot fit side by side. */
 @media(max-width:540px){
  #guide{top:calc(3% + 39px);max-width:calc(95% - 24px)}
+}
+
+/* Adventure objective and context actions */
+#coins,#interactPrompt{display:inline-flex;gap:8px;align-items:center;background:var(--glass);border:1px solid #b3f4ff55;box-shadow:0 3px 8px #06132142;padding:10px 14px;border-radius:14px;color:white;font-size:13px;white-space:nowrap}
+#coins:before{content:'';width:12px;height:12px;background:linear-gradient(130deg,#fff29b,#f2a027);border:2px solid var(--gold);border-radius:50%;box-shadow:inset 0 0 0 1px #c68424}
+#guide .goalLine{display:flex;gap:12px;justify-content:space-between;align-items:center}
+#goalCount{white-space:nowrap;color:var(--mint);font-size:.88em}
+#goalMeter{display:block;appearance:none;width:100%;height:6px;border:none;border-radius:8px;overflow:hidden;margin:9px auto 1px;background:#06182d;accent-color:var(--mint)}
+#goalMeter::-webkit-progress-bar{background:#06182d}
+#goalMeter::-webkit-progress-value{background:var(--mint);border-radius:8px}
+#goalMeter::-moz-progress-bar{background:var(--mint)}
+#interactPrompt{position:absolute;transform:translate(-50%,-100%);pointer-events:none;z-index:3}
+#interactPrompt kbd,#controlList kbd{background:var(--gold);color:var(--navy);padding:4px 7px;border-radius:6px;font:800 13px system-ui}
+body.inWorkshop #interactPrompt,body:has(:is(#talk,#trial,#journal,#tools,#prize,#retrySheet):not([hidden])) #interactPrompt,body:has(#retrySheet:not([hidden])) :is(#ko,#msg,#guide,#waypoint,#hints,#playbar,#map,#quest,#compass){display:none!important}
+#tools .sheet,#retrySheet>div{background:var(--glass);border:1.5px solid var(--mint);border-radius:22px;padding:24px;width:min(480px,94vw);max-height:94vh;overflow:auto;text-align:center;box-shadow:0 15px 42px #00153155}
+#tools h2,#retrySheet h2{color:white;font-size:clamp(21px,3vw,28px)}
+#controlList{display:grid;grid-template-columns:1fr 1fr;text-align:left;gap:10px 14px;font-size:14px}
+#controlList div{display:flex;align-items:center;gap:8px}
+#controlList kbd{background:#c3e1ff22;color:#fff;white-space:nowrap}
+#controlList p{grid-column:1/-1;margin:4px 0;color:var(--mint)}
+#tools #resume,#retrySheet button{display:block;width:100%;padding:13px;margin:14px auto;font-size:15px}
+#tools #preferences>summary{margin:12px 0;cursor:pointer}
+#retrySheet{position:fixed;inset:0;display:grid;place-items:center;z-index:35;background:#06173166;backdrop-filter:blur(3px)}
+#retrySheet small{font-size:12px;color:var(--mint);text-transform:uppercase;letter-spacing:.13em}
+#retrySheet p{padding:14px;background:#7bffec12;border:1px solid #76ede944;border-radius:12px;line-height:1.45}
+#retrySheet button{background:transparent;border:1px solid var(--mint);color:white}
+#retrySheet #retryFight{color:var(--navy);background:var(--gold);border-color:var(--gold)}
+@media(max-width:760px){
+ #coins{font-size:11px;padding:7px;gap:4px}
+ #guide{top:calc(3% + 39px);max-width:95%}
+ #playbar.explore{max-width:96%;gap:3px}
+ #playbar.explore button{font-size:11px;padding:7px}
+}
+@media(max-width:450px){
+ #tools .sheet{padding:14px}
+ #controlList{font-size:12px;gap:8px}
+ #controlList kbd{font-size:11px;padding:4px}
+ #playbar.explore #musicToggle{font-size:0}
+ #playbar.explore #musicToggle:before{content:'♫';font-size:12px}
+}
+#guide #task{font:inherit;margin:0}
+#guide #goalCount{margin:0}
+#guide .goalLine{line-height:1.2;margin:5px 0}
+#guide{min-width:min(285px,95vw)}
+@media(max-width:540px){
+ #guide{min-width:min(250px,92vw);max-width:92vw}
+ #interactPrompt{padding:7px 10px;font-size:12px}
+}
+#ultimateAction{position:absolute;bottom:3%;right:2.5%;background:var(--glass);color:var(--mint);border:1px solid var(--mint);padding:9px 17px;font:800 14px system-ui;z-index:4;white-space:nowrap}
+#ultimateAction.charged,#trial #trialU:enabled{background:var(--gold);color:var(--navy);border-color:#fff3ad;box-shadow:0 0 15px #ffda7566}
+body:has(:is(#tools,#retrySheet,#trial,#home,#boot):not([hidden])) #ultimateAction{display:none!important}
+@media(max-width:900px){#ultimateAction{right:auto;left:2.5%;bottom:3%;font-size:12px;padding:8px} #playbar.duel~#hints{bottom:11%;white-space:normal;max-width:66%}}
+
+/* Winter Festival and the Christmas demo recap */
+#guide #winterStrip{font:600 14px/1.5 system-ui;color:#ffe193;border-top:1px solid #ffffff38;padding-top:5px;margin-top:6px}
+#winterStrip b,#winterCard small,#winterCard .tick span{color:var(--mint)}
+#winterCard{color:white;background:#0c233deb;backdrop-filter:blur(14px);border:2px solid #88e9dc;border-radius:22px;padding:clamp(16px,3vh,30px);width:min(410px,90vw);max-height:92dvh;box-sizing:border-box;box-shadow:0 16px 54px #08173255;text-align:center;font:500 16px/1.4 system-ui}
+#winterCard::backdrop{background:#0b1f361c}
+#winterCard h2{font:800 clamp(22px,3.8vh,34px)/1.16 system-ui;margin:10px 0 16px}
+#winterCard small{display:block;font:bold 13px system-ui;letter-spacing:1.4px;text-transform:uppercase}
+#winterCard svg{display:block;margin:auto auto 16px;filter:drop-shadow(0 0 15px #ffce5266)}
+#winterCard h2 span,#winterCard b{color:var(--gold)}
+#winterCard p,#winterCard .replayNote{color:#d1deeb;margin:6px auto 10px}
+#winterCard button{display:block;background:var(--gold);color:var(--navy);width:100%;padding:12px;border:0;border-radius:11px;font:bold 17px system-ui;margin-top:10px;box-shadow:none}
+#winterCard button:focus-visible{outline:3px solid white;outline-offset:2px}
+#winterCard #winterReplay{border:1px solid var(--mint);color:white;background:var(--navy)}
+#winterCard.finish{text-align:left;margin:auto auto auto 6vw;width:min(440px,88vw)}
+#winterCard .replayNote{font-size:12px;text-align:center;margin-bottom:0}
+#winterCard .tick{background:#061b31a6;border-radius:8px;margin:5px 0;padding:6px 10px;font-weight:650}
+#winterCard .tick+small{margin-top:16px}
+#winterCard .portraits{display:flex;gap:12px;margin:10px 0 12px}
+#winterCard figure{flex:1;text-align:center;font-size:13px;margin:0}
+#winterCard canvas{position:static;display:block;margin:auto;border-radius:14px;width:100%;height:auto;max-width:12vh;border:1px solid #ffffff52}
+.winterHome #home,.winterHome #playbar{visibility:hidden}
+.winterHome #home .logo{visibility:visible;position:fixed;left:auto;right:4vw;top:2vh;width:min(20vw,280px);margin:0}
+@media(max-width:700px){.winterHome #home .logo{visibility:hidden}#winterCard figure{font-size:11px}}
+
+#journal #winterReview{float:none;display:block;margin:10px 0 0}
+#journal .demoHint{display:block;margin-top:6px;color:var(--mint);line-height:1.4}
+@media(max-height:560px) and (orientation:landscape){
+ #home:has(.launch:not([hidden])) .roster{bottom:3%;left:75%}
 }

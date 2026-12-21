@@ -48,3 +48,32 @@ async function __proofReplay(){
  const response=await fetch('/report',{method:'POST',body:JSON.stringify(report)});
  document.title=response.ok?'Replay complete':'Replay report failed'
 }
+
+// Use actual training hits, canvas layers and combat time for the roster comparison.
+function ultimateSheet(){
+ const board=document.createElement('canvas'),pen=board.getContext('2d');
+ board.width=940;board.height=1050;
+ board.style.cssText='position:fixed;inset:0;z-index:9999;width:min(940px,100vw,89vh);height:auto;display:block';
+ document.body.appendChild(board);
+ trainerMenu(false);trainer='maya';
+ function show(age){
+  pen.fillStyle='#102038';pen.fillRect(0,0,940,1050);
+  ids.forEach((id,i)=>{
+   pick.value=id;reset(true,true);startPractice(false);
+   team[0].charge=100;onkeydown({code:'KeyU',preventDefault(){}});
+   if(!team[0].cast?.ultimate||team[1].hp!==38)throw Error('Missing ultimate '+id);
+   const steps=Math.ceil(age*60);
+   for(let j=0;j<steps;j++){clock+=age/steps;stepTrial(age/steps)}
+   view(0);render();
+   const x=i%2*470,y=Math.floor(i/2)*210;
+   for(const layer of [sky,world,$('effects')]){
+    const h=layer.height,w=layer.width;
+    pen.drawImage(layer,w/2-h*.74,h*.19,1.48*h,.58*h,x,y,468,183)
+   }
+   pen.fillStyle='white';pen.font='bold 15px system-ui';pen.fillText(names[id]+'   /   '+finishers[id][0],x+12,y+202)
+  });
+  document.title='Ultimates '+age
+ }
+ show(.48);
+ window.addEventListener('keydown',e=>{if(e.key==='1')show(.14);if(e.key==='2')show(.48);if(e.key==='3')show(.74)})
+}

@@ -28,21 +28,32 @@
  </section>
  <section class="roster" id="palRoster"><small id="palIndex">Choose your DunPal</small><div><button id="prevPal" aria-label="Previous DunPal">‹</button><select aria-label="Fighter" id="pick"></select><button id="nextPal" aria-label="Next DunPal">›</button></div><div id="trait"></div><button id="changePal" hidden>Change companion</button></section>
 </main>
-<nav id="playbar"><button id="quests" hidden>Quests · Q</button><button id="musicToggle" aria-pressed="false">♫ Music off</button><button id="prefs">Settings</button></nav>
+<nav id="playbar"><span id="coins" hidden></span><button id="quests" hidden>Quests · Q</button><button id="musicToggle" aria-pressed="false">♫ Music off</button><button id="prefs">Settings</button></nav>
 <div id="petalAlert" hidden role="status"><b>✿ Petal nearby</b><small>Walk into it to collect</small></div>
-<section id="guide" hidden><small id="region"></small><div id="task"></div><span id="reward"></span><button id="showPetal" hidden>H · Show me</button></section>
+<section id="guide" hidden><small id="region"></small><div class="goalLine"><b id="task"></b><b id="goalCount"></b></div><span id="reward"></span><progress id="goalMeter" max="4" value="0"></progress><div id="winterStrip" hidden></div><button id="showPetal" hidden>H · Show me</button></section>
+<div id="interactPrompt" hidden><kbd>E</kbd><span id="promptVerb"></span></div>
+<section id="retrySheet" role="dialog" aria-modal="true" aria-labelledby="retryTitle" hidden><div>
+<small>Keep going</small><h2 id="retryTitle">Knockout — Try Again!</h2>
+<p id="retryTip"></p><button id="retryFight">Retry battle</button><button id="retryLeave">Return to Sunspire</button>
+</div></section>
+<button id="ultimateAction" hidden>U · Ultimate</button>
 <div id="waypoint" hidden>◆</div><div id="hints" hidden></div>
 <section id="tools" hidden role="dialog" aria-label="Game menu"><div class="sheet"><h2 id="toolTitle">Settings</h2>
+<div id="controlList"></div>
+<button id="resume">Back</button>
+<details id="preferences"><summary>Sound, motion &amp; camera</summary>
 <label for="musicVol">Music volume</label> <input id="musicVol" type="range" min="0" max="100" value="35"><div><label for="effectVol">Sound effects</label> <input id="effectVol" type="range" min="0" max="100" value="55"></div><div><label for="footstepVol">Footsteps</label> <input id="footstepVol" type="range" min="0" max="100" value="0"></div><div><label for="natureVol">Nature sounds</label> <input id="natureVol" type="range" min="0" max="100" value="28"></div>
-<button id="motion">Motion · System</button> <button id="sound">Exploration music · On</button><br><small>Controls</small><p id="controlList"></p>
+<button id="motion">Motion · System</button> <button id="sound">Exploration music · On</button>
 <div id="cameraBar"><button id="mode">Orbit · V</button><button id="recenter">Reset · R</button><span id="cameraHelp">Drag to orbit · Scroll to zoom</span><details open id="environment"><summary>Environment</summary><section><button id="skyMode">Time · Cycle</button><button id="weatherMode">Weather · Auto</button><button id="quality">Effects · Full</button></section></details></div>
 
-<div class="row"><button id="resetPetals">Restart Bloomfall</button><button id="resume">Back</button><button id="restart">Restart battle</button><button id="returnHome">Main menu</button></div>
+</details><div class="row"><button id="resetPetals">Restart Bloomfall</button><button id="restart">Restart battle</button><button id="returnHome">Main menu</button></div>
 </div></section>
 <section id="prize" hidden role="dialog" aria-labelledby="prizeTitle">
  <div><small id="prizeCount"></small><h2 id="prizeTitle">Bloomfall restored!</h2>
  <p id="prizeNote"></p><strong id="prizePoints"></strong>
  <p id="prizeHelp"></p>
+ <button id="skyStart">Start Skykeeper Trial</button>
+ <button id="sparStart">Friendly duel · First to 3</button>
  <button id="practiceStart">Try my charge · 20s</button>
  <button id="practiceBack">Keep exploring</button>
  <button id="practiceClass">Track Mr. Cam’s Workshop</button></div>
@@ -52,5 +63,8 @@
  <div class="chargeTrack"><span id="trialBonus"></span><span id="trialEarned"></span></div></div>
  <div><p id="trialTip" aria-live="polite"></p>
  <button id="trialJ">J · Strike</button><button id="trialK">K · Special</button><button id="trialU">U · Ultimate</button>
+ <button id="trialGuard" hidden>L · Guard</button>
  <button id="trialExit">Exit · Esc</button></div>
 </section>
+
+<dialog id="winterCard" aria-labelledby="winterTitle"></dialog>

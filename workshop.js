@@ -423,6 +423,7 @@ const lab=(()=>{
   return cache.get(room)
  }
  function draw(m,x,y,z,h,yaw=0,bones=identityBones){
+  if(!readyModel(m))return;
   const H=m.hi[1]-m.lo[1];
   gl.bindVertexArray(m.vao);gl.bindTexture(gl.TEXTURE_2D,m.texture);
   gl.uniform3f(u('origin'),(m.hi[0]+m.lo[0])/2,m.lo[1],(m.hi[2]+m.lo[2])/2);
@@ -528,7 +529,7 @@ const lab=(()=>{
   const mentor=studioAssets.mentor;
   mentorExpression(clock,clock-(camGuide.wave??-10));
   draw(mentor,x,.04,z,1.58,yaw,residentPose(mentor,clock,clock-(camGuide.wave??-10)));
-  badge('Mr. Cam',x,z,1.82)
+  if(promptTarget!==camGuide)badge('Mr. Cam',x,z,1.82)
  }
  function resident(p,t){
   const a=team[0],d=distance(p,a),m=studioAssets[p.id];
@@ -542,10 +543,11 @@ const lab=(()=>{
    cog.motion=0;cog.phase=t*2;cog.attack=0;
    draw(data.cogcritter,helperCog.x,.04,helperCog.z,adventurePalHeight,Math.atan2(p.x-helperCog.x,p.z-helperCog.z)+.28*S(t),pose(cog,t))
   }
-  if(d<3.1||pin===p.id)badge(p.npc,p.x,p.z,y+p.h+.23)
+  if(promptTarget!==p&&(d<3.1||pin===p.id))badge(p.npc,p.x,p.z,y+p.h+.23)
  }
  function showHuman(id,x,z,h,t,yaw,y=0,phase=0,walk=0,run=0,gesture=null){
   const m=studioAssets[id];
+  if(!readyModel(m))return;
   if(id==='mentor')mentorExpression(t,gesture?.age??-1);
   draw(m,x,y+.008,z,h,yaw,m.clips?stridePose(m,t,phase,walk,run,gesture):residentPose(m,t,-1,phase,walk,run,gesture))
  }

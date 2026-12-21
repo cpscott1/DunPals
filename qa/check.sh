@@ -8,3 +8,4 @@ for test in smoke.cjs verify-*.cjs; do
     echo "$test"
     node "$test"
 done
+node qa/web.cjs

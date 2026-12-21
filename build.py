@@ -233,3 +233,7 @@ template=template.replace('/*VAULT_DATA*/',pack(rooms,'title tiles dummies limit
 tmp.write_text(template.replace('/*ASSETS*/',json.dumps(assets)).replace('/*BUILDINGS*/',json.dumps(buildings)).replace('/*GROVE*/',json.dumps(grove)).replace('/*TREE_IDS*/',json.dumps([n if n in grove else None for n in trees])).replace('/*BRIDGE*/',json.dumps(bridge)).replace('/*FOUNTAIN*/',json.dumps(fountain)).replace('/*MARKET*/',json.dumps(market)).replace('/*HALL*/',json.dumps(hall)))
 check_release(tmp)
 tmp.replace(here/'DunPals.html')
+
+# The web release uses the same validated art and game code.
+from web_build import split_game
+split_game(here/"DunPals.html",here/"_site")

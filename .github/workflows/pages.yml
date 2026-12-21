@@ -30,7 +30,8 @@ jobs:
         run: |
           rm -rf _site
           mkdir -p _site/audio/mp3
-          cp DunPals.html _site/index.html
+          command -v convert || (sudo apt-get update && sudo apt-get install -y imagemagick)
+          python3 web_build.py
           cp audio/mp3/*.mp3 _site/audio/mp3/
           printf '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=./"><title>DunPals</title><a href="./">Play DunPals</a>\n' > _site/DunPals.html
           python3 -c 'import glob, json; print(json.dumps(sorted(glob.glob("audio/mp3/*.mp3")), indent=2))' > _site/audio/catalog.json

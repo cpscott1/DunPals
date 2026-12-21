@@ -571,13 +571,17 @@ function pose(a,t){
  const [kind,hip,sh,arm,neck,stride]=rigs[a.id],phase=a.phase||0,run=a.motion||0;
  const cycle=Math.sin(phase)*run,beat=Math.abs(Math.cos(phase))*run;
  const air=Math.min(1,Math.max(0,a.y*4)),duck=a.guard?1:0,hit=a.hit/.26;
- const veiling=a.id==='shadowpuff'&&signatureTime(a)!==null;
+ const veiling=a.id==='shadowpuff'&&!a.cast?.ultimate&&signatureTime(a)!==null;
  const swing=veiling?0:Math.sin(Math.PI*Math.min(1,a.attack/.23)),roll=Math.sin(Math.PI*a.dodge/.24);
  const float=kind==='wing'||kind==='flame',hop=kind==='hop'||kind==='tail';
  const rise=float?.11+.043*Math.sin(t*4):beat*(hop?.095:.035);
  const time=signatureTime(a);
  let bow=0,spin=0,lean=0,lift=0,arms=0,headTilt=0,kick=0;
- if(time!==null){
+ if(time!==null&&a.cast.ultimate){
+  const arc=S(Math.PI*time),release=S(Math.PI*ramp(time,0,.48));
+  lift=.32*arc;bow=.34*release-.13*arc;arms=-1.25*arc;lean=-.25*release;
+  headTilt=.19*arc
+ }else if(time!==null){
   const pulse=Math.sin(Math.PI*time),snap=Math.sin(Math.PI*Math.min(1,time*1.65));
   switch(a.id){
    case 'shadowpuff':
@@ -623,9 +627,12 @@ function pose(a,t){
  return bones
 }
 
-async function load([id,m]){
+function setBounds(m){
  // Rotation-independent sphere centered halfway up each scenery model.
  m.radiusPerHeight=.5*Math.hypot(m.hi[0]-m.lo[0],m.hi[1]-m.lo[1],m.hi[2]-m.lo[2])/(m.hi[1]-m.lo[1]);
+}
+async function load([id,m]){
+ if(m.pack)await fetchModel(id,m);
  m.vao=gl.createVertexArray();gl.bindVertexArray(m.vao);
  m.mesh.forEach((str,i)=>{
  let target=i===3?gl.ELEMENT_ARRAY_BUFFER:gl.ARRAY_BUFFER,bytes=Uint8Array.from(atob(str),ch=>ch.charCodeAt(0));
@@ -772,6 +779,13 @@ function centerView(){
  cam.angle=0;cam.pitch=.48;cam.zoom=1;cam.drag=null
 }
 function view(dt){
+ if(conversationFocus&&exploring){
+  const {p,angle}=conversationFocus,a=team[0],pitch=.65;
+  unit=Math.min(height*.21,width/(distance(a,p)+3.6));
+  Object.assign(cam,{x:(a.x+p.x)/2,z:(a.z+p.z)/2,c:C(angle),s:S(angle),
+    up:C(pitch),down:S(pitch),focus:.92-height*.165/unit,dist:height*1.11/unit});
+  return
+ }
  if(trialState){
   unit=Math.min(width*.16,height*.155);
   Object.assign(cam,{c:1,s:0,up:C(.24),down:S(.24),x:0,z:0,focus:.9,dist:height*1.11/unit});
@@ -838,7 +852,7 @@ const tour=$('tour'),map=$('map');
 function notice(t){msg.innerHTML='<span>'+t+'</span>'}
 let team,playing=false,paused=false,round=0,clock=0,particles=[];
 const guardDuration=3,guardRecovery=5;
-function fighter(id,side){return {id,side,airMix:0,landTime:0,runMix:0,gait:0,blend:0,tell:0,rehearsal:false,energy:guardDuration,exhausted:false,rest:0,boost:null,boostDelay:0,strikeBuffer:0,windup:0,impact:null,danger:false,cast:null,burn:0,shell:0,veil:0,phase:0,motion:0,x:side?3:-3,z:0,y:0,vx:0,vz:0,vy:0,jumps:0,hp:0,lives:3,charge:0,yaw:(side?-1:1)*(id==="cogcritter"?1.29:.6),cd:0,hit:0,dodge:0,attack:0,guard:false}}
+function fighter(id,side){return {id,side,airMix:0,landTime:0,runMix:0,gait:0,blend:0,tell:0,rehearsal:false,energy:guardDuration,exhausted:false,rest:0,boost:null,boostDelay:0,strikeBuffer:0,ultimateQueued:false,windup:0,impact:null,danger:false,cast:null,burn:0,shell:0,veil:0,phase:0,motion:0,x:side?3:-3,z:0,y:0,vx:0,vz:0,vy:0,jumps:0,hp:0,lives:3,charge:0,yaw:(side?-1:1)*(id==="cogcritter"?1.29:.6),cd:0,hit:0,dodge:0,attack:0,guard:false}}
 // The Four Beacons — local progression is independent of quick battle results.
 const abilities={
  shadowpuff:['Dusk Veil',4.4,16,'Dodge the counterattack'],
@@ -854,6 +868,7 @@ const abilities={
  slimebun:['Spring Kick',3.3,21,'Launch your rival upward']
 };
 const sites=/*ISLAND_DATA*/;
+let winterReplay=false;
 const saveKey='dunpals.beacons.v3';
 let saved={},durable=true;
 try{saved=JSON.parse(localStorage.getItem(saveKey)||'{}')||{}}catch{durable=false}
@@ -863,7 +878,7 @@ function mark(flag){
   if(/^find[0-4][01]$/.test(flag))gameSound('item');
   if(/^(lit[0-4]|pump|pump-master|festival|vault1-rewards|shield-v1)$/.test(flag))gameSound('quest');
  }
- progress.add(flag);try{localStorage.setItem(saveKey,JSON.stringify({flags:[...progress]}))}catch{durable=false}}
+ progress.add(flag);if(winterReplay)return;try{localStorage.setItem(saveKey,JSON.stringify({flags:[...progress]}))}catch{durable=false}}
 const outer=[0,2,3,4],lit=i=>progress.has('lit'+i),countLit=()=>outer.filter(lit).length;
 const relics=sites.flatMap((site,i)=>site[5].map(([dx,dz],k)=>({i,x:islands[i][0]+dx,z:islands[i][1]+dz,key:'find'+i+k})));
 const found=i=>lit(i)?2:relics.filter(r=>r.i===i&&progress.has(r.key)).length;
@@ -887,7 +902,7 @@ function destination(){
  if(i===1||lit(i)||found(i)===2)return {...halls[i],i,z:halls[i].z+(i===1?0:1.25),label:site[0]};
  if(!progress.has('talk'+i))return {...keepers[i],i,label:'Talk to '+site[1]};
  const next=relics.find(r=>r.i===i&&!progress.has(r.key));
- return {...next,label:districts[i]+' · '+site[3]+' '+(found(i)+1)+'/2'}
+ return {...next,label:districts[i]+' · '+site[3]}
 }
 /*GUIDE*/
 /*SCORE*/
@@ -898,6 +913,7 @@ function objective(){
  return 'Restore '+(countLit()<2?'two':'four')+' beacons • Take a bridge to an unlit island'
 }
 function travel(i){
+ stopSky();
  escort=null;
  rewardAt=null;
  const a=team[0];Object.assign(a,fighter(a.id,0),{x:islands[i][0],z:islands[i][1]});
@@ -905,8 +921,11 @@ function travel(i){
 }
 const sunChest={x:5.32,z:2.57};
 function interaction(a){
+ const g=skyGoal(a);
+ if(g&&distance(a,g)<1.55)return {i:0,sky:g,verb:g.sky===2&&!skyReady()?'Hold C near Mist Kitty':g.label};
  const person=people.find(p=>distance(a,p)<1.32)||(distance(a,helperCog)<1.05?people[0]:null);
  if(!progress.has('sun-chest')&&distance(a,sunChest)<1.25&&a.y<1.2)return {i:1,chest:true,verb:'Open Sunspire chest'};
+ if(distance(a,meadowGuard)<1.48)return {guarded:true,verb:'Meet Rune Turtle'};
  if(person)return {person,i:person.i,verb:'Talk to '+person.npc};
  if(Math.hypot(a.x-2.6,a.z-2.5)<1.25||distance(a,camGuide)<1.1)return {i:1,shop:true,verb:'Enter Mr. Cam’s Workshop'};
  const i=district(a.x,a.z),npc=keepers[i],hall=halls[i];
@@ -916,6 +935,10 @@ function interaction(a){
 }
 function interact(){
  const near=interaction(team[0]);if(!near){say('Move closer to a keeper or a lit doorway.',1.5);return}
+ if(near.guarded)return talk('Rune Turtle',progress.has('meadow-friend')?'Rune Turtle taps its shell. Another friendly round?':'A guarded Pal raises its shell. Hold L before the hit, then release and counter with J or K. No lives at risk.',[
+  ['Friendly duel',()=>{closeTalk();startPractice(false,true,true)}],
+  ['Give space',()=>{closeTalk();say('Rune Turtle relaxes. The path is open.',3)}]]);
+ if(near.sky)return greetSky(near.sky);
  if(near.chest){
   mark('sun-chest');gameSound('chest');
   say('Sunspire charm found! +5 starting charge in boss battles.',4);return
@@ -981,6 +1004,7 @@ function bossStep(dt){
  else if(clock>until)notice((boss===1?'Moss Warden':'Crown Regent')+' • '+b.lives+' lives left')
 }
 function exploreStep(a){
+ watchSky(a);
  relicHint(a);
  if(rewardAt!==null&&clock>=rewardAt){
   rewardAt=null;
@@ -1025,7 +1049,8 @@ function journal(){
  paused=true;keys.clear();el.hidden=false;
  const track=id=>'<button class="pin" id="pin'+id+'" aria-pressed="'+(pin===id)+'">'+(pin===id?'Untrack':'Track')+'</button>';
  el.innerHTML='<button id="closeBook">Close</button><small>ADVENTURE　 /　 '+countLit()+' OF 4</small><h2>The Four Beacons</h2><p>'+objective()+'</p>'+
- '<p>'+[progress.has('pump')?'Sunspire Pump':'',progress.has('pump-master')?'Valve Master':'',progress.has('festival')?'Winter Festival':''].filter(Boolean).join('　•　')+'</p>'+
+ '<section>'+(progress.has('scout-pin')?'Scout · ★ Scout lapel pin':'Recruit')+' · '+coinBalance()+' Coins · '+beaconCharge()+' starting charge'+(demoReady()?'<button id="winterReview">View demo summary</button>':winterHint())+'</section>'+
+ '<p>'+[progress.has('meadow-friend')?'Meadow friend':'',progress.has('sky-pass')?'◆ Skykeeper':progress.has('sky-shy')?'Pip · Skykeeper 3/3':progress.has('sky-calm')?'Pip · Skykeeper 2/3':'',progress.has('pump')?'Sunspire Pump':'',progress.has('pump-master')?'Valve Master':'',progress.has('festival')?'Winter Festival':''].filter(Boolean).join('　•　')+'</p>'+
  '<section>'+track('class')+'<small>SUNSPIRE COURT</small><br><strong>Mr. Cam’s Workshop</strong><br>'+(progress.has('vault1-rewards')?'Workshop Pin earned · Replay challenges':'Meet Mr. Cam and open the classroom hatch.')+'</section>'+
  '<section>'+track(1)+'<strong>Beacon Hall</strong><br>Visit Lyra and check the beacon map.</section>'+
  people.map(p=>'<section>'+track(p.id)+'<small>'+districts[p.i].toUpperCase()+'</small><br><strong>'+p.npc+'</strong> · '+(p.id==='Nia'?(progress.has('pump')?'Fountain restored':'Fountain repair'):progress.has('met'+p.id)?'Met':p.task)+'</section>').join('')+
@@ -1035,10 +1060,11 @@ function journal(){
   (lit(i)?'Use the door to travel to Sunspire Court.':found(i)===2?'Press E at the door to light this beacon.':i===0?bloomGoal(team[0]).hint:progress.has('talk'+i)?clue:'Talk to '+keeper+' near the entrance.')+'</section>'
  }).join('')+'<p>'+ (progress.has('warden')?'Moss Warden defeated • Extra boss life earned.':'Each beacon adds 10 starting charge points in boss fights.')+'</p><small>'+(durable?'LOCAL PROGRESS':'SESSION ONLY')+'</small>';
  for(const id of ['class',1,...outer,...people.map(p=>p.id)])$('pin'+id).onclick=()=>{
-  pin=pin===id?null:id;journal();
+  stopSky();pin=pin===id?null:id;journal();
   say(pin===null?'Tracking off':'◆ '+destination().label+' • Gold ring on the map',2)
  };
  el.scrollTop=0;
+ if(demoReady())$('winterReview').onclick=()=>{journal();reviewWinter=true};
  $('closeBook').onclick=journal
 }
 let koUntil=0,retryBoss=0,lastHitLight=-Infinity;
@@ -1073,6 +1099,7 @@ function takeDamage(p,amount){
  return amount-blocked
 }
 function reset(run,free=false){
+ stopSky();palCue=-Infinity;
  rewardAt=null;
  if(speaking)closeTalk();
  if(!run&&!free&&arenaPick){pick.value=arenaPick;arenaPick=null}
@@ -1126,7 +1153,28 @@ function updateGuard(p,dt,held){
  }
  if(before!==guardLabel(p)||drop!==p.boost)hud()
 }
+function ultimateControl(){
+ const a=team[0],button=$('ultimateAction');
+ button.hidden=!playing||exploring||!!trialState;
+ if(button.hidden)return;
+ const full=a.charge>=100;
+ button.className=full?'charged':'';
+ setLabel('ultimateAction','U · Ultimate · '+(a.ultimateQueued?'Queued':full?'Ready':Math.floor(a.charge)+'%'))
+}
+function requestUltimate(){
+ if(!playing||exploring||paused||trialState||loadingScene)return;
+ const [a,b]=team;
+ if(a.charge<100){say('Land J strikes or K specials to charge U to 100%.',2);return}
+ if(down('KeyL')||a.guard){say('Release guard, then press U.',1.5);return}
+ a.strikeBuffer=0;
+ if(a.cd||a.hit||a.dodge){a.ultimateQueued=true;ultimateControl();return}
+ a.ultimateQueued=false;
+ if(!inStrikeRange(a,b,6)){say('Move closer with a clear path, then press U.',2);ultimateControl();return}
+ strike(a,b,2)
+}
+$('ultimateAction').onclick=requestUltimate;
 function hud(){
+ ultimateControl();
  $('hud').innerHTML=team.map((a,i)=>{
   const damage=Math.min(100,Math.floor(a.hp)),charge=Math.floor(a.charge);
   a.danger=a.hp>=(a.danger?65:75);
@@ -1135,7 +1183,7 @@ function hud(){
    (i?(boss?'BOSS':'CPU'):trainerName(trainer))+' · '+names[a.id]+'<br>Damage <b>'+damage+' / 100</b>'+
    (warning?'<span class="danger">'+warning+'</span>':'')+
    '<div class="meter damage"><i style="width:'+damage+'%"></i></div>'+
-   '<small>'+(charge>=100?'ULTIMATE READY'+(i?'':' · U'):'Ultimate '+charge+'%')+'</small>'+
+   '<small>'+((i?'':'U · ')+(charge>=100?'ULTIMATE READY':'Ultimate '+charge+'%'))+'</small>'+
    '<div class="meter"><i style="width:'+charge+'%"></i></div>'+
    (!i&&!exploring?'<small style="color:'+(a.exhausted?'#ffda74':'#80ffef')+'">'+guardLabel(a)+(a.boost?' · ◆ Boost on field':'')+'</small><div class="meter"><i style="background:'+(a.exhausted?'#ffda74':'#53ebdb')+';width:'+100*a.energy/guardDuration+'%"></i></div>':'')+
    (!i&&!exploring&&progress.has('shield-v1')?'<small style="color:#80ffef">◆ Emergency Shield '+(a.shieldReady?'ready at 75':a.absorb?'active · '+Math.ceil(a.absorb)+' left':'spent')+'</small><br>':'')+
@@ -1144,7 +1192,7 @@ function hud(){
 }
 function loseLife(p,fall){
  if(musicEnabled&&p.lives===1)score.playStinger(p.side?"win":"lose");
- const left=p.lives-1,level=boss,who=p.side?names[p.id]:'You';
+ const rival=team[1].id,left=p.lives-1,level=boss,who=p.side?names[p.id]:'You';
  const title=left?(p.side?'Opponent KO!':'You were knocked out'):(p.side?'Victory!':'Defeat');
  let detail=(fall?'Ring-out':'100% damage')+' · '+who+(p.side?' has ':' have ')+left+(left===1?' life':' lives')+' left';
  if(left){
@@ -1155,13 +1203,33 @@ function loseLife(p,fall){
   if(!p.side)retryBoss=level;
   say(p.side?(level===1?'Warden defeated • Extra life unlocked. Restore the remaining beacons.':'Crown Regent defeated • You earned the Skykeeper title!'):'Enter to retry the boss · Move to keep exploring.',5)
  }else{
-  p.lives=0;playing=false;pick.disabled=false;$('restart').hidden=false;setLabel('hints','Enter · Rematch   /   Menu · Choose another DunPal');round++;
+  p.lives=0;playing=false;pick.disabled=false;$('restart').hidden=false;setLabel('hints','Enter · Rematch   /   Menu · Choose another DunPal');if(p.side)round++;
   notice(p.side?'Rift secured · Enter to play again':'Rival wins · Enter to retry')
  }
  $('ko').innerHTML=title+'<small>'+detail+'</small>';
- koUntil=playing?clock+(left?.95:1.8):Infinity;hud()
+ koUntil=playing?clock+(left?.95:1.8):Infinity;hud();
+ if(!left&&!p.side)showRetry(rival,level,fall)
 }
 function jump(a){if(a.jumps<2&&!a.hit){a.launchPhase=a.jumps?a.jumpPhase:0;a.jumps++;a.vy=9;a.jumpPhase=0}}
+// Use the same height, obstacle and reach checks as strike().
+function drawCombatTarget(a,b){
+ if(!a?.lives||!b?.lives||paused)return;
+ const [x,y,scale]=project(b.x,b.z,.08);
+ if(!scale||!Number.isFinite(x+y))return;
+ const close=inStrikeRange(a,b,2.5),special=inStrikeRange(a,b,abilities[a.id][1]);
+ const ready=!a.cd&&!a.hit&&!a.guard&&!a.dodge&&!b.dodge&&!b.veil;
+ const label=b.veil||b.dodge?'Evading':a.guard?'Release guard':a.cd>0?'Ready in '+a.cd.toFixed(1)+'s':
+  !ready?'Recovering':a.charge>=100&&inStrikeRange(a,b,6)?'U · Ultimate':close&&special?'J · K':close?'J · Strike':special?'K · Special':'Move closer';
+ const tint=ready&&(special||close)?'#83ffe0':'#ffdf86';
+ ctx.save();ctx.shadowBlur=0;
+ ellipse(x,y,scale*.83,scale*.31,'#11234155',tint);
+ if(!b.windup&&!(b.impact&&clock-b.impact.at<.82)){
+  ctx.font='bold 12px system-ui';ctx.textAlign='center';
+  const tx=Math.max(62,Math.min(width-62,x)),ty=Math.min(height-64,y+scale*.34+15);
+  ctx.fillStyle='#091c32ed';ctx.fillRect(tx-58,ty-13,116,19);ctx.fillStyle=tint;ctx.fillText(label,tx,ty)
+ }
+ ctx.restore()
+}
 function inStrikeRange(a,b,range){
  return distance(a,b)<range&&Math.abs(a.y-b.y)<2.2&&openLine(a,b,.04)
 }
@@ -1173,7 +1241,12 @@ function strike(a,b,type){
  const range=[2.5,abilities[a.id][1],6][type];a.range=range;
  const connects=inStrikeRange(a,b,range)&&!b.dodge&&!b.veil;
  if(type===1)gameSound('special',a.id,connects);
- if(type===1&&a.id!=='cuddlecrown'){
+ if(type===2){
+  const travel=Math.min(d,range)/d;
+  a.cast={ultimate:true,start:clock,duration:1.08,hit:connects,targetLives:b.lives,
+   x:a.x,y:a.y,z:a.z,ex:a.x+dx*travel,ez:a.z+dz*travel,ey:connects?b.y:a.y};
+  gameSound('ultimate',a.id,connects)
+ }else if(type===1&&a.id!=='cuddlecrown'){
   const travel=Math.min(d,range)/d;
   a.cast={start:clock,duration:a.id==='cogcritter'?.48:.78,hit:connects,x:a.x,y:a.y,z:a.z,ex:a.x+dx*travel,ez:a.z+dz*travel}
  }else a.cast=null;
@@ -1193,6 +1266,13 @@ function strike(a,b,type){
 const holdShiftMs=180;
 const down=(...k)=>k.some(v=>keys.has(v));
 onkeydown=e=>{
+ if($('retrySheet').hidden===false){
+  if(!e.repeat&&e.code==='Escape')$('retryLeave').onclick();
+  if(!e.repeat&&e.code==='Enter'&&e.target?.tagName!=='BUTTON')$('retryFight').onclick();
+  if(e.code==='Tab'){e.preventDefault();$(e.target===$('retryFight')?'retryLeave':'retryFight').focus()}
+  return
+ }
+ if(loadingScene)return;
  if(e.metaKey||e.ctrlKey||e.altKey)return;
  if(!$('home').hidden&&!$('trainers').hidden){
   if(['ArrowLeft','ArrowRight'].includes(e.code)){
@@ -1204,6 +1284,7 @@ onkeydown=e=>{
  }
  if(prizeOpen){if(e.code==='Escape')closePrize();return}
  if(trialState){
+  if(e.code==='KeyL'&&trialState.spar){keys.add(e.code);return}
   if(!e.repeat){
    if(e.code==='Escape')endTrial();
    const i=['KeyJ','KeyK','KeyU'].indexOf(e.code);
@@ -1250,6 +1331,7 @@ onkeydown=e=>{
   }else if(!a.cd&&!a.hit){a.dodge=.24;a.cd=.68}
  }
  const type=['KeyJ','KeyK','KeyU'].indexOf(e.code);
+ if(type===2&&!exploring){requestUltimate();return}
  if(type>=0&&!exploring){
   // Preserve a quick tap just before recovery, including after a special.
   if(type===0&&!down('KeyL')&&(a.cd||a.hit||a.guard||a.dodge))a.strikeBuffer=.15;
@@ -1258,6 +1340,9 @@ onkeydown=e=>{
 };
 onfocus=()=>soundLevel();onkeyup=e=>{
  const held=keys.delete(e.code);
+ if(trialState?.spar&&e.code==='KeyL'){
+  team[0].guard=!!trialState.block;trialHUD();return
+ }
  if(!playing||!exploring)return;
  const a=team[0],press=a.shiftPress;
  if(!press||press.code!==e.code)return;
@@ -1266,7 +1351,7 @@ onfocus=()=>soundLevel();onkeyup=e=>{
  if(Math.max(press.elapsed,e.timeStamp-press.start||0)<holdShiftMs){
   a.dodge=.24;a.cd=.68
  }
-};onblur=()=>{if(team[0]){team[0].shiftPress=null;team[0].strikeBuffer=0}if(trialState)endTrial();keys.clear();if(audioBus){audioBus.level=0;audioBus.master.setTargetAtTime(0,audioBus.ac.currentTime,.04)}if(playing&&!paused&&!lab.active&&!speaking&&$('journal').hidden)menu(true)};
+};onblur=()=>{if(team[0]){team[0].shiftPress=null;team[0].strikeBuffer=0;team[0].ultimateQueued=false}if(trialState)endTrial();keys.clear();if(audioBus){audioBus.level=0;audioBus.master.setTargetAtTime(0,audioBus.ac.currentTime,.04)}if(playing&&!paused&&!lab.active&&!speaking&&$('journal').hidden)menu(true)};
 // Hand-placed sky districts, with repeatable faceted scenery.
 const districts=['Bloomfall','Sunspire Court','Emberwatch','The Astrarium','Frostveil'];
 const palette=[
@@ -1952,7 +2037,7 @@ function detour(p,target,pad){
 function moveBody(p,dx,dz,steer=false){
  // Subdivide even knockback, resolve one axis at a time, and slide on tangential input.
  const steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.055));
- const neighbors=exploring?[...keepers,camGuide,helperCog,...people,delivery(routeTime),...returningPals()]:team;
+ const neighbors=exploring?[...keepers,camGuide,helperCog,...people,meadowGuard,delivery(routeTime),...returningPals()]:team;
  // The companion is drawn in place of the player fighter in Adventure.
  if(exploring&&trainer&&escort)neighbors.push(escort);
  const pad=boss&&p.side?.52:bodyRadius;
@@ -2010,7 +2095,11 @@ function step(dt){
     say('Press J to strike up close',2);p.triedStrike=true
    }
   }
-  if(down('KeyL'))p.strikeBuffer=0;
+  if(down('KeyL')){
+   p.strikeBuffer=0;
+   if(p.ultimateQueued){p.ultimateQueued=false;ultimateControl()}
+  }
+  if(p.ultimateQueued&&!p.cd&&!p.hit&&!p.dodge&&!p.guard)requestUltimate();
   // Recheck held input on game ticks instead of relying on OS key repeat.
   // Do not spend a second cooldown swinging at an out-of-range opponent.
   if(!p.cd&&!p.hit&&!p.guard&&!p.dodge&&b.hp<100&&
@@ -2228,7 +2317,7 @@ function render(){
   }
   for(let i=0;i<halls.length;i++){
    const hall=halls[i],[x,y]=project(hall.x,hall.z,i===1?3.6:1.85);
-   if(distance(hall,team[0])>5)continue;
+   if(distance(hall,team[0])>5||promptTarget===hall)continue;
    if(i===0&&(!$('petalAlert').hidden||y<120||x<76||x>width-76))continue;
    ctx.font='bold 14px system-ui';ctx.textAlign='center';ctx.fillStyle='#162643ed';ctx.fillRect(x-74,y-16,148,24);
    ctx.fillStyle=lit(i)?'#78ffdc':'#ffdf78';ctx.fillText((lit(i)?'✓ ':'')+hall.house,x,y+1)
@@ -2262,11 +2351,21 @@ function render(){
   if(typeof model==='string'&&Math.hypot(cam.x-x,cam.z-z)>(env.low?15:36))continue;
   if((model==='PetalPatch'||model==='RockShelf')&&Math.hypot(cam.x-x,cam.z-z)>(env.low?10:19))continue;
   if(!sceneryVisible(x,y+h/2,z,h*m.radiusPerHeight,halfW,halfH))continue;
+  if(conversationFocus){
+   const dx=x-cam.x,dz=z-cam.z,front=dx*cam.s+dz*cam.c;
+   if(front>.85&&y+h>front*.42&&Math.abs(dx*cam.c-dz*cam.s)<1.2+h*m.radiusPerHeight)continue
+  }
+  // Keep foreground columns out of the trainer and conversation sight line.
+  if(exploring&&!cam.classic&&model==='StarPillar'){
+   const dx=x-cam.x,dz=z-cam.z,front=dx*cam.s+dz*cam.c;
+   if(front>.9&&Math.abs(dx*cam.c-dz*cam.s)<1.18+h*.18&&y+h>front*cam.down/cam.up)continue;
+  }
   // Hide the near roof when the camera looks through it toward the plaza.
   if(exploring&&!cam.classic&&(m===guild||m===studioAssets.ClockWorkshop)){
    const dx=x-cam.x,dz=z-cam.z;
    if(dx*cam.s+dz*cam.c>1.4&&Math.abs(dx*cam.c-dz*cam.s)<(m===guild?2.7:3.05))continue;
   }
+  if(!readyModel(m))continue;
   gl.uniform1i(u('hallMesh'),m===guild?1:0);const H=m.hi[1]-m.lo[1];
   gl.bindVertexArray(m.vao);gl.bindTexture(gl.TEXTURE_2D,m.texture);
   gl.uniform3f(u('origin'),(m.hi[0]+m.lo[0])/2,m.lo[1],(m.hi[2]+m.lo[2])/2);
@@ -2283,29 +2382,36 @@ function render(){
  if(playing&&!exploring&&!trialState&&trainer)lab.showHuman(trainer,-3,-3,1.58,clock,.55);
  if(exploring&&trainer){
   const lead=team[0];
-  lab.showHuman(trainer+'Stride',lead.x,lead.z,1.58,clock,lead.yaw,lead.y,lead.gait||0,lead.blend||0,lead.runMix||0,lead);
+  lab.showHuman(trainer+'Stride',lead.x,lead.z,1.58,clock,conversationFocus?Math.atan2(conversationFocus.p.x-lead.x,conversationFocus.p.z-lead.z):lead.yaw,lead.y,lead.gait||0,lead.blend||0,lead.runMix||0,lead);
   ctx.fillStyle=colors[0];ctx.font='bold 14px system-ui';ctx.textAlign='center';
   const [lx,ly]=project(lead.x,lead.z,lead.y+1.86);
-  ctx.save();ctx.fillStyle='#0d2339eb';ctx.fillRect(lx-29,ly-15,58,21);
-  ctx.fillStyle='#8affef';ctx.fillText('YOU ▼',lx,ly);ctx.restore()
+  if(!conversationFocus){ctx.save();ctx.fillStyle='#0d2339eb';ctx.fillRect(lx-29,ly-15,58,21);
+  ctx.fillStyle='#8affef';ctx.fillText('YOU ▼',lx,ly);ctx.restore()}
  }
  if(exploring&&distance(team[0],camGuide)<11)lab.guide(clock);
  if(exploring)for(const p of people)if(distance(p,team[0])<12)lab.resident(p,clock);
- for(let a of exploring?[...returningPals(),...(distance(pip,team[0])<13?[pip]:[]),...keepers.filter(k=>distance(k,team[0])<13),...team]:team){
+ for(let a of exploring?[...meadowVisitor(team[0]),...returningPals(),...(distance(pip,team[0])<13?[pip]:[]),...keepers.filter(k=>distance(k,team[0])<13),...team]:team){
  if(preview||openingStep==='warning'||!a.lives||(!$('home').hidden&&a.side&&!demo))continue;
  if(exploring&&trainer&&a===team[0]){
   if(!escort)continue;
   a={...a,x:escort.x,z:escort.z,y:marketHeight(escort.x,escort.z),yaw:escort.yaw,
-     phase:escort.stride,motion:escort.walk,vy:0,jumps:0,dodge:0,following:true}
+     phase:escort.stride,motion:escort.walk,vy:0,jumps:0,dodge:0,following:true};
+  a=companionReaction(a);
+  if(conversationFocus){
+   // Compose a three-quarter group shot without moving the actual trail follower.
+   const lead=team[0],sign=(lead.x-cam.x)*cam.c-(lead.z-cam.z)*cam.s>=0?1:-1;
+   a={...a,x:lead.x+sign*.84*cam.c-.25*cam.s,z:lead.z-sign*.84*cam.s-.25*cam.c,
+      y:lead.y,yaw:Math.atan2(conversationFocus.p.x-lead.x,conversationFocus.p.z-lead.z),motion:0}
+  }
  }
- const dummy=trialState&&a.side;
+ const dummy=trialState&&!trialState.spar&&a.side;
  const [x,y,pixels]=project(a.x,a.z,a.y),m=dummy?studioAssets.VaultDummy:data[a.id],h=dummy?1.85:a.guest?.78:demo?(a.side?1.48*demo.rivalScale:1.74*demo.frame+(a.id==='shadowpuff'?1.7:2.2)*(1-demo.frame)):exploring?adventurePalHeight:boss&&a.side?3.15:a.id==='shadowpuff'?1.7:2.2;
- if(!pixels)continue;
+ if(!pixels||!readyModel(m))continue;
  const castTime=signatureTime(a);
- if(castTime!==null)drawSignature(a,{...a.cast,t:castTime},h);
+ if(castTime!==null)(a.cast.ultimate?drawUltimate:drawSignature)(a,{...a.cast,t:castTime},h);
  else if(a.attack&&a.move>0){
   const f=1-a.attack/.23,reach=a.range*pixels*(.25+.75*f);
-  const tint=a.move===2?'#ffe67a':palette[combatIds.indexOf(a.id)%5][2];
+  const tint=palette[combatIds.indexOf(a.id)%5][2];
   ctx.save();ctx.globalAlpha=1-f;
   for(let j=0;j<12;j++){
    const angle=j*tau/12+f*1.3,px=x+C(angle)*reach,py=y-pixels*.84+S(angle)*reach*.43;
@@ -2316,8 +2422,8 @@ function render(){
  if(a.shieldTime>0||a.absorb){
   ellipse(x,y-pixels,pixels*1.32,pixels*1.32,'#49fff32f','#74fff0');
  }
- if(!demo&&castTime===null&&(a.guard||a.attack||a.shell||a.veil)){let r=pixels*(!a.attack?1.5:a.range*(1-a.attack*3));ellipse(x,y-pixels*.85,r,r*(a.guard?1:.43),'#ffffff33',colors[a.side])}
- ctx.fillStyle=colors[a.side];ctx.shadowColor='#112341';ctx.shadowBlur=5;ctx.font='bold 14px system-ui';ctx.textAlign='center';if(!a.following&&!trialState&&!a.guest&&$('home').hidden&&(!a.npc||distance(a,team[0])<3.6||routeGoal()?.npc===a.npc))ctx.fillText(a.npc?('◆ '+a.npc):a.side?(boss?'BOSS ▼':'CPU ▼'):'YOU ▼',...project(a.x,a.z,a.y+h+.27+(a.npc&&distance(a,team[0])<2?.95:0)).slice(0,2));
+ if(!a.guest&&!demo&&castTime===null&&(a.guard||a.attack||a.shell||a.veil)){let r=pixels*(!a.attack?1.5:a.range*(1-a.attack*3));ellipse(x,y-pixels*.85,r,r*(a.guard?1:.43),'#ffffff33',colors[a.side])}
+ ctx.fillStyle=colors[a.side];ctx.shadowColor='#112341';ctx.shadowBlur=5;ctx.font='bold 14px system-ui';ctx.textAlign='center';if(!(exploring&&promptTarget&&a.npc&&promptTarget.npc===a.npc)&&!conversationFocus&&!a.following&&!trialState&&!a.guest&&$('home').hidden&&(!a.npc||distance(a,team[0])<3.6||routeGoal()?.npc===a.npc))ctx.fillText(a.npc?('◆ '+a.npc):a.side?(boss?'BOSS ▼':'CPU ▼'):'YOU ▼',...project(a.x,a.z,a.y+h+.27+(a.npc&&distance(a,team[0])<2?.95:0)).slice(0,2));
  ctx.shadowBlur=0;gl.bindVertexArray(m.vao);gl.bindTexture(gl.TEXTURE_2D,m.texture);
  gl.uniform3f(u('origin'),(m.hi[0]+m.lo[0])/2,m.lo[1],(m.hi[2]+m.lo[2])/2);
  gl.uniform3f(u('base'),a.x-cam.x,a.y+.025,a.z-cam.z);
@@ -2329,6 +2435,7 @@ function render(){
  gl.drawElements(gl.TRIANGLES,m.count,m.indexBytes===2?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT,0)
  }
  if(playing&&!exploring&&!demo&&!trialState){
+  drawCombatTarget(team[0],team[1]);
   const boost=team[0].boost;
   if(boost){
    const [x,y,scale]=project(boost.x,boost.z,.08);
@@ -2377,37 +2484,95 @@ for(const [id,dir] of [['prevPal',-1],['nextPal',1]])$(id).onclick=()=>{
 };
 let last=0,wasPaused=false;
 function frame(t){
+ if(loadingScene){last=t;requestAnimationFrame(frame);return}
  if(audioBus)soundLevel();
  if(musicEnabled)updateScore();
  const elapsed=Math.max(0,(t-last)/1000),dt=Math.min(.05,elapsed);last=t;
- if(lab.active){lab.frame(dt);requestAnimationFrame(frame);return}
+ if(lab.active){lab.frame(dt);prepareScene();requestAnimationFrame(frame);return}
+ winterUpdate();
  if(wasPaused!==paused){wasPaused=paused;soundLevel()}
- if(!paused){clock+=dt;if(trialState)stepTrial(elapsed);else if(playing)step(dt);else if(demo&&!still())stepDemo(dt);view(dt);render()}requestAnimationFrame(frame)
+ if(!paused){clock+=dt;if(trialState)stepTrial(elapsed);else if(playing)step(dt);else if(demo&&!still())stepDemo(dt);view(dt);render();prepareScene()}requestAnimationFrame(frame)
 }
 for(const id of ids)pick.add(new Option(names[id],id));
 const bundle=[...Object.entries(data),['guild',guild],['merchant',merchant],['fountain',fountain],['bridge',bridge],...Object.entries(grove),...Object.entries(buildings),...Object.entries(studioAssets)];
-async function prepareGame(){
+// The standalone release has all models inline. Pages keeps bounds for culling
+// and only requests the heavy buffers for models used by a visible scene.
+let loadingScene=false,detailEnabled=false,detailWorkers=0;
+const detailQueue=[];
+function streamDetails(){
+ if(!detailEnabled)return;
+ while(detailWorkers<2&&detailQueue.length){
+  const m=detailQueue.pop();
+  detailWorkers++;
+  upgradeTexture(m).catch(error=>console.warn('Keeping preview',m.detail,error))
+   .finally(()=>{detailWorkers--;streamDetails()})
+ }
+}
+async function upgradeTexture(m){
+ const image=new Image();
+ image.src=m.detail;
+ await image.decode();
+ gl.bindTexture(gl.TEXTURE_2D,m.texture);
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
+ gl.generateMipmap(gl.TEXTURE_2D)
+}
+const pendingModels=new Set();
+function readyModel(m){
+ if(!m.pack||m.texture)return true;
+ pendingModels.add(m);
+ return false
+}
+async function fetchModel(id,m){
+ const response=await fetch(m.pack);
+ if(!response.ok)throw Error('Missing model '+id+' ('+response.status+')');
+ const stream=response.body.pipeThrough(new DecompressionStream('gzip'));
+ Object.assign(m,await new Response(stream).json())
+}
+function prepareScene(){
+ if(loadingScene)return;
+ if(!pendingModels.size){
+  if(!detailEnabled&&(playing||trialState||lab.active)){
+   detailEnabled=true;
+   if(detailQueue.length)requestAnimationFrame(streamDetails)
+  }
+  return
+ }
+ loadingScene=true;
+ const entries=bundle.filter(([,m])=>pendingModels.has(m));
+ pendingModels.clear();
+ $('boot').hidden=false;
+ prepareGame(entries).then(()=>{
+  loadingScene=false;
+  $('boot').hidden=true;
+  last=performance.now()
+ }).catch(loadFailure)
+}
+async function prepareGame(entries){
  const meter=$('bootMeter');
- meter.max=bundle.length;meter.value=0;
+ setLabel('bootStage','Preparing models…');
+ meter.max=entries.length;meter.value=0;
  let next=0;
  // Limit simultaneous image decodes and yield between batches on slow GPUs.
  async function worker(){
-  while(next<bundle.length){
-   const entry=bundle[next++];
+  while(next<entries.length){
+   const entry=entries[next++];
    await load(entry);
+   if(entry[1].detail){detailQueue.push(entry[1]);streamDetails()}
    meter.value++;
-   setLabel('bootStage','Preparing models · '+meter.value+' / '+bundle.length);
+   setLabel('bootStage','Preparing models · '+meter.value+' / '+entries.length);
    if(meter.value%8===0&&globalThis.setTimeout)await new Promise(resolve=>setTimeout(resolve,0))
   }
  }
  await Promise.all(Array.from({length:4},worker))
 }
-prepareGame().then(()=>{
+for(const [,m] of bundle)setBounds(m);
+prepareGame(bundle.filter(([,m])=>!m.pack||m.preload)).then(()=>{
  $('boot').hidden=true;
  $('confirmTrainer').disabled=false;reset(false);$('workshop').disabled=false;tour.disabled=start.disabled=false;tour.onclick=startJourney;pick.onchange=refreshPal;start.onclick=()=>{if(boss)beginBoss(boss);else if(!playing||exploring)enterArena();else reset(false);start.blur()};requestAnimationFrame(frame)
-}).catch(e=>{
+}).catch(loadFailure)
+function loadFailure(e){
  $('boot').hidden=false;$('bootMeter').hidden=true;
  setLabel('bootStage','Couldn’t prepare the game. Check your connection and retry.');
  $('bootRetry').hidden=false;console.error(e)
-})
+}
 </script>

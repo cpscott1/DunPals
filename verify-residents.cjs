@@ -131,6 +131,16 @@ context.Date=class extends Date{constructor(...args){super(...(args.length?args:
  assert.equal(run('interaction(team[0]).verb'),'Talk to Mr. Cam')
  run('interact()');assert(get('talk').innerHTML.includes('Mr. Cam')&&get('talk').innerHTML.includes('Enter workshop'));run('closeTalk()')
  assert(run('interaction(workshopRing).shop'))
+ // Every resident has a portrait. Friendship follows existing flags.
+ for(const p of run('[...people.map(p=>p.id),"mentor"]'))assert(run('portraitArt.'+p).startsWith('/9j/'),p+' portrait')
+ assert.equal(run("bondLevel('Nia')+bondLevel('mentor')"),4)
+ run("progress.delete('metSeller');progress.delete('story:petal-post');meet(people.find(p=>p.id==='Seller'))")
+ assert(get('talk').innerHTML.includes('portraitCard')&&get('talk').innerHTML.includes('Neighbor, 1 of 3'))
+ run("answer(1)");assert(get('talk').innerHTML.includes('New friend!'))
+ run("closeTalk();progress.add('story:petal-post')")
+ assert.equal(run("bondLevel('Seller')"),2)
+ run("progress.delete('story:petal-post');talk('Rune Turtle','Hello',[])")
+ assert(!get('talk').innerHTML.includes('portraitCard'));run('closeTalk()')
  // Hints follow relic and beacon progress.
  for(const id of ['Seller','Apprentice','Astronomer','Attendant']){
   const hint=()=>run("(()=>{const p=people.find(q=>q.id==='"+id+"');meet(p);closeTalk();return residentHint(p)})()")

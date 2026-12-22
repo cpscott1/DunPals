@@ -283,15 +283,46 @@ function closeTalk(){
   const shot=conversationFocus;conversationFocus=null;
   Object.assign(cam,shot.cam);unit=shot.unit;shot.p.yaw=shot.yaw
  }
- $('talk').hidden=true;paused=false;keys.clear();speaking=false;choices=[];
+ $('talk').hidden=true;paused=false;keys.clear();speaking=false;choices=[];bondShown=null;
  if(speaker){speaker.wave=clock;speaker=null}
 }
 function answer(i){const choice=choices[i];if(choice)choice[1]()}
+// Portraits are captures of the approved in-game models. build.py embeds them.
+const portraitArt={Nia:'/*portrait-Nia*/',
+ Seller:'/*portrait-Seller*/',
+ Apprentice:'/*portrait-Apprentice*/',
+ Astronomer:'/*portrait-Astronomer*/',
+ Attendant:'/*portrait-Attendant*/',
+ Noelle:'/*portrait-Noelle*/',
+ Nick:'/*portrait-Nick*/',
+ Holly:'/*portrait-Holly*/',
+ mentor:'/*portrait-mentor*/'};
+const bondNames=['Neighbor','Friend','Crew'];
+// Friendship is read from existing progress, so older saves keep what they earned.
+function bondLevel(id){
+ const has=k=>progress.has(k);
+ if(id==='mentor')return has('crew-friend')?2:has('flow-tested')||has('first-gate')||has('vault1-rewards')?1:0;
+ if(id==='Nia')return has('crew-friend')?2:has('pump')?1:0;
+ if(!has('met'+id))return 0;
+ const story=islandStories.find(s=>s.person===id);
+ return has(story?story.key:'winter-claimed')?2:1
+}
+let bondShown=null;
+function bondMarkup(id){
+ const level=bondLevel(id),raised=bondShown?.id===id&&level>bondShown.level;
+ bondShown={id,level};
+ return '<div class="bond" role="img" aria-label="Friendship: '+bondNames[level]+', '+(level+1)+' of 3">'+
+  bondNames.map((_,i)=>'<i'+(i<=level?' class="on"':'')+'></i>').join('')+
+  '<span>'+(raised?['','New friend!','Crew member!'][level]:bondNames[level])+'</span></div>'
+}
 function talk(who,line,actions){
  speaking=true;paused=true;keys.clear();choices=[...actions,['Leave',closeTalk]]
  frameConversation(who);
  const el=$('talk');el.hidden=false;
- el.innerHTML='<section><small>DUNPALS　 /　 '+(durable?'ADVENTURE':'SESSION ONLY')+'</small><h2>'+who+'</h2><p>'+line+'</p>'+choices.map(([s],i)=>'<button data-answer="'+i+'">'+(i+1)+' · '+s+'</button>').join('')+'</section>'
+ const face=who.startsWith('Mr. Cam')?'mentor':speaker&&portraitArt[speaker.id]?speaker.id:null;
+ el.innerHTML='<section'+(face?' class="portraitCard"><span class="portrait" style="background-image:url(data:image/jpeg;base64,'+portraitArt[face]+')"></span><div class="talkBody">':'><div>')+
+  (face?(durable?'':'<small>SESSION ONLY</small>')+'<header><h2>'+who+'</h2>'+bondMarkup(face)+'</header>':
+   '<small>DUNPALS　 /　 '+(durable?'ADVENTURE':'SESSION ONLY')+'</small><h2>'+who+'</h2>')+'<p>'+line+'</p>'+choices.map(([s],i)=>'<button data-answer="'+i+'">'+(i+1)+' · '+s+'</button>').join('')+'</div></section>'
  el.scrollTop=0;el.onclick=e=>{if(e.target.dataset.answer!==undefined)answer(+e.target.dataset.answer)}
 }
 function follow(id){pin=id;closeTalk();say('◆ '+destination().label+' • Follow the gold ring',2)}

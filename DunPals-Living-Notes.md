@@ -210,6 +210,14 @@ Logged after the fact from commit 54794d9. Added the Waterworks Crew flow test a
 - **Build:** Source edits were spliced into DunPals.html because the art step needs macOS sips. Run python3 build.py on the Mac to refresh _site before a web release.
 - **Open:** NPC movement, a visible difference between the broken and repaired fountain, hands-on jobs to replace quizzes, more Pal reactions. Human review pending.
 
+### 2026-12-22 — Portrait dialogue and friendship steps
+
+- **Choice:** Cam picked option B, the portrait card, from three dialogue references.
+- **Change:** Mr. Cam and all eight residents show a portrait captured from their approved in-game model (art/portraits, no paid generation). A meter shows Neighbor, Friend or Crew. Pip, Rune Turtle and the fountain keep the plain card.
+- **Rules:** Friendship reads existing flags. No new save data, coins or combat bonus. Nia: pump, then Waterworks Crew. Mr. Cam: fountain test or first Workshop clear, then Waterworks Crew. Island residents: their question, then their island story. Festival hosts: their question, then the claimed festival badge.
+- **Retest:** Headless Chrome at 1100 x 700, 390 x 844 and 844 x 390. Opening line, valve test, wrong answer, friendship step and fountain test.
+- **Open:** Physical touch and human review pending. Help and chat choices from the reference need activities before they are added.
+
 ### New entry template
 
 - **Date / build:**

@@ -113,6 +113,24 @@ body:has(#talk:not([hidden])) :is(#guide,#hints,#map,#waypoint,#quest,#msg,#play
 #talk.sceneTalk section{width:min(620px,95vw);max-height:46vh;padding:14px 20px;text-align:left}
 #talk.sceneTalk p{margin:5px 0 10px}
 #talk.sceneTalk h2{margin:4px 0}
+/* Resident dialogue: portrait card with a three-step friendship meter. */
+#talk section.portraitCard,#talk.sceneTalk section.portraitCard{position:relative;overflow:visible;max-height:none;width:min(760px,86vw);padding:0;text-align:left}
+#talk .portraitCard .talkBody{overflow:auto;max-height:44vh;min-height:118px;padding:16px 22px 16px 164px}
+#talk .portrait{position:absolute;left:-14px;bottom:12px;width:160px;height:160px;border:4px solid var(--mint);border-radius:50%;background:#28506a center/cover;box-shadow:0 6px 18px #05172c88;pointer-events:none}
+#talk .portraitCard header{position:static;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 14px}
+#talk .portraitCard h2{margin:0}
+#talk .portraitCard p{margin:7px 0 11px}
+#talk .bond{display:flex;align-items:center;gap:5px;font:800 12px system-ui;letter-spacing:.07em;text-transform:uppercase;color:var(--mint)}
+#talk .bond i{width:25px;height:9px;border-radius:5px;background:#33566e}
+#talk .bond i.on{background:var(--mint)}
+#talk .bond span{margin-left:4px}
+@media(max-width:700px){
+ #talk section.portraitCard,#talk.sceneTalk section.portraitCard{width:94vw}
+ #talk .portrait{left:10px;bottom:auto;top:-46px;width:84px;height:84px;border-width:3px}
+ #talk .portraitCard .talkBody{padding:12px 14px}
+ #talk .portraitCard header{padding-left:92px;min-height:30px}
+}
+@media(max-height:480px){#talk .portrait{width:104px;height:104px}#talk .portraitCard .talkBody{padding:10px 16px 10px 108px;max-height:76vh;min-height:92px}}
 #trial #trialGuard{background:#86efda;color:#09273b}
 #prize,#trial{position:absolute;inset:0;z-index:24;text-align:center;color:#fffced;display:flex;align-items:center;justify-content:center;background:#09162980}
 #trial{background:none;flex-direction:column;justify-content:space-between;padding:3vh 0}

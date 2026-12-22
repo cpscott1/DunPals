@@ -217,6 +217,9 @@ from hall_roof import repair_roof
 repair_roof(hall)
 assert template.count('/*HALL*/')==1
 template=template.replace('/*RESIDENTS*/',(here/'residents.js').read_text())
+for portrait in (here/'art/portraits').glob('*.jpg'):
+    template=template.replace('/*portrait-'+portrait.stem+'*/',encode(portrait.read_bytes()))
+assert '/*portrait-' not in template,'Missing resident portrait'
 # Compact after all fitting passes, which edit 32-bit triangle lists.
 scenery={**workshopModels,**buildings,**grove,**{n:assets[n] for n in props},
          'bridge':bridge,'fountain':fountain,'market':market,'beacon':hall}

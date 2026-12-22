@@ -73,6 +73,7 @@ context.Date=class extends Date{constructor(...args){super(...(args.length?args:
  if(process.env.DUMP)fs.writeFileSync('/tmp/poses.json',JSON.stringify(poses))
  console.log('Nine skeletons, weights and 810 pose samples passed')
  assert(run('people.length===8&&winterMarket(new Date(2027,0,6))&&!winterMarket(new Date(2027,0,7))'))
+ assert.equal(run('fountainStreams()'),-1)
  run("journal()");get('pinNia').onclick();assert.equal(run("destination().id"),'Nia')
  run("Object.assign(team[0],{x:2.5,z:2.5});onkeydown({code:'KeyG'});answer(0);answer(0)")
  assert(run("pin==='Nia'&&progress.has('pump-start')&&!paused"))
@@ -121,7 +122,18 @@ context.Date=class extends Date{constructor(...args){super(...(args.length?args:
  assert.equal(run('conversationFocus.p.id'),'fountain')
  run("answer(0);answer(1);answer(2);answer(0);answer(1);answer(1);answer(1)")
  assert(!run("progress.has('flow-tested')"))
+ assert.equal(run('fountainStreams()'),2)
+ run("answer(2)");assert.equal(run('fountainStreams()'),0)
+ run("closeTalk()");assert.equal(run('fountainStreams()'),1);assert.equal(run('flowTest'),null)
+ // The trainer never stands in front of the wheel.
+ for(const x of [-1,-.6,0,.6,1])assert(run(`(()=>{
+  const a={x:spring.x+${x},z:spring.z-1.75},t=wheelView(a),s=Math.sin(t),c=Math.cos(t);
+  const side=(x,z)=>(x-spring.x)*c-(z-spring.z)*s;
+  return Math.abs(side(a.x,a.z)-side(spring.x,spring.z-1.45))>.2&&-c>.2})()`),'wheel hidden at '+x)
+ run("interact()");for(const c of [0,1,1])run('answer('+c+')')
+ assert.equal(run('fountainStreams()'),2)
  run("answer(0);answer(0)")
+ assert.equal(run('fountainStreams()'),2)
  assert(run("progress.has('flow-tested')&&destination().x===camGuide.x"))
  run("Object.assign(team[0],{x:2.5,z:2.5});onkeydown({code:'KeyG'});answer(0);closeTalk()")
  assert(run("progress.has('crew-friend')&&pin===null"))

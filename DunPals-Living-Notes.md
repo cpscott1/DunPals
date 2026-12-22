@@ -227,6 +227,17 @@ Logged after the fact from commit 54794d9. Added the Waterworks Crew flow test a
 - **Found and fixed:** Characters render over scenery, so Mr. Cam at the crate looked like he stood on the workshop roof from the Frostveil and Emberwatch bridges. He is skipped while the building blocks him. The Courier Bone Pup has the same older issue and still needs a fix.
 - **Open:** Human motion review, school device test. The timetable does not follow the day and night lighting. Other residents still stand in place.
 
+### 2026-12-22 — Fountain repair payoff and wheel valve
+
+- **Choice:** Cam approved the wheel, option A from the valve preview.
+- **Before:** Water looked the same before and after Nia's repair. The scene froze during the valve panel. The Courier appeared on the workshop roof from the Frostveil bridge.
+- **Change:** A broken pump coughs out uneven bursts. Nia's repair restores two steady streams. The valve test starts dry, returns two streams at level 1 and all four at level 2. Leaving early goes back to two. The brass wheel faces Beacon Hall, turns with Open and Close, and two lamps show the level. Water and wheel keep moving while the panel is open. The camera stands on the side of the wheel away from the trainer. Copy now says four streams.
+- **Saves:** No new flags. Older saves that finished the flow test or joined the crew show all four streams.
+- **Courier:** Uses the same workshop sight check as Mr. Cam. Sunspire residents use it too.
+- **Retest:** Headless Chrome with Maya and Shadow Puff, positions and flags seeded. Water states, wheel, panel motion and the Frostveil bridge view. State and camera checks added to verify-residents.cjs.
+- **Superseded:** qa/valves.py and qa/valves.js built the A/B/C preview and will not match the new source.
+- **Open:** Human review of the sputter rhythm. School device frame rate with the panel open.
+
 ### New entry template
 
 - **Date / build:**

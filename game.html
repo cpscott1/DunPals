@@ -104,6 +104,16 @@ uniform bool branded;
 uniform vec2 expression;
 out vec3 restPoint;out vec2 tex;out float light;out vec3 tint;
 uniform bool land;uniform float time;uniform vec3 sunDir;out float materialId;
+uniform float fountainFlow;
+// 0 dry, 1 two streams, 2 all four, -1 a broken pump coughing out uneven bursts.
+float jetFlow(vec2 offset,float fall){
+ bool side=abs(offset.x)>abs(offset.y);
+ if(fountainFlow>1.5)return 1.;
+ if(fountainFlow>-.5)return fountainFlow>.5&&!side?1.:0.;
+ float id=side?step(0.,offset.x):2.+step(0.,offset.y);
+ float t=time*2.1-fall*.9+id*1.9;
+ return smoothstep(.12,.5,sin(t)+.55*sin(t*1.7+id*2.3)-.25);
+}
 void main(){
  materialId=land?uv.x:0.;tint=vec3(1.);tex=uv;light=1.;
  if(land){
@@ -140,6 +150,8 @@ void main(){
    float age=fract(n.z+time*(spray?2.1:.53));
    float a=n.z*73.1;
    float radius=sin(age*3.14159)*(spray?.026:.57);
+   vec2 jetFoot=p.xz-vec2(-4.58,4.58);
+   if(spray&&p.y>0.&&dot(jetFoot,jetFoot)<1.7)radius*=jetFlow(jetFoot,1.);
    w.xz+=vec2(cos(a),sin(a))*age*(spray?.18:.74);
    w.y+=spray?.68*age*(1.-age):age*.95;
    w+=radius*(n.x*vec3(axes.x,0.,-axes.y)+n.y*vec3(-axes.y*axes.w,axes.z,-axes.x*axes.w));
@@ -211,6 +223,16 @@ float rainRing(vec2 p){
  float gap=abs(length(fract(p)-center)-age*.29);
  return (1.-smoothstep(.01,.048,gap))*(1.-age);
 }
+uniform float fountainFlow;
+// 0 dry, 1 two streams, 2 all four, -1 a broken pump coughing out uneven bursts.
+float jetFlow(vec2 offset,float fall){
+ bool side=abs(offset.x)>abs(offset.y);
+ if(fountainFlow>1.5)return 1.;
+ if(fountainFlow>-.5)return fountainFlow>.5&&!side?1.:0.;
+ float id=side?step(0.,offset.x):2.+step(0.,offset.y);
+ float t=time*2.1-fall*.9+id*1.9;
+ return smoothstep(.12,.5,sin(t)+.55*sin(t*1.7+id*2.3)-.25);
+}
 vec3 poolWater(bool stream,bool jet){
  // Match the source palette through the outlet, over the lip and into the mist.
  vec3 baseWater=(pos.x< -12.?vec3(91,198,205):
@@ -250,9 +272,10 @@ vec3 poolWater(bool stream,bool jet){
   vec2 side=step(vec2(0.),p-vec2(-4.58,4.58));
   float phase=d.x>d.y?.5*side.x:.25+.5*side.y;
   float age=fract(time*1.55+phase);
-  foam=max(foam,1.-smoothstep(.045,.102,r));
+  float falling=jetFlow(p-vec2(-4.58,4.58),1.);
+  foam=max(foam,falling*(1.-smoothstep(.045,.102,r)));
   float ripple=1.-smoothstep(.009,.042,abs(r-.055-.25*age));
-  foam=max(foam,ripple*(1.-smoothstep(.15,1.,age)));
+  foam=max(foam,falling*ripple*(1.-smoothstep(.15,1.,age)));
   c*=1.-.18*smoothstep(.81,.99,basin);
  }
  if(jet){
@@ -404,6 +427,10 @@ void main(){
    float dock=1.-smoothstep(0.,.26,length(d));
    float ice=1.-smoothstep(.88,1.16,length((pos.xz-vec2(3.93,25.06))/vec2(1.,1.06)));
    c*=1.-vec3(.43,.33,.23)*max(dock,ice);
+  }
+  if(jet&&fountainFlow<1.5){
+   float ragged=waterNoise(vec2(dot(pos.xz,vec2(17.,-13.)),pos.y*7.+time*5.));
+   if(jetFlow(pos.xz-vec2(-4.58,4.58),clamp((1.56-pos.y)/.78,0.,1.))<.3+.4*ragged)discard;
   }
   if((stream&&pos.y<.046)||jet){
    float flow=waterNoise(vec2(dot(pos.xz,vec2(7.3,-5.7)),pos.y*2.6+time*4.));
@@ -2846,6 +2873,7 @@ function render(){
  gl.uniform3f(u('illumination'),...e.light);gl.uniform3f(u('hazeColor'),...e.horizon.map(v=>v/255));
  gl.uniform3f(u('sunDir'),-.78*C(e.phase*tau),.55+.37*e.day,.42+S(e.phase*tau)*.65);
  gl.uniform1i(u('repaired'),progress.has('pump')?1:0);
+ gl.uniform1f(u('fountainFlow'),fountainStreams());
  gl.uniform1i(u('raining'),e.weather===3?1:0);
  gl.uniform1f(u('haze'),e.fog);gl.uniform1f(u('night'),1-e.day);
  gl.uniform1i(u('lite'),env.low?1:0);gl.uniform1i(u('actor'),0);
@@ -2939,9 +2967,10 @@ function render(){
  const pip=delivery(routeTime);
  const other=exploring?(escort||pip):team[1];
  gl.uniform4f(u('feet'),team[0].x,team[0].z,other.x,other.z);
- gl.uniform3f(u('courier'),pip.x,exploring&&distance(pip,team[0])<13?pip.y:-50,pip.z);
+ gl.uniform3f(u('courier'),pip.x,exploring&&distance(pip,team[0])<13&&!behindWorkshop(pip)?pip.y:-50,pip.z);
  gl.uniform1i(u('land'),1);gl.uniform1f(u('time'),clock);gl.uniform3f(u('base'),-cam.x,0,-cam.z);
  gl.bindVertexArray(landVAO);gl.drawArrays(gl.TRIANGLES,0,terrain.length/7);
+ drawValve();
  gl.uniform1i(u('land'),0);
  const fighting=playing&&!exploring&&!demo&&!trialState;
  const halfW=(width/2+3)/unit,halfH=(height/2+3)/unit;
@@ -2991,8 +3020,8 @@ function render(){
   ctx.fillStyle='#8affef';ctx.fillText('YOU ▼',lx,ly);ctx.restore()}
  }
  if(exploring&&(!conversationFocus||conversationFocus.p===camGuide)&&distance(team[0],camGuide)<11&&!behindWorkshop(camGuide))lab.guide(clock);
- if(exploring)for(const p of people)if((!conversationFocus||conversationFocus.p===p)&&distance(p,team[0])<12)lab.resident(p,clock);
- for(let a of exploring?[...meadowVisitor(team[0]),...returningPals(),...(distance(pip,team[0])<13?[pip]:[]),...keepers.filter(k=>distance(k,team[0])<13),...team]:team){
+ if(exploring)for(const p of people)if((!conversationFocus||conversationFocus.p===p)&&distance(p,team[0])<12&&!behindWorkshop(p))lab.resident(p,clock);
+ for(let a of exploring?[...meadowVisitor(team[0]),...returningPals(),...(distance(pip,team[0])<13&&!behindWorkshop(pip)?[pip]:[]),...keepers.filter(k=>distance(k,team[0])<13),...team]:team){
  if(conversationFocus&&a!==team[0]&&a!==conversationFocus.p)continue;
  if(preview||openingStep==='warning'||!a.lives||(!$('home').hidden&&a.side&&!demo))continue;
  if(exploring&&trainer&&a===team[0]){
@@ -3096,7 +3125,10 @@ function frame(t){
  if(lab.active){lab.frame(dt);prepareScene();requestAnimationFrame(frame);return}
  winterUpdate();
  if(wasPaused!==paused){wasPaused=paused;soundLevel()}
- if(!paused){clock+=dt;if(trialState)stepTrial(elapsed);else if(playing)step(dt);else if(demo&&!still())stepDemo(dt);view(dt);render();prepareScene()}requestAnimationFrame(frame)
+ if(!paused){clock+=dt;if(trialState)stepTrial(elapsed);else if(playing)step(dt);else if(demo&&!still())stepDemo(dt);view(dt);render();prepareScene()}
+ // Keep the water and wheel moving while the valve panel pauses play.
+ else if(flowTest){clock+=dt;render()}
+ requestAnimationFrame(frame)
 }
 for(const id of ids)pick.add(new Option(names[id],id));
 const bundle=[...Object.entries(data),['guild',guild],['merchant',merchant],['fountain',fountain],['bridge',bridge],...Object.entries(grove),...Object.entries(buildings),...Object.entries(studioAssets)];

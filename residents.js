@@ -119,13 +119,13 @@ function stepCourt(dt){
 }
 // Characters render over scenery. Skip one whose view the workshop really blocks.
 function behindWorkshop(p){
- if(cam.classic||conversationFocus||distance(p,workshopSite)>4)return false;
+ if(cam.classic||conversationFocus||distance(p,workshopSite)>8)return false;
  const wx=workshopSite.x-cam.x,wz=workshopSite.z-cam.z;
  // render() already removes the building when it stands in front of the player.
  if(wx*cam.s+wz*cam.c>1.4&&Math.abs(wx*cam.c-wz*cam.s)<3.05)return false;
  const ex=cam.x+cam.s*cam.up*cam.dist-p.x,ez=cam.z+cam.c*cam.up*cam.dist-p.z;
  const flat=Math.hypot(ex,ez)||1,rise=(cam.focus+cam.down*cam.dist-1)/flat;
- for(let d=.45;d<Math.min(flat,6);d+=.12){
+ for(let d=.45;d<Math.min(flat,9);d+=.12){
   const q={x:p.x+ex/flat*d,z:p.z+ez/flat*d};
   if(1+rise*d>3)break;
   if(distance(q,workshopSite)<2.9&&distance(q,sunChest)>.75&&!clearPath(q.x,q.z))return true
@@ -338,6 +338,11 @@ function residentPose(m,t,wave,phase=0,walk=0,run=0,gesture=null){
 }
 // Freeze the simulation during dialogue. Compose the shot without changing player position.
 let conversationFocus=null;
+// Stand the camera on the far side of the wheel from the trainer.
+function wheelView(a){
+ let from=Math.atan2(a.x-spring.x,a.z-spring.z);if(from<0)from+=tau;
+ return from+(from<Math.PI-.001?.75:-.75)
+}
 function frameConversation(who){
  const a=team[0],p=speaker||(who==='Pip'?keepers[0]:who==='Mr. Cam'?camGuide:who==='Sunspire fountain'?{id:'fountain',x:spring.x,z:spring.z}:null);
  if(!conversationFocus&&exploring&&p&&distance(a,p)<4){
@@ -345,7 +350,7 @@ function frameConversation(who){
   // Of the two side views, keep the stall, fountain or orbital rings behind the cast.
   const backdrop=p.id==='Noelle'?{x:5.08,z:-3.27}:p.id==='Nia'&&nearCog()?spring:
    p.id==='Astronomer'?{x:islands[3][0]+.6,z:islands[3][1]-4.2}:null;
-  const facing=backdrop?((backdrop.x-p.x)*S(angle)+(backdrop.z-p.z)*C(angle)>0?angle+Math.PI:angle):
+  const facing=p.id==='fountain'?wheelView(a):backdrop?((backdrop.x-p.x)*S(angle)+(backdrop.z-p.z)*C(angle)>0?angle+Math.PI:angle):
    p===keepers[0]?Math.max(-.18,Math.min(.36,Math.atan2(S(angle)*Math.sign(C(angle)),Math.abs(C(angle))))):
    C(angle-cam.angle)<0?angle+Math.PI:angle;
   conversationFocus={p,angle:facing,cam:{...cam},unit,yaw:p.yaw};
@@ -360,7 +365,7 @@ function closeTalk(){
   const shot=conversationFocus;conversationFocus=null;
   Object.assign(cam,shot.cam);unit=shot.unit;shot.p.yaw=shot.yaw
  }
- $('talk').hidden=true;paused=false;keys.clear();speaking=false;choices=[];bondShown=null;
+ $('talk').hidden=true;paused=false;keys.clear();speaking=false;choices=[];bondShown=null;flowTest=null;
  if(speaker){speaker.wave=clock;speaker=null}
 }
 function answer(i){const choice=choices[i];if(choice)choice[1]()}
@@ -417,25 +422,77 @@ function waterworksNote(){
  if(progress.has('flow-tested'))return 'Report to Mr. Cam outside the workshop. Press E.';
  return progress.has('pump')?'Test the fountain on the side facing Beacon Hall.':'Help Nia repair the fountain.'
 }
+// The wheel on the Beacon Hall side of the fountain. flowTest exists only while its panel is open.
+let flowTest=null,valve=null;
+function fountainStreams(){
+ if(!exploring)return 2;
+ if(flowTest)return flowTest.level;
+ return !progress.has('pump')?-1:progress.has('flow-tested')||progress.has('crew-friend')?2:1
+}
+function drawValve(){
+ if(!valve){
+  valve={vao:gl.createVertexArray(),buffer:gl.createBuffer(),turn:0,key:null,count:0};
+  gl.bindVertexArray(valve.vao);gl.bindBuffer(gl.ARRAY_BUFFER,valve.buffer);
+  for(let j=0;j<3;j++){gl.enableVertexAttribArray(j);gl.vertexAttribPointer(j,j===2?1:3,gl.FLOAT,false,28,j*12)}
+ }
+ const target=flowTest?.open?1:0;
+ valve.turn=still()||Math.abs(target-valve.turn)<.004?target:valve.turn+(target-valve.turn)*.14;
+ const level=Math.max(0,fountainStreams()),key=valve.turn.toFixed(3)+'/'+level;
+ gl.bindVertexArray(valve.vao);
+ if(key!==valve.key){
+  valve.key=key;
+  const v=[],brass=[.91,.58,.21],edge=[1,.81,.39],dark=[.29,.18,.13],lamp=[.18,.96,1];
+  function rod(a,b,r,color,n=12){
+   const d=b.map((x,i)=>x-a[i]),len=Math.hypot(...d),[x,y,z]=d.map(t=>t/len),h=Math.hypot(x,y);
+   const U=h?[-y/h,x/h,0]:[1,0,0],V=[y*U[2]-z*U[1],z*U[0]-x*U[2],x*U[1]-y*U[0]];
+   const pt=(o,j)=>o.map((k,i)=>k+r*(U[i]*C(tau*j/n)+V[i]*S(tau*j/n)));
+   for(let j=0;j<n;j++){
+    const l=pt(a,j),m=pt(b,j),p=pt(a,j+1),q=pt(b,j+1),mid=tau*(j+.5)/n;
+    const light=.63+.46*(C(mid)*(U[1]-.38*U[0]+.3*U[2])+S(mid)*(V[1]-.38*V[0]+.3*V[2]));
+    // Built facing south, then turned to face Beacon Hall.
+    const face=(points,f)=>{for(const t of points)v.push(spring.x-t[0],t[1],spring.z-t[2],color[0]*f,color[1]*f,color[2]*f,0)};
+    face([l,m,p,m,q,p],light);face([a,l,p,b,q,m],.92)
+   }
+  }
+  const hub=[0,.51,1.41],at=(a,r,z=1.44)=>[r*C(a),.51+r*S(a),z];
+  rod([0,.51,1],hub,.115,dark);rod([0,.51,1.24],[0,.51,1.32],.19,brass,8);
+  for(let j=0;j<32;j++){
+   const a=tau*j/32+valve.turn*2.4;
+   rod(at(a,.31),at(a+tau/32,.31),.034,brass);
+   if(j%8===0)rod(hub,at(a,.31),.024,edge)
+  }
+  rod(hub,[0,.51,1.51],.083,edge,6);
+  // Two lamps count the water level.
+  for(let j=0;j<2;j++){
+   const y=.39+j*.19;
+   rod([-.51,y,1.02],[-.51,y,1.23],.083,brass,8);
+   rod([-.51,y,1.22],[-.51,y,1.25],.062,j<level?lamp:dark,8)
+  }
+  valve.count=v.length/7;
+  gl.bindBuffer(gl.ARRAY_BUFFER,valve.buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.DYNAMIC_DRAW)
+ }
+ gl.drawArrays(gl.TRIANGLES,0,valve.count)
+}
 function checkFlow(){
  const pal=adventureName(team[0].id);
  const title='Sunspire fountain';
  let level=0,open=false,history=[];
  function panel(note=''){
+  flowTest={level,open};
   talk(title,'Fill to 2, then close the valve. Each pump adds one level.\n\nWater level '+level+'/2　Valve '+(open?'open':'closed')+
    (history.length?'\n'+history.join(' → '):'')+(note?'\n'+note:''),
    [[open?'Close valve':'Open valve',()=>{
     open=!open;history.push(open?'Open':'Close');
     if(!open&&level===2){
-     mark('flow-tested');
+     mark('flow-tested');flowTest={level,open};
      if(pin==='waterworks')pin=null;
-     return talk(title,pal+' watches two steady streams. The valve holds! Tell Mr. Cam outside the workshop.',[['Track Mr. Cam',()=>follow('waterworks')]])
+     return talk(title,pal+' watches all four streams. The valve holds! Tell Mr. Cam outside the workshop.',[['Track Mr. Cam',()=>follow('waterworks')]])
     }
     panel(open?'':'The water stays in the bowl. Open the valve to keep filling.')
    }],['Pump',()=>{
     if(!open)return panel('Open the valve first so water can flow.');
-    if(level===2)return panel('The bowl is full. Close the valve to finish.');
-    level++;history.push('Pump');gameSound('item');panel(level===2?'Full! Close the valve.':'')
+    if(level===2)return panel('All four streams are running. Close the valve to finish.');
+    level++;history.push('Pump');gameSound('item');panel(level===2?'All four streams! Close the valve.':'Two streams are flowing. Pump once more.')
    }],['Reset',()=>checkFlow()]])
   history=history.slice(-4)
  }
@@ -447,7 +504,7 @@ function meetCam(){
  const next=progress.has('shield-v1')?'Your shield is ready. Try it in the arena.':'Want to build an emergency shield? The workshop is open.';
  if(progress.has('crew-friend'))return talk('Mr. Cam',(camGuide.stop==='crate'?'New parts came in for class. '+pal+' can sniff out the good ones. ':camGuide.stop==='check'?'Just checking the fountain with Nia. Steady streams, happy crew. ':'Good to see my crew again! ')+next,[['Find Nia',()=>follow('Nia')],workshop]);
  if(progress.has('flow-tested'))return talk('Mr. Cam','Did the fountain hold after you closed the valve?',[
-  ['Two steady streams',()=>{
+  ['Four steady streams',()=>{
    mark('crew-friend');if(pin==='waterworks')pin=null;
    talk('Mr. Cam','Nia bet you and '+pal+' could do it. Welcome to the Waterworks Crew! '+next,[['Visit Nia',()=>follow('Nia')],workshop])
   }],workshop]);
@@ -464,7 +521,7 @@ function pumpTrial(hard=false){
  const ask=()=>talk('Nia  /  Valve test','Cog starts at valve '+start+' facing right. Step moves one space. Turn reverses him in place.\n\n'+plan.join('  →  ')+'\n\nWhich valve will he reach? Select a valve below.', [0,1,2,3].map(n=>['Valve '+n,()=>{
   if(n!==tile)return talk('Nia','Cog reached valve '+tile+'. Here’s where he stood after each command.\n\n'+plan.map((a,j)=>a+' → '+trace[j]).join('    ')+'\n\nRemember, a turn changes direction only.',[['Retry',ask]])
   mark(hard?'pump-master':'pump');if(pin==='Nia'||pin==='waterworks')pin=null;
-  talk('Nia',hard?'Perfect reverse sequence. You earned the Valve Master badge.':'That’s the one! Cog tightened the valve. Look for the glow on the water and crystal. You earned the Sunspire Pump badge. Test the flow at the fountain.',[['See the fountain',closeTalk],...crewAction() ])
+  talk('Nia',hard?'Perfect reverse sequence. You earned the Valve Master badge.':'That’s the one! Cog tightened the valve. No more sputtering! Two streams are back. You earned the Sunspire Pump badge. Turn the brass wheel to bring back the rest.',[['See the fountain',closeTalk],...crewAction() ])
  }]))
  ask()
 }
@@ -497,7 +554,7 @@ function meet(p,skipStory=false){
  if(p.id==='Nia'){
   const fixed=progress.has('pump'),master=progress.has('pump-master');
   const pal=!nearCog()?'Hi, '+adventureName(team[0].id)+'! ':team[0].id==='shadowpuff'?'Shadow Puff, keep those wings dry! ':team[0].id==='cogcritter'?'Two Cogs on the job! ':adventureName(team[0].id)+', watch the water with me. ';
-  const line=progress.has('crew-friend')?(p.stop==='market'?'I’m picking up washers for the next leak.'+(people.some(q=>q.id==='Noelle')?' Noelle keeps slipping me cocoa.':''):p.stop==='lawn'?'Five minutes of quiet. From here I can hear if a pipe is off.':'My favorite crew! The fountain’s still keeping time.'):progress.has('flow-tested')?'Two steady streams! Tell Mr. Cam the valve holds.':fixed?'The pump runs! Test the valve on the side facing Beacon Hall.':(progress.has('pump-start')?'Mr. Cam sent you! ':'')+'Help me steer Cog to the right valve.';
+  const line=progress.has('crew-friend')?(p.stop==='market'?'I’m picking up washers for the next leak.'+(people.some(q=>q.id==='Noelle')?' Noelle keeps slipping me cocoa.':''):p.stop==='lawn'?'Five minutes of quiet. From here I can hear if a pipe is off.':'My favorite crew! The fountain’s still keeping time.'):progress.has('flow-tested')?'All four streams! Tell Mr. Cam the valve holds.':fixed?'The pump runs! Test the valve on the side facing Beacon Hall.':(progress.has('pump-start')?'Mr. Cam sent you! ':'')+'Help me steer Cog to the right valve.';
   return talk('Nia  /  Waterworks Keeper',pal+line,[[master?'Replay reverse trial':fixed?'Reverse trial':'Help Cog',()=>pumpTrial(fixed)],...crewAction()])
  }
  const [q,opts,correct,why]=favors[p.id],flag='met'+p.id;

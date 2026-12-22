@@ -65,6 +65,59 @@ function tellStory(s){
  talk(s.resident.npc+' / '+s.title,s.lore+'<br><br>Quests · Island stories'+(winterReplay?' · Temporary replay':durable?' · Saved':' · Session only'),[])
 }
 const helperCog={x:-2.63,z:4.96,npc:'Cog Critter'};
+// Nia and Mr. Cam share one timetable, so their routes never cross mid-walk.
+// Each row waits for both arrivals plus its hold before the next one starts.
+const courtStops={
+ fountain:{x:-2.51,z:3.95,look:[-4.58,4.58],work:1},
+ spout:{x:-3.05,z:2.75,look:[-4.58,4.58],work:1},
+ market:{x:2.1,z:-.3,look:[5.08,-3.27],work:.6},
+ lawn:{x:-.6,z:5.2,look:[-.2,9]},
+ workshop:{x:1.54,z:3.54,look:[0,0]},
+ crate:{x:4.35,z:2.95,look:[5.32,2.57],work:1},
+ check:{x:-1.3,z:3.3,look:[-4.58,4.58]}
+};
+const repairDay=[['fountain','workshop',12],['spout','workshop',9],['fountain','crate',12],['spout','crate',8]];
+const crewDay=[['fountain','workshop',12],['market','crate',12],['lawn','crate',11],['fountain','check',12]];
+const courtWalk=.82;
+let courtBeat=0,courtHold=0,courtPlan=repairDay;
+function resetCourt(){
+ courtBeat=courtHold=0;courtPlan=progress.has('crew-friend')?crewDay:repairDay;
+ for(const [p,name] of [[people[0],'fountain'],[camGuide,'workshop']]){
+  const {x,z,look}=courtStops[name];
+  Object.assign(p,{x,z,yaw:Math.atan2(look[0]-x,look[1]-z),stop:name,stride:0,walk:0,busy:0})
+ }
+}
+function stepCourtier(p,name,dt){
+ const goal=courtStops[name],a=team[0],pal=escort;
+ const dx=goal.x-p.x,dz=goal.z-p.z,d=Math.hypot(dx,dz);
+ // Stop and face the player. Give a Pal on the path room to clear.
+ const greeting=distance(p,a)<1.9;
+ const blocked=pal&&distance(p,pal)<.8&&(pal.x-p.x)*dx+(pal.z-p.z)*dz>0;
+ const moving=d>.03&&!greeting&&!blocked&&!still();
+ p.walk=(p.walk||0)+(Number(moving)-(p.walk||0))*(1-Math.exp(-dt*7));
+ const aim=greeting?[a.x-p.x,a.z-p.z]:d>.03?[dx,dz]:[goal.look[0]-p.x,goal.look[1]-p.z];
+ const turn=Math.atan2(aim[0],aim[1])-p.yaw,delta=Math.atan2(S(turn),C(turn));
+ p.yaw+=delta*(1-Math.exp(-dt*6));
+ if(moving&&Math.abs(delta)<1){
+  const go=Math.min(d,courtWalk*dt*p.walk);
+  p.x+=dx/d*go;p.z+=dz/d*go;p.stride=(p.stride||0)+go*4.7
+ }
+ p.stop=d<=.03?name:null;
+ p.busy=(p.busy||0)+((p.stop&&!greeting&&!still()?goal.work||0:0)-(p.busy||0))*(1-Math.exp(-dt*4));
+ return !!p.stop
+}
+function stepCourt(dt){
+ const [nia,cam,hold]=courtPlan[courtBeat];
+ const here=[stepCourtier(people[0],nia,dt),stepCourtier(camGuide,cam,dt)].every(Boolean);
+ if(!here||still())return;
+ // A finished repair changes the timetable once both are home.
+ const day=progress.has('crew-friend')?crewDay:repairDay;
+ if((courtHold+=dt)<hold)return;
+ courtHold=0;courtBeat=(courtBeat+1)%courtPlan.length;
+ if(courtBeat===0)courtPlan=day;
+ else if(day!==courtPlan){courtPlan=day;courtBeat=0}
+}
+function nearCog(){return distance(people[0],helperCog)<2.6}
 // Sample the GLB clips by distance travelled. Blend local rotations before
 // composing the hierarchy so limbs stay the same length when changing speed.
 function stridePose(m,t,phase,walk,run,body=null){
@@ -138,6 +191,8 @@ function stridePose(m,t,phase,walk,run,body=null){
  }
  return out
 }
+// Small two-handed work motion. It fades out before a greeting.
+function taskPose(p,t){return p.busy>.02?{id:'',beat:0,tilt:0,age:t,work:p.busy}:null}
 function residentPose(m,t,wave,phase=0,walk=0,run=0,gesture=null){
  const hana=m===studioAssets.hana&&walk>0;
  const free=m.freeHand;
@@ -178,6 +233,13 @@ function residentPose(m,t,wave,phase=0,walk=0,run=0,gesture=null){
    if(id==='kai'&&k===11)rx-=beat*.42;
    if(id==='hana'&&k===4)rx-=beat*.26;
    if(id==='zuri'&&k===10)rz+=beat*.24;
+  }
+  if(gesture?.work){
+   const w=gesture.work*(1-a),beat=Math.sin(t*4.2+(k>9?1.7:0));
+   if(k===2)rx+=.09*w;
+   if(k===3)rx+=.12*w;
+   if(k===4||k===10)rx-=.34*w;
+   if(k===5||k===11)rx-=(.62+.16*beat)*w
   }
   // Bend the trailing knee on recovery and counter-swing the opposite arm.
   const side=k<10?1:-1,wPhase=hana?-Math.cos(phase):Math.sin(phase),wCos=hana?Math.sin(phase):Math.cos(phase);
@@ -266,7 +328,7 @@ function frameConversation(who){
  if(!conversationFocus&&exploring&&p&&distance(a,p)<4){
   const angle=Math.atan2(p.z-a.z,a.x-p.x);
   // Of the two side views, keep the stall, fountain or orbital rings behind the cast.
-  const backdrop=p.id==='Noelle'?{x:5.08,z:-3.27}:p.id==='Nia'?spring:
+  const backdrop=p.id==='Noelle'?{x:5.08,z:-3.27}:p.id==='Nia'&&nearCog()?spring:
    p.id==='Astronomer'?{x:islands[3][0]+.6,z:islands[3][1]-4.2}:null;
   const facing=backdrop?((backdrop.x-p.x)*S(angle)+(backdrop.z-p.z)*C(angle)>0?angle+Math.PI:angle):
    p===keepers[0]?Math.max(-.18,Math.min(.36,Math.atan2(S(angle)*Math.sign(C(angle)),Math.abs(C(angle))))):
@@ -368,7 +430,7 @@ function meetCam(){
  const pal=adventureName(team[0].id);
  const workshop=['Enter workshop',()=>{closeTalk();lab.enter(true)}];
  const next=progress.has('shield-v1')?'Your shield is ready. Try it in the arena.':'Want to build an emergency shield? The workshop is open.';
- if(progress.has('crew-friend'))return talk('Mr. Cam','Good to see my crew again! '+next,[['Find Nia',()=>follow('Nia')],workshop]);
+ if(progress.has('crew-friend'))return talk('Mr. Cam',(camGuide.stop==='crate'?'New parts came in for class. '+pal+' can sniff out the good ones. ':camGuide.stop==='check'?'Just checking the fountain with Nia. Steady streams, happy crew. ':'Good to see my crew again! ')+next,[['Find Nia',()=>follow('Nia')],workshop]);
  if(progress.has('flow-tested'))return talk('Mr. Cam','Did the fountain hold after you closed the valve?',[
   ['Two steady streams',()=>{
    mark('crew-friend');if(pin==='waterworks')pin=null;
@@ -419,8 +481,8 @@ function meet(p,skipStory=false){
  if(pending)return talk(p.npc,pending.find,[['Ask about the clue',()=>tellStory(pending)],[p.task,()=>meet(p,true)]])
  if(p.id==='Nia'){
   const fixed=progress.has('pump'),master=progress.has('pump-master');
-  const pal=team[0].id==='shadowpuff'?'Shadow Puff, keep those wings dry! ':team[0].id==='cogcritter'?'Two Cogs on the job! ':adventureName(team[0].id)+', watch the water with me. ';
-  const line=progress.has('crew-friend')?'My favorite crew! The fountain’s still keeping time.':progress.has('flow-tested')?'Two steady streams! Tell Mr. Cam the valve holds.':fixed?'The pump runs! Test the valve on the side facing Beacon Hall.':(progress.has('pump-start')?'Mr. Cam sent you! ':'')+'Help me steer Cog to the right valve.';
+  const pal=!nearCog()?'Hi, '+adventureName(team[0].id)+'! ':team[0].id==='shadowpuff'?'Shadow Puff, keep those wings dry! ':team[0].id==='cogcritter'?'Two Cogs on the job! ':adventureName(team[0].id)+', watch the water with me. ';
+  const line=progress.has('crew-friend')?(p.stop==='market'?'I’m picking up washers for the next leak.'+(people.some(q=>q.id==='Noelle')?' Noelle keeps slipping me cocoa.':''):p.stop==='lawn'?'Five minutes of quiet. From here I can hear if a pipe is off.':'My favorite crew! The fountain’s still keeping time.'):progress.has('flow-tested')?'Two steady streams! Tell Mr. Cam the valve holds.':fixed?'The pump runs! Test the valve on the side facing Beacon Hall.':(progress.has('pump-start')?'Mr. Cam sent you! ':'')+'Help me steer Cog to the right valve.';
   return talk('Nia  /  Waterworks Keeper',pal+line,[[master?'Replay reverse trial':fixed?'Reverse trial':'Help Cog',()=>pumpTrial(fixed)],...crewAction()])
  }
  const [q,opts,correct,why]=favors[p.id],flag='met'+p.id;

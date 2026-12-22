@@ -218,6 +218,14 @@ Logged after the fact from commit 54794d9. Added the Waterworks Crew flow test a
 - **Retest:** Headless Chrome at 1100 x 700, 390 x 844 and 844 x 390. Opening line, valve test, wrong answer, friendship step and fountain test.
 - **Open:** Physical touch and human review pending. Help and chat choices from the reference need activities before they are added.
 
+### 2026-12-22 — Court routines for Nia and Mr. Cam
+
+- **Before:** No resident or keeper moved in 30 seconds of play.
+- **Change:** Nia and Mr. Cam share one timetable in residents.js. Before the crew forms, Nia works both sides of the fountain while Mr. Cam goes between the workshop and the supply crate. After the crew forms, Nia adds the market and south lawn, and Mr. Cam joins her at the fountain. Both stop and face a player within 1.9 units. New lines at the market, lawn, crate and fountain check. Cog stays at the fountain and does not answer for Nia while she is away. Reduced motion keeps both still.
+- **Art:** Existing models and procedural walk. No new meshes or clips.
+- **Retest:** verify-routines.cjs runs both timetables at 20, 60 and 120 Hz for spacing, collision, greeting, dialogue and resuming. Reviewed walking and working poses in headless Chrome at 1100 x 700.
+- **Open:** Human motion review, school device test. The timetable does not follow the day and night lighting. Other residents still stand in place.
+
 ### New entry template
 
 - **Date / build:**

@@ -1126,7 +1126,7 @@ const sunChest={x:5.32,z:2.57};
 function interaction(a){
  const g=skyGoal(a);
  if(g&&distance(a,g)<1.55)return {i:0,sky:g,verb:g.sky===2&&!skyReady()?'Hold C near Mist Kitty':g.label};
- const person=people.find(p=>distance(a,p)<1.32)||(distance(a,helperCog)<1.05?people[0]:null);
+ const person=people.filter(p=>distance(a,p)<1.32).sort((p,q)=>distance(a,p)-distance(a,q))[0]||(distance(a,helperCog)<1.05&&nearCog()?people[0]:null);
  if(!progress.has('sun-chest')&&distance(a,sunChest)<1.25&&a.y<1.2)return {i:1,chest:true,verb:'Open Sunspire chest'};
  if(distance(a,meadowGuard)<1.48)return {guarded:true,verb:'Meet Rune Turtle'};
  if(progress.has('pump')&&!progress.has('flow-tested')&&distance(a,{x:spring.x,z:spring.z-2})<1.2)return {i:1,flow:true,verb:'Test fountain flow'};
@@ -1333,7 +1333,7 @@ function reset(run,free=false){
  $('journal').hidden=true;
  boss=warning=pulse=until=0;checkpoint=1;$('quest').textContent='';
 
- escort=null;exploring=free;
+ escort=null;exploring=free;resetCourt();
  map.style.display=free?'block':'none';$('hud').style.display=free?'none':'flex';
  let rivals=ids.filter(id=>id!==pick.value);
  team=[fighter(pick.value,0),fighter(rivals[round%rivals.length],1)];
@@ -2780,7 +2780,7 @@ function step(dt){
  if(exploring){
   const next=delivery(routeTime+dt);
   if(distance(a,next)>.77||distance(a,next)>distance(a,delivery(routeTime)))routeTime+=dt;
-  exploreStep(a);followPal(a,dt)
+  stepCourt(dt);exploreStep(a);followPal(a,dt)
  }
 }
 /*SPECIALS*/

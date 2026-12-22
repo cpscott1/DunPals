@@ -549,28 +549,29 @@ const lab=(()=>{
  }
  function guide(clock){
   const {x,z}=camGuide, player=team[0];
-  const yaw=Math.atan2(player.x-x,player.z-z);
   const near=distance(player,camGuide)<2.6;
+  const yaw=camGuide.yaw;
   if(near&&!camGuide.near)camGuide.wave=clock;
   camGuide.near=near;
   const mentor=studioAssets.mentor;
   mentorExpression(clock,clock-(camGuide.wave??-10));
-  draw(mentor,x,.04,z,1.58,yaw,residentPose(mentor,clock,clock-(camGuide.wave??-10)));
+  draw(mentor,x,.04,z,1.58,yaw,residentPose(mentor,clock,clock-(camGuide.wave??-10),camGuide.stride,camGuide.walk,0,taskPose(camGuide,clock)));
   if(promptTarget!==camGuide)badge('Mr. Cam',x,z,1.82)
  }
  function resident(p,t){
   const a=team[0],d=distance(p,a),m=studioAssets[p.id];
   const delta=Math.atan2(a.x-p.x,a.z-p.z)-p.yaw;
-  if(d<5)p.yaw+=Math.atan2(S(delta),C(delta))*.14;
+  // Nia turns inside stepCourt, so she can face her work until you arrive.
+  if(d<5&&p.id!=='Nia')p.yaw+=Math.atan2(S(delta),C(delta))*.14;
   if(d<2.6&&!p.near)p.wave=t;
   p.near=d<2.6;
   const y=marketHeight(p.x,p.z)+.035;
-  draw(m,p.x,y,p.z,p.h,p.yaw,residentPose(m,t+p.x,t-p.wave));
+  draw(m,p.x,y,p.z,p.h,p.yaw,p.id==='Nia'?residentPose(m,t,t-p.wave,p.stride,p.walk,0,taskPose(p,t)):residentPose(m,t+p.x,t-p.wave));
   if(p.id==='Nia'){
    cog.motion=0;cog.phase=t*2;cog.attack=0;
    // Mirror the player's companion for the shot only. Keep Cog's interaction point fixed.
    let {x,z}=helperCog;
-   if(conversationFocus?.p===p){
+   if(conversationFocus?.p===p&&nearCog()){
     const side=(p.x-cam.x)*cam.c-(p.z-cam.z)*cam.s>=0?1:-1;
     x=p.x+side*.84*cam.c-.25*cam.s;z=p.z-side*.84*cam.s-.25*cam.c
    }

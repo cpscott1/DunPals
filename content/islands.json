@@ -1,0 +1,83 @@
+[
+  {
+    "id": "bloomfall",
+    "landmark": "Petal House",
+    "keeper": "Pip",
+    "pal": "slimebun",
+    "item": "petals",
+    "hint": "Look beside the west grove and southeast meadow.",
+    "relics": [
+      [
+        -5.7,
+        -2
+      ],
+      [
+        3.9,
+        4.7
+      ]
+    ]
+  },
+  {
+    "id": "sunspire",
+    "landmark": "Beacon Hall",
+    "keeper": "Lyra",
+    "pal": "lanternwhisp",
+    "item": "",
+    "hint": "Follow the four bridges. Find two relics on each island and light its beacon.",
+    "relics": []
+  },
+  {
+    "id": "emberwatch",
+    "landmark": "Brass Foundry",
+    "keeper": "Tock",
+    "pal": "cogcritter",
+    "item": "cogs",
+    "hint": "Try the northeast lookout and the southern cliff.",
+    "relics": [
+      [
+        3.85,
+        -5.32
+      ],
+      [
+        -1.9,
+        5.8
+      ]
+    ]
+  },
+  {
+    "id": "astrarium",
+    "landmark": "Star Archive",
+    "keeper": "Nyx",
+    "pal": "mistkitty",
+    "item": "stars",
+    "hint": "Search the west rim and the east telescope.",
+    "relics": [
+      [
+        -5.8,
+        1.8
+      ],
+      [
+        4.25,
+        -2.15
+      ]
+    ]
+  },
+  {
+    "id": "frostveil",
+    "landmark": "Glacier Lodge",
+    "keeper": "Reef",
+    "pal": "runturtle",
+    "item": "shards",
+    "hint": "Check behind the western spires and the southeast ice shelf.",
+    "relics": [
+      [
+        -5.75,
+        -3.73
+      ],
+      [
+        4.5,
+        4.3
+      ]
+    ]
+  }
+]

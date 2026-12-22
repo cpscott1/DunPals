@@ -1,0 +1,206 @@
+# DunPals: Living Playthrough and Improvement Notes
+
+Last updated: 2026-12-22
+
+Use this document to track findings, ideas, and changes as new game content is added. Date new entries, distinguish observations from proposals, and update a task's status only after verifying the change.
+
+## Playthrough scope and status
+
+- Workspace: `/Users/cameronperry/DunPals`; local game: `DunPals.html`.
+- Played as Hana with Shadow Puff from an existing loaded save, not a fresh start.
+- Completed the main route: four beacons and the Crown Regent battle. Completed the Workshop (4/4) and Winter Festival (3/3).
+- This was not an exhaustive 100% run; optional side interactions remain.
+
+## Priorities
+
+1. [x] **Align Gate Trial with tile 5.** Verified in Chrome on build 8a140028acf2. See the browser retest below.
+2. [x] **Clear camera occlusion.** Tested foreground buildings and resident conversations in Chrome on d37dc0aa3194. Human review remains open.
+3. [x] **Test battle hit ranges and targeting.** Verified reach, facing and immediate impact cues in Chrome on e49ae0a3a418. Human feel review remains open.
+4. [ ] **Teach in small steps.** Cog’s First Gate is playable. Observe whether first-time players can explain Step and Bump before marking learning goals complete.
+
+## Other ideas to test
+
+- Try a smaller loader or island packs on a 4 GB Chromebook. The audit's file-size claim was not independently verified.
+- Keep the battle camera steady; prioritize early, readable feedback. Consider attack windups, a short pre-fight card, and accessible alternatives without relying on camera shake.
+- Review overlapping progression and rewards. The audit proposes one coin, one journal, a Pal Book, and merging duplicated specifications; these are proposals, not verified current-game facts.
+- Review the audit's concerns about paid lootboxes and merchandise stat boosts before making monetization decisions; these are recommendations, not observations that the game currently has them.
+
+## Inspiration and sources
+
+- SugarPunch, **A.B.I.torial: What Is Hitstop?**, transcript 0:29–1:57: impact animation freezes can help register a connection, though frequent pauses can slow combat.
+- Game Maker's Toolkit, **Can We Improve Tutorials for Complex Games?**, transcript 1:23–2:13: split teaching through play and delay lessons until players are invested.
+- Downloads PDFs: **DunPals Design Review Full Walkthrough Audit, Vols. 5–10** (first page reviewed) and **battle mode Smash playthrough strategy, Vol. 11** (pages 1–4 reviewed). Their suggestions and claims need verification. The videos were not watched in full.
+
+## Update log
+
+- **2026-12-21:** Recorded the loaded-save playthrough, Gate Trial mismatch, camera and battle observations, and research ideas above. No game code was changed during this review.
+
+### 2026-12-21 — Gate Trial for ages 10–18
+
+**Concern:** Mr. Cam's Gate Trial may be too complicated for a 10-year-old; the game's primary audience is ages 10–18.
+
+**Observation:** In the earlier loaded-save playthrough, the six-command trial accepted success with Cog on tile 5 even though the instructions said tile 6. It also involved two bumps and a tile prediction. This is not a child playtest.
+
+**Proposal — not implemented:** Make the required trial a short visual mission: guide Cog through one gate to a clearly marked finish in about 3–4 commands. Explain Step and Bump one at a time and animate the result. Offer undo, unlimited retries and an optional hint; remove the required number prediction from the main trial.
+
+**Optional challenge:** Keep a longer two-gate sequence and prediction for players who want more depth, without locking main progress or core rewards behind it.
+
+**Next test:** Make the instructions, highlighted goal and actual success condition agree. Check correct and incorrect finishes, retries and hints, then observe players across ages 10–18, especially 10-year-olds, for confusion, completion time and enjoyment. No change or fix has been verified.
+
+### 2026-12-21 — Neopets research for DunPals
+
+**Scope:** Read Neopets' official support and world pages and Jellyneo's fan guides. This was desk research, not a Neopets playtest. The ideas below are unimplemented and their effect on DunPals players is untested.
+
+**Observed — pet care and expression:** Jellyneo describes tutorial tasks to feed, play with, groom and dress a pet. Neopets support says wearable closet items can be applied and removed. Sources: [Jellyneo tutorial quests](https://www.jellyneo.net/?go=quest_log&id=tutorial); [Neopets customisation help](https://classic.support.neopets.com/hc/en-us/articles/17736170937613).
+
+**Observed — guidance and choices:** Jellyneo says tutorial quests have no expiration and can be done in any order within a set; skipping a set forfeits its reward. Its daily quest guide describes five randomly selected tasks, such as feeding a pet, playing a game or fighting, which expire at the end of the Neopian day. Source: [Jellyneo quest log](https://www.jellyneo.net/?go=quest_log).
+
+**Observed — place identity:** Neopets' official [Explore Neopia](https://portal.neopets.com/explore-neopia) page gives lands distinct identities. Its Lost Desert entry names two cities and landmarks with a shared history.
+
+**Proposals — not implemented:** First, after fixing the Gate Trial's tile mismatch, try one optional Pal interaction with a visible happy reaction and a choice of a small cosmetic accessory. Make it playful, with no neglect penalty or daily obligation. Use original DunPals art and names.
+
+Next, give the short Cog trial a clear quest card: the goal, a visible finish, one hint and unlimited retries. Keep the longer puzzle optional. Unlike Neopets' expiring daily tasks or forfeited skipped-set rewards, do not use a timer, streak or missed-reward penalty for the main path.
+
+Give each island one memorable landmark, resident and optional tiny discovery or activity with a lore or cosmetic reward. Later, test a choice between a short Pal activity and a small coding puzzle, rather than building a full daily economy.
+
+**Next test:** With players across ages 10–18, especially 10-year-olds, compare the current experience with a small prototype. Observe whether they understand the objective without help, use hints or retries, choose to interact with the Pal, and enjoy the activity. Record completion time, confusion and feedback; do not assume these ideas improve retention.
+
+**Status:** Research recorded; no game code changed and no proposal or player outcome verified.
+
+### 2026-12-21 — YouTube research: Neopets
+
+**Source:** Nostalgic Juice, [Exploring Neopets in 2026](https://www.youtube.com/watch?v=wzRb2uZrtaA).
+
+**Scope:** The 14:09 video played from beginning to end, mostly at 2×. I read all available spoken transcript segments and observed visuals at intervals, not every frame. This is one returning player's account, not a usability study of ages 10–18.
+
+**Observed — first moments and mini-games:** At 1:44–2:32 the video shows choosing and naming a pet, labelled attractions, feeding, and a named success response. At 2:40–4:16 the creator likes mini-games and describes an optional harder mode, but also small arrow controls that were hard to use and a game that did not work. Around 3:34–3:50 they recall a typing game helping them learn to type; that is one person's recollection, not proof of learning.
+
+**Observed — world and creativity:** At 5:47–8:14 the creator describes a story changing the world, takes a personality quiz and discusses templates and profile tinkering. The video shows grey areas, a labelled Faerie City map and a daily checklist with actions, progress and claim buttons. The creator's learning stories are anecdotes, not measured outcomes.
+
+**Observed — challenge and cost:** At 8:23–9:05 the video shows selecting a challenger and toughness, a battle reward and a Petpet grid. The creator says most Petpets are expensive. The Wheel of Excitement shows a 500-Neopoint spin cost; at 9:13 a long-spinning wheel offers another spin for watching an ad. The video later shows a 1,500-Neopoint turtle-race bet and a 100,000-Neopoint Wheel of Extravagance spin. Neopoints are in-game currency.
+
+**Observed — friction and tone:** At 9:13–9:53 the creator complains that real ads and game popups blur together; ad panels cover parts of the map. At 11:08–11:51 they try cheese names, see "Sorry, that is reserved," and say they must look up a secret menu. A strength-game result at 5:11 and the Cheeseroller result at 11:51 each use "pathetic" as a rating.
+
+**Ideas to test — no changes made:** Try a low-pressure Pal choice followed by a quick action and friendly, immediate feedback. Offer a short, clearly explained activity with a visible earned reward, flexible controls and an optional harder challenge. A small checklist could help players return without mandatory streaks or missed-day penalties.
+
+Let a choice visibly change something small. Offer safe presets and optional tinkering in a private space; a quiz might suggest, not lock, a Pal style. Label destinations and offer a non-map route. Keep play and instructions unobstructed. Avoid tying essential progress or retries to bets, ads, chance-driven pressure or long forced waits.
+
+**Workshop priority:** Test one clear coding change and an immediate visible result first. Show valid options rather than requiring a hidden term or outside lookup; make the deeper challenge optional. Do not assume a game action teaches a coding concept without testing.
+
+**Next test:** Observe 10-year-olds and older teens separately. Can they start unaided, understand one goal, finish, and choose what to do next? Record confusion, time to first action, enjoyment and return. These are proposals, not verified outcomes or claims about current features.
+
+
+### 2026-12-22 — Local references and next review
+
+- **Build and save:** Local source review only. No rebuild or save loaded.
+- **Evidence:** `production.validate()` passed all 11 model hashes and four lesson checks. Gate Trial solved as SBSSSB in six commands. Browser reproduction remains open.
+- **Reference location:** Cam’s Mac has the strategy guide and volumes 2–11, the December 21 design audit and DunPals-NPC-Reference.pdf in `~/Downloads`. The eight recent Gemini JPEGs show menu, quest, reward and island concepts. Treat them as proposals pending Cam’s selection.
+- **Next test:** Reproduce the tile 5 versus tile 6 mismatch before editing. Moving the existing highlight requires an in-game comparison. For new or replacement visible art, generate and show reference options first, record Cam’s choice here, then model and check the plain mesh in the game camera. Paid generation requires separate approval.
+
+### 2026-12-22 — Gate Trial browser retest
+
+- **Build and save:** Offline HTML SHA-256 prefix 8a140028acf2. Fresh isolated Chrome profile at 1280 × 800. Opened the Workshop directly, skipped the demo and played all four rooms.
+- **Change:** The board and success check now share the finish position. Gate Trial names brass tile 5 and explains that Bump leaves Cog in place. Command limits and win conditions are unchanged.
+- **Evidence:** [Before](proof/workshop/gate-8a140028/beforestart.png) showed brass under dummy 6 while the game accepted tile 5. [After](proof/workshop/gate-8a140028/afterstart.png) and [completed trace](proof/workshop/gate-8a140028/aftertrace.png) agree with the solver. Blocked Step and premature Bump failed correctly. Guess 6 received the correct result. Retried with guess 5 and traced SBSSSB successfully. Reload retained one reward flag and the saved plan preview ended on 5.
+- **Next test:** Human review of clarity for first-time players remains open.
+
+### 2026-12-22 — Combat and conversation camera
+
+- **Build and setup:** Offline HTML SHA-256 prefix d37dc0aa3194. Isolated Chrome proof copy, fixed December festival, Maya and Shadow Puff. Seeded boss and nearby NPC positions, stepped simulation at 60 Hz. Viewports 1120 × 700 and 390 × 844, screenshots at 0.65 scale. No campaign progression required.
+- **Observed:** At 225° yaw and 0.57 rad pitch a foreground roof covered the fighting space. [Before](proof/camera/d37dc0aa/oldboss05.png) and [after](proof/camera/d37dc0aa/reviewboss05.png). Facing back toward the market put stall parts in front of Noelle’s group. [Before](proof/camera/d37dc0aa/reverseNoelle00.png) and [after](proof/camera/d37dc0aa/reviewNoelle00.png). Classic and reduced-motion dialogue panels also covered the cast.
+- **Change:** Skip tall props crossing either fighter’s sight line. Keep conversation backdrops behind the cast and use a static two-person view across camera settings. Restore the original camera on exit. Collision data unchanged.
+- **Retest:** Checked eight orbit positions and dragged through 6.12 radians while moving during the Warden practice wave. Checked classic and reduced motion separately. Approached Noelle, Nia and the Astronomer from both sides with short movement from seeded locations, triggered E, selected wrong answers, retried and exited. Verified camera restoration and [narrow Nia controls](proof/camera/d37dc0aa/phoneNiaretry.png). More [captures](proof/camera/d37dc0aa/).
+- **Open:** Human review of building disappearance during orbit and static dialogue framing. No physical phone or continuous campaign run.
+
+### 2026-12-22 — Combat reach and feedback
+
+- **Build and setup:** Local offline build e49ae0a3a418. Isolated Chrome profile. Seeded positions, defense and charge in a temporary proof copy at 1100 × 700. Also ran the unchanged release file at 1200 × 780 and held J from the start of a fresh quick battle. [First hit](proof/combat/e49ae0a3/arenaLive.png) raised Bone Pup’s damage from 0 to 12.
+- **Before:** Exact limits missed for J (2.5), K (per Pal) and U (6). Moving during a strike rotated Shadow Puff away from the opponent. [Original strike](proof/combat/e49ae0a3/baseJinside.png).
+- **Change:** Inclusive reach, same maximum distances. Keep facing during the swing. Show immediate impact and specific defense or miss reasons. Preserve U charge when the target is unavailable. End casts on target respawn. No hitstop or new controls.
+- **Retest:** 380 Chrome cases passed across ten Pals, normal and reduced motion, testing exact limits, ±0.01, height, dodge, guard and charge. Obstruction, guard exhaustion, refill, ring-out and retry passed in both modes. Full QA passed. [Strike](proof/combat/e49ae0a3/finalJinside.png), [miss](proof/combat/e49ae0a3/finalJoutside.png), [guard](proof/combat/e49ae0a3/finalKguard.png), [Ultimate](proof/combat/e49ae0a3/finalUedge.png).
+- **Open:** Have a player judge timing and clarity before considering hitstop.
+
+### 2026-12-22 — Shadow Puff greeting
+
+- **Build and setup:** Offline HTML 164d8e2475a4. Fresh Chrome test profile, Hana and Shadow Puff. Used the menu and keyboard at 1200 × 780 and 390 × 844. No progression flags seeded.
+- **Change:** Press P during exploration to greet Puff. In Quests (Q), preview Plain, Star or Moon and say hi to keep the selection. Closing the journal cancels the preview. The name decoration stays with Shadow Puff in the adventure guide. The greeting uses Puff’s existing flutter, a short synthesized chirp and text. Reduced motion skips the twirl. No new art, reward, cooldown or obligation.
+- **Evidence:** [Journal](proof/companion/164d8e24/puffCard.png), [greeting](proof/companion/164d8e24/puffMoon.png), [narrow view](proof/companion/164d8e24/puffPhone.png) and [Bloomfall crossing](proof/companion/164d8e24/puffBloomfall.png). Cancel and plain greeting left the save unchanged. Repeated the action, switched to Cog and back, reloaded with effects at zero and reduced motion enabled, changed Moon to Star and walked west. The saved tag followed Puff only. Automated checks cover objective, beacons, coins, lives, damage and charge.
+- **Open:** Human review of the chirp and whether the greeting is easy to find and fun to repeat. Physical touch testing remains open.
+
+### 2026-12-22 — Adventure Pal Book
+
+- **Build and setup:** Offline HTML e80ec8fc584b and locally routed Pages build. Isolated Chrome profiles at 1180 × 780 and 390 × 844.
+- **Change:** Open Quests (Q) → Pal Book. Confirmed partners, keeper conversations, meeting the meadow Rune Turtle and successful Skykeeper greetings count. Arena opponents, previews and walking past a Pal do not count. The ten species have one card each with a portrait, keeper and partner labels where applicable, and expandable petal and special move notes. Scout rank stays tied to the existing trial.
+- **Save behavior:** Existing partner, keeper conversations and successful greeting flags restore known species. Older saves seeded talk1 automatically, so Lyra requires a direct meeting. Previous partners without historical evidence cannot be reconstructed. The preview displays up to three logged species and the true total.
+- **Browser evidence:** Opened the [standalone book](proof/pal-book/e80ec8fc/bookNative.png) and returned to exploration. Loaded [six portraits](proof/pal-book/e80ec8fc/bookWeb.png) from local web packs. In a separate proof copy, positioned the player beside Pip and Reef and pressed E twice each. Both repeated meetings said Already logged. Switched from Shadow Puff to Slime Bun, reloaded and verified [three species](proof/pal-book/e80ec8fc/bookReload.png). Seeded demo completion to check [the shared partner and keeper card](proof/pal-book/e80ec8fc/bookEnd.png). Temporary replay started with Cog only and left the original saved book intact. Seeded empty, legacy and ten-species states for layout and count checks, including [narrow scrolling](proof/pal-book/e80ec8fc/bookPhoneEnd.png).
+- **Open:** Human review of the field notes and portrait framing. Physical touch, a continuous full campaign and a hosted deployment were not tested.
+
+### 2026-12-22 — Five optional island stories
+
+- **Build and setup:** Offline build 13a59c80879a. Chrome with a fresh profile, Hana and Shadow Puff, 1180 × 780 and 390 × 844. Tested the Petal House pilot before adding four more stories. No model changes.
+- **Change:** Quests → Island stories lets players track a landmark clue, inspect the sparkle with E, then hear a local story from a resident. The clue and completed account persist separately. The journal keeps the story with no coin, charge, beacon or boss requirement.
+- **Evidence:** On the unmodified release, walked to [Four knocks](proof/stories/13a59c80/storyLive.png), inspected it, reloaded and resumed from the [narrow journal](proof/stories/13a59c80/storyPhone.png). In a temporary proof copy, used fixed 60 Hz movement inputs from Sunspire, reloading between islands. No position edits. Tracked and untracked all five, approached from opposite sides, spoke to each resident twice and checked normal door prompts. [Five stories saved after reload](proof/stories/13a59c80/storySaved.png). Full QA passed.
+- **Skip route:** Walked the bridges and collected all eight relics with no stories. Both boss gates opened. Used the normal return doors and simulated Warden ring-outs to proceed to Crown Regent. The automated walker could not route back from Emberwatch’s northeast cog, so reloaded and walked back from Sunspire. Retest that exit manually with the companion following. Human review and physical touch remain open.
+
+### 2026-12-22 — Cog’s First Gate and optional Gate Trial
+
+- **Build and save:** Offline HTML 785a1b7b69fa. Isolated Chrome at 1280 × 800 and 390 × 844. Fresh profile followed by a seeded older four-room save with a shield, two remaining Lookahead Ticks and an advanced plan.
+- **Change:** The hatch opens a separate four-command mission with one dummy, a gold finish, hints and no prediction. The first clear awards the Workshop Pin and unlocks the optional advanced Gate Trial directly. The original four rooms retain their indices, plans and progress. Shield access is independent.
+- **Retest:** [First Gate](proof/workshop/785a1b7b/finalCogStart.png), [phone layout](proof/workshop/785a1b7b/finalCogPhone.png), [Trace](proof/workshop/785a1b7b/finalCogTrace.png) and [advanced prediction](proof/workshop/785a1b7b/finalCogAdvanced.png). Tested early Bump, blocked Step, short plan, contextual hints, Undo, Trace, replay and the six-command challenge. Reloaded [4/4 progress](proof/workshop/785a1b7b/finalCogLegacy.png) and restored the saved plan without changing the flags. Shield samples 40, 74, 75 and 88 passed. In a temporary test copy, set damage to 74 and triggered an opponent strike. The [shield absorbed 12](proof/workshop/785a1b7b/finalCogShield.png) with 3 points left and all lives intact.
+- **Open:** Child playtesting and human visual review. Ask first-time players to explain why Cog stays put after Bump. Physical touch and the full deterministic replay comparison remain untested.
+
+### 2026-12-22 — Ground shading and trainer motion
+
+Build e1a785a799af. Started from the rebuilt offline game with Maya and Shadow Puff. Added world-space ground shading from final tree and prop placements, eased the landing and added a damped running lean. No mesh or reference changes. Build and qa/check.sh passed. Temporary Chrome harness used qa/scene.js and fixed 60 Hz game steps. Checked 18 views at three angles across five islands, all four bridges both ways and four outer keeper prompts. See proof/polish/comparison.png (before left), before/ and after/. Final six-trainer motion shots use daylight Bloomfall for visibility, so the original nighttime motion frames are not matched comparisons. Human review pending for movement, flicker and ground contact. roots-options.png is proposal only. Wait for Cam before modeling.
+
+### 2026-12-22 — Bloomfall option C
+
+Cam chose C from proof/polish/roots-options.png. Build 5c439e3bd11f adds folded pink petals and curved grass blades inside the existing dry root clearance. No tree, Pal or collision changes. Chrome at 1100 × 700 with Maya and Shadow Puff. Reviewed plain geometry in proof/polish/clay and finished angles, keeper prompt and Pip dialogue in proof/polish/petals. comparison.png shows previous left and current right. Build and qa/check.sh passed. Both bloomPetalC replays matched all eight checkpoints. Pending human visual review and school device testing.
+
+### 2026-12-22 — Sunspire fountain and workshop
+
+Build 76f9bcca7d4b. Staggered the four water impacts, lifted night reflections and warmed workshop windows and terrace lighting. No replacement assets. Chrome 1100 × 700, Maya and Shadow Puff, day/night and rotated views under proof/polish/sunBefore and sunAfter. E opened Nia dialogue and the workshop. qa/check.sh passed and sun76f9 matched eight replay checkpoints twice. No school device or human visual review yet. proof/polish/sunspire-options.png is reference only. Wait for Cam's selection before modeling.
+
+### 2026-12-22 — Sunspire brass sunrise
+
+Cam selected A from proof/polish/sunspire-options.png. Build 0447275f296e adds custom seven-ray brass inlays at the fountain and workshop without changing collision. Widened the fountain motif after plain material review. Chrome 1100 × 700 with Maya and Shadow Puff. E opened Nia dialogue and the workshop. Day, night and rotated views in proof/polish/sunBrass, plain pass in sunClay. qa/check.sh passed and all eight sunBrassA replay checkpoints matched. Human visual and school device review remain open.
+
+### 2026-12-22 — Emberwatch lighting
+
+Build 4f51dc31bbd0. Added lava spill light and crane lantern fill on the loading quay, shaded six crates. No art replacements or collision edits. Chrome 1100 × 700, Maya and Shadow Puff, matching angles in proof/polish/emberBefore and emberAfter. A/D from fresh starts crossed the channel and loading stairs both ways. Immediate straight reversals sometimes stalled at companion clearance (0.86). Track separately. qa/check.sh passed and both emberLighting runs matched at eight checkpoints. Human and school device review pending. Wait for Cam to choose from proof/polish/emberwatch-options.png before modeling.
+
+### 2026-12-22 — Emberwatch option A
+
+Cam chose the original A from proof/polish/emberwatch-options.png. Build 3eda6780ef0a adds layered basalt and dark iron guards with copper studs. Cooled the crane lighting and removed glowing seams beside the crates. No collision edits. Chrome at 1100 × 700 with Maya and Shadow Puff. Plain pass under proof/polish/basaltClay, final day/night views and comparison under basaltA. A/D bridge and quay steps passed each direction from fresh starts. Prior companion turnaround issue remains separate. qa/check.sh passed, both basaltA replays matched all eight checkpoints. Human and school device review pending.
+
+### 2026-12-22 — Astrarium bridge and pillars
+
+Build b1c9f5e3c9ab. Adjusted existing beacon, arch, parapet and marble lighting, including contact shading at the entrance. Chrome 1100 × 700, Maya and Shadow Puff. See proof/polish/astroBefore and astroAfter. W/S crossed the bridge both ways. Initial x=3 approach met the Astronomer. The path at x=4 passed both ways. E triggered Nyx’s hint and the Astronomer’s question. qa/check.sh and all eight astrariumLighting replay comparisons passed. No replacement art or collision changes. Await Cam’s choice from proof/polish/astrarium-options.png before modeling. Human visual and school device review pending.
+
+### 2026-12-22 — Astrarium option B
+
+Cam selected lunar option B. Build f75bda4abedc adds a two-sided crescent keystone, moon phases and silver pillar trim. Plain pass in proof/polish/lunarClay. Rejected uneven arch trim in lunarB, separated rings by face depth and reviewed corrected day/night shots in moonB. Chrome 1100 × 700 with Maya and Shadow Puff. W/S cleared the bridge and pillar path in both directions. E triggered Nyx and Astronomer interactions. No collision changes. qa/check.sh passed and both lunarBridgeB runs matched all eight checkpoints. Human visual and school device review pending.
+
+### 2026-12-22 — Frostveil shore
+
+Build 4ab6a231c270. Existing pier wood grain, snow shading and ice edge lighting. Moved trail stones inland and corrected the pond UV split spotted in frostPass. Chrome 1100 × 700 with Maya and Shadow Puff. A/D in five lanes both ways and E at the Pier Attendant passed. Day/night and rotating views under proof/polish/frostBefore and frostAfter. qa/check.sh passed and both frostShore replays matched all eight checkpoints. No replacement meshes. Await Cam’s choice from proof/polish/frostveil-options.png before modeling. Human visual review and school device testing pending.
+
+### 2026-12-22 — Frostveil option A
+
+Cam selected Rustic Winter. Build a7b4d49d7f8a replaces the plain boards and posts with beveled cedar, rope coils, snow caps and amber lanterns. Added layered shore ice and a footprint trail in place of the three large stones. Plain review in proof/polish/winterClay, final angles and comparison in winterA. Chrome 1100 × 700, Maya and Shadow Puff. A/D passed five lanes both ways and E opened the Pier Attendant question. qa/check.sh passed, both winterA replays matched all eight checkpoints. Pending human visual and school device review.
+
+### 2026-12-22 — Companion turnaround
+
+Build c4c67b933dde. Reproduced the Emberwatch bridge and stairs stall at companion clearance. Trainer movement now has priority, with a sidestep or hop for the Pal. Corrected a landing overlap during quick second reversals. Chrome 1100 × 700, Maya and Shadow Puff. Immediate A/D reversals at walk and sprint passed on Emberwatch bridge, loading steps and Frostveil pier. Crate boundary confirmed separately. See proof/polish/turnAfter/double-turn.jpg. Added repeated turns at 30, 60 and 120 Hz and rapid reversals to verify-collision.cjs. qa/check.sh passed and both palYield replays matched all eight checkpoints. School device and human motion review pending.
+
+### 2026-12-22 — Pal follow animation
+
+Build 26a235a981a0. Tuned stride lengths, turn banking, hover, bounds and landing for all 11 rigs. Ground height no longer causes an airborne pose. After a sidestep the follower turns to face the trainer. Chrome 1100 × 700, Maya, fixed 60 Hz steps, each rig selected in a temporary proof harness including Cuddle Crown. Emberwatch bridge and steps with walk, sprint, immediate reversal, landing, sidestep and rest. See proof/polish/palBefore and palAfter/roster.png. All checks passed including pose and idle turn regressions, art locks and eight palMotion replay comparisons. Human motion review and school device testing pending.
+
+### New entry template
+
+- **Date / build:**
+- **New content or change:**
+- **Observed result / evidence:**
+- **Open issue or idea:**
+- **Next test / status:**

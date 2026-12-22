@@ -78,6 +78,28 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
   click('advance')
   assert.equal(run('team[0].id'),id);assert(run('exploring&&!demo&&team.length===1'))
   assert.equal(run('routeGoal().label'),'Cross to Bloomfall')
+  const gameplay=()=>run("JSON.stringify([coinBalance(),beaconCharge(),countLit(),team[0].hp,team[0].charge,team[0].lives,objective()])")
+  const untouched=gameplay(),savedBefore=persisted
+  click('quests')
+  if(id==='shadowpuff'){
+   const choose=value=>get('puffCard').onchange({target:{value}})
+   choose('star');context.onkeydown({code:'Escape'})
+   assert.equal(persisted,savedBefore)
+   context.onkeydown({code:'KeyP'})
+   assert.equal(persisted,savedBefore)
+   assert(run('palCue===clock'))
+   click('quests');choose('moon');click('puffHello')
+   assert(run("!paused&&puffTag()==='moon'"))
+   assert.deepEqual(JSON.parse(persisted).flags,[...JSON.parse(savedBefore).flags,'tag:shadowpuff:moon'])
+   click('quests');choose('star');context.onkeydown({code:'KeyP'})
+   assert.deepEqual(JSON.parse(persisted).flags.filter(f=>f.startsWith('tag:')),['tag:shadowpuff:star'])
+  }else{
+   assert(!get('journal').innerHTML.includes('puffHello'))
+   click('closeBook');context.onkeydown({code:'KeyP'})
+   assert.equal(persisted,savedBefore)
+   assert(run('adventureName(team[0].id)===names[team[0].id]'))
+  }
+  assert.equal(gameplay(),untouched)
   home()
   const rival=id==='shadowpuff'?'bonepup':'shadowpuff'
   get('pick').value=rival;get('pick').onchange();click('start')
@@ -87,6 +109,7 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
   const nodes={};const fresh=vm.createContext({...context,document:{getElementById:id=>nodes[id]??={...get(id)}}})
   await vm.runInContext(js,fresh)
   assert.equal(vm.runInContext('savedPal()',fresh),id)
+  if(id==='shadowpuff')assert.equal(vm.runInContext("adventureName(savedPal())",fresh),'★ Shadow Puff')
  }
  for(const flag of ['talk2','find00','lit0','crown']){
   run("progress.clear();progress.add('partner:cuddlecrown');progress.add('"+flag+"')")

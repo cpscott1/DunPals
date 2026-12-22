@@ -19,5 +19,19 @@ for(let [id,m] of Object.entries(data)){
    for(let j=0;j<bones.length;j+=4)assert(Math.abs(bones[j+3]-(j%16===12?1:0))<.00001)
   }
  }
- console.log(id,points.length/3,'vertices verified, 300 pose samples passed')
+ // A lifted deck should give the same stride as flat ground. The follower
+ // supplies its own hop height separately from its absolute world position.
+ // A longer stun holds the recoil without extending the bend.
+ assert.deepEqual(pose({...rest,hit:.58},0),pose({...rest,hit:.26},0))
+ assert.deepEqual(pose({...rest,attack:0,windPose:1},0),pose(rest,0))
+ const follower={...rest,following:true,motion:.85,phase:1.2,bank:.45}
+ const floor=pose(follower,.4)
+ for(const y of [.2,.32,.345])assert.deepEqual(pose({...follower,y},.4),floor,id+' tucked feet on raised floor')
+ for(let i=0;i<=28;i++){
+  const t=i/28,lift=2.12*4*t*(1-t)
+  const bones=pose({...follower,y:lift+.2,lift,pitch:(2*t-1)*lift*.13,landing:0},t)
+  assert(bones.every(Number.isFinite),id+' invalid follower hop')
+ }
+ assert(pose({...follower,landing:.11},1).every(Number.isFinite))
+ console.log(id,points.length/3,'vertices verified, combat and follower poses passed')
 }

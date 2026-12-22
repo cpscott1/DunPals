@@ -1,0 +1,84 @@
+"""Derive the Pages payload from the validated standalone release, without source art."""
+from pathlib import Path
+import base64, gzip, hashlib, json, re, shutil, subprocess, tempfile
+
+ROOT = Path(__file__).resolve().parent
+REGIONS = {
+    'bloomfall': 'Blossom PetalShed Seller OrchardBench PetalPatch FruitBooth',
+    'emberwatch': 'Ember KilnHouse Apprentice OreCart BrassKiln',
+    'astral': 'Astral StarDome Astronomer StarPillar',
+    'frostveil': 'Frost SnowLodge Attendant Holly IceSpire',
+    'sunspire': 'Laurel ClockWorkshop Nia Noelle Nick mentor guild merchant fountain bridge',
+    'workshop': 'VaultHatch VaultDummy VaultGate',
+}
+AREA = {key: area for area, keys in REGIONS.items() for key in keys.split()}
+CORE = 'Laurel ClockWorkshop guild merchant fountain bridge shadowpuff'.split()
+LIMIT = 20_000_000
+
+def preview(texture, out):
+    # Keep the source JPEG byte-for-byte for the final GPU texture.
+    prefix, encoded = texture.split(',', 1)
+    if prefix != 'data:image/jpeg;base64':
+        raise ValueError(prefix)
+    original = base64.b64decode(encoded, validate=True)
+    digest = hashlib.sha256(original).hexdigest()[:16]
+    url = f'packs/detail/{digest}.jpg'
+    target = out/url
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(original)
+    with tempfile.TemporaryDirectory() as folder:
+        small = Path(folder)/'preview.jpg'
+        if shutil.which('sips'):
+            cmd = ['sips','-Z','384','-s','formatOptions','80',target,'--out',small]
+        else:
+            cmd = ['convert',target,'-thumbnail','384x384','-quality','80',small]
+        subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL)
+        return url, prefix+','+base64.b64encode(small.read_bytes()).decode()
+
+def split_game(source, out):
+    out.mkdir(parents=True, exist_ok=True)
+    sizes = {}
+    pals = []
+    def separate(match):
+        name = match[1]
+        models = json.loads(match[2])
+        single = 'mesh' in models
+        for key, model in ([(name, models)] if single else models.items()):
+            if key in sizes or not key.isalnum():
+                raise ValueError(key)
+            area = AREA.get(key, {'studioAssets':'trainers','data':'pals'}.get(name,'shared'))
+            payload = {k:model.pop(k) for k in ('mesh','tex','rig','clips') if k in model}
+            if area == "pals": pals.append(key)
+            if area != 'pals' and not (area == 'trainers' and not key.endswith('Stride')):
+                model['detail'], payload['tex'] = preview(payload['tex'], out)
+            raw = json.dumps(payload,separators=(',',':')).encode()
+            blob = gzip.compress(raw, compresslevel=3, mtime=0)
+            digest = hashlib.sha256(blob).hexdigest()[:16]
+            path = f'packs/{area}/{key}-{digest}.bin'
+            file = out/path
+            file.parent.mkdir(parents=True,exist_ok=True)
+            file.write_bytes(blob)
+            if gzip.decompress(file.read_bytes()) != raw:
+                raise ValueError(path)
+            sizes[key] = len(blob)
+            model.update(pack=path,preload=key in CORE)
+        return f'const {name}='+json.dumps(models,separators=(',',':'))+';'
+    html, count = re.subn(r'^const (studioAssets|data|buildings|grove|bridge|fountain|merchant|guild)=(\{.*\});$',separate,source.read_text(),flags=re.M)
+    if count != 8 or 'function readyModel(' not in html:
+        raise ValueError('Rebuild DunPals.html before packaging')
+    shell = html.encode()
+    initial = len(shell)+sum(sizes[k] for k in CORE)
+    print(f'Web shell {len(shell):,} bytes, boot {initial:,}, {len(sizes)} packs')
+    # Cold adventure path, including the festival and a trainer selection.
+    opening = CORE + 'Astral OrchardBench StarPillar RockShelf PetalPatch StarDome Blossom FruitBooth PetalShed bonepup cogcritter lanternwhisp mentor Nia Noelle Nick'.split()
+    trainer = max(sizes[k]+sizes[k+'Stride'] for k in sizes if k+'Stride' in sizes)
+    partner = max(sizes[k] for k in pals if k not in opening)
+    estimate = len(shell)+sum(sizes[k] for k in opening)+trainer+partner
+    print(f'Opening route budget estimate {estimate:,} bytes')
+    if max(initial,estimate) > LIMIT:
+        raise ValueError('Startup exceeds 20 MB')
+    (out/'index.html').write_bytes(shell)
+    return sizes
+
+if __name__=='__main__':
+    split_game(ROOT/'DunPals.html',ROOT/'_site')

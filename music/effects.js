@@ -73,11 +73,21 @@ function gameSound(kind,id,hit=false){
   const pitch=([540,850,720,920,1100,400][id]||700)*(.86+.28*Math.random());
   voice(pitch,pitch*.55,.09,.016*score.prefs.footsteps,0,'air');
  }else if(kind==='near')bells([784,1175],.12,.038);
+ else if(kind==='hello'){
+  voice(587,880,.12,.048);voice(784,1175,.16,.042,.13)
+ }
  else if(kind==='item')bells([659,880,1319],.067,.078);
  else if(kind==='quest')bells([523,659,880,784,1047,1319],.129,.085);
  else if(kind==='chest'){
   voice(600,160,.1,.13,0,'triangle');voice(280,770,.34,.14,.06,'air');
   voice(190,87,.18,.09,.26);bells([392,587,784,988,1175],.085,.079,.31)
+ }else if(kind==='impact'){
+  voice(182,52,.15,.11);voice(1480,250,.095,.09,0,'air')
+ }else if(kind==='block'){
+  bells([587,880],.045,.045)
+ }else if(kind==='ultimate'){
+  voice(175,940,.23,.085,0,'air');bells([330,494,659],.052,.048);
+  if(hit){voice(175,48,.49,.13,.14,'triangle');bells([784,988,1318],.06,.043,.18)}
  }else if(kind==='special'){
   const [a,b,n]=({shadowpuff:[420,76,2],bonepup:[290,550,3],cogcritter:[680,340,5],
    runturtle:[392,784,2],flufflelgolem:[154,48,3],gemmuncher:[784,1175,4],
@@ -85,7 +95,7 @@ function gameSound(kind,id,hit=false){
    slimebun:[130,830,3],cuddlecrown:[587,146,4]})[id]||[440,880,2];
   voice(a*2,b*2,.34,.10,0,'air');
   for(let i=0;i<n;i++)voice(a*(1+i*.15),b,.19,.062,i*.055,id==='cogcritter'?'triangle':'sine');
-  if(hit){voice(190,56,.19,.105,.18);voice(1800,350,.15,.15,.18,'air')}
+  if(hit){voice(190,56,.19,.105);voice(1800,350,.15,.15,0,'air')}
  }
 }
 function relicHint(a){

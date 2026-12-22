@@ -29,3 +29,10 @@ body.inWorkshop #world{pointer-events:none}
 #studio .panel:has(.labPrompt){background:linear-gradient(140deg,#173648fa,#0a1c2afa);border:1px solid #c48c4f;box-shadow:inset 0 0 0 4px #102636,0 10px 28px #10192980}
 #studio .panel:has(.labPrompt) .chosen{background:#84eddb;color:#072738}
 #studio .panel:has(.labPrompt) .program{background:#091b26;border-color:#69dfca}
+
+@media(max-width:650px) and (orientation:portrait){
+ #studio .panel:has([data-act="hint"]) .rail{display:grid;grid-template-columns:repeat(4,1fr)}
+ #studio .row:has([data-act="hint"]){display:grid;grid-template-columns:repeat(4,1fr);margin:8px 3px}
+ #studio .row:has([data-act="hint"]) [data-act="go"]{grid-column:span 2}
+ #studio .panel:has([data-act="hint"]) button{min-height:38px}
+}

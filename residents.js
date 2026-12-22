@@ -8,17 +8,80 @@ const people=[
  ['Seller','Orchard Seller',0,-2.66,4.1,1.46,'Pack the harvest'],
  ['Apprentice','Foundry Apprentice',2,1.07,-2.49,1.51,'Sort the ore'],
  ['Astronomer','Astronomer',3,2.46,-1.34,1.62,'Read the sky'],
- ['Attendant','Pier Attendant',4,.48,3.46,1.54,'Check the pier'],
+ ['Attendant','Pier Attendant',4,-.62,4.32,1.54,'Check the pier'],
  ...(winterMarket(new Date())?[
  ['Noelle','Noelle',1,3.53,-1.37,1.48,'Cocoa cart'],
  ['Nick','Nick',1,3.78,1.48,1.65,'Clockwork toys'],
  ['Holly','Holly',4,2.03,-1.06,1.32,'Winter festival']
  ]:[])
 ].map(([id,npc,i,x,z,h,task])=>({id,npc,i,x:x+islands[i][0],z:z+islands[i][1],h,task,yaw:Math.atan2(-x,-z),near:false,wave:-10}))
+// Each island story is optional. The first flag remembers the clue, the second
+// preserves the resident's account even after the beacon quest is complete.
+const islandStories=[
+ {id:'petal-post',i:0,dx:-3.5,dz:.55,person:'Seller',title:'The petal post',
+  clue:'Look for a folded petal on the path south of Petal House.',
+  find:'A petal folded like an envelope! Inside is a tiny peach seed.',
+  lore:'Before we had bridges, we sent seeds in folded petals. A good west wind could plant a whole orchard in Sunspire.'},
+ {id:'four-knocks',i:1,dx:-4.65,dz:.5,person:'Nia',title:'Four knocks',
+  clue:'Listen on the plaza between Beacon Hall and the fountain.',
+  find:'A pipe under the stones taps four times. The last tap is barely a whisper.',
+  lore:'My gran laid a pipe to each bridge. She tapped them every morning. If one went quiet, she knew where the frost had settled.'},
+ {id:'last-shift',i:2,dx:-4.65,dz:.55,person:'Apprentice',title:'The last shift',
+  clue:'Search the ground south of Brass Foundry, west of the rails.',
+  find:'A brass token has a tiny paw print where the shift number should be.',
+  lore:'That was our smallest cart driver! Cog Critter took the last shift so the apprentices could watch the sunset from the loading quay.'},
+ {id:'wandering-star',i:3,dx:-1,dz:-3.6,person:'Astronomer',title:'The wandering star',
+  clue:'Look between Star Archive and the great golden rings.',
+  find:'A star chart shows a dotted trail that ends right here.',
+  lore:'I spent a winter following that star. At dawn it landed on my telescope and yawned. I had mapped the nightly rounds of a Lantern Wisp.'},
+ {id:'warm-thread',i:4,dx:-2.45,dz:.75,person:'Attendant',title:'The warm thread',
+  clue:'Look for a blue thread on the path from Glacier Lodge toward the pier.',
+  find:'A piece of blue wool holds three knots, each a little farther from the last.',
+  lore:'In a whiteout we ran a wool line from the pier to the lodge. The knots get closer together on the way home. You could find the fire with your eyes shut.'}
+].map(s=>({...s,x:islands[s.i][0]+s.dx,z:islands[s.i][1]+s.dz,
+ resident:people.find(p=>p.id===s.person),key:'story:'+s.id,clueKey:'clue:'+s.id}));
+function storyGoal(s){
+ const seen=progress.has(s.clueKey),point=seen?s.resident:s;
+ return {x:point.x,z:point.z,i:s.i,story:s,label:seen?'Ask '+s.resident.npc:s.title,
+  hint:seen?'Bring the clue to '+s.resident.npc:s.clue}
+}
+function storyJournal(track){
+ const count=islandStories.filter(s=>progress.has(s.key)).length;
+ return '<details id="islandStories" '+(islandStories.some(s=>s.key===pin)?'open':'')+'><summary>Island stories · '+count+' / '+islandStories.length+'</summary>'+
+ (count<islandStories.length?'<p>Optional · Find the sparkle, press E and bring the clue to a resident.</p>':'')+
+ islandStories.map(s=>{
+  const done=progress.has(s.key),found=progress.has(s.clueKey);
+  return '<section>'+(done?'':track(s.key))+'<small>'+districts[s.i]+' · '+sites[s.i][0]+'</small><br><strong>'+(done?'✓ ':'')+s.title+'</strong><p>'+
+   (done?s.resident.npc+' — '+s.lore:found?s.find+' Ask '+s.resident.npc+'.':s.clue)+'</p></section>'
+ }).join('')+'</details>'
+}
+function inspectStory(s){
+ mark(s.clueKey);pin=s.key;gameSound('near');
+ say(s.find+' Ask '+s.resident.npc+'.',6)
+}
+function tellStory(s){
+ speaker=s.resident;if(pin===s.key)pin=null;
+ if(!progress.has(s.key)){mark(s.key);gameSound('quest')}
+ talk(s.resident.npc+' / '+s.title,s.lore+'<br><br>Quests · Island stories'+(winterReplay?' · Temporary replay':durable?' · Saved':' · Session only'),[])
+}
 const helperCog={x:-2.63,z:4.96,npc:'Cog Critter'};
 // Sample the GLB clips by distance travelled. Blend local rotations before
 // composing the hierarchy so limbs stay the same length when changing speed.
-function stridePose(m,t,phase,walk,run){
+function stridePose(m,t,phase,walk,run,body=null){
+ const air=body?.airMix||0;
+ const landing=Math.sin(Math.PI*(body?.landTime||0)/.16)**2;
+ // One airborne stride per impulse. Trade leading legs, then reach for the ground.
+ const u=body?.jumpPhase??Math.max(0,Math.min(1,(9-(body?.vy||0))/18));
+ const lead=(Math.sin(phase)>=0?1:-1)*(body?.jumps===2?-1:1);
+ // Carry momentum through a second press instead of snapping to straight legs.
+ const previous=body?.launchPhase||0;
+ const blend=body?.jumps===2?Math.min(1,u/.14):1;
+ const cycle=Math.sin(tau*u),last=Math.sin(tau*previous);
+ const sweep=cycle*blend-last*(1-blend);
+ const tuck=Math.sin(Math.PI*u)*blend+Math.sin(Math.PI*previous)*(1-blend);
+ const reach=Math.max(0,-cycle)*blend+Math.max(0,-last)*(1-blend);
+ const drive=.78*sweep+.18*tuck*(2*blend-1);
+ walk*=1-air;
  const {Idle,Walk,Run}=m.clips,n=m.pivots.length;
  const out=new Float32Array(n*16),local=new Float32Array(16);
  const idle=(t/3%1+1)%1*48,step=(phase/tau%1+1)%1*48;
@@ -31,6 +94,32 @@ function stridePose(m,t,phase,walk,run){
  }
  for(let k=0;k<n;k++){
   let x=sample(k*4),y=sample(k*4+1),z=sample(k*4+2),w=sample(k*4+3);
+  // Pitch in parent space, keeping the authored elbow and wrist chain intact.
+  // Emphasize the swing leg only, keeping the planted foot on the ground.
+  const sprint=run*walk;
+  let pitch=0;
+  if(k===1)pitch=.36*run*walk+.16*air+.19*landing;
+  if(k===3)pitch=-.26*run*walk-.11*air-.13*landing;
+  if(k>=4){
+   const limb=(k-4)%6,front=(k<10?1:-1)===lead;
+   const side=front?1:-1;
+   // Run already swings each shoulder. Only offset the extra torso lean.
+   const lift=sprint*Math.max(0,(k<10?1:-1)*Math.cos(phase));
+   if(limb===0)pitch=(side*drive*.75-.24*tuck)*air-.18*landing-.30*sprint;
+   if(limb===3)pitch=air*(-.54*tuck-side*drive*(1-.46*reach))-.22*landing-.34*lift;
+   if(limb===4)pitch=air*(1.25*tuck-side*.31*sweep-.34*reach)+.44*landing+.39*lift;
+   if(limb===5)pitch=air*(-.32*tuck+side*.24*sweep)-.22*landing+.09*lift;
+  }
+  if(pitch){
+   const c=Math.cos(pitch/2),s=Math.sin(pitch/2);
+   [x,y,z,w]=[c*x+s*w,c*y-s*z,c*z+s*y,c*w-s*x]
+  }
+  // Bank the chest into a running turn and stabilize the head above it.
+  if((k===1||k===3)&&body?.bank){
+   const half=body.bank*sprint*(k===1?-.135:.085);
+   const c=Math.cos(half),s=Math.sin(half);
+   [x,y,z,w]=[c*x-s*y,c*y+s*x,c*z+s*w,c*w-s*z]
+  }
   const s=2/(x*x+y*y+z*z+w*w);
   local.set([1-s*(y*y+z*z),s*(x*y+z*w),s*(x*z-y*w),0,
    s*(x*y-z*w),1-s*(x*x+z*z),s*(y*z+x*w),0,
@@ -39,7 +128,7 @@ function stridePose(m,t,phase,walk,run){
   for(let i=0;i<3;i++)local[12+i]=p[i]-local[i]*p[0]-local[i+4]*p[1]-local[i+8]*p[2]+(k===0?sample(n*4+i):0);
   if(k===0){
    // Interpolated knees straighten as the trainer starts or stops.
-   local[13]+=.009*walk*(1-walk);
+   local[13]+=.009*walk*(1-walk)-.008*landing;
    out.set(local);continue
   }
   for(let j=0;j<16;j++){
@@ -63,10 +152,22 @@ function residentPose(m,t,wave,phase=0,walk=0,run=0,gesture=null){
   if(k===6)rz=.32*a*Math.sin(wave*12)
   if(m.armRest){
    // Lower the straight reference arms and lift the right forearm to greet.
-   if(k===4)rz=m.armRest-.57*a
+   const lift=a*a;
+   if(k===4){rz=m.armRest-.99*lift;rx=-.04-.18*lift}
    if(k===10)rz=-m.armRest
-   if(k===5){rx=-1.16*a;rz=-.5*a}
-   if(k===6)rz=.16*a*Math.sin(wave*12)
+   if(k===5){rx=-.29*lift;rz=-1.07*lift}
+   if(k===6)rz=.078*lift*Math.sin(wave*10)
+  }
+  if(m===studioAssets.mentor){
+   const breath=Math.sin(t*1.92),explain=gesture?.explain||0;
+   if(k===2){rx=.026*breath;ry=.053*explain}
+   if(k===3){ry+=.16*explain;rx+=.044*explain*Math.sin(t*5);rz=.023*Math.sin(t*1.17)}
+   const lift=a*a;
+   if(k===4){rz=m.armRest+.012*breath-1.13*lift;rx=-.045-.22*lift}
+   if(k===5){rx=-.06-.32*lift;rz=-.96*lift}
+   if(k===6)rz=.085*lift*Math.sin(wave*10);
+   if(k===10)rz+=.34*explain;
+   if(k===11){rx=-.06-.34*explain;rz=.25*explain}
   }
   if(gesture){
    const {id,beat,tilt,age}=gesture;
@@ -158,16 +259,39 @@ function residentPose(m,t,wave,phase=0,walk=0,run=0,gesture=null){
  if(hana)hanaLegs(out,phase,walk,run);
  return out
 }
+// Freeze the simulation during dialogue. Compose the shot without changing player position.
+let conversationFocus=null;
+function frameConversation(who){
+ const a=team[0],p=speaker||(who==='Pip'?keepers[0]:who==='Mr. Cam'?camGuide:null);
+ if(!conversationFocus&&exploring&&p&&distance(a,p)<4){
+  const angle=Math.atan2(p.z-a.z,a.x-p.x);
+  // Of the two side views, keep the stall, fountain or orbital rings behind the cast.
+  const backdrop=p.id==='Noelle'?{x:5.08,z:-3.27}:p.id==='Nia'?spring:
+   p.id==='Astronomer'?{x:islands[3][0]+.6,z:islands[3][1]-4.2}:null;
+  const facing=backdrop?((backdrop.x-p.x)*S(angle)+(backdrop.z-p.z)*C(angle)>0?angle+Math.PI:angle):
+   p===keepers[0]?Math.max(-.18,Math.min(.36,Math.atan2(S(angle)*Math.sign(C(angle)),Math.abs(C(angle))))):
+   C(angle-cam.angle)<0?angle+Math.PI:angle;
+  conversationFocus={p,angle:facing,cam:{...cam},unit,yaw:p.yaw};
+  p.yaw=Math.atan2(a.x-p.x,a.z-p.z);
+  view(0);render()
+ }
+ $('talk').className=conversationFocus?'sceneTalk':''
+}
 let speaking=false,choices=[],speaker=null;
 function closeTalk(){
+ if(conversationFocus){
+  const shot=conversationFocus;conversationFocus=null;
+  Object.assign(cam,shot.cam);unit=shot.unit;shot.p.yaw=shot.yaw
+ }
  $('talk').hidden=true;paused=false;keys.clear();speaking=false;choices=[];
  if(speaker){speaker.wave=clock;speaker=null}
 }
 function answer(i){const choice=choices[i];if(choice)choice[1]()}
-function talk(who,line,actions,art=false){
+function talk(who,line,actions){
  speaking=true;paused=true;keys.clear();choices=[...actions,['Leave',closeTalk]]
+ frameConversation(who);
  const el=$('talk');el.hidden=false;
- el.innerHTML='<section>'+(art?'<img alt="Nia and Cog at the Sunspire pump" src="data:image/jpeg;base64,/*QUEST_ART*/">':'')+'<small>DUNPALS　 /　 '+(durable?'ADVENTURE':'SESSION ONLY')+'</small><h2>'+who+'</h2><p>'+line+'</p>'+choices.map(([s],i)=>'<button data-answer="'+i+'">'+(i+1)+' · '+s+'</button>').join('')+'</section>'
+ el.innerHTML='<section><small>DUNPALS　 /　 '+(durable?'ADVENTURE':'SESSION ONLY')+'</small><h2>'+who+'</h2><p>'+line+'</p>'+choices.map(([s],i)=>'<button data-answer="'+i+'">'+(i+1)+' · '+s+'</button>').join('')+'</section>'
  el.scrollTop=0;el.onclick=e=>{if(e.target.dataset.answer!==undefined)answer(+e.target.dataset.answer)}
 }
 function follow(id){pin=id;closeTalk();say('◆ '+destination().label+' • Follow the gold ring',2)}
@@ -185,7 +309,7 @@ function pumpTrial(hard=false){
  const ask=()=>talk('Nia  /  Valve test','Cog starts at valve '+start+' facing right. Step moves one space. Turn reverses him in place.\n\n'+plan.join('  →  ')+'\n\nWhich valve will he reach? Select a valve below.', [0,1,2,3].map(n=>['Valve '+n,()=>{
   if(n!==tile)return talk('Nia','Cog reached valve '+tile+'. Here’s where he stood after each command.\n\n'+plan.map((a,j)=>a+' → '+trace[j]).join('    ')+'\n\nRemember, a turn changes direction only.',[['Retry',ask]])
   mark(hard?'pump-master':'pump');if(pin==='Nia')pin=null;
-  talk('Nia',hard?'Perfect reverse sequence. You earned the Valve Master badge.':'That’s the one! Cog tightened the valve. Look for the glow on the water and crystal. You earned the Sunspire Pump badge.',[['See the fountain',closeTalk]],true)
+  talk('Nia',hard?'Perfect reverse sequence. You earned the Valve Master badge.':'That’s the one! Cog tightened the valve. Look for the glow on the water and crystal. You earned the Sunspire Pump badge.',[['See the fountain',closeTalk]])
  }]))
  ask()
 }
@@ -198,11 +322,13 @@ const favors={
  Nick:['My toy flashes red, gold, red, gold. Which color comes next?', ['Gold','Red'],1,'The pair repeats from red.','Visit Holly in Frostveil for a winter stamp.'],
  Holly:['I need one bell per guest. Nine guests, seven bells. How many more?', ['Two','Three'],0,'Seven plus two makes nine.','Noelle is at the Sunspire market.']
 }
-function meet(p){
- speaker=p
+function meet(p,skipStory=false){
+ speaker=p;
+ const pending=!skipStory&&islandStories.find(s=>s.resident===p&&progress.has(s.clueKey)&&!progress.has(s.key));
+ if(pending)return talk(p.npc,pending.find,[['Ask about the clue',()=>tellStory(pending)],[p.task,()=>meet(p,true)]])
  if(p.id==='Nia'){
   const fixed=progress.has('pump')
-  return talk('Nia  /  Waterworks Keeper',fixed?'The pump is still holding! Want to test Cog on a longer sequence?':(progress.has('pump-start')?'Mr. Cam sent you! ':'')+'I’m Nia. Cog has the wrench. Help me predict which valve he’ll reach to steady the fountain.',[[fixed?'Reverse trial':'Help Cog',()=>pumpTrial(fixed)]],true)
+  return talk('Nia  /  Waterworks Keeper',fixed?'The pump is still holding! Want to test Cog on a longer sequence?':(progress.has('pump-start')?'Mr. Cam sent you! ':'')+'I’m Nia. Cog has the wrench. Help me predict which valve he’ll reach to steady the fountain.',[[fixed?'Reverse trial':'Help Cog',()=>pumpTrial(fixed)]])
  }
  const [q,opts,correct,why,hint]=favors[p.id],flag='met'+p.id;
  const greet=()=>talk(p.npc,q,opts.map((s,i)=>[s,()=>{

@@ -13,6 +13,24 @@ for(const clip of Object.values(m.clips)) for(const hand of [6,12]){
  const q=frame=>frame.slice(hand*4,hand*4+4)
  for(const frame of clip) assert.deepEqual(q(frame),q(clip[0]))
 }
+for(const vy of [9,0,-9]){
+ const M=pose(m,1,1,.2,1,{vy,airMix:1})
+ assert(M.every(Number.isFinite))
+ for(const k of [4,5,6,7,8,9,10,11,12,13,14,15]){
+  const pivot=m.pivots[k],parent=m.parents[k]
+  const at=(bone,row)=>pivot.reduce((v,x,j)=>v+x*M[16*bone+4*j+row],M[16*bone+12+row])
+  for(let r=0;r<3;r++)assert(Math.abs(at(k,r)-at(parent,r))<.00001,'joint separation')
+ }
+}
+// Check the actual ankle positions across both halves of the jump.
+for(const jumps of [1,2]){
+ const stride=[.23,.5,.75].map(jumpPhase=>{
+  const M=pose(m,1,1,0,1,{jumps,jumpPhase,airMix:1})
+  const ankle=k=>m.pivots[k].reduce((z,x,j)=>z+x*M[16*k+4*j+2],M[16*k+14])
+  return ankle(9)-ankle(15)
+ })
+ assert(stride[0]*stride[2]<0 && Math.abs(stride[0]-stride[2])>.3,id+' airborne leg sweep')
+}
 let count=0
 for(const [walk,run] of [[0,0],[1,0],[1,1],[.5,.5]]){
  let arms=[[],[]],feet=[[],[]],lateral=[[],[]]

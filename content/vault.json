@@ -1,0 +1,51 @@
+[
+  {
+    "id": "steps",
+    "title": "Three Steps",
+    "tiles": 4,
+    "dummies": [],
+    "limit": 3,
+    "lesson": "Reach the glowing fourth tile. Step moves Cog one tile right."
+  },
+  {
+    "id": "clunk",
+    "title": "Clunk",
+    "tiles": 4,
+    "dummies": [
+      3
+    ],
+    "limit": 3,
+    "lesson": "Stop beside the dummy. Bump hits the next tile without moving."
+  },
+  {
+    "id": "too-close",
+    "title": "Too Close",
+    "tiles": 3,
+    "dummies": [
+      2
+    ],
+    "limit": 3,
+    "lesson": "The dummy moved closer. Fix the old plan. Empty slots are fine."
+  },
+  {
+    "id": "gate",
+    "title": "Gate Trial",
+    "tiles": 6,
+    "dummies": [
+      2,
+      5
+    ],
+    "limit": 6,
+    "lesson": "Clear both dummies in six commands. Finish on brass tile 5. Bump hits the next tile without moving Cog."
+  },
+  {
+    "id": "first-gate",
+    "title": "Cog’s First Gate",
+    "tiles": 4,
+    "dummies": [
+      2
+    ],
+    "limit": 4,
+    "lesson": "Get Cog to the gold finish. Step moves him one tile to the right."
+  }
+]

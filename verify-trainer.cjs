@@ -42,3 +42,20 @@ for(const run of [0,1])for(const side of [-1,1]){
  }
 }
 console.log('Both boots roll from heel to toe during walking and running')
+
+// Every shipped Pal should settle facing the trainer after yielding sideways.
+const roster=Object.keys(require('./content/pal-art.lock.json'))
+const lengths=new Function(source.slice(source.indexOf('const followStride='),source.indexOf('function faceTrail'))+';return followStride')()
+assert.deepEqual(Object.keys(lengths).sort(),roster.sort())
+for(const id of roster){
+ const tick=follow(distance,ok,ok,ok,'maya'),a={id,x:0,z:0}
+ const p=tick(a,1/60)
+ Object.assign(p,{x:.95,z:0,yaw:Math.PI/2,sidestep:.04,path:[],speed:0})
+ for(let i=0;i<90;i++){
+  const yaw=p.yaw
+  tick(a,1/60)
+  assert(Math.abs(p.yaw-yaw)<=9/60+1e-8,id+' snapped on turn')
+ }
+ assert(Math.cos(p.yaw+Math.PI/2)>.999&&p.walk<.001&&Math.abs(p.bank)<.001,id+' did not settle')
+}
+console.log(roster.length,'Pal follow profiles and idle turns passed')

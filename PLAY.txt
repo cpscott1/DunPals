@@ -14,10 +14,6 @@ Tracking resets on reload. Your saved quest progress is independent.
 
 Drag to orbit, scroll to zoom, R to face north, V to switch to the fixed view.
 Movement follows the camera. The minimap stays north-up. Combat zooms out automatically.
-Record starts a silent gameplay capture in supported browsers. Stop & save downloads it.
-For a test run, start recording in Adventure, visit Lyra, cross the west bridge,
-return to the compass and select Menu → Main menu → Battle Arena. Save after a full duel. Repeat with V.
-Log the device, viewport, ready time and FPS in each mode with recording off.
 SunspireStall.png is an offline geometry preview without real-time lighting or HUD.
 Follow Pip from the east bridge up to the striped awning. Try walking both ways.
 Talk to Lyra with E. Walk to the worn steps to switch to the Beacon Hall prompt.
@@ -29,16 +25,21 @@ The stone is a fitted Meshy model. The flowing water and crystal run in-game.
 
 MR. CAM’S CLOCKWORK WORKSHOP
 In Adventure, stand on the Sunspire compass and press M to face the clocktower.
-Walk forward with W to the gold and teal ring. Press E to enter, then Open hatch.
-The Workshop button also opens the courtyard. Press R in Adventure to reset the camera.
-Mr. Cam can demonstrate the first plan. His demo does not count as your win.
-Pick Step (1) or Bump (2). Click a filled slot to remove that command.
-From Room 1b onward, predict Cog’s final tile before running. A wrong guess
-does not cost a turn. Trace advances one command at a time. Backspace undoes.
-Escape returns to the room list, then back to the main game.
-After the Gate Trial, replay any room to save one plan or use a Lookahead
-Tick. Saving replaces the previous plan. Load it in the room it came from.
-Three ticks are awarded once per save. Voice uses your browser’s speech feature.
+Walk forward with W to the gold and teal ring. Press E to enter, then E again
+to start Cog’s First Gate. You can also enter from Workshop on the main menu.
+Reach the gold finish in four commands. Step (1) moves Cog one tile. Bump (2)
+clears a dummy directly ahead without moving. No prediction is needed.
+Hint helps with your next command. Backspace undoes. Click a slot to remove
+it. Run plays your plan. Trace lets you watch one command at a time.
+Escape returns to Rooms, then to the game. The shield bench is always open.
+
+The original four Vault rooms are optional. Quick tutorial demonstrates
+Three Steps. In rooms 1b, 1c and the advanced Gate Trial, predict Cog’s
+last tile before running. A wrong guess does not cost a turn.
+Clearing First Gate or the advanced Gate Trial earns the Workshop Pin,
+one saved plan slot and three Lookahead Ticks, once per save. Use them
+in the optional rooms. Saving replaces your previous plan. Load it in
+the room it came from.
 Adventure-Scale.png shows offline model views without the interface.
 
 Choose a fighter. Adventure starts in Sunspire Court. Walk northwest to Lyra
@@ -82,7 +83,7 @@ Time — Cycle (6 minutes), Day, Dusk, Night, Dawn
 Weather — Auto, Clear, Rain, Snow, Fog
 Effects — Full or Low (lower resolution, fewer particles and distant trees)
 Sound — Off by default. Enable for wind, rain, water and district ambience.
-Escape pauses the world and sound. The built-in recording stays silent.
+Escape pauses the world and sound.
 DunPals-Weather.png is an offline lighting comparison with approximate shading.
 
 HUMAN RESIDENTS • SUNSPIRE REPAIR

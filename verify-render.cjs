@@ -9,6 +9,14 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
  await vm.runInContext(js,context)
  assert(tick,get('msg').textContent);tick(10);get('confirmTrainer').onclick()
  const run=code=>vm.runInContext(code,context)
+ // A foreground roof must clear the fighters in both projections.
+ for(const classic of [false,true]){
+  run('beginBoss(1);cam.classic='+classic+';cam.angle=0;view(0)')
+  assert(run('blocksFight(guild,team[0].x,0,team[0].z+3,4,0)'))
+  assert(!run('blocksFight(guild,team[0].x,0,team[0].z-3,4,0)'))
+  assert(!run('blocksFight(guild,20,0,3,4,0)'))
+ }
+ run('cam.classic=false')
  // Count model submissions, excluding drawArrays terrain. No GPU timing inferred.
  for(const low of [false,true]){
   for(const [zone,x,z] of [['Sunspire',0,0],['Bloomfall',-25.5,-.77],['Emberwatch',23,0],['Frostveil',0,23],['Astral',0,-23]]){

@@ -11,6 +11,11 @@ context.Date=class extends Date{constructor(...args){super(...(args.length?args:
  assert(tick,get('msg').textContent);tick(10);get('confirmTrainer').onclick()
  const run=code=>vm.runInContext(code,context)
  get('tour').onclick();get('skipStory').onclick();get('advance').onclick();tick(25)
+ const pier=run("people.find(p=>p.id==='Attendant')")
+ assert(Math.hypot((pier.x-2.25)/3.8,(pier.z-25)/2.54)>1.1,"Pier attendant must be on shore")
+ assert.equal(run("marketHeight(1.34,25.15)"),.20,"Pier walking height must match the boards")
+ assert.equal(run("marketHeight(.48,26.46)"),0,"Deck must end before the pond")
+ assert(run("plantings.every(([,x,,z])=>Math.hypot(x-.6,z+27.2)>1.2)"),"Keep the Astrarium crystal clear")
  // Include seasonal residents, keepers and Cog, even outside the winter event.
  for(const p of run('[...people,...keepers,camGuide,helperCog]')){
   for(const [kind,x,,z,h] of run('plantings')){
@@ -21,6 +26,12 @@ context.Date=class extends Date{constructor(...args){super(...(args.length?args:
    if(kind==='IceSpire')assert(Math.hypot(x-p.x,z-p.z)>h*.23+1.32)
   }
  }
+ // Hold the feet fixed during the teaching gesture and check the hand moves.
+ const neutral=run('residentPose(studioAssets.mentor,.75,-1)')
+ const lesson=run('residentPose(studioAssets.mentor,.75,-1,0,0,0,{explain:1,beat:0,tilt:0})')
+ assert(lesson.every(Number.isFinite))
+ assert.deepEqual(lesson.slice(13*16),neutral.slice(13*16))
+ assert.notDeepEqual(lesson.slice(12*16,13*16),neutral.slice(12*16,13*16))
  const poses={},fits=JSON.parse(fs.readFileSync(__dirname+'/art/strides/fits.json','utf8'))
  const tasks=new Set()
  for(const id of ['Nia','Seller','Apprentice','Astronomer','Attendant','Noelle','Nick','Holly','mentor']){
@@ -50,9 +61,34 @@ context.Date=class extends Date{constructor(...args){super(...(args.length?args:
  run("journal()");get('pinNia').onclick();assert.equal(run("destination().id"),'Nia')
  run("Object.assign(team[0],{x:2.5,z:2.5});onkeydown({code:'KeyG'});answer(0);answer(0)")
  assert(run("pin==='Nia'&&progress.has('pump-start')&&!paused"))
- run("Object.assign(team[0],{x:-1.8,z:3.95});interact();answer(0);answer(3)")
- assert(run("speaking&&!progress.has('pump')"))
- run("answer(0);answer(2);answer(0)")
+ run("Object.assign(team[0],{x:-1.8,z:3.95});cam.classic=false;reduceMotion=false;interact()")
+ const niaShot=run('conversationFocus')
+ assert(niaShot&&niaShot.p.id==='Nia')
+ for(const choice of [0,3,0,2]){
+  assert.equal(get('talk').className,'sceneTalk')
+  assert(!get('talk').innerHTML.includes('<img'))
+  assert.equal(run('conversationFocus'),niaShot)
+  run('answer('+choice+')')
+  if(choice===3)assert(run("speaking&&!progress.has('pump')"))
+ }
+ assert(!get('talk').innerHTML.includes('<img'))
+ assert.equal(run('conversationFocus'),niaShot)
+ run('answer(0)')
+ assert.equal(run('conversationFocus'),null)
+
+ for(const [id,x,z] of [['Noelle',5.08,-3.27],['Astronomer',.6,-27.2],['Nia',-4.58,4.58]]){
+  for(const mode of ['classic','reduced','orbit'])for(const side of [-1,1]){
+   assert(run(`(()=>{
+    cam.classic=${mode==='classic'};reduceMotion=${mode==='reduced'};cam.angle=Math.PI;
+    const p=people.find(q=>q.id==='${id}');
+    Object.assign(team[0],{x:p.x+${side},z:p.z});view(0);
+    const before=JSON.stringify(cam);meet(p);
+    const clear=conversationFocus?.p===p&&(${x}-p.x)*cam.s+(${z}-p.z)*cam.c<=0;
+    closeTalk();return clear&&JSON.stringify(cam)===before
+   })()`))
+  }
+ }
+ run("Object.assign(team[0],{x:-1.8,z:3.95});cam.angle=0;view(0)")
  assert(run("progress.has('pump')&&!paused"))
  run("interact();answer(0);answer(1);closeTalk()")
  assert(run("progress.has('pump-master')"))

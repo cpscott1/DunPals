@@ -1137,6 +1137,7 @@ function destination(){
  if(pin==='Seller'&&packing)return packGoal();
  if(pin==='Apprentice'&&loading)return craneGoal();
  if(pin==='Astronomer'&&gazing)return scopeGoal();
+ if(pin==='Attendant'&&hopping)return hopGoal();
  const resident=people.find(p=>p.id===pin);if(resident)return {...resident,label:resident.npc};
  if(pin===null)return null;
  const story=islandStories.find(s=>s.key===pin);
@@ -1163,13 +1164,14 @@ function travel(i){
  escort=null;
  rewardAt=null;
  const a=team[0];Object.assign(a,fighter(a.id,0),{x:islands[i][0]+(i===3?1:0),z:islands[i][1]+(i===3?2.75:0)});
- letGo();checkpoint=i;cx=a.x;cz=a.z;keys.clear();say(districts[i]+' • '+sites[i][0],1.6)
+ // Arrive on top of the Frostveil pier, not inside it.
+ letGo();dropHop();a.y=marketHeight(a.x,a.z);checkpoint=i;cx=a.x;cz=a.z;keys.clear();say(districts[i]+' • '+sites[i][0],1.6)
 }
 const sunChest={x:5.32,z:2.57};
 function interaction(a){
  const g=skyGoal(a);
  if(g&&distance(a,g)<1.55)return {i:0,sky:g,verb:g.sky===2&&!skyReady()?'Hold C near Mist Kitty':g.label};
- const task=basketNear(a)||craneNear(a)||scopeNear(a);if(task)return task;
+ const task=basketNear(a)||craneNear(a)||scopeNear(a)||hopNear(a);if(task)return task;
  const person=people.filter(p=>distance(a,p)<1.32).sort((p,q)=>distance(a,p)-distance(a,q))[0]||(distance(a,helperCog)<1.05&&nearCog()?people[0]:null);
  if(!progress.has('sun-chest')&&distance(a,sunChest)<1.25&&a.y<1.2)return {i:1,chest:true,verb:'Open Sunspire chest'};
  if(distance(a,meadowGuard)<1.48)return {guarded:true,verb:'Meet Rune Turtle'};
@@ -1195,6 +1197,7 @@ function interact(){
  if(near.basket)return packBasket(near.index);
  if(near.crane)return cranePanel();
  if(near.scope)return grabArm();
+ if(near.hop)return toggleHop();
  if(near.guarded)return talk('Rune Turtle',logPal('runturtle')+'<br>'+(progress.has('meadow-friend')?'Rune Turtle taps its shell. Another friendly round?':'A guarded Pal raises its shell. Hold L before the hit, then release and counter with J or K. No lives at risk.'),[
   ['Friendly duel',()=>{closeTalk();startPractice(false,true,true)}],
   ['Give space',()=>{closeTalk();say('Rune Turtle relaxes. The path is open.',3)}]]);
@@ -1630,7 +1633,7 @@ onkeydown=e=>{
  if(e.code==='KeyP'&&exploring&&a.id==='shadowpuff'){greetPuff();return}
  if(e.code==='KeyH'&&exploring){showPetal();return}
  if(e.code==='KeyE'&&exploring){interact();return}
- if(e.code==='Space')jump(a);
+ if(e.code==='Space'&&!hopJump(a))jump(a);
  if(e.key==='Shift'||/^Shift(Left|Right)$/.test(e.code)){
   if(exploring){
    if(!a.shiftPress||!keys.has(a.shiftPress.code)||a.shiftPress.code===e.code)
@@ -1683,6 +1686,7 @@ function ground(x,z){
 }
 // The market slopes on all four sides. Match its triangulated corners exactly.
 function marketHeight(x,z){
+ const ice=floeFloor(x,z);if(ice!==null)return ice;
  // The thirteen pier boards run from x=-1.8735 to 2.5135 at deck level .20.
  if(z>=24.16&&z<=25.64&&x>=-1.8735&&x<=2.5135)return .20;
  // Emberwatch deck and eastern steps match the Blender profiles.
@@ -2800,7 +2804,7 @@ function step(dt){
  if(p.dodge&&!dx&&!dz){dx=Math.sin(p.yaw);dz=Math.cos(p.yaw)}
  const oldX=p.x,oldZ=p.z;
  let old=p.y,oldFloor=marketHeight(p.x,p.z);
- if(!exploring||p.side||!pushArm(p,dx,dz,dt))moveBody(p,(dx/length*speed+p.vx)*dt,(dz/length*speed+p.vz)*dt,!p.hit&&(dx||dz)&&Math.hypot(p.vx,p.vz)<1);
+ if(!exploring||p.side||!pushArm(p,dx,dz,dt)&&!stepHop(p,dx,dz,dt))moveBody(p,(dx/length*speed+p.vx)*dt,(dz/length*speed+p.vz)*dt,!p.hit&&(dx||dz)&&Math.hypot(p.vx,p.vz)<1);
  if(exploring&&trainer){
   const moved=Math.hypot(p.x-oldX,p.z-oldZ);
   const grounded=!p.jumps&&Math.abs(old-oldFloor)<.045&&ground(oldX,oldZ);
@@ -2842,7 +2846,7 @@ function step(dt){
  if(exploring){
   const next=delivery(routeTime+dt);
   if(distance(a,next)>.77||distance(a,next)>distance(a,delivery(routeTime)))routeTime+=dt;
-  stepCourt(dt);stepPacking(a);stepCrane(dt);stepScope(dt);exploreStep(a);followPal(a,dt)
+  stepCourt(dt);stepPacking(a);stepCrane(dt);stepScope(dt);stepIce(dt);exploreStep(a);icePal(a,dt)||followPal(a,dt)
  }
 }
 /*SPECIALS*/
@@ -3005,7 +3009,7 @@ function render(){
  gl.uniform3f(u('courier'),pip.x,exploring&&distance(pip,team[0])<13&&!behindWorkshop(pip)?pip.y:-50,pip.z);
  gl.uniform1i(u('land'),1);gl.uniform1f(u('time'),clock);gl.uniform3f(u('base'),-cam.x,0,-cam.z);
  gl.bindVertexArray(landVAO);gl.drawArrays(gl.TRIANGLES,0,terrain.length/7);
- drawValve();drawOrchard();drawOre();drawScope();
+ drawValve();drawOrchard();drawOre();drawScope();drawIce();
  gl.uniform1i(u('land'),0);
  const fighting=playing&&!exploring&&!demo&&!trialState;
  const halfW=(width/2+3)/unit,halfH=(height/2+3)/unit;

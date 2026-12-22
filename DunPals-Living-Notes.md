@@ -277,6 +277,18 @@ Logged after the fact from commit 54794d9. Added the Waterworks Crew flow test a
 - **Art:** Telescope and signs are built in code. No credits used.
 - **Open:** Child playtest. Ask whether players count the clicks or only follow the arrows. The trainer has no arm pushing pose yet. Pier Attendant and the festival hosts still ask quiz questions.
 
+### 2026-12-22 — Ice hop replaces the Pier Attendant quiz
+
+- **Choice:** Cam picked layout C, the ice hop, from three layouts staged at the Frostveil pier.
+- **Change:** New icehop.js. Ten numbered floes cross the pond in five pairs. Players count by 2s going east and by 3s coming back, aiming with W or S and hopping with Space. A wrong floe dips, explains the difference and returns the trainer to the last good floe. The Attendant then asks what comes after 15.
+- **View:** The camera tilts down and moves in while hopping, then returns to the player's own view. The Pal walks along the snow so it never covers a number.
+- **Moved:** Holly stands farther east, clear of the landing bank.
+- **Saves:** Uses the existing metAttendant flag. Older quiz clears stay friends and can hop again. An unfinished trip is not saved.
+- **Also fixed:** Respawning in Frostveil placed the trainer inside the pier, so they fell through and respawned in a loop. Arrivals now start at deck height on every island.
+- **Retest:** verify-icehop.cjs covers walking to the bank, wrong first and later floes, stopping, both trips, 30 and 60 updates a second, the final question, fixed camera, reduced motion and arrivals on all five islands. Reviewed at 1100 x 700, 390 x 844 and 844 x 390 in headless Chrome.
+- **Art:** Floes and numbers are built in code. No credits used.
+- **Open:** Child playtest. Each hop has two choices, so watch for guessing. All four island neighbors now have hands-on jobs. The festival hosts still ask quiz questions.
+
 ### New entry template
 
 - **Date / build:**

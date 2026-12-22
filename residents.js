@@ -12,7 +12,7 @@ const people=[
  ...(winterMarket(new Date())?[
  ['Noelle','Noelle',1,3.53,-1.37,1.48,'Cocoa cart'],
  ['Nick','Nick',1,3.78,1.48,1.65,'Clockwork toys'],
- ['Holly','Holly',4,2.03,-1.06,1.32,'Winter festival']
+ ['Holly','Holly',4,6.6,-1.06,1.32,'Winter festival']
  ]:[])
 ].map(([id,npc,i,x,z,h,task])=>({id,npc,i,x:x+islands[i][0],z:z+islands[i][1],h,task,yaw:Math.atan2(-x,-z),near:false,wave:-10}))
 // Each island story is optional. The first flag remembers the clue, the second
@@ -81,7 +81,7 @@ const crewDay=[['fountain','workshop',12],['market','crate',12],['lawn','crate',
 const courtWalk=.82;
 let courtBeat=0,courtHold=0,courtPlan=repairDay;
 function resetCourt(){
- packing=loading=gazing=null;
+ packing=loading=gazing=hopping=null;
  courtBeat=courtHold=0;courtPlan=progress.has('crew-friend')?crewDay:repairDay;
  for(const [p,name] of [[people[0],'fountain'],[camGuide,'workshop']]){
   const {x,z,look}=courtStops[name];
@@ -563,7 +563,7 @@ const favors={
  Seller:['Every basket is full! Four baskets, with three peaches in each. How many did we pack?', ['Seven','Twelve'],1,'Four groups of three make twelve.','The next petal hunt starts near the west grove.'],
  Apprentice:['', [],0,'','Tock needs two cogs. Check the northeast lookout.'],
  Astronomer:['', [],0,'','One star rests on the west rim. The other is by the northeast pillars.'],
- Attendant:['I check every second board, starting at 2. After 2 and 4, which comes next?', ['Board 5','Board 6'],1,'Each check adds two.','Reef last saw a shard by the southeast ice.'],
+ Attendant:['', [],0,'','Reef last saw a shard by the southeast ice.'],
  Noelle:['Two mugs per tray. I have three trays. How many mugs?', ['Six','Five'],0,'Three pairs make six.','Find Nick near the workshop for the next festival stamp.'],
  Nick:['My toy flashes red, gold, red, gold. Which color comes next?', ['Gold','Red'],1,'The pair repeats from red.','Visit Holly in Frostveil for a winter stamp.'],
  Holly:['I need one bell per guest. Nine guests, seven bells. How many more?', ['Two','Three'],0,'Seven plus two makes nine.','Noelle is at the Sunspire market.']
@@ -594,6 +594,7 @@ function meet(p,skipStory=false){
  if(p.id==='Seller'&&meetSeller(p))return;
  if(p.id==='Apprentice')return meetApprentice(p);
  if(p.id==='Astronomer')return meetAstronomer(p);
+ if(p.id==='Attendant')return meetAttendant(p);
  const [q,opts,correct,why]=favors[p.id],flag='met'+p.id;
  const greet=()=>talk(p.npc,q,opts.map((s,i)=>[s,()=>{
   if(i!==correct)return talk(p.npc,'Almost. '+why,[['Try again',greet]])

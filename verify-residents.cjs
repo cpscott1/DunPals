@@ -113,6 +113,10 @@ context.Date=class extends Date{constructor(...args){super(...(args.length?args:
    run("meet(people.find(p=>p.id==='Apprentice'));answer(0);loading.round=2;loading.aboard=loading.base=6;Object.assign(team[0],craneStand);interact();answer(1);clock+=9;stepLoading()")
    assert(run("progress.has('metApprentice')&&loading===null"));run('closeTalk()');continue
   }
+  if(id==='Attendant'){
+   run("meet(people.find(p=>p.id==='Attendant'));answer(0);hopping.done=true;meet(people.find(p=>p.id==='Attendant'));answer(0);answer(0);answer(1)")
+   assert(run("progress.has('metAttendant')&&hopping===null"));run('closeTalk()');continue
+  }
   if(id==='Astronomer'){
    run("meet(people.find(p=>p.id==='Astronomer'));answer(0);gazing.done=true;meet(people.find(p=>p.id==='Astronomer'));answer(0);answer(0);answer(2)")
    assert(run("progress.has('metAstronomer')&&gazing===null"));run('closeTalk()');continue

@@ -105,6 +105,13 @@ and press E or Space to let go. The telescope clicks once every quarter turn.
 Visit the Comet, then the Moon, then go all the way around to the Moon again.
 Tell the Astronomer how many quarter turns make a full circle.
 
+ICE HOP • FROSTVEIL
+Talk to the Pier Attendant south of the pier, then press E on the snowy bank at
+the west end of the pond. W aims at the floe by the snow and S aims at the one
+beside the pier. Space hops. Count by 2s going across and by 3s coming back.
+A wrong floe dips and sends you back to the last good one. No lives are lost.
+Press E to stop. Tell the Pier Attendant which number would come next.
+
 HUMAN RESIDENTS • SUNSPIRE REPAIR
 Open Adventure and press Q. Select Track beside Nia, then follow the gold ring
 southwest to the fountain. Press E beside Nia or Cog. Choose an answer with
@@ -117,7 +124,7 @@ prediction lights the fountain and earns the Sunspire Pump badge. Return to
 Nia for the reverse trial and Valve Master. Badges appear in the journal.
 
 Track the Orchard Seller in Bloomfall, Foundry Apprentice in Emberwatch,
-Astronomer in the Astrarium and Pier Attendant in Frostveil for short puzzles.
+Astronomer in the Astrarium and Pier Attendant in Frostveil for hands-on jobs.
 December 1 through January 6 (local date), visit Noelle at the Sunspire market,
 Nick outside the workshop and Holly in Frostveil. Solve all three for the
 Winter Festival badge. The four DunPal keepers still handle beacon quests.

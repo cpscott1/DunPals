@@ -224,6 +224,7 @@ Logged after the fact from commit 54794d9. Added the Waterworks Crew flow test a
 - **Change:** Nia and Mr. Cam share one timetable in residents.js. Before the crew forms, Nia works both sides of the fountain while Mr. Cam goes between the workshop and the supply crate. After the crew forms, Nia adds the market and south lawn, and Mr. Cam joins her at the fountain. Both stop and face a player within 1.9 units. New lines at the market, lawn, crate and fountain check. Cog stays at the fountain and does not answer for Nia while she is away. Reduced motion keeps both still.
 - **Art:** Existing models and procedural walk. No new meshes or clips.
 - **Retest:** verify-routines.cjs runs both timetables at 20, 60 and 120 Hz for spacing, collision, greeting, dialogue and resuming. Reviewed walking and working poses in headless Chrome at 1100 x 700.
+- **Found and fixed:** Characters render over scenery, so Mr. Cam at the crate looked like he stood on the workshop roof from the Frostveil and Emberwatch bridges. He is skipped while the building blocks him. The Courier Bone Pup has the same older issue and still needs a fix.
 - **Open:** Human motion review, school device test. The timetable does not follow the day and night lighting. Other residents still stand in place.
 
 ### New entry template

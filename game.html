@@ -2990,7 +2990,7 @@ function render(){
   if(!conversationFocus){ctx.save();ctx.fillStyle='#0d2339eb';ctx.fillRect(lx-29,ly-15,58,21);
   ctx.fillStyle='#8affef';ctx.fillText('YOU ▼',lx,ly);ctx.restore()}
  }
- if(exploring&&(!conversationFocus||conversationFocus.p===camGuide)&&distance(team[0],camGuide)<11)lab.guide(clock);
+ if(exploring&&(!conversationFocus||conversationFocus.p===camGuide)&&distance(team[0],camGuide)<11&&!behindWorkshop(camGuide))lab.guide(clock);
  if(exploring)for(const p of people)if((!conversationFocus||conversationFocus.p===p)&&distance(p,team[0])<12)lab.resident(p,clock);
  for(let a of exploring?[...meadowVisitor(team[0]),...returningPals(),...(distance(pip,team[0])<13?[pip]:[]),...keepers.filter(k=>distance(k,team[0])<13),...team]:team){
  if(conversationFocus&&a!==team[0]&&a!==conversationFocus.p)continue;

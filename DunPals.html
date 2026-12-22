@@ -1713,6 +1713,21 @@ function stepCourt(dt){
  if(courtBeat===0)courtPlan=day;
  else if(day!==courtPlan){courtPlan=day;courtBeat=0}
 }
+// Characters render over scenery. Skip one whose view the workshop really blocks.
+function behindWorkshop(p){
+ if(cam.classic||conversationFocus||distance(p,workshopSite)>4)return false;
+ const wx=workshopSite.x-cam.x,wz=workshopSite.z-cam.z;
+ // render() already removes the building when it stands in front of the player.
+ if(wx*cam.s+wz*cam.c>1.4&&Math.abs(wx*cam.c-wz*cam.s)<3.05)return false;
+ const ex=cam.x+cam.s*cam.up*cam.dist-p.x,ez=cam.z+cam.c*cam.up*cam.dist-p.z;
+ const flat=Math.hypot(ex,ez)||1,rise=(cam.focus+cam.down*cam.dist-1)/flat;
+ for(let d=.45;d<Math.min(flat,6);d+=.12){
+  const q={x:p.x+ex/flat*d,z:p.z+ez/flat*d};
+  if(1+rise*d>3)break;
+  if(distance(q,workshopSite)<2.9&&distance(q,sunChest)>.75&&!clearPath(q.x,q.z))return true
+ }
+ return false
+}
 function nearCog(){return distance(people[0],helperCog)<2.6}
 // Sample the GLB clips by distance travelled. Blend local rotations before
 // composing the hierarchy so limbs stay the same length when changing speed.
@@ -6267,7 +6282,7 @@ function render(){
   if(!conversationFocus){ctx.save();ctx.fillStyle='#0d2339eb';ctx.fillRect(lx-29,ly-15,58,21);
   ctx.fillStyle='#8affef';ctx.fillText('YOU ▼',lx,ly);ctx.restore()}
  }
- if(exploring&&(!conversationFocus||conversationFocus.p===camGuide)&&distance(team[0],camGuide)<11)lab.guide(clock);
+ if(exploring&&(!conversationFocus||conversationFocus.p===camGuide)&&distance(team[0],camGuide)<11&&!behindWorkshop(camGuide))lab.guide(clock);
  if(exploring)for(const p of people)if((!conversationFocus||conversationFocus.p===p)&&distance(p,team[0])<12)lab.resident(p,clock);
  for(let a of exploring?[...meadowVisitor(team[0]),...returningPals(),...(distance(pip,team[0])<13?[pip]:[]),...keepers.filter(k=>distance(k,team[0])<13),...team]:team){
  if(conversationFocus&&a!==team[0]&&a!==conversationFocus.p)continue;

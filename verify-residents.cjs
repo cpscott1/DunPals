@@ -125,11 +125,15 @@ context.Date=class extends Date{constructor(...args){super(...(args.length?args:
  assert.equal(run('fountainStreams()'),2)
  run("answer(2)");assert.equal(run('fountainStreams()'),0)
  run("closeTalk()");assert.equal(run('fountainStreams()'),1);assert.equal(run('flowTest'),null)
+ // The pedestal is solid, finite and light enough to rebuild while it turns.
+ assert(!run('clearPath(valvePost.x,valvePost.z,.02)'))
+ assert(run('clearPath(spring.x,spring.z-valvePost.stand,bodyRadius)'))
+ const post=run('valveMesh(1.2,1)');assert(post.length/21<4000,'valve triangles '+post.length/21);assert(post.every(Number.isFinite))
  // The trainer never stands in front of the wheel.
  for(const x of [-1,-.6,0,.6,1])assert(run(`(()=>{
-  const a={x:spring.x+${x},z:spring.z-1.75},t=wheelView(a),s=Math.sin(t),c=Math.cos(t);
+  const a={x:spring.x+${x},z:spring.z-2.1},t=wheelView(a),s=Math.sin(t),c=Math.cos(t);
   const side=(x,z)=>(x-spring.x)*c-(z-spring.z)*s;
-  return Math.abs(side(a.x,a.z)-side(spring.x,spring.z-1.45))>.2&&-c>.2})()`),'wheel hidden at '+x)
+  return Math.abs(side(a.x,a.z)-side(spring.x,valvePost.z-.07))>.2&&-c>.2})()`),'wheel hidden at '+x)
  run("interact()");for(const c of [0,1,1])run('answer('+c+')')
  assert.equal(run('fountainStreams()'),2)
  run("answer(0);answer(0)")

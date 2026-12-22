@@ -238,6 +238,13 @@ Logged after the fact from commit 54794d9. Added the Waterworks Crew flow test a
 - **Superseded:** qa/valves.py and qa/valves.js built the A/B/C preview and will not match the new source.
 - **Open:** Human review of the sputter rhythm. School device frame rate with the panel open.
 
+### 2026-12-22 — Valve pedestal, option B
+
+- **Choice:** Cam rejected the first wheel because it did not fit the fountain. Picked the stone pedestal from three references staged on the real model.
+- **Change:** Sandstone post with gold cap, tilted sun-ray wheel, teal center gem and a conduit into the base. Two teal gems light with the water level and replace the brass lamps. Built in code at about 2,600 triangles with baked vertex light. The post is solid and the test spot moved out to 2.2 units.
+- **Retest:** Walked to the test spot, tried to walk through the post, opened the panel from both sides and stepped through every water level in headless Chrome. Compared with the approved reference from the same camera.
+- **Open:** Human review on a Mac and a school device.
+
 ### New entry template
 
 - **Date / build:**

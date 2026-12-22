@@ -1156,7 +1156,7 @@ function interaction(a){
  const person=people.filter(p=>distance(a,p)<1.32).sort((p,q)=>distance(a,p)-distance(a,q))[0]||(distance(a,helperCog)<1.05&&nearCog()?people[0]:null);
  if(!progress.has('sun-chest')&&distance(a,sunChest)<1.25&&a.y<1.2)return {i:1,chest:true,verb:'Open Sunspire chest'};
  if(distance(a,meadowGuard)<1.48)return {guarded:true,verb:'Meet Rune Turtle'};
- if(progress.has('pump')&&!progress.has('flow-tested')&&distance(a,{x:spring.x,z:spring.z-2})<1.2)return {i:1,flow:true,verb:'Test fountain flow'};
+ if(progress.has('pump')&&!progress.has('flow-tested')&&distance(a,{x:spring.x,z:spring.z-valvePost.stand})<1.2)return {i:1,flow:true,verb:'Test fountain flow'};
  if(person){
   const story=islandStories.find(s=>s.resident===person&&pin===s.key&&progress.has(s.clueKey));
   return {person,story,i:person.i,verb:story?'Ask about the clue':'Talk to '+person.npc}
@@ -1680,6 +1680,8 @@ function delivery(t){
  return {...fighter('bonepup',0),npc:'Courier',x,z,y:marketHeight(x,z),yaw:Math.atan2(.46,-3.57)+(S(t*.65)<0?Math.PI:0),motion:Math.abs(S(t*.65)),phase:t*9}
 }
 const spring={water:'#32bfd0',x:-4.58,z:4.58,h:1.51,low:.785,high:1.532,lip:.58,bowl:1.09};
+// The valve pedestal stands r units from the fountain's center, toward Beacon Hall.
+const valvePost={r:1.415,x:spring.x,z:spring.z-1.415,stand:2.2};
 // Rounded rectangular footprints indexed by two-unit cells. Never index FX or paths.
 const cells=new Map(),bodyRadius=.32;
 function cell(x,z){return 256*Math.floor(x/2)+Math.floor(z/2)}
@@ -1705,6 +1707,7 @@ function makeLand(stage){
  crateBases.length=plantings.length=regionalProps.length=landDetails.length=0;
  cells.clear();
  solid(spring.x,spring.z,1.34);
+ solid(valvePost.x,valvePost.z,.22);
  // Follow the rotated facade without blocking the entrance or bridge lanes.
  for(let i=-2;i<=2;i++){
   const offset=i*.94;
@@ -2581,6 +2584,7 @@ function bakeGroundShade(){
   if(id==='StarPillar'||id==='BrassKiln'||id==='IceSpire')stamp(x,z,.55+h*.24)
  }
  stamp(spring.x,spring.z,2.55);
+ stamp(valvePost.x,valvePost.z,.6);
  for(const sign of [-1,1]){
   stamp(sign*2.48,-6.87,.78);
   stamp(sign*1.5,-7.5,.49)

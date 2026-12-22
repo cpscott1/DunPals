@@ -130,7 +130,15 @@ for(const {u,v} of roads)for(const side of [-1,1]){
  assert(offset<=1.01&&offset>.93&&p.vz===0&&p.vx===0)
 }
 for(const p of [...relics,...keepers])assert(clearPath(p.x,p.z,bodyRadius),p.key||p.npc)
-for(const r of roads)for(let t=0;t<=r.l;t+=.05)assert(clearPath(t*r.u,t*r.v,.52))
+// The Planet sign stands on the Astrarium path, so that lane ends there and splits around it.
+for(const r of roads)for(let t=0;t<=(r.v===-1?r.l-signReach-.8:r.l);t+=.05)assert(clearPath(t*r.u,t*r.v,.52))
+for(const side of [-1,1])for(let z=-17;z>=-20.6;z-=.05)assert(clearPath(side*.95,z,.52))
+for(const x of [-.6,-.2,0,.2,.6])for(const orbit of [0,-.22,.22]){
+ reset(true,true);trainer='maya';keys.clear();cam.angle=orbit
+ const a=team[0];Object.assign(a,{x,z:-15});keys.add('KeyW')
+ for(let n=0;n<720&&a.z>-24.4;n++)step(1/60)
+ keys.clear();assert(a.z<=-24.4,'Stuck on the way through the Astrarium '+[x,orbit,a.x,a.z])
+}
 for(const [x,z] of [[spring.x,spring.z],[-3,-4],[5,-3.2],[5.32,2.57],[workshopSite.x,workshopSite.z],[7.3,1.52],[24,-4.6],[-26.5,2.9],[2.68,19.85]])assert(!clearPath(x,z),[x,z].join())
 for(const mode of [true,false]){
  reset(true,mode)

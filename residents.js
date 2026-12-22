@@ -7,7 +7,7 @@ const people=[
  ['Nia','Nia',1,-2.51,3.95,1.55,'Repair the fountain'],
  ['Seller','Orchard Seller',0,-2.66,4.1,1.46,'Pack the harvest'],
  ['Apprentice','Foundry Apprentice',2,1.07,-2.49,1.51,'Sort the ore'],
- ['Astronomer','Astronomer',3,2.46,-1.34,1.62,'Read the sky'],
+ ['Astronomer','Astronomer',3,2.95,2.45,1.62,'Read the sky'],
  ['Attendant','Pier Attendant',4,-.62,4.32,1.54,'Check the pier'],
  ...(winterMarket(new Date())?[
  ['Noelle','Noelle',1,3.53,-1.37,1.48,'Cocoa cart'],
@@ -81,7 +81,7 @@ const crewDay=[['fountain','workshop',12],['market','crate',12],['lawn','crate',
 const courtWalk=.82;
 let courtBeat=0,courtHold=0,courtPlan=repairDay;
 function resetCourt(){
- packing=loading=null;
+ packing=loading=gazing=null;
  courtBeat=courtHold=0;courtPlan=progress.has('crew-friend')?crewDay:repairDay;
  for(const [p,name] of [[people[0],'fountain'],[camGuide,'workshop']]){
   const {x,z,look}=courtStops[name];
@@ -562,7 +562,7 @@ function pumpTrial(hard=false){
 const favors={
  Seller:['Every basket is full! Four baskets, with three peaches in each. How many did we pack?', ['Seven','Twelve'],1,'Four groups of three make twelve.','The next petal hunt starts near the west grove.'],
  Apprentice:['', [],0,'','Tock needs two cogs. Check the northeast lookout.'],
- Astronomer:['My telescope turns a quarter circle each tick. When will it face home again?', ['Two ticks','Four ticks'],1,'Four quarter turns make a full circle.','Nyx watches the west rim and the telescope to the east.'],
+ Astronomer:['', [],0,'','One star rests on the west rim. The other is by the northeast pillars.'],
  Attendant:['I check every second board, starting at 2. After 2 and 4, which comes next?', ['Board 5','Board 6'],1,'Each check adds two.','Reef last saw a shard by the southeast ice.'],
  Noelle:['Two mugs per tray. I have three trays. How many mugs?', ['Six','Five'],0,'Three pairs make six.','Find Nick near the workshop for the next festival stamp.'],
  Nick:['My toy flashes red, gold, red, gold. Which color comes next?', ['Gold','Red'],1,'The pair repeats from red.','Visit Holly in Frostveil for a winter stamp.'],
@@ -593,6 +593,7 @@ function meet(p,skipStory=false){
  }
  if(p.id==='Seller'&&meetSeller(p))return;
  if(p.id==='Apprentice')return meetApprentice(p);
+ if(p.id==='Astronomer')return meetAstronomer(p);
  const [q,opts,correct,why]=favors[p.id],flag='met'+p.id;
  const greet=()=>talk(p.npc,q,opts.map((s,i)=>[s,()=>{
   if(i!==correct)return talk(p.npc,'Almost. '+why,[['Try again',greet]])

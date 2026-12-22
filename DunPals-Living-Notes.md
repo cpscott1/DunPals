@@ -265,6 +265,18 @@ Logged after the fact from commit 54794d9. Added the Waterworks Crew flow test a
 - **Art:** Cart, rocks, pan and lever are built in code. The old OreCart model is still packaged but unused.
 - **Open:** Child playtest. Ask whether players count the empty slots or guess. Astronomer, Pier Attendant and the festival hosts still ask quiz questions.
 
+### 2026-12-22 — Telescope walk replaces the Astronomer quiz
+
+- **Choice:** Cam picked layout B, walk the orbit, from three layouts staged in the Astrarium.
+- **Change:** New stargaze.js. A telescope on a marble dial stands at the center of the ground rings, with Star, Moon, Planet and Comet signs a quarter turn apart. Players push a long arm clockwise from Star to Comet, Comet to Moon and all the way around to the Moon, then say how many quarter turns make a full circle.
+- **Moved:** The Astronomer and Nyx now flank the south path. Fast travel arrives beside the path. The Astrarium relic hints now say northeast pillars, since the telescope is in the center.
+- **Saves:** Uses the existing metAstronomer flag. Older quiz clears stay friends and can stargaze again. An unfinished walk is not saved.
+- **Found and fixed:** A camera that followed the trainer put the archive tower in front of the telescope on every lap. It now swings to a steady south view, and any move key pushes. Walking straight in from the bridge stuck on the Planet sign, so trainers now slip around the signs and dial.
+- **Collision check:** The Astrarium lane test now ends at the Planet sign and checks both sides of it, plus 15 straight walks past the sign and telescope.
+- **Retest:** verify-stargaze.cjs covers the walk from arrival, every move key, clicks, letting go, jumping off, the final question, fixed camera, reduced motion, travel and reset. Reviewed at 1100 x 700, 844 x 390 and 390 x 844 in headless Chrome.
+- **Art:** Telescope and signs are built in code. No credits used.
+- **Open:** Child playtest. Ask whether players count the clicks or only follow the arrows. The trainer has no arm pushing pose yet. Pier Attendant and the festival hosts still ask quiz questions.
+
 ### New entry template
 
 - **Date / build:**

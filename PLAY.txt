@@ -98,6 +98,13 @@ beside the ore cart. Each cart holds eight rocks. Look at the empty slots and
 choose how many the crane should lower. The number key matches the number of
 rocks. Too few leaves slots open and too many roll off. Fill three carts.
 
+TELESCOPE WALK • ASTRARIUM
+Talk to the Astronomer by the south path, then press E at the long arm on the
+telescope. Hold any move key to walk the arm clockwise. Hold Shift to go faster
+and press E or Space to let go. The telescope clicks once every quarter turn.
+Visit the Comet, then the Moon, then go all the way around to the Moon again.
+Tell the Astronomer how many quarter turns make a full circle.
+
 HUMAN RESIDENTS • SUNSPIRE REPAIR
 Open Adventure and press Q. Select Track beside Nia, then follow the gold ring
 southwest to the fountain. Press E beside Nia or Cog. Choose an answer with

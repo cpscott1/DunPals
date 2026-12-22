@@ -1613,7 +1613,7 @@ const abilities={
  runturtle:['Shell Wall',3.4,19,'Resist knockback for 2 seconds'],
  slimebun:['Spring Kick',3.3,21,'Launch your rival upward']
 };
-const sites=[["Petal House", "Pip", "slimebun", "petals", "Look beside the west grove and southeast meadow.", [[-5.7, -2], [3.9, 4.7]]], ["Beacon Hall", "Lyra", "lanternwhisp", "", "Follow the four bridges. Find two relics on each island and light its beacon.", []], ["Brass Foundry", "Tock", "cogcritter", "cogs", "Try the northeast lookout and the southern cliff.", [[3.85, -5.32], [-1.9, 5.8]]], ["Star Archive", "Nyx", "mistkitty", "stars", "Search the west rim and the east telescope.", [[-5.8, 1.8], [4.25, -2.15]]], ["Glacier Lodge", "Reef", "runturtle", "shards", "Check behind the western spires and the southeast ice shelf.", [[-5.75, -3.73], [4.5, 4.3]]]];
+const sites=[["Petal House", "Pip", "slimebun", "petals", "Look beside the west grove and southeast meadow.", [[-5.7, -2], [3.9, 4.7]]], ["Beacon Hall", "Lyra", "lanternwhisp", "", "Follow the four bridges. Find two relics on each island and light its beacon.", []], ["Brass Foundry", "Tock", "cogcritter", "cogs", "Try the northeast lookout and the southern cliff.", [[3.85, -5.32], [-1.9, 5.8]]], ["Star Archive", "Nyx", "mistkitty", "stars", "Search the west rim and the northeast pillars.", [[-5.8, 1.8], [4.25, -2.15]]], ["Glacier Lodge", "Reef", "runturtle", "shards", "Check behind the western spires and the southeast ice shelf.", [[-5.75, -3.73], [4.5, 4.3]]]];
 let winterReplay=false;
 const saveKey='dunpals.beacons.v3';
 let saved={},durable=true;
@@ -1629,6 +1629,8 @@ const outer=[0,2,3,4],lit=i=>progress.has('lit'+i),countLit=()=>outer.filter(lit
 const relics=sites.flatMap((site,i)=>site[5].map(([dx,dz],k)=>({i,x:islands[i][0]+dx,z:islands[i][1]+dz,key:'find'+i+k})));
 const found=i=>lit(i)?2:relics.filter(r=>r.i===i&&progress.has(r.key)).length;
 const keepers=sites.map(([house,name,id],i)=>({...fighter(id,0),npc:name,x:islands[i][0]-(i===1?2:1.55),z:islands[i][1]-(i===1?1.5:1.22),yaw:.35}));
+// Nyx greets visitors by the south path, clear of the telescope walk.
+Object.assign(keepers[3],{x:islands[3][0]-2.75,z:islands[3][1]+2.65});
 const houses=['PetalShed',null,'KilnHouse','StarDome','SnowLodge'];
 const rotations=[0,0,0,0,0];
 const workshopSite={x:5.14,z:5.18,yaw:-2.42},camGuide={x:1.54,z:3.54,npc:'Mr. Cam'},workshopRing={x:2.6,z:2.5};
@@ -1647,7 +1649,7 @@ const people=[
  ['Nia','Nia',1,-2.51,3.95,1.55,'Repair the fountain'],
  ['Seller','Orchard Seller',0,-2.66,4.1,1.46,'Pack the harvest'],
  ['Apprentice','Foundry Apprentice',2,1.07,-2.49,1.51,'Sort the ore'],
- ['Astronomer','Astronomer',3,2.46,-1.34,1.62,'Read the sky'],
+ ['Astronomer','Astronomer',3,2.95,2.45,1.62,'Read the sky'],
  ['Attendant','Pier Attendant',4,-.62,4.32,1.54,'Check the pier'],
  ...(winterMarket(new Date())?[
  ['Noelle','Noelle',1,3.53,-1.37,1.48,'Cocoa cart'],
@@ -1721,7 +1723,7 @@ const crewDay=[['fountain','workshop',12],['market','crate',12],['lawn','crate',
 const courtWalk=.82;
 let courtBeat=0,courtHold=0,courtPlan=repairDay;
 function resetCourt(){
- packing=loading=null;
+ packing=loading=gazing=null;
  courtBeat=courtHold=0;courtPlan=progress.has('crew-friend')?crewDay:repairDay;
  for(const [p,name] of [[people[0],'fountain'],[camGuide,'workshop']]){
   const {x,z,look}=courtStops[name];
@@ -2202,7 +2204,7 @@ function pumpTrial(hard=false){
 const favors={
  Seller:['Every basket is full! Four baskets, with three peaches in each. How many did we pack?', ['Seven','Twelve'],1,'Four groups of three make twelve.','The next petal hunt starts near the west grove.'],
  Apprentice:['', [],0,'','Tock needs two cogs. Check the northeast lookout.'],
- Astronomer:['My telescope turns a quarter circle each tick. When will it face home again?', ['Two ticks','Four ticks'],1,'Four quarter turns make a full circle.','Nyx watches the west rim and the telescope to the east.'],
+ Astronomer:['', [],0,'','One star rests on the west rim. The other is by the northeast pillars.'],
  Attendant:['I check every second board, starting at 2. After 2 and 4, which comes next?', ['Board 5','Board 6'],1,'Each check adds two.','Reef last saw a shard by the southeast ice.'],
  Noelle:['Two mugs per tray. I have three trays. How many mugs?', ['Six','Five'],0,'Three pairs make six.','Find Nick near the workshop for the next festival stamp.'],
  Nick:['My toy flashes red, gold, red, gold. Which color comes next?', ['Gold','Red'],1,'The pair repeats from red.','Visit Holly in Frostveil for a winter stamp.'],
@@ -2233,6 +2235,7 @@ function meet(p,skipStory=false){
  }
  if(p.id==='Seller'&&meetSeller(p))return;
  if(p.id==='Apprentice')return meetApprentice(p);
+ if(p.id==='Astronomer')return meetAstronomer(p);
  const [q,opts,correct,why]=favors[p.id],flag='met'+p.id;
  const greet=()=>talk(p.npc,q,opts.map((s,i)=>[s,()=>{
   if(i!==correct)return talk(p.npc,'Almost. '+why,[['Try again',greet]])
@@ -2662,6 +2665,240 @@ function drawOre(){
  if(loading&&!conversationFocus)putProp(oreParts.mark,craneStand.x,.03,craneStand.z);
  for(let i=0;i<6;i++){const w=i*2.4,q=.34*Math.sqrt((i+.4)/6);rock(i,orePile.x+q*C(w),i===5?.33:.12,orePile.z+q*S(w))}
 }
+// Telescope walk in the Astrarium. The player pushes a long arm around the ring,
+// and every quarter walked clicks the telescope to the next sky sign.
+// The job lives in memory. Only the existing metAstronomer flag is saved.
+const scopeSpot={x:islands[3][0],z:islands[3][1]},armReach=2.3,signReach=3.57;
+const skySigns=['Star','Moon','Planet','Comet'];
+// Signs stand north, east, south and west, one quarter turn apart.
+const signSpots=skySigns.map((name,i)=>({name,x:scopeSpot.x+signReach*[0,1,0,-1][i],z:scopeSpot.z+signReach*[-1,0,1,0][i]}));
+const skyTrips=[{to:1,name:'Comet',from:'Star',quarters:3},{to:2,name:'Moon',from:'Comet',quarters:2},{to:3,name:'Moon',from:'Moon',quarters:4}];
+let gazing=null,scopeTurn=0;
+// Walk around the round dial and sign posts instead of stopping dead against them.
+const roundProps=[{...scopeSpot,r:1.2},...signSpots.map(p=>({...p,r:.2}))];
+function slipRound(p,dx,dz,pad){
+ const go=Math.hypot(dx,dz);
+ for(const q of roundProps){
+  const x=p.x-q.x,z=p.z-q.z,d=Math.hypot(x,z),gap=q.r+pad+.002;
+  if(d>gap+.08||x*dx+z*dz>=0)continue;
+  const at=Math.atan2(x,z)+((dx*z-dz*x)>=0?1:-1)*.8*go/gap;
+  return {x:q.x+Math.max(d,gap)*Math.sin(at),z:q.z+Math.max(d,gap)*Math.cos(at)}
+ }
+ return null
+}
+const astronomer=()=>people.find(p=>p.id==='Astronomer');
+const quarterWord=n=>n+' quarter turn'+(n===1?'':'s');
+function startGazing(){
+ closeTalk();
+ gazing={trip:0,turn:0,goal:skyTrips[0].quarters,clicks:0,held:false,lock:0,grabAt:-9,done:false};
+ pin='Astronomer';say('Head to the long arm on the telescope.',4)
+}
+// Stand just behind the arm, on its counterclockwise side.
+function armSpot(turn=gazing.turn){const t=turn*tau/4-.2;return {x:scopeSpot.x+armReach*S(t),z:scopeSpot.z-armReach*C(t)}}
+function scopeGoal(){
+ if(gazing.done)return {...astronomer(),label:'Tell the Astronomer'};
+ if(!gazing.held)return {...armSpot(),i:3,label:'Push the telescope arm'};
+ return {...signSpots[gazing.goal%4],i:3,label:'Turn to the '+skyTrips[gazing.trip].name}
+}
+function scopeNear(a){
+ if(!gazing||gazing.done)return null;
+ return gazing.held?{i:3,scope:true,verb:'Let go'}:distance(a,armSpot())<1.1?{i:3,scope:true,verb:'Push the arm'}:null
+}
+function grabArm(){
+ if(gazing.held)return letGo();
+ gazing.held=true;gazing.grabAt=clock;cam.angle=Math.atan2(S(cam.angle),C(cam.angle));
+ say('Hold any move key to walk the arm around.',4)
+}
+function letGo(){if(gazing)gazing.held=false}
+function scopeStatus(a){
+ if(!gazing||district(a.x,a.z)!==3)return null;
+ if(gazing.done)return 'Full circle! · Tell the Astronomer';
+ const trip=skyTrips[gazing.trip],left=trip.quarters-gazing.clicks;
+ return (gazing.trip===2?'All the way around to the Moon':'Go to the '+trip.name)+' · '+quarterWord(gazing.clicks)+' walked · '+left+' more'
+}
+// Replaces free movement while the trainer holds the arm. Any move key pushes clockwise.
+function pushArm(p,dx,dz,dt){
+ const g=gazing;if(!g?.held)return false;
+ if(p.jumps||p.dodge){letGo();return false}
+ if((dx||dz)&&clock>=g.lock){
+  const before=g.turn,go=(down('ShiftLeft','ShiftRight')?2.8:down('KeyC')?1.12:1.85)*dt/armReach/(tau/4);
+  g.turn=Math.min(g.goal,before+go);
+  if(Math.floor(g.turn+1e-6)>Math.floor(before+1e-6)){
+   g.clicks++;
+   if(g.turn===g.goal)reachSign();else gameSound('near')
+  }
+ }
+ const spot=armSpot(g.turn),k=1-Math.exp(-dt*18),at=g.turn*tau/4;
+ p.x+=(spot.x-p.x)*k;p.z+=(spot.z-p.z)*k;p.vx=p.vz=0;
+ const face=Math.atan2(C(at),S(at))-p.yaw;p.yaw+=Math.atan2(S(face),C(face))*(1-Math.exp(-dt*30));
+ // Swing to a steady view from the south, where the whole dial is clear of the tower.
+ if(!cam.classic&&!still()&&clock<g.grabAt+1.4)cam.angle*=Math.exp(-dt*4);
+ return true
+}
+function reachSign(){
+ const g=gazing,trip=skyTrips[g.trip],next=skyTrips[g.trip+1];
+ if(!next){
+  g.done=true;g.held=false;pin='Astronomer';gameSound('quest');
+  return say('Full circle! You’re back at the Moon. Tell the Astronomer.',5)
+ }
+ gameSound('item');
+ g.trip++;g.clicks=0;g.goal+=next.quarters;g.lock=clock+.7;
+ say(trip.name+'! '+quarterWord(trip.quarters)+' from the '+trip.from+'. '+(next.quarters===4?'Now go all the way around to the Moon again.':'Next, turn to the '+next.name+'.'),5)
+}
+function meetAstronomer(p){
+ const flag='met'+p.id;
+ if(gazing&&!gazing.done)return talk(p.npc,'Next stop is the '+skyTrips[gazing.trip].name+'. Push the long arm and count the clicks!',[['Track the telescope',()=>follow(p.id)],['Start over',startGazing]]);
+ if(!gazing){
+  if(progress.has(flag))return talk(p.npc,'Welcome back! '+residentHint(p),[['Stargaze again',startGazing]]);
+  return talk(p.npc,'My telescope clicks once every quarter turn, always clockwise. Can you and '+adventureName(team[0].id)+' walk it around the sky?',[['Let’s stargaze',startGazing]])
+ }
+ const ask=()=>talk(p.npc,'You went from the Moon all the way back to the Moon! How many quarter turns make a full circle?',['Two','Three','Four'].map((word,i)=>[word,()=>{
+  if(i!==2)return talk(p.npc,'Almost. Count each sign you reached: Planet, Comet, Star, Moon.',[['Try again',ask]]);
+  mark(flag);if(pin===p.id)pin=null;gazing=null;
+  talk(p.npc,'You got it! Four quarter turns make a full circle. '+residentHint(p),[])
+ }]));
+ ask()
+}
+function stepScope(dt){
+ if(gazing?.held&&district(team[0].x,team[0].z)!==3)letGo();
+ // The arm rests on the Star until the job is done, then on the Moon.
+ const rest=gazing?gazing.turn:progress.has('metAstronomer')?1:0;
+ let gap=(rest-scopeTurn)%4;if(gap>2)gap-=4;if(gap<-2)gap+=4;
+ scopeTurn+=gap*(still()?1:1-Math.exp(-dt*(gazing?.held?30:4)))
+}
+// Rotating props keep their normals, so the sun stays put while they turn.
+function turnMesh(build){
+ const P=[],N=[],K=[];
+ const corner=(p,n,c)=>{P.push(...p);N.push(...n);K.push(...c)};
+ // Profile of [distance, radius] pairs turned around an axis. One color per segment.
+ const revolve=(o,axis,profile,colors,sides=20,round=null)=>{
+  const a=unit3(axis),flat=Math.hypot(a[0],a[2]),U=flat<.01?[1,0,0]:[a[2]/flat,0,-a[0]/flat];
+  const V=[a[1]*U[2]-a[2]*U[1],a[2]*U[0]-a[0]*U[2],a[0]*U[1]-a[1]*U[0]];
+  for(let s=0;s<profile.length-1;s++){
+   const [l,r]=profile[s],[m,q]=profile[s+1],color=Array.isArray(colors[0])?colors[s]:colors;
+   const at=(d,w,j)=>{const t=j*tau/sides;return o.map((v,i)=>v+a[i]*d+w*(U[i]*C(t)+V[i]*S(t)))};
+   const out=j=>{const t=j*tau/sides;return unit3(U.map((v,i)=>(v*C(t)+V[i]*S(t))*(m-l)-a[i]*(q-r)))};
+   const point=(d,w,j)=>{const p=at(d,w,j);corner(p,round?unit3(p.map((v,i)=>v-round[i])):out(j),color)};
+   for(let j=0;j<sides;j++){
+    if(r>.002){point(l,r,j);point(m,q,j);point(l,r,j+1)}
+    if(q>.002){point(l,r,j+1);point(m,q,j);point(m,q,j+1)}
+   }
+  }
+ };
+ const facet=(A,B,D,color,out)=>{
+  let n=unit3([(B[1]-A[1])*(D[2]-A[2])-(B[2]-A[2])*(D[1]-A[1]),(B[2]-A[2])*(D[0]-A[0])-(B[0]-A[0])*(D[2]-A[2]),(B[0]-A[0])*(D[1]-A[1])-(B[1]-A[1])*(D[0]-A[0])]);
+  if(n[0]*out[0]+n[1]*out[1]+n[2]*out[2]<0)n=n.map(k=>-k);
+  for(const p of [A,B,D])corner(p,n,color)
+ };
+ // A closed tube with a varying radius, given its center line in the XY plane.
+ const tube=(center,radius,along,around,color)=>{
+  const at=(i,j)=>{
+   const t=i/along,[x,y,z]=center(t),[a,b]=center(t+.001),[c,d]=center(t-.001),m=Math.hypot(a-c,b-d),w=j*tau/around;
+   const n=[(b-d)/m*C(w),(c-a)/m*C(w),S(w)],r=radius(t);
+   return [[x+r*n[0],y+r*n[1],z+r*n[2]],n]
+  };
+  for(let i=0;i<along;i++)for(let j=0;j<around;j++)for(const [e,f] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]])corner(...at(i+e,j+f),color)
+ };
+ build({revolve,facet,tube});
+ const m={P,N,K,count:P.length/3,out:new Float32Array(P.length/3*7),vao:gl.createVertexArray(),buffer:gl.createBuffer(),key:null};
+ gl.bindVertexArray(m.vao);gl.bindBuffer(gl.ARRAY_BUFFER,m.buffer);propAttributes();
+ return m
+}
+function putTurned(m,x,y,z,yaw){
+ const key=yaw.toFixed(3);
+ if(key!==m.key){
+  m.key=key;
+  const c=C(yaw),s=S(yaw),{P,N,K,out}=m;
+  for(let i=0,j=0;i<P.length;i+=3,j+=7){
+   const nx=N[i]*c-N[i+2]*s,nz=N[i]*s+N[i+2]*c;
+   const light=.62+.5*Math.max(0,nx*propSun[0]+N[i+1]*propSun[1]+nz*propSun[2]);
+   out[j]=P[i]*c-P[i+2]*s;out[j+1]=P[i+1];out[j+2]=P[i]*s+P[i+2]*c;
+   for(let k=0;k<3;k++)out[j+3+k]=Math.min(1,K[i+k]*light);
+   out[j+6]=.2
+  }
+  gl.bindBuffer(gl.ARRAY_BUFFER,m.buffer);gl.bufferData(gl.ARRAY_BUFFER,out,gl.DYNAMIC_DRAW)
+ }
+ putProp(m,x,y,z)
+}
+let scopeParts=null;
+function buildScope(){
+ const navy=[.15,.18,.4],tube=[.23,.27,.52],gold=[.96,.72,.27],marble=[.86,.84,.92],lens=[.35,.92,.95],wood=[.5,.33,.2],up=[0,1,0];
+ const parts={};
+ parts.dial=turnMesh(({revolve})=>{
+  revolve([0,0,0],up,[[0,1.2],[.07,1.2],[.095,1.12],[.08,1.09]],gold,48);
+  revolve([0,.08,0],up,[[0,1.1],[0,.001]],marble,48);
+  for(let i=0;i<4;i++)revolve([.94*S(i*tau/4),.08,-.94*C(i*tau/4)],up,[[0,.08],[.03,.065],[.03,.001]],navy,14);
+  revolve([0,.08,0],up,[[0,.39],[.09,.39],[.16,.23],[.25,.15],[.83,.127],[.92,.196],[1.01,.196],[1.03,.001]],navy,24);
+  revolve([0,.08,0],up,[[.31,.15],[.33,.185],[.37,.185],[.4,.14]],gold,24);
+  revolve([0,.08,0],up,[[.91,.19],[.93,.225],[.99,.225],[1.01,.19]],gold,24)
+ });
+ // Tube, side wheel and push arm all face north at turn zero.
+ parts.scope=turnMesh(({revolve})=>{
+  const tilt=.42,s=1.15,o=[0,.08+1.08*s,0],scale=list=>list.map(([a,b])=>[a*s,b*s]);
+  revolve(o,[0,S(tilt),-C(tilt)],scale([[-.66,.001],[-.66,.07],[-.5,.07],[-.5,.1],[-.12,.1],[-.12,.135],[-.04,.135],[-.04,.15],[.52,.17],[.52,.205],[.62,.205],[.62,.17],[.8,.19],[.8,.225],[.92,.235],[.92,.19],[.87,.001]]),
+   [gold,gold,gold,tube,gold,gold,gold,tube,gold,gold,gold,tube,gold,gold,gold,lens],24);
+  revolve([.17,o[1]-.05,0],[1,0,0],scale([[0,.05],[.07,.05],[.07,.12],[.1,.12],[.1,.001]]),gold);
+  revolve([0,.76,-.12],[0,0,-1],[[0,.075],[.18,.075],[.18,.045],[2.12,.04],[2.12,.075],[2.24,.075],[2.24,.001]],[gold,gold,wood,gold,gold,gold]);
+  // Crossbar at hand height.
+  revolve([-.34,.8,-2.12],[1,0,0],[[0,.001],[0,.05],[.12,.05],[.12,.034],[.56,.034],[.56,.05],[.68,.05],[.68,.001]],[gold,gold,gold,wood,gold,gold,gold])
+ });
+ const ball=(revolve,x,y,r,color)=>revolve([x,y,0],up,Array.from({length:11},(_,i)=>{const a=(i/10-.5)*Math.PI;return [r*S(a),Math.max(.001,r*C(a))]}),color,18,[x,y,0]);
+ const r=.36;
+ parts.signs=skySigns.map((_,i)=>turnMesh(({revolve,facet,tube})=>{
+  const h=i?.46:1.1,y=h+.03+r*1.15;
+  revolve([0,0,0],up,[[0,.21],[.06,.21],[.1,.13],[h-.05,.1],[h-.02,.15],[h+.02,.15],[h+.03,.001]],navy,18);
+  revolve([0,0,0],up,[[h-.03,.15],[h-.01,.17],[h+.01,.17],[h+.03,.15]],gold,18);
+  if(i===0){
+   const tip=j=>{const q=(j%2?.45:1)*r*1.05,a=j*tau/10;return [q*S(a),y+q*C(a)]},color=[1,.82,.3];
+   for(let j=0;j<10;j++){
+    const [a,b]=tip(j),[c,d]=tip(j+1);
+    for(const f of [-1,1])facet([0,y,f*.12],[a,b,f*.035],[c,d,f*.035],color,[0,0,f]);
+    const out=[a+c,b+d-2*y,0];facet([a,b,-.035],[c,d,-.035],[c,d,.035],color,out);facet([a,b,-.035],[c,d,.035],[a,b,.035],color,out)
+   }
+  }
+  if(i===1)tube(t=>{const a=(t-.5)*4.3+Math.PI;return [r*(.72*C(a)+.22),y+r*.72*S(a),0]},t=>r*(.36*Math.max(0,C((t-.5)*Math.PI))+.01),24,12,[1,.96,.8]);
+  if(i===2){
+   ball(revolve,0,y,r*.66,[.95,.52,.62]);
+   revolve([0,y,0],[.22,.86,.46],[[-.012,r*.88],[-.012,r*1.22],[.012,r*1.22],[.012,r*.88]],[1,.83,.5],32)
+  }
+  if(i===3){
+   revolve([r*.35,y-r*.2,0],[-1,.6,0],[[0,r*.5],[r*.6,r*.4],[r*2.1,.004]],[[.5,.88,1],[.32,.66,.98]]);
+   ball(revolve,r*.42,y-r*.24,r*.6,[.88,.99,1])
+  }
+ }));
+ const ring=(size,color)=>turnMesh(({revolve})=>revolve([0,0,0],up,[[0,size],[.012,size-.005],[.012,size-.06],[0,size-.065]],color,36));
+ parts.goal=ring(.5,[.45,.95,.85]);parts.stand=ring(.5,[1,.8,.3]);
+ // Three clockwise arrows per quarter.
+ parts.arrow=turnMesh(({facet})=>{
+  const y=.012,z=-armReach-.12;
+  for(const f of [-1,1]){
+   facet([.13,y,z],[-.09,y,z+f*.17],[-.02,y,z],[.45,.95,.85],[0,1,0])
+  }
+ });
+ parts.arrows=Array.from({length:12},()=>({...parts.arrow,out:new Float32Array(parts.arrow.out.length),vao:gl.createVertexArray(),buffer:gl.createBuffer(),key:null}));
+ for(const m of parts.arrows){gl.bindVertexArray(m.vao);gl.bindBuffer(gl.ARRAY_BUFFER,m.buffer);propAttributes()}
+ return parts
+}
+function drawScope(){
+ if(!exploring||distance(team[0],scopeSpot)>24)return;
+ scopeParts??=buildScope();
+ const {x,z}=scopeSpot,g=gazing,active=g&&!g.done;
+ putTurned(scopeParts.dial,x,.02,z,0);
+ putTurned(scopeParts.scope,x,.02,z,(scopeTurn%4+4)%4*tau/4);
+ // Signs turn to face the camera, so each shape reads from every side.
+ const face=-Math.round(Math.atan2(cam.s,cam.c)*50)/50;
+ signSpots.forEach((p,i)=>{
+  putTurned(scopeParts.signs[i],p.x,.02,p.z,face);
+  if(active&&g.goal%4===i)putTurned(scopeParts.goal,p.x,.045,p.z,0)
+ });
+ if(!active)return;
+ for(let i=0;i<12;i++){
+  // Show only the stretch that is still ahead on this trip.
+  let at=(i+.5)/3;while(at<g.turn+.14)at+=4;
+  if(at<g.goal)putTurned(scopeParts.arrows[i],x,.05,z,(i+.5)/3*tau/4)
+ }
+ if(!g.held&&!conversationFocus){const p=armSpot();putTurned(scopeParts.stand,p.x,.045,p.z,0)}
+}
 
 function hallChallenge(){
  if(countLit()>=2&&!progress.has('warden'))return 1;
@@ -2674,6 +2911,7 @@ function hallGoal(){
 function destination(){
  if(pin==='Seller'&&packing)return packGoal();
  if(pin==='Apprentice'&&loading)return craneGoal();
+ if(pin==='Astronomer'&&gazing)return scopeGoal();
  const resident=people.find(p=>p.id===pin);if(resident)return {...resident,label:resident.npc};
  if(pin===null)return null;
  const story=islandStories.find(s=>s.key===pin);
@@ -2741,8 +2979,8 @@ function positionPrompt(near){
  const box=$('interactPrompt');
  promptTarget=null;box.hidden=true;
  if(!near||near.sky?.sky===2&&!skyReady())return;
- const p=near.basket||(near.crane?craneLever:null)||near.person||near.story||near.sky||(near.guarded?meadowGuard:near.chest?sunChest:near.mentor?camGuide:near.shop?workshopRing:near.npc?keepers[near.i]:halls[near.i]);
- const [x,y,s]=project(p.x,p.z,near.basket?.95:near.crane?1.3:near.chest?1.2:near.person?near.person.h+.56:near.story?2.72:near.mentor?2.1:near.shop?1.2:near.npc||near.sky||near.guarded?1.65:2.45);
+ const p=near.basket||(near.crane?craneLever:near.scope?armSpot():null)||near.person||near.story||near.sky||(near.guarded?meadowGuard:near.chest?sunChest:near.mentor?camGuide:near.shop?workshopRing:near.npc?keepers[near.i]:halls[near.i]);
+ const [x,y,s]=project(p.x,p.z,near.basket?.95:near.crane?1.3:near.scope?2.5:near.chest?1.2:near.person?near.person.h+.56:near.story?2.72:near.mentor?2.1:near.shop?1.2:near.npc||near.sky||near.guarded?1.65:2.45);
  if(!(s>0)||x<0||x>width)return;
  promptTarget=p;
  setLabel('promptVerb',near.verb);
@@ -2783,7 +3021,7 @@ function guidePlayer(a,i,near){
  const target=routeGoal(),marker=$('waypoint');
  setLabel('region',trainerName(trainer)+' + '+adventureName(a.id)+'  /  '+districts[i]);
  setLabel('task',target?.label||'All four beacons restored');
- setLabel('reward',packing&&pin==='Seller'?packedCount()+' of 12 peaches packed':loading&&pin==='Apprentice'?'Cart '+(loading.round+1)+' of '+cartPlan.length:pin!==null?'Tracking · Q to change':target?.npc==='Lyra'?'Find the gold diamond':i===1&&target?.label.startsWith('Cross')?'Follow the gold arrow':i===1?'The Four Beacons':'Beacon reward · +10 boss charge');
+ setLabel('reward',packing&&pin==='Seller'?packedCount()+' of 12 peaches packed':loading&&pin==='Apprentice'?'Cart '+(loading.round+1)+' of '+cartPlan.length:gazing&&pin==='Astronomer'?(gazing.done?'Full circle!':'Sky sign '+(gazing.trip+1)+' of '+skyTrips.length):pin!==null?'Tracking · Q to change':target?.npc==='Lyra'?'Find the gold diamond':i===1&&target?.label.startsWith('Cross')?'Follow the gold arrow':i===1?'The Four Beacons':'Beacon reward · +10 boss charge');
  if(target?.hall)setLabel('reward',i===1?'Beacon Hall · E at the door':'Return to Sunspire Court');
  bloomGuide(a,target);
  if(target?.sky){
@@ -2826,7 +3064,7 @@ function guidePlayer(a,i,near){
    !close?'Hold C + move toward Mist Kitty':skyReady()?'Mist Kitty trusts you':quietSince===null?'Hold C · Let Mist Kitty settle':'Stay quiet…');
   return
  }
- setLabel('hints',packStatus(a)||oreStatus(a)||(retryBoss?'Enter · Retry boss   /   Move to explore':a.sprinting?'Running · Release Shift to walk · Space to jump':'Shift + WASD Run · Tap Shift Dodge · Hold C Quiet Walk · Space Jump'))
+ setLabel('hints',packStatus(a)||oreStatus(a)||scopeStatus(a)||(retryBoss?'Enter · Retry boss   /   Move to explore':a.sprinting?'Running · Release Shift to walk · Space to jump':'Shift + WASD Run · Tap Shift Dodge · Hold C Quiet Walk · Space Jump'))
 }
 const trainers=['hana','kai','leo','maya','sora','zuri'];
 let trainer=trainers.find(n=>progress.has('trainer:'+n)),previewTrainer=trainer||trainers[0];
@@ -4591,14 +4829,14 @@ function travel(i){
  stopSky();
  escort=null;
  rewardAt=null;
- const a=team[0];Object.assign(a,fighter(a.id,0),{x:islands[i][0],z:islands[i][1]});
- checkpoint=i;cx=a.x;cz=a.z;keys.clear();say(districts[i]+' • '+sites[i][0],1.6)
+ const a=team[0];Object.assign(a,fighter(a.id,0),{x:islands[i][0]+(i===3?1:0),z:islands[i][1]+(i===3?2.75:0)});
+ letGo();checkpoint=i;cx=a.x;cz=a.z;keys.clear();say(districts[i]+' • '+sites[i][0],1.6)
 }
 const sunChest={x:5.32,z:2.57};
 function interaction(a){
  const g=skyGoal(a);
  if(g&&distance(a,g)<1.55)return {i:0,sky:g,verb:g.sky===2&&!skyReady()?'Hold C near Mist Kitty':g.label};
- const task=basketNear(a)||craneNear(a);if(task)return task;
+ const task=basketNear(a)||craneNear(a)||scopeNear(a);if(task)return task;
  const person=people.filter(p=>distance(a,p)<1.32).sort((p,q)=>distance(a,p)-distance(a,q))[0]||(distance(a,helperCog)<1.05&&nearCog()?people[0]:null);
  if(!progress.has('sun-chest')&&distance(a,sunChest)<1.25&&a.y<1.2)return {i:1,chest:true,verb:'Open Sunspire chest'};
  if(distance(a,meadowGuard)<1.48)return {guarded:true,verb:'Meet Rune Turtle'};
@@ -4623,6 +4861,7 @@ function interact(){
  if(near.flow)return checkFlow();
  if(near.basket)return packBasket(near.index);
  if(near.crane)return cranePanel();
+ if(near.scope)return grabArm();
  if(near.guarded)return talk('Rune Turtle',logPal('runturtle')+'<br>'+(progress.has('meadow-friend')?'Rune Turtle taps its shell. Another friendly round?':'A guarded Pal raises its shell. Hold L before the hit, then release and counter with J or K. No lives at risk.'),[
   ['Friendly duel',()=>{closeTalk();startPractice(false,true,true)}],
   ['Give space',()=>{closeTalk();say('Rune Turtle relaxes. The path is open.',3)}]]);
@@ -5806,6 +6045,7 @@ function makeLand(stage){
    solid(cartSpot.x,cartSpot.z,.02,.46,.84);solid(craneLever.x,craneLever.z,.14);solid(orePile.x,orePile.z,.36);
   }
   if(i===3){
+   solid(scopeSpot.x,scopeSpot.z,1.2);for(const p of signSpots)solid(p.x,p.z,.2);
    // Leave the orbital crystal clear of branches and trunk collision.
    tree(x-4.85,0,z+4.05,2.8,3);
    // An open observatory with a broken colonnade and inlaid orbital rings.
@@ -6040,6 +6280,7 @@ function bakeGroundShade(){
  stamp(spring.x,spring.z,2.55);
  stamp(valvePost.x,valvePost.z,.6);
  for(const b of orchard.baskets)stamp(b.x,b.z,.55);
+ stamp(scopeSpot.x,scopeSpot.z,1.75);for(const p of signSpots)stamp(p.x,p.z,.5);
  for(const sign of [-1,1]){
   stamp(sign*2.48,-6.87,.78);
   stamp(sign*1.5,-7.5,.49)
@@ -6116,7 +6357,9 @@ function moveBody(p,dx,dz,steer=false){
    const t=along+Math.sign(forward)*Math.sqrt(Math.max(0,(forward/steps)**2-correction**2));
    x=t*u-d*v;z=t*v+d*u;break
   }
-  if(allowed(x,z)){p.x=x;p.z=z}
+  const slip=steer&&!allowed(x,z)&&slipRound(p,dx/steps,dz/steps,pad);
+  if(slip&&allowed(slip.x,slip.z)){p.x=slip.x;p.z=slip.z}
+  else if(allowed(x,z)){p.x=x;p.z=z}
   else{
    if(dx&&allowed(x,p.z))p.x=x;else if(dx)p.vx=0;
    if(dz&&allowed(p.x,z))p.z=z;else if(dz)p.vz=0
@@ -6224,7 +6467,7 @@ function step(dt){
  if(p.dodge&&!dx&&!dz){dx=Math.sin(p.yaw);dz=Math.cos(p.yaw)}
  const oldX=p.x,oldZ=p.z;
  let old=p.y,oldFloor=marketHeight(p.x,p.z);
- moveBody(p,(dx/length*speed+p.vx)*dt,(dz/length*speed+p.vz)*dt,!p.hit&&(dx||dz)&&Math.hypot(p.vx,p.vz)<1);
+ if(!exploring||p.side||!pushArm(p,dx,dz,dt))moveBody(p,(dx/length*speed+p.vx)*dt,(dz/length*speed+p.vz)*dt,!p.hit&&(dx||dz)&&Math.hypot(p.vx,p.vz)<1);
  if(exploring&&trainer){
   const moved=Math.hypot(p.x-oldX,p.z-oldZ);
   const grounded=!p.jumps&&Math.abs(old-oldFloor)<.045&&ground(oldX,oldZ);
@@ -6266,7 +6509,7 @@ function step(dt){
  if(exploring){
   const next=delivery(routeTime+dt);
   if(distance(a,next)>.77||distance(a,next)>distance(a,delivery(routeTime)))routeTime+=dt;
-  stepCourt(dt);stepPacking(a);stepCrane(dt);exploreStep(a);followPal(a,dt)
+  stepCourt(dt);stepPacking(a);stepCrane(dt);stepScope(dt);exploreStep(a);followPal(a,dt)
  }
 }
 // Draw in world units on the existing effects layer. A cast remembers its
@@ -6756,7 +6999,7 @@ function render(){
  gl.uniform3f(u('courier'),pip.x,exploring&&distance(pip,team[0])<13&&!behindWorkshop(pip)?pip.y:-50,pip.z);
  gl.uniform1i(u('land'),1);gl.uniform1f(u('time'),clock);gl.uniform3f(u('base'),-cam.x,0,-cam.z);
  gl.bindVertexArray(landVAO);gl.drawArrays(gl.TRIANGLES,0,terrain.length/7);
- drawValve();drawOrchard();drawOre();
+ drawValve();drawOrchard();drawOre();drawScope();
  gl.uniform1i(u('land'),0);
  const fighting=playing&&!exploring&&!demo&&!trialState;
  const halfW=(width/2+3)/unit,halfH=(height/2+3)/unit;

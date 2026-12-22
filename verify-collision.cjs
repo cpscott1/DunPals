@@ -27,7 +27,7 @@ for(const [x,z] of courtRocks){
 }
 console.log('Sunspire foundation clearance passed')
 assert.equal(crates.length,8)
-assert.equal(new Set([...regionalProps,...crates].map(p=>p[0])).size,7)
+assert.equal(new Set([...regionalProps,...crates].map(p=>p[0])).size,6) // The countable ore cart lives in ore.js
 for(const [name,x,y,z] of [...regionalProps,...crates])assert(!clearPath(x,z),name+' missing collision')
 console.log(regionalProps.length,'regional placements checked')
 assert.equal(new Set(plantings.map(t=>t[0])).size,5)

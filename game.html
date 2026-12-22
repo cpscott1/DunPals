@@ -988,8 +988,9 @@ function resize(){const resolution=env.low?1:1.5;width=innerWidth;height=innerHe
  gl.viewport(0,0,world.width,world.height);bg.setTransform(resolution,0,0,resolution,0,0);ctx.setTransform(resolution,0,0,resolution,0,0)}
 resize();onresize=()=>{
  resize();
- // A modal pauses the normal draw loop, but resizing clears all three canvases.
- if($('winterCard').open&&playing&&exploring){view(0);render()}
+ // A modal or conversation pauses the normal draw loop, but resizing clears
+ // all three canvases and the camera scale.
+ if(($('winterCard').open||speaking)&&playing&&exploring){view(0);render()}
 };
 const islands=[[-23,0,8.5],[0,0,8],[23,0,8.5],[0,-23,8.5],[0,23,8.5]];
 // Phase 1: one projection for the world, characters and canvas markers.
@@ -1000,6 +1001,16 @@ function centerView(){
 function view(dt){
  if(conversationFocus&&exploring){
   const {p,angle}=conversationFocus,a=team[0],pitch=.65;
+  if(p.shot){
+   // A fixed close view of a machine, wide enough for the trainer beside it.
+   const q=p.shot;unit=Math.min(height/q.span,width/3.5);
+   // Narrow screens center the machine instead of the whole group.
+   const tall=width<height;
+   Object.assign(cam,{x:tall?p.x:q.x,z:tall?p.z:q.z,c:C(angle),s:S(angle),up:C(q.pitch),down:S(q.pitch),focus:q.focus,dist:cam.classic?0:height*1.14/unit});
+   // Short screens place the panel on the right, so shift the machine left.
+   if(height<=480&&!tall){const shift=.2*width/unit;cam.x+=shift*cam.c;cam.z-=shift*cam.s}
+   return
+  }
   unit=Math.min(height*.21,width/(distance(a,p)+3.6));
   Object.assign(cam,{x:(a.x+p.x)/2,z:(a.z+p.z)/2,c:C(angle),s:S(angle),
     up:C(pitch),down:S(pitch),focus:.92-height*.165/unit,dist:cam.classic?0:height*1.11/unit});
@@ -1122,6 +1133,7 @@ function hallGoal(){
 }
 function destination(){
  if(pin==='Seller'&&packing)return packGoal();
+ if(pin==='Apprentice'&&loading)return craneGoal();
  const resident=people.find(p=>p.id===pin);if(resident)return {...resident,label:resident.npc};
  if(pin===null)return null;
  const story=islandStories.find(s=>s.key===pin);
@@ -1154,7 +1166,7 @@ const sunChest={x:5.32,z:2.57};
 function interaction(a){
  const g=skyGoal(a);
  if(g&&distance(a,g)<1.55)return {i:0,sky:g,verb:g.sky===2&&!skyReady()?'Hold C near Mist Kitty':g.label};
- const basket=basketNear(a);if(basket)return basket;
+ const task=basketNear(a)||craneNear(a);if(task)return task;
  const person=people.filter(p=>distance(a,p)<1.32).sort((p,q)=>distance(a,p)-distance(a,q))[0]||(distance(a,helperCog)<1.05&&nearCog()?people[0]:null);
  if(!progress.has('sun-chest')&&distance(a,sunChest)<1.25&&a.y<1.2)return {i:1,chest:true,verb:'Open Sunspire chest'};
  if(distance(a,meadowGuard)<1.48)return {guarded:true,verb:'Meet Rune Turtle'};
@@ -1178,6 +1190,7 @@ function interact(){
  const near=interaction(team[0]);if(!near){say('Move closer to a keeper or a lit doorway.',1.5);return}
  if(near.flow)return checkFlow();
  if(near.basket)return packBasket(near.index);
+ if(near.crane)return cranePanel();
  if(near.guarded)return talk('Rune Turtle',logPal('runturtle')+'<br>'+(progress.has('meadow-friend')?'Rune Turtle taps its shell. Another friendly round?':'A guarded Pal raises its shell. Hold L before the hit, then release and counter with J or K. No lives at risk.'),[
   ['Friendly duel',()=>{closeTalk();startPractice(false,true,true)}],
   ['Give space',()=>{closeTalk();say('Rune Turtle relaxes. The path is open.',3)}]]);
@@ -1581,7 +1594,7 @@ onkeydown=e=>{
   e.preventDefault?.();if(!e.repeat)$(e.code==='ArrowLeft'?'prevPal':'nextPal').onclick();return
  }
  if(openingStep){if(e.code==='Escape')leaveOpening();return}
- if(speaking){if(e.code==='Escape')closeTalk();else if(!e.repeat&&/^Digit[1-6]$/.test(e.code))answer(+e.code.slice(-1)-1);return}
+ if(speaking){if(e.code==='Escape')closeTalk();else if(!e.repeat&&/^Digit[1-9]$/.test(e.code))answer(+e.code.slice(-1)-1);return}
  if(lab.active){lab.key(e);return}
  if(!$('tools').hidden){if(e.code==='Escape'&&!e.repeat)menu(false);return}
  if(!e.repeat&&e.code==='Enter'&&!paused&&$('home').hidden&&$('journal').hidden&&
@@ -2352,15 +2365,13 @@ function makeLand(stage){
    sceneryMesh('CogBridge',25.5,0);
    for(const side of [-1,1])solid(25.5,side*1.01,.03,1.57,.14);
    sceneryMesh('LoadingQuay',19.95,3.78);
-   sceneryMesh('Davit',18.51,3.78,1,0,.32);
    solid(18.51,3.78,.39);
    for(const side of [-1,1])solid(19.95,3.78+side*.95,.04,1.86,.06);
    solid(18.08,3.78,.04,.05,.96);
    for(let j=0;j<6;j++)crate(19.39+(j%3)*.76,3.39+Math.floor(j/3)*.78,.32);
    sceneryMesh('RailStop',20.25,.24);
    solid(20.25,2.46,.02,.52,.09);
-   regionalProps.push(['OreCart',20.25,.117,1.41,.98,0]);
-   solid(20.25,1.41,.02,.49,.63);
+   solid(cartSpot.x,cartSpot.z,.02,.46,.84);solid(craneLever.x,craneLever.z,.14);solid(orePile.x,orePile.z,.36);
   }
   if(i===3){
    // Leave the orbital crystal clear of branches and trunk collision.
@@ -2823,7 +2834,7 @@ function step(dt){
  if(exploring){
   const next=delivery(routeTime+dt);
   if(distance(a,next)>.77||distance(a,next)>distance(a,delivery(routeTime)))routeTime+=dt;
-  stepCourt(dt);stepPacking(a);exploreStep(a);followPal(a,dt)
+  stepCourt(dt);stepPacking(a);stepCrane(dt);exploreStep(a);followPal(a,dt)
  }
 }
 /*SPECIALS*/
@@ -2986,7 +2997,7 @@ function render(){
  gl.uniform3f(u('courier'),pip.x,exploring&&distance(pip,team[0])<13&&!behindWorkshop(pip)?pip.y:-50,pip.z);
  gl.uniform1i(u('land'),1);gl.uniform1f(u('time'),clock);gl.uniform3f(u('base'),-cam.x,0,-cam.z);
  gl.bindVertexArray(landVAO);gl.drawArrays(gl.TRIANGLES,0,terrain.length/7);
- drawValve();drawOrchard();
+ drawValve();drawOrchard();drawOre();
  gl.uniform1i(u('land'),0);
  const fighting=playing&&!exploring&&!demo&&!trialState;
  const halfW=(width/2+3)/unit,halfH=(height/2+3)/unit;
@@ -3142,8 +3153,8 @@ function frame(t){
  winterUpdate();
  if(wasPaused!==paused){wasPaused=paused;soundLevel()}
  if(!paused){clock+=dt;if(trialState)stepTrial(elapsed);else if(playing)step(dt);else if(demo&&!still())stepDemo(dt);view(dt);render();prepareScene()}
- // Keep the water and wheel moving while the valve panel pauses play.
- else if(flowTest){clock+=dt;render()}
+ // Keep the water, wheel and crane moving while their panels pause play.
+ else if(flowTest||conversationFocus?.p.id==='crane'){clock+=dt;stepCrane(dt);stepLoading();render()}
  requestAnimationFrame(frame)
 }
 for(const id of ids)pick.add(new Option(names[id],id));

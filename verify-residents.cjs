@@ -109,6 +109,10 @@ context.Date=class extends Date{constructor(...args){super(...(args.length?args:
  run("interact();answer(0);answer(1);closeTalk()")
  assert(run("progress.has('pump-master')"))
  for(const id of Object.keys(poses).slice(1,8)){
+  if(id==='Apprentice'){
+   run("meet(people.find(p=>p.id==='Apprentice'));answer(0);loading.round=2;loading.aboard=loading.base=6;Object.assign(team[0],craneStand);interact();answer(1);clock+=9;stepLoading()")
+   assert(run("progress.has('metApprentice')&&loading===null"));run('closeTalk()');continue
+  }
   if(id==='Seller')run('startPacking();packing.filled.fill(3);packing.left.fill(false)')
   run("meet(people.find(p=>p.id==='"+id+"'));answer(1-favors['"+id+"'][2]);answer(0);answer(favors['"+id+"'][2]);closeTalk()")
   assert(run("progress.has('met"+id+"')"))

@@ -219,6 +219,12 @@ body:has(#talk:not([hidden])) :is(#guide,#hints,#map,#waypoint,#quest,#msg,#play
  #talk .portraitCard .talkBody{padding:12px 14px}
  #talk .portraitCard header{padding-left:92px;min-height:30px}
 }
+@media(max-height:480px) and (orientation:landscape){
+ #talk.sceneTalk:not(:has(.portraitCard)){place-items:end}
+ #talk.sceneTalk section:not(.portraitCard){width:44vw;max-height:94vh;padding:10px 14px}
+ #talk.sceneTalk section:not(.portraitCard) small{display:none}
+ #talk.sceneTalk section:not(.portraitCard) button{padding:8px 11px;margin:2px}
+}
 @media(max-height:480px){#talk .portrait{width:104px;height:104px}#talk .portraitCard .talkBody{padding:10px 16px 10px 108px;max-height:76vh;min-height:92px}}
 #trial #trialGuard{background:#86efda;color:#09273b}
 #prize,#trial{position:absolute;inset:0;z-index:24;text-align:center;color:#fffced;display:flex;align-items:center;justify-content:center;background:#09162980}
@@ -1498,8 +1504,9 @@ function resize(){const resolution=env.low?1:1.5;width=innerWidth;height=innerHe
  gl.viewport(0,0,world.width,world.height);bg.setTransform(resolution,0,0,resolution,0,0);ctx.setTransform(resolution,0,0,resolution,0,0)}
 resize();onresize=()=>{
  resize();
- // A modal pauses the normal draw loop, but resizing clears all three canvases.
- if($('winterCard').open&&playing&&exploring){view(0);render()}
+ // A modal or conversation pauses the normal draw loop, but resizing clears
+ // all three canvases and the camera scale.
+ if(($('winterCard').open||speaking)&&playing&&exploring){view(0);render()}
 };
 const islands=[[-23,0,8.5],[0,0,8],[23,0,8.5],[0,-23,8.5],[0,23,8.5]];
 // Phase 1: one projection for the world, characters and canvas markers.
@@ -1510,6 +1517,16 @@ function centerView(){
 function view(dt){
  if(conversationFocus&&exploring){
   const {p,angle}=conversationFocus,a=team[0],pitch=.65;
+  if(p.shot){
+   // A fixed close view of a machine, wide enough for the trainer beside it.
+   const q=p.shot;unit=Math.min(height/q.span,width/3.5);
+   // Narrow screens center the machine instead of the whole group.
+   const tall=width<height;
+   Object.assign(cam,{x:tall?p.x:q.x,z:tall?p.z:q.z,c:C(angle),s:S(angle),up:C(q.pitch),down:S(q.pitch),focus:q.focus,dist:cam.classic?0:height*1.14/unit});
+   // Short screens place the panel on the right, so shift the machine left.
+   if(height<=480&&!tall){const shift=.2*width/unit;cam.x+=shift*cam.c;cam.z-=shift*cam.s}
+   return
+  }
   unit=Math.min(height*.21,width/(distance(a,p)+3.6));
   Object.assign(cam,{x:(a.x+p.x)/2,z:(a.z+p.z)/2,c:C(angle),s:S(angle),
     up:C(pitch),down:S(pitch),focus:.92-height*.165/unit,dist:cam.classic?0:height*1.11/unit});
@@ -1704,7 +1721,7 @@ const crewDay=[['fountain','workshop',12],['market','crate',12],['lawn','crate',
 const courtWalk=.82;
 let courtBeat=0,courtHold=0,courtPlan=repairDay;
 function resetCourt(){
- packing=null;
+ packing=loading=null;
  courtBeat=courtHold=0;courtPlan=progress.has('crew-friend')?crewDay:repairDay;
  for(const [p,name] of [[people[0],'fountain'],[camGuide,'workshop']]){
   const {x,z,look}=courtStops[name];
@@ -1968,13 +1985,13 @@ function wheelView(a){
  return from+(from<Math.PI-.001?.75:-.75)
 }
 function frameConversation(who){
- const a=team[0],p=speaker||(who==='Pip'?keepers[0]:who==='Mr. Cam'?camGuide:who==='Sunspire fountain'?{id:'fountain',x:spring.x,z:spring.z}:null);
+ const a=team[0],p=speaker||(who==='Pip'?keepers[0]:who==='Mr. Cam'?camGuide:who===oreTitle?{id:'crane',x:cartSpot.x,z:cartSpot.z,shot:{x:20.8,z:1.4,angle:2.15,pitch:.86,span:3.9,focus:.05}}:who==='Sunspire fountain'?{id:'fountain',x:spring.x,z:spring.z}:null);
  if(!conversationFocus&&exploring&&p&&distance(a,p)<4){
   const angle=Math.atan2(p.z-a.z,a.x-p.x);
   // Of the two side views, keep the stall, fountain or orbital rings behind the cast.
   const backdrop=p.id==='Noelle'?{x:5.08,z:-3.27}:p.id==='Nia'&&nearCog()?spring:
    p.id==='Astronomer'?{x:islands[3][0]+.6,z:islands[3][1]-4.2}:null;
-  const facing=p.id==='fountain'?wheelView(a):backdrop?((backdrop.x-p.x)*S(angle)+(backdrop.z-p.z)*C(angle)>0?angle+Math.PI:angle):
+  const facing=p.shot?p.shot.angle:p.id==='fountain'?wheelView(a):backdrop?((backdrop.x-p.x)*S(angle)+(backdrop.z-p.z)*C(angle)>0?angle+Math.PI:angle):
    p===keepers[0]?Math.max(-.18,Math.min(.36,Math.atan2(S(angle)*Math.sign(C(angle)),Math.abs(C(angle))))):
    C(angle-cam.angle)<0?angle+Math.PI:angle;
   conversationFocus={p,angle:facing,cam:{...cam},unit,yaw:p.yaw};
@@ -1989,7 +2006,7 @@ function closeTalk(){
   const shot=conversationFocus;conversationFocus=null;
   Object.assign(cam,shot.cam);unit=shot.unit;shot.p.yaw=shot.yaw
  }
- $('talk').hidden=true;paused=false;keys.clear();speaking=false;choices=[];bondShown=null;flowTest=null;
+ $('talk').hidden=true;paused=false;keys.clear();speaking=false;choices=[];bondShown=null;flowTest=null;settleLoading();
  if(speaker){speaker.wave=clock;speaker=null}
 }
 function answer(i){const choice=choices[i];if(choice)choice[1]()}
@@ -2184,7 +2201,7 @@ function pumpTrial(hard=false){
 }
 const favors={
  Seller:['Every basket is full! Four baskets, with three peaches in each. How many did we pack?', ['Seven','Twelve'],1,'Four groups of three make twelve.','The next petal hunt starts near the west grove.'],
- Apprentice:['The cart holds eight rocks. Five are aboard. How many more fit?', ['Three','Five'],0,'Eight minus five leaves three.','Tock needs two cogs. Check the northeast lookout.'],
+ Apprentice:['', [],0,'','Tock needs two cogs. Check the northeast lookout.'],
  Astronomer:['My telescope turns a quarter circle each tick. When will it face home again?', ['Two ticks','Four ticks'],1,'Four quarter turns make a full circle.','Nyx watches the west rim and the telescope to the east.'],
  Attendant:['I check every second board, starting at 2. After 2 and 4, which comes next?', ['Board 5','Board 6'],1,'Each check adds two.','Reef last saw a shard by the southeast ice.'],
  Noelle:['Two mugs per tray. I have three trays. How many mugs?', ['Six','Five'],0,'Three pairs make six.','Find Nick near the workshop for the next festival stamp.'],
@@ -2215,6 +2232,7 @@ function meet(p,skipStory=false){
   return talk('Nia  /  Waterworks Keeper',pal+line,[[master?'Replay reverse trial':fixed?'Reverse trial':'Help Cog',()=>pumpTrial(fixed)],...crewAction()])
  }
  if(p.id==='Seller'&&meetSeller(p))return;
+ if(p.id==='Apprentice')return meetApprentice(p);
  const [q,opts,correct,why]=favors[p.id],flag='met'+p.id;
  const greet=()=>talk(p.npc,q,opts.map((s,i)=>[s,()=>{
   if(i!==correct)return talk(p.npc,'Almost. '+why,[['Try again',greet]])
@@ -2352,14 +2370,18 @@ function meetSeller(p){
  return false
 }
 // Local-space props, drawn through the land shader at a world offset.
+function propAttributes(){for(let j=0;j<3;j++){gl.enableVertexAttribArray(j);gl.vertexAttribPointer(j,j===2?1:3,gl.FLOAT,false,28,j*12)}}
+function propMesh(build){
+ const v=[];build((f,nu,nv,color,inside=false)=>paintSurface(v,f,nu,nv,color,{inside}),v);
+ const vao=gl.createVertexArray();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.STATIC_DRAW);
+ propAttributes();return {vao,count:v.length/7}
+}
+function putProp(m,x,y,z){
+ gl.bindVertexArray(m.vao);gl.uniform3f(u('base'),x-cam.x,y,z-cam.z);gl.drawArrays(gl.TRIANGLES,0,m.count)
+}
 let orchardMeshes=null;
 function buildOrchard(){
- const parts={},make=(name,build)=>{
-  const v=[];build((f,nu,nv,color,inside=false)=>paintSurface(v,f,nu,nv,color,{inside}));
-  const vao=gl.createVertexArray();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.STATIC_DRAW);
-  for(let j=0;j<3;j++){gl.enableVertexAttribArray(j);gl.vertexAttribPointer(j,j===2?1:3,gl.FLOAT,false,28,j*12)}
-  parts[name]={vao,count:v.length/7}
- };
+ const parts={},make=(name,build)=>{parts[name]=propMesh(build)};
  // Straight-sided profiles turned around the Y axis.
  const turned=pts=>(a,b)=>{
   const s=Math.min(pts.length-1.0001,b*(pts.length-1)),i=Math.floor(s),t=s-i,r=pts[i][0]+(pts[i+1][0]-pts[i][0])*t;
@@ -2394,10 +2416,7 @@ function drawOrchard(){
  const a=team[0];
  if(!exploring||distance(a,orchard.baskets[1])>17)return;
  orchardMeshes??=buildOrchard();
- const put=(name,x,y,z)=>{
-  const m=orchardMeshes[name];gl.bindVertexArray(m.vao);
-  gl.uniform3f(u('base'),x-cam.x,y,z-cam.z);gl.drawArrays(gl.TRIANGLES,0,m.count)
- };
+ const put=(name,x,y,z)=>putProp(orchardMeshes[name],x,y,z);
  const done=!packing&&progress.has('metSeller');
  orchard.baskets.forEach(({x,z},i)=>{
   const n=packing?packing.filled[i]:done?basketSize:0;
@@ -2419,6 +2438,230 @@ function drawOrchard(){
   put('peach',a.x+side*cam.c,a.y+lift,a.z-side*cam.s)
  }
 }
+// Ore carts in Emberwatch. Each cart holds eight rocks and arrives partly full.
+// Players choose how many the crane lowers, then see it fit, fall short or spill.
+// The job lives in memory. Only the existing metApprentice flag is saved.
+const cartHolds=8,cartPlan=[5,2,6];
+const cartSpot={x:20.25,z:1.41},craneFoot={x:18.51,z:3.78},craneStand={x:22.1,z:1.75},craneLever={x:21.55,z:2.35},orePile={x:23.3,z:2.9};
+const craneHook=1.8,craneReach=distance(craneFoot,cartSpot)-craneHook,loadYaw=Math.atan2(craneFoot.z-cartSpot.z,cartSpot.x-craneFoot.x);
+const crane={yaw:0,reach:0};
+let loading=null;
+const smooth=(t,a=0,b=1)=>{const k=Math.max(0,Math.min(1,(t-a)/(b-a)));return k*k*(3-2*k)};
+const apprentice=()=>people.find(p=>p.id==='Apprentice');
+function startLoading(){
+ closeTalk();
+ loading={round:0,aboard:cartPlan[0],base:cartPlan[0],spilled:0,anim:null};
+ pin='Apprentice';say('Head to the crane lever beside the ore cart.',4)
+}
+function craneGoal(){return {...craneStand,i:2,label:'Work the crane'}}
+function craneNear(a){return loading&&distance(a,craneStand)<1.15?{i:2,crane:true,verb:'Work the crane'}:null}
+function oreStatus(a){
+ return loading&&district(a.x,a.z)===2?'Cart '+(loading.round+1)+' of '+cartPlan.length+' · '+loading.aboard+' of '+cartHolds+' rocks aboard':null
+}
+const oreTitle='Crane loader',countWords=['One','Two','Three','Four','Five','Six','Seven'];
+// Key N always lowers N rocks.
+function cranePanel(note=''){
+ talk(oreTitle,(note?note+'\n\n':'')+'Cart '+(loading.round+1)+' of '+cartPlan.length+' holds '+cartHolds+' rocks. '+loading.aboard+' are aboard.\nHow many more will fit?',
+  countWords.map((word,i)=>[word,()=>lowerRocks(i+1)]))
+}
+function lowerRocks(n){
+ loading.base=loading.aboard;
+ loading.anim={type:'load',n,need:cartHolds-loading.aboard,at:clock,heard:0};
+ talk(oreTitle,'Lowering '+countWords[n-1].toLowerCase()+' rock'+(n>1?'s':'')+'…',[])
+}
+const loadTimes=n=>({drop:.95,each:.15,fly:.34,end:.95+n*.15+.55});
+const shipEnd=3.9;
+function nextCart(){loading.round++;loading.aboard=loading.base=cartPlan[loading.round];loading.anim=null}
+function stepLoading(){
+ const a=loading?.anim;if(!a)return;
+ const t=clock-a.at;
+ if(a.type==='ship'){
+  if(t<shipEnd&&!still())return;
+  nextCart();cranePanel('Cart '+(loading.round+1)+' is in place.');return
+ }
+ const times=loadTimes(a.n),landed=Math.max(0,Math.min(a.n,Math.floor((t-times.drop-times.fly)/times.each)+1));
+ if(landed>a.heard){a.heard=landed;gameSound(landed>a.need?'impact':'item')}
+ if(t<times.end&&!still())return;
+ const from=loading.base,n=a.n,gap=a.need-n;loading.anim=null;
+ if(gap>0){
+  loading.aboard=from+n;gameSound('near');
+  return cranePanel('Not full yet. Look for the empty slots.')
+ }
+ loading.aboard=cartHolds;
+ if(gap<0){
+  loading.spilled=-gap;
+  return talk(oreTitle,'Too many! '+(gap===-1?'One rolled':countWords[-gap-1]+' rolled')+' off the side.\nThis cart started with '+from+'. Count the empty slots and try again.',[['Try again',()=>{resetCart();cranePanel()}]])
+ }
+ gameSound('quest');
+ if(loading.round<cartPlan.length-1){
+  loading.anim={type:'ship',at:clock};
+  return talk(oreTitle,'Full! '+from+' + '+n+' = '+cartHolds+'.\nHere comes the next cart.',[])
+ }
+ finishLoading(from,n)
+}
+function resetCart(){loading.aboard=loading.base;loading.spilled=0}
+// Leaving mid-move settles the cart without skipping the player's answer.
+function settleLoading(){
+ if(!loading)return;
+ const a=loading.anim;
+ if(loading.spilled)resetCart();
+ if(!a)return;
+ if(a.type==='ship'||a.n===a.need&&loading.round<cartPlan.length-1)nextCart();
+ else{loading.aboard=a.n<a.need?loading.base+a.n:loading.base;loading.anim=null}
+}
+function finishLoading(from,n){
+ const p=apprentice();
+ bondShown={id:p.id,level:bondLevel(p.id)};
+ mark('metApprentice');if(pin===p.id)pin=null;
+ loading=null;speaker=p;
+ talk(p.npc,from+' + '+n+' = '+cartHolds+'. That’s three full carts! '+residentHint(p),[])
+}
+function meetApprentice(p){
+ const again=progress.has('met'+p.id);
+ if(loading)talk(p.npc,'Cart '+(loading.round+1)+' is waiting by the crane. Pull the lever when you’re ready.',[['Track the crane',()=>follow(p.id)],['Start over',startLoading]]);
+ else if(again)talk(p.npc,'Welcome back! '+residentHint(p),[['Load again',startLoading]]);
+ else talk(p.npc,'Every cart holds eight rocks, and these three came in part full. Can you and '+adventureName(team[0].id)+' run the crane and top them up?',[['Let’s load',startLoading]])
+}
+function stepCrane(dt){
+ const a=loading?.anim;
+ if(a?.type==='ship'){
+  const t=clock-a.at;
+  // Swing the full cart out past the dock, then bring the next one back.
+  crane.yaw=loadYaw+(Math.PI-.1-loadYaw)*(smooth(t,.7,1.95)-smooth(t,1.95,3.2));crane.reach=1;return
+ }
+ const goal=loading?1:0,k=still()?1:1-Math.exp(-dt*3.2);
+ for(const [key,to] of [['yaw',loadYaw*goal],['reach',goal]]){crane[key]+=(to-crane[key])*k;if(Math.abs(to-crane[key])<.002)crane[key]=to}
+}
+const hookHeight=()=>1.96+.42*crane.reach;
+function hookSpot(){const r=craneHook+craneReach*crane.reach;return {x:craneFoot.x+r*C(crane.yaw),z:craneFoot.z-r*S(crane.yaw)}}
+const slotAt=i=>[-.2+.4*(i%2),.42,-.6+.4*Math.floor(i/2)];
+let oreParts=null,craneMesh=null,ropeMesh=null;
+function buildOre(){
+ const iron=[.2,.18,.22],wood=[.36,.23,.15],plank=[.5,.33,.2],brass=[.93,.68,.25],sun=propSun;
+ // Flat-shaded triangle and box writers for parts without curves.
+ const facet=(v,A,B,D,color,out)=>{
+  let n=unit3([(B[1]-A[1])*(D[2]-A[2])-(B[2]-A[2])*(D[1]-A[1]),(B[2]-A[2])*(D[0]-A[0])-(B[0]-A[0])*(D[2]-A[2]),(B[0]-A[0])*(D[1]-A[1])-(B[1]-A[1])*(D[0]-A[0])]);
+  if(n[0]*out[0]+n[1]*out[1]+n[2]*out[2]<0)n=n.map(k=>-k);
+  const light=.62+.5*Math.max(0,n[0]*sun[0]+n[1]*sun[1]+n[2]*sun[2]);
+  for(const p of [A,B,D])v.push(...p,...color.map(k=>Math.min(1,k*light)),.2)
+ };
+ const box=(v,x,y,z,w,h,d,color)=>{
+  for(let axis=0;axis<3;axis++)for(const side of [-1,1]){
+   const n=[0,0,0];n[axis]=side;const u=(axis+1)%3,t=(axis+2)%3,half=[w/2,h/2,d/2],mid=[x,y+h/2,z];
+   const at=(a,b)=>{const p=[...mid];p[axis]+=side*half[axis];p[u]+=a*half[u];p[t]+=b*half[t];return p};
+   facet(v,at(-1,-1),at(1,-1),at(1,1),color,n);facet(v,at(-1,-1),at(1,1),at(-1,1),color,n)
+  }
+ };
+ const parts={};
+ parts.cart=propMesh((surface,v)=>{
+  box(v,0,.14,0,.92,.07,1.72,iron);box(v,0,.21,0,.86,.05,1.66,wood);
+  for(const s of [-1,1]){
+   box(v,s*.43,.21,0,.07,.29,1.72,wood);box(v,0,.21,s*.83,.92,.29,.07,wood);
+   box(v,s*.45,.45,0,.07,.06,1.78,brass);box(v,0,.45,s*.86,.97,.06,.07,brass);
+   for(const e of [-1,1]){
+    box(v,s*.45,.18,e*.85,.1,.33,.1,brass);
+    for(const [out,inner,color,wide] of [[.17,.1,iron,.05],[.09,.001,brass,.065]])
+     for(const face of [-1,1])surface((a,b)=>{const q=out+(inner-out)*b;return [s*.4+face*wide,.08+q*C(a*tau),face*q*S(a*tau)+e*.55]},14,1,color);
+    surface((a,b)=>[s*.4+(b*2-1)*.05,.08+.17*C(a*tau),-.17*S(a*tau)+e*.55],14,1,iron)
+   }
+  }
+  for(let i=0;i<4;i++)box(v,0,.26,-.6+i*.4,.8,.02,.03,plank)
+ });
+ parts.slot=propMesh(surface=>surface((a,b)=>{const r=.155-.04*b;return [r*C(a*tau),.012*S(b*Math.PI),-r*S(a*tau)]},20,3,[1,.82,.36]));
+ // Slate lumps with a few bright ore facets.
+ parts.rocks=[0,1,2,3].map(k=>propMesh((surface,v)=>{
+  const hash=(i,j)=>{const t=Math.sin(i*12.9+j*78.2+k*37.7)*43758.5;return t-Math.floor(t)},n=7,m=4,r=.15;
+  const at=(i,j)=>{
+   i=(i+n)%n;const lat=(j/m-.5)*Math.PI,a=(i+(j%2)*.5)/n*tau,q=r*(j===0||j===m?.8:.82+.36*hash(i,j));
+   return [q*C(lat)*C(a),q*S(lat)*.85,-q*C(lat)*S(a)]
+  };
+  const tone=h=>h>.84?[1,.6,.16]:h>.78?[1,.78,.34]:[.37,.33,.38];
+  for(let i=0;i<n;i++)for(let j=0;j<m;j++){
+   const a=at(i,j),b=at(i+1,j),c=at(i+1,j+1),d=at(i,j+1),out=[a[0]+c[0],a[1]+c[1],a[2]+c[2]];
+   if(j)facet(v,a,b,c,tone(hash(i+5,j+9)),out);if(j<m-1)facet(v,a,c,d,tone(hash(i+3,j+2)),out)
+  }
+ }));
+ parts.pan=propMesh(surface=>{
+  const bowl=[[.001,0],[.24,.03],[.34,.15],[.36,.19]],turn=pts=>(a,b)=>{const s=Math.min(pts.length-1.0001,b*(pts.length-1)),i=Math.floor(s),t=s-i,q=pts[i][0]+(pts[i+1][0]-pts[i][0])*t;return [q*C(a*tau),pts[i][1]+(pts[i+1][1]-pts[i][1])*t,-q*S(a*tau)]};
+  surface(turn(bowl),20,3,[.58,.42,.24]);surface(turn(bowl.map(([q,y])=>[Math.max(.001,q-.015),y+.02])),20,3,[.32,.22,.14],true)
+ });
+ parts.lever=propMesh((surface,v)=>{
+  box(v,0,0,0,.34,.1,.34,iron);box(v,0,.1,0,.2,.46,.2,wood);box(v,0,.54,0,.26,.08,.26,brass);
+  surface((a,b)=>[.022*C(a*tau)+.16*b,.6+.34*b,-.022*S(a*tau)],8,1,brass);
+  surface((a,b)=>{const lat=(b-.5)*Math.PI;return [.16+.06*C(lat)*C(a*tau),.97+.06*S(lat),-.06*C(lat)*S(a*tau)]},12,6,[.08,.62,.6])
+ });
+ parts.mark=propMesh(surface=>surface((a,b)=>{const r=.5-.07*b;return [r*C(a*tau),.012*S(b*Math.PI),-r*S(a*tau)]},30,3,[1,.8,.3]));
+ return parts
+}
+// The painted crane mesh turns at its foot and telescopes between the lantern and hook.
+function drawCrane(){
+ if(!craneMesh){
+  const [points,paint,indices]=sceneryData.Davit.map(str=>Uint8Array.from(atob(str),ch=>ch.charCodeAt(0)));
+  const p=new Float32Array(points.buffer),idx=new Uint16Array(indices.buffer);
+  craneMesh={p,paint,idx,out:new Float32Array(idx.length*7),vao:gl.createVertexArray(),buffer:gl.createBuffer(),key:null};
+  gl.bindVertexArray(craneMesh.vao);gl.bindBuffer(gl.ARRAY_BUFFER,craneMesh.buffer);propAttributes()
+ }
+ const m=craneMesh,key=crane.yaw.toFixed(4)+'/'+crane.reach.toFixed(4);
+ gl.bindVertexArray(m.vao);
+ if(key!==m.key){
+  m.key=key;
+  const c=C(crane.yaw),s=S(crane.yaw),extra=craneReach*crane.reach,rise=.42*crane.reach;
+  m.idx.forEach((k,j)=>{
+   const px=m.p[3*k],x=px+extra*Math.max(0,Math.min(1,(px-1.25)/.35)),y=m.p[3*k+1],z=m.p[3*k+2];
+   m.out.set([craneFoot.x+x*c+z*s,.32+y+rise*Math.max(0,Math.min(1,(y-.5)/.5)),craneFoot.z+z*c-x*s,m.paint[4*k]/255,m.paint[4*k+1]/255,m.paint[4*k+2]/255,0],j*7)
+  });
+  gl.bindBuffer(gl.ARRAY_BUFFER,m.buffer);gl.bufferData(gl.ARRAY_BUFFER,m.out,gl.DYNAMIC_DRAW)
+ }
+ gl.uniform3f(u('base'),-cam.x,0,-cam.z);gl.drawArrays(gl.TRIANGLES,0,m.idx.length)
+}
+function drawRopes(lines){
+ if(!lines.length)return;
+ if(!ropeMesh){ropeMesh={vao:gl.createVertexArray(),buffer:gl.createBuffer()};gl.bindVertexArray(ropeMesh.vao);gl.bindBuffer(gl.ARRAY_BUFFER,ropeMesh.buffer);propAttributes()}
+ const v=[];
+ for(const [a,b] of lines)for(const [dx,dz] of [[.013,0],[0,.013]]){
+  const q=(p,s)=>[p[0]+s*dx,p[1],p[2]+s*dz,.27,.2,.17,.2];
+  v.push(...q(a,-1),...q(a,1),...q(b,1),...q(a,-1),...q(b,1),...q(b,-1))
+ }
+ gl.bindVertexArray(ropeMesh.vao);gl.bindBuffer(gl.ARRAY_BUFFER,ropeMesh.buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.DYNAMIC_DRAW);
+ gl.uniform3f(u('base'),-cam.x,0,-cam.z);gl.drawArrays(gl.TRIANGLES,0,v.length/7)
+}
+function drawOre(){
+ drawCrane();
+ if(!exploring||distance(team[0],cartSpot)>20)return;
+ oreParts??=buildOre();
+ const a=loading?.anim,t=a?clock-a.at:0,ropes=[],hook=hookSpot(),top=hookHeight();
+ let x=cartSpot.x,z=cartSpot.z,y=.1,aboard=loading?loading.aboard:progress.has('metApprentice')?cartHolds:cartPlan[0];
+ if(a?.type==='ship'){
+  y+=.62*(smooth(t,0,.7)-smooth(t,3.2,shipEnd));x=hook.x;z=hook.z;
+  if(t>1.95)aboard=cartPlan[loading.round+1];
+  const apex=[x,y+1.25,z];ropes.push([[x,top,z],apex]);
+  for(const u of [-1,1])for(const w of [-1,1])ropes.push([apex,[x+u*.45,y+.5,z+w*.85]])
+ }
+ const rock=(k,px,py,pz)=>putProp(oreParts.rocks[k%4],px,py,pz);
+ putProp(oreParts.cart,x,y,z);
+ for(let i=0;i<cartHolds;i++){
+  const [sx,sy,sz]=slotAt(i);
+  if(i<aboard)rock(i,x+sx,y+sy,z+sz);else putProp(oreParts.slot,x+sx,y+.285,z+sz)
+ }
+ const ground=e=>[21.05+.3*(e%2),.13,.75+.34*e];
+ if(a?.type==='load'){
+  const times=loadTimes(a.n),down=smooth(t,0,.85)-smooth(t,times.end-.45,times.end),py=top-.62-(top-.62-.98)*down;
+  putProp(oreParts.pan,x,py,z);
+  const apex=[x,py+.5,z];ropes.push([[x,top,z],apex]);
+  for(let j=0;j<3;j++)ropes.push([apex,[x+.35*C(j*2.1),py+.18,z+.35*S(j*2.1)]]);
+  for(let i=0;i<a.n;i++){
+   const w=i*2.4,q=.19*Math.sqrt((i+.35)/7),from=[x+q*C(w),py+.13+(i>3?.13:0),z+q*S(w)];
+   const slot=slotAt(loading.base+i),to=i<a.need?[x+slot[0],y+slot[1],z+slot[2]]:ground(i-a.need);
+   const f=smooth(t,times.drop+i*times.each,times.drop+i*times.each+times.fly);
+   rock(loading.base+i,...from.map((k,n)=>k+(to[n]-k)*f+(n===1?.3*S(Math.PI*f):0)))
+  }
+ }
+ if(loading?.spilled)for(let e=0;e<loading.spilled;e++)rock(cartHolds+e,...ground(e));
+ drawRopes(ropes);
+ putProp(oreParts.lever,craneLever.x,.01,craneLever.z);
+ if(loading&&!conversationFocus)putProp(oreParts.mark,craneStand.x,.03,craneStand.z);
+ for(let i=0;i<6;i++){const w=i*2.4,q=.34*Math.sqrt((i+.4)/6);rock(i,orePile.x+q*C(w),i===5?.33:.12,orePile.z+q*S(w))}
+}
 
 function hallChallenge(){
  if(countLit()>=2&&!progress.has('warden'))return 1;
@@ -2430,6 +2673,7 @@ function hallGoal(){
 }
 function destination(){
  if(pin==='Seller'&&packing)return packGoal();
+ if(pin==='Apprentice'&&loading)return craneGoal();
  const resident=people.find(p=>p.id===pin);if(resident)return {...resident,label:resident.npc};
  if(pin===null)return null;
  const story=islandStories.find(s=>s.key===pin);
@@ -2497,8 +2741,8 @@ function positionPrompt(near){
  const box=$('interactPrompt');
  promptTarget=null;box.hidden=true;
  if(!near||near.sky?.sky===2&&!skyReady())return;
- const p=near.basket||near.person||near.story||near.sky||(near.guarded?meadowGuard:near.chest?sunChest:near.mentor?camGuide:near.shop?workshopRing:near.npc?keepers[near.i]:halls[near.i]);
- const [x,y,s]=project(p.x,p.z,near.basket?.95:near.chest?1.2:near.person?near.person.h+.56:near.story?2.72:near.mentor?2.1:near.shop?1.2:near.npc||near.sky||near.guarded?1.65:2.45);
+ const p=near.basket||(near.crane?craneLever:null)||near.person||near.story||near.sky||(near.guarded?meadowGuard:near.chest?sunChest:near.mentor?camGuide:near.shop?workshopRing:near.npc?keepers[near.i]:halls[near.i]);
+ const [x,y,s]=project(p.x,p.z,near.basket?.95:near.crane?1.3:near.chest?1.2:near.person?near.person.h+.56:near.story?2.72:near.mentor?2.1:near.shop?1.2:near.npc||near.sky||near.guarded?1.65:2.45);
  if(!(s>0)||x<0||x>width)return;
  promptTarget=p;
  setLabel('promptVerb',near.verb);
@@ -2539,7 +2783,7 @@ function guidePlayer(a,i,near){
  const target=routeGoal(),marker=$('waypoint');
  setLabel('region',trainerName(trainer)+' + '+adventureName(a.id)+'  /  '+districts[i]);
  setLabel('task',target?.label||'All four beacons restored');
- setLabel('reward',packing&&pin==='Seller'?packedCount()+' of 12 peaches packed':pin!==null?'Tracking · Q to change':target?.npc==='Lyra'?'Find the gold diamond':i===1&&target?.label.startsWith('Cross')?'Follow the gold arrow':i===1?'The Four Beacons':'Beacon reward · +10 boss charge');
+ setLabel('reward',packing&&pin==='Seller'?packedCount()+' of 12 peaches packed':loading&&pin==='Apprentice'?'Cart '+(loading.round+1)+' of '+cartPlan.length:pin!==null?'Tracking · Q to change':target?.npc==='Lyra'?'Find the gold diamond':i===1&&target?.label.startsWith('Cross')?'Follow the gold arrow':i===1?'The Four Beacons':'Beacon reward · +10 boss charge');
  if(target?.hall)setLabel('reward',i===1?'Beacon Hall · E at the door':'Return to Sunspire Court');
  bloomGuide(a,target);
  if(target?.sky){
@@ -2582,7 +2826,7 @@ function guidePlayer(a,i,near){
    !close?'Hold C + move toward Mist Kitty':skyReady()?'Mist Kitty trusts you':quietSince===null?'Hold C · Let Mist Kitty settle':'Stay quiet…');
   return
  }
- setLabel('hints',packStatus(a)||(retryBoss?'Enter · Retry boss   /   Move to explore':a.sprinting?'Running · Release Shift to walk · Space to jump':'Shift + WASD Run · Tap Shift Dodge · Hold C Quiet Walk · Space Jump'))
+ setLabel('hints',packStatus(a)||oreStatus(a)||(retryBoss?'Enter · Retry boss   /   Move to explore':a.sprinting?'Running · Release Shift to walk · Space to jump':'Shift + WASD Run · Tap Shift Dodge · Hold C Quiet Walk · Space Jump'))
 }
 const trainers=['hana','kai','leo','maya','sora','zuri'];
 let trainer=trainers.find(n=>progress.has('trainer:'+n)),previewTrainer=trainer||trainers[0];
@@ -4354,7 +4598,7 @@ const sunChest={x:5.32,z:2.57};
 function interaction(a){
  const g=skyGoal(a);
  if(g&&distance(a,g)<1.55)return {i:0,sky:g,verb:g.sky===2&&!skyReady()?'Hold C near Mist Kitty':g.label};
- const basket=basketNear(a);if(basket)return basket;
+ const task=basketNear(a)||craneNear(a);if(task)return task;
  const person=people.filter(p=>distance(a,p)<1.32).sort((p,q)=>distance(a,p)-distance(a,q))[0]||(distance(a,helperCog)<1.05&&nearCog()?people[0]:null);
  if(!progress.has('sun-chest')&&distance(a,sunChest)<1.25&&a.y<1.2)return {i:1,chest:true,verb:'Open Sunspire chest'};
  if(distance(a,meadowGuard)<1.48)return {guarded:true,verb:'Meet Rune Turtle'};
@@ -4378,6 +4622,7 @@ function interact(){
  const near=interaction(team[0]);if(!near){say('Move closer to a keeper or a lit doorway.',1.5);return}
  if(near.flow)return checkFlow();
  if(near.basket)return packBasket(near.index);
+ if(near.crane)return cranePanel();
  if(near.guarded)return talk('Rune Turtle',logPal('runturtle')+'<br>'+(progress.has('meadow-friend')?'Rune Turtle taps its shell. Another friendly round?':'A guarded Pal raises its shell. Hold L before the hit, then release and counter with J or K. No lives at risk.'),[
   ['Friendly duel',()=>{closeTalk();startPractice(false,true,true)}],
   ['Give space',()=>{closeTalk();say('Rune Turtle relaxes. The path is open.',3)}]]);
@@ -4781,7 +5026,7 @@ onkeydown=e=>{
   e.preventDefault?.();if(!e.repeat)$(e.code==='ArrowLeft'?'prevPal':'nextPal').onclick();return
  }
  if(openingStep){if(e.code==='Escape')leaveOpening();return}
- if(speaking){if(e.code==='Escape')closeTalk();else if(!e.repeat&&/^Digit[1-6]$/.test(e.code))answer(+e.code.slice(-1)-1);return}
+ if(speaking){if(e.code==='Escape')closeTalk();else if(!e.repeat&&/^Digit[1-9]$/.test(e.code))answer(+e.code.slice(-1)-1);return}
  if(lab.active){lab.key(e);return}
  if(!$('tools').hidden){if(e.code==='Escape'&&!e.repeat)menu(false);return}
  if(!e.repeat&&e.code==='Enter'&&!paused&&$('home').hidden&&$('journal').hidden&&
@@ -5552,15 +5797,13 @@ function makeLand(stage){
    sceneryMesh('CogBridge',25.5,0);
    for(const side of [-1,1])solid(25.5,side*1.01,.03,1.57,.14);
    sceneryMesh('LoadingQuay',19.95,3.78);
-   sceneryMesh('Davit',18.51,3.78,1,0,.32);
    solid(18.51,3.78,.39);
    for(const side of [-1,1])solid(19.95,3.78+side*.95,.04,1.86,.06);
    solid(18.08,3.78,.04,.05,.96);
    for(let j=0;j<6;j++)crate(19.39+(j%3)*.76,3.39+Math.floor(j/3)*.78,.32);
    sceneryMesh('RailStop',20.25,.24);
    solid(20.25,2.46,.02,.52,.09);
-   regionalProps.push(['OreCart',20.25,.117,1.41,.98,0]);
-   solid(20.25,1.41,.02,.49,.63);
+   solid(cartSpot.x,cartSpot.z,.02,.46,.84);solid(craneLever.x,craneLever.z,.14);solid(orePile.x,orePile.z,.36);
   }
   if(i===3){
    // Leave the orbital crystal clear of branches and trunk collision.
@@ -6023,7 +6266,7 @@ function step(dt){
  if(exploring){
   const next=delivery(routeTime+dt);
   if(distance(a,next)>.77||distance(a,next)>distance(a,delivery(routeTime)))routeTime+=dt;
-  stepCourt(dt);stepPacking(a);exploreStep(a);followPal(a,dt)
+  stepCourt(dt);stepPacking(a);stepCrane(dt);exploreStep(a);followPal(a,dt)
  }
 }
 // Draw in world units on the existing effects layer. A cast remembers its
@@ -6513,7 +6756,7 @@ function render(){
  gl.uniform3f(u('courier'),pip.x,exploring&&distance(pip,team[0])<13&&!behindWorkshop(pip)?pip.y:-50,pip.z);
  gl.uniform1i(u('land'),1);gl.uniform1f(u('time'),clock);gl.uniform3f(u('base'),-cam.x,0,-cam.z);
  gl.bindVertexArray(landVAO);gl.drawArrays(gl.TRIANGLES,0,terrain.length/7);
- drawValve();drawOrchard();
+ drawValve();drawOrchard();drawOre();
  gl.uniform1i(u('land'),0);
  const fighting=playing&&!exploring&&!demo&&!trialState;
  const halfW=(width/2+3)/unit,halfH=(height/2+3)/unit;
@@ -7270,8 +7513,8 @@ function frame(t){
  winterUpdate();
  if(wasPaused!==paused){wasPaused=paused;soundLevel()}
  if(!paused){clock+=dt;if(trialState)stepTrial(elapsed);else if(playing)step(dt);else if(demo&&!still())stepDemo(dt);view(dt);render();prepareScene()}
- // Keep the water and wheel moving while the valve panel pauses play.
- else if(flowTest){clock+=dt;render()}
+ // Keep the water, wheel and crane moving while their panels pause play.
+ else if(flowTest||conversationFocus?.p.id==='crane'){clock+=dt;stepCrane(dt);stepLoading();render()}
  requestAnimationFrame(frame)
 }
 for(const id of ids)pick.add(new Option(names[id],id));

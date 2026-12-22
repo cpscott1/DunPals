@@ -51,8 +51,8 @@ function positionPrompt(near){
  const box=$('interactPrompt');
  promptTarget=null;box.hidden=true;
  if(!near||near.sky?.sky===2&&!skyReady())return;
- const p=near.basket||near.person||near.story||near.sky||(near.guarded?meadowGuard:near.chest?sunChest:near.mentor?camGuide:near.shop?workshopRing:near.npc?keepers[near.i]:halls[near.i]);
- const [x,y,s]=project(p.x,p.z,near.basket?.95:near.chest?1.2:near.person?near.person.h+.56:near.story?2.72:near.mentor?2.1:near.shop?1.2:near.npc||near.sky||near.guarded?1.65:2.45);
+ const p=near.basket||(near.crane?craneLever:null)||near.person||near.story||near.sky||(near.guarded?meadowGuard:near.chest?sunChest:near.mentor?camGuide:near.shop?workshopRing:near.npc?keepers[near.i]:halls[near.i]);
+ const [x,y,s]=project(p.x,p.z,near.basket?.95:near.crane?1.3:near.chest?1.2:near.person?near.person.h+.56:near.story?2.72:near.mentor?2.1:near.shop?1.2:near.npc||near.sky||near.guarded?1.65:2.45);
  if(!(s>0)||x<0||x>width)return;
  promptTarget=p;
  setLabel('promptVerb',near.verb);
@@ -93,7 +93,7 @@ function guidePlayer(a,i,near){
  const target=routeGoal(),marker=$('waypoint');
  setLabel('region',trainerName(trainer)+' + '+adventureName(a.id)+'  /  '+districts[i]);
  setLabel('task',target?.label||'All four beacons restored');
- setLabel('reward',packing&&pin==='Seller'?packedCount()+' of 12 peaches packed':pin!==null?'Tracking · Q to change':target?.npc==='Lyra'?'Find the gold diamond':i===1&&target?.label.startsWith('Cross')?'Follow the gold arrow':i===1?'The Four Beacons':'Beacon reward · +10 boss charge');
+ setLabel('reward',packing&&pin==='Seller'?packedCount()+' of 12 peaches packed':loading&&pin==='Apprentice'?'Cart '+(loading.round+1)+' of '+cartPlan.length:pin!==null?'Tracking · Q to change':target?.npc==='Lyra'?'Find the gold diamond':i===1&&target?.label.startsWith('Cross')?'Follow the gold arrow':i===1?'The Four Beacons':'Beacon reward · +10 boss charge');
  if(target?.hall)setLabel('reward',i===1?'Beacon Hall · E at the door':'Return to Sunspire Court');
  bloomGuide(a,target);
  if(target?.sky){
@@ -136,7 +136,7 @@ function guidePlayer(a,i,near){
    !close?'Hold C + move toward Mist Kitty':skyReady()?'Mist Kitty trusts you':quietSince===null?'Hold C · Let Mist Kitty settle':'Stay quiet…');
   return
  }
- setLabel('hints',packStatus(a)||(retryBoss?'Enter · Retry boss   /   Move to explore':a.sprinting?'Running · Release Shift to walk · Space to jump':'Shift + WASD Run · Tap Shift Dodge · Hold C Quiet Walk · Space Jump'))
+ setLabel('hints',packStatus(a)||oreStatus(a)||(retryBoss?'Enter · Retry boss   /   Move to explore':a.sprinting?'Running · Release Shift to walk · Space to jump':'Shift + WASD Run · Tap Shift Dodge · Hold C Quiet Walk · Space Jump'))
 }
 const trainers=['hana','kai','leo','maya','sora','zuri'];
 let trainer=trainers.find(n=>progress.has('trainer:'+n)),previewTrainer=trainer||trainers[0];

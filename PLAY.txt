@@ -92,6 +92,12 @@ pick them up, three at a time. Press E beside a basket to pack it. Fill four
 baskets with three peaches each, then tell the Orchard Seller how many you
 packed. You can start over or pack again at any time.
 
+CRANE LOADER • EMBERWATCH
+Talk to the Foundry Apprentice near the chimneys, then press E at the lever
+beside the ore cart. Each cart holds eight rocks. Look at the empty slots and
+choose how many the crane should lower. The number key matches the number of
+rocks. Too few leaves slots open and too many roll off. Fill three carts.
+
 HUMAN RESIDENTS • SUNSPIRE REPAIR
 Open Adventure and press Q. Select Track beside Nia, then follow the gold ring
 southwest to the fountain. Press E beside Nia or Cog. Choose an answer with

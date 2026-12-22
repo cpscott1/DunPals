@@ -130,6 +130,12 @@ body:has(#talk:not([hidden])) :is(#guide,#hints,#map,#waypoint,#quest,#msg,#play
  #talk .portraitCard .talkBody{padding:12px 14px}
  #talk .portraitCard header{padding-left:92px;min-height:30px}
 }
+@media(max-height:480px) and (orientation:landscape){
+ #talk.sceneTalk:not(:has(.portraitCard)){place-items:end}
+ #talk.sceneTalk section:not(.portraitCard){width:44vw;max-height:94vh;padding:10px 14px}
+ #talk.sceneTalk section:not(.portraitCard) small{display:none}
+ #talk.sceneTalk section:not(.portraitCard) button{padding:8px 11px;margin:2px}
+}
 @media(max-height:480px){#talk .portrait{width:104px;height:104px}#talk .portraitCard .talkBody{padding:10px 16px 10px 108px;max-height:76vh;min-height:92px}}
 #trial #trialGuard{background:#86efda;color:#09273b}
 #prize,#trial{position:absolute;inset:0;z-index:24;text-align:center;color:#fffced;display:flex;align-items:center;justify-content:center;background:#09162980}

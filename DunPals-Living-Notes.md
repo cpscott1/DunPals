@@ -255,6 +255,16 @@ Logged after the fact from commit 54794d9. Added the Waterworks Crew flow test a
 - **Art:** Peaches and baskets are built in code. Trees reuse the Sunspire laurel.
 - **Open:** Child playtest of pacing and whether four groups of three reads clearly. Dedicated peach trees if Cam wants new art. Other residents still ask quiz questions.
 
+### 2026-12-22 — Crane loader replaces the Foundry Apprentice quiz
+
+- **Choice:** Cam picked layout C, the crane loader, from three layouts staged in Emberwatch.
+- **Change:** New ore.js. A cart with eight visible slots replaces the solid ore pile. Three carts arrive with 5, 2 and 6 rocks. Players predict how many more fit. Too few leaves slots open, extras roll off, and a correct load shows the sum. The painted quay crane now swings, extends its arm, lowers the pan and carries full carts away.
+- **Saves:** Uses the existing metApprentice flag. Older quiz clears stay friends and can load again. Leaving mid-lift settles the cart without skipping an answer. An unfinished job is not saved.
+- **Also fixed:** Resizing or rotating the screen during any conversation reset the camera scale. Short landscape screens place plain panels on the right so every button fits. Number keys now reach 9.
+- **Retest:** verify-ore.cjs covers walking to the lever, short, exact and extra loads, shipping, leaving mid-move, replay, reduced motion and slot visibility at 1100 x 700, 390 x 844 and 844 x 390. Reviewed the same sizes in headless Chrome.
+- **Art:** Cart, rocks, pan and lever are built in code. The old OreCart model is still packaged but unused.
+- **Open:** Child playtest. Ask whether players count the empty slots or guess. Astronomer, Pier Attendant and the festival hosts still ask quiz questions.
+
 ### New entry template
 
 - **Date / build:**

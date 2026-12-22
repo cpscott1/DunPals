@@ -73,14 +73,18 @@ function meetSeller(p){
  return false
 }
 // Local-space props, drawn through the land shader at a world offset.
+function propAttributes(){for(let j=0;j<3;j++){gl.enableVertexAttribArray(j);gl.vertexAttribPointer(j,j===2?1:3,gl.FLOAT,false,28,j*12)}}
+function propMesh(build){
+ const v=[];build((f,nu,nv,color,inside=false)=>paintSurface(v,f,nu,nv,color,{inside}),v);
+ const vao=gl.createVertexArray();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.STATIC_DRAW);
+ propAttributes();return {vao,count:v.length/7}
+}
+function putProp(m,x,y,z){
+ gl.bindVertexArray(m.vao);gl.uniform3f(u('base'),x-cam.x,y,z-cam.z);gl.drawArrays(gl.TRIANGLES,0,m.count)
+}
 let orchardMeshes=null;
 function buildOrchard(){
- const parts={},make=(name,build)=>{
-  const v=[];build((f,nu,nv,color,inside=false)=>paintSurface(v,f,nu,nv,color,{inside}));
-  const vao=gl.createVertexArray();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.STATIC_DRAW);
-  for(let j=0;j<3;j++){gl.enableVertexAttribArray(j);gl.vertexAttribPointer(j,j===2?1:3,gl.FLOAT,false,28,j*12)}
-  parts[name]={vao,count:v.length/7}
- };
+ const parts={},make=(name,build)=>{parts[name]=propMesh(build)};
  // Straight-sided profiles turned around the Y axis.
  const turned=pts=>(a,b)=>{
   const s=Math.min(pts.length-1.0001,b*(pts.length-1)),i=Math.floor(s),t=s-i,r=pts[i][0]+(pts[i+1][0]-pts[i][0])*t;
@@ -115,10 +119,7 @@ function drawOrchard(){
  const a=team[0];
  if(!exploring||distance(a,orchard.baskets[1])>17)return;
  orchardMeshes??=buildOrchard();
- const put=(name,x,y,z)=>{
-  const m=orchardMeshes[name];gl.bindVertexArray(m.vao);
-  gl.uniform3f(u('base'),x-cam.x,y,z-cam.z);gl.drawArrays(gl.TRIANGLES,0,m.count)
- };
+ const put=(name,x,y,z)=>putProp(orchardMeshes[name],x,y,z);
  const done=!packing&&progress.has('metSeller');
  orchard.baskets.forEach(({x,z},i)=>{
   const n=packing?packing.filled[i]:done?basketSize:0;

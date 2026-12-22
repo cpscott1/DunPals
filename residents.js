@@ -81,7 +81,7 @@ const crewDay=[['fountain','workshop',12],['market','crate',12],['lawn','crate',
 const courtWalk=.82;
 let courtBeat=0,courtHold=0,courtPlan=repairDay;
 function resetCourt(){
- packing=null;
+ packing=loading=null;
  courtBeat=courtHold=0;courtPlan=progress.has('crew-friend')?crewDay:repairDay;
  for(const [p,name] of [[people[0],'fountain'],[camGuide,'workshop']]){
   const {x,z,look}=courtStops[name];
@@ -345,13 +345,13 @@ function wheelView(a){
  return from+(from<Math.PI-.001?.75:-.75)
 }
 function frameConversation(who){
- const a=team[0],p=speaker||(who==='Pip'?keepers[0]:who==='Mr. Cam'?camGuide:who==='Sunspire fountain'?{id:'fountain',x:spring.x,z:spring.z}:null);
+ const a=team[0],p=speaker||(who==='Pip'?keepers[0]:who==='Mr. Cam'?camGuide:who===oreTitle?{id:'crane',x:cartSpot.x,z:cartSpot.z,shot:{x:20.8,z:1.4,angle:2.15,pitch:.86,span:3.9,focus:.05}}:who==='Sunspire fountain'?{id:'fountain',x:spring.x,z:spring.z}:null);
  if(!conversationFocus&&exploring&&p&&distance(a,p)<4){
   const angle=Math.atan2(p.z-a.z,a.x-p.x);
   // Of the two side views, keep the stall, fountain or orbital rings behind the cast.
   const backdrop=p.id==='Noelle'?{x:5.08,z:-3.27}:p.id==='Nia'&&nearCog()?spring:
    p.id==='Astronomer'?{x:islands[3][0]+.6,z:islands[3][1]-4.2}:null;
-  const facing=p.id==='fountain'?wheelView(a):backdrop?((backdrop.x-p.x)*S(angle)+(backdrop.z-p.z)*C(angle)>0?angle+Math.PI:angle):
+  const facing=p.shot?p.shot.angle:p.id==='fountain'?wheelView(a):backdrop?((backdrop.x-p.x)*S(angle)+(backdrop.z-p.z)*C(angle)>0?angle+Math.PI:angle):
    p===keepers[0]?Math.max(-.18,Math.min(.36,Math.atan2(S(angle)*Math.sign(C(angle)),Math.abs(C(angle))))):
    C(angle-cam.angle)<0?angle+Math.PI:angle;
   conversationFocus={p,angle:facing,cam:{...cam},unit,yaw:p.yaw};
@@ -366,7 +366,7 @@ function closeTalk(){
   const shot=conversationFocus;conversationFocus=null;
   Object.assign(cam,shot.cam);unit=shot.unit;shot.p.yaw=shot.yaw
  }
- $('talk').hidden=true;paused=false;keys.clear();speaking=false;choices=[];bondShown=null;flowTest=null;
+ $('talk').hidden=true;paused=false;keys.clear();speaking=false;choices=[];bondShown=null;flowTest=null;settleLoading();
  if(speaker){speaker.wave=clock;speaker=null}
 }
 function answer(i){const choice=choices[i];if(choice)choice[1]()}
@@ -561,7 +561,7 @@ function pumpTrial(hard=false){
 }
 const favors={
  Seller:['Every basket is full! Four baskets, with three peaches in each. How many did we pack?', ['Seven','Twelve'],1,'Four groups of three make twelve.','The next petal hunt starts near the west grove.'],
- Apprentice:['The cart holds eight rocks. Five are aboard. How many more fit?', ['Three','Five'],0,'Eight minus five leaves three.','Tock needs two cogs. Check the northeast lookout.'],
+ Apprentice:['', [],0,'','Tock needs two cogs. Check the northeast lookout.'],
  Astronomer:['My telescope turns a quarter circle each tick. When will it face home again?', ['Two ticks','Four ticks'],1,'Four quarter turns make a full circle.','Nyx watches the west rim and the telescope to the east.'],
  Attendant:['I check every second board, starting at 2. After 2 and 4, which comes next?', ['Board 5','Board 6'],1,'Each check adds two.','Reef last saw a shard by the southeast ice.'],
  Noelle:['Two mugs per tray. I have three trays. How many mugs?', ['Six','Five'],0,'Three pairs make six.','Find Nick near the workshop for the next festival stamp.'],
@@ -592,6 +592,7 @@ function meet(p,skipStory=false){
   return talk('Nia  /  Waterworks Keeper',pal+line,[[master?'Replay reverse trial':fixed?'Reverse trial':'Help Cog',()=>pumpTrial(fixed)],...crewAction()])
  }
  if(p.id==='Seller'&&meetSeller(p))return;
+ if(p.id==='Apprentice')return meetApprentice(p);
  const [q,opts,correct,why]=favors[p.id],flag='met'+p.id;
  const greet=()=>talk(p.npc,q,opts.map((s,i)=>[s,()=>{
   if(i!==correct)return talk(p.npc,'Almost. '+why,[['Try again',greet]])

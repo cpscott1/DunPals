@@ -197,6 +197,19 @@ Build c4c67b933dde. Reproduced the Emberwatch bridge and stairs stall at compani
 
 Build 26a235a981a0. Tuned stride lengths, turn banking, hover, bounds and landing for all 11 rigs. Ground height no longer causes an airborne pose. After a sidestep the follower turns to face the trainer. Chrome 1100 × 700, Maya, fixed 60 Hz steps, each rig selected in a temporary proof harness including Cuddle Crown. Emberwatch bridge and steps with walk, sprint, immediate reversal, landing, sidestep and rest. See proof/polish/palBefore and palAfter/roster.png. All checks passed including pose and idle turn regressions, art locks and eight palMotion replay comparisons. Human motion review and school device testing pending.
 
+### 2026-12-22 — Waterworks Crew, festival bar and hall guidance
+
+Logged after the fact from commit 54794d9. Added the Waterworks Crew flow test and report to Mr. Cam, Winter Festival tracker and reward bar, and matching Beacon Hall labels in the journal, map and door prompt. All 21 test scripts passed.
+
+### 2026-12-22 — Residents respond to progress
+
+- **Branch:** feature/living-world.
+- **Before:** With all beacons lit, four island residents still gave search hints. The fountain test opened a centered panel that hid the fountain. Mr. Cam used G while E entered the workshop.
+- **Change:** Island residents have separate lines for searching, carrying both relics and a restored beacon. Festival hosts point to the next unmet host. The fountain test uses the conversation camera. E talks to Mr. Cam and Enter workshop is a choice. The glowing ring still enters with E. G still works as an unlisted shortcut.
+- **Retest:** Headless Chrome at 1100 x 700 with Maya and Shadow Puff on a fresh save, some positions and flags seeded. Checked the fountain from three sides at two camera angles, camera restoration, workshop entry and exit, and all 12 island resident lines.
+- **Build:** Source edits were spliced into DunPals.html because the art step needs macOS sips. Run python3 build.py on the Mac to refresh _site before a web release.
+- **Open:** NPC movement, a visible difference between the broken and repaired fountain, hands-on jobs to replace quizzes, more Pal reactions. Human review pending.
+
 ### New entry template
 
 - **Date / build:**

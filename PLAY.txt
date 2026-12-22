@@ -90,7 +90,8 @@ HUMAN RESIDENTS • SUNSPIRE REPAIR
 Open Adventure and press Q. Select Track beside Nia, then follow the gold ring
 southwest to the fountain. Press E beside Nia or Cog. Choose an answer with
 the mouse or number keys. Escape exits the conversation. If you need a demo,
-visit Mr. Cam at the workshop and press G. E still enters class.
+visit Mr. Cam outside the workshop and press E. Choose Enter workshop
+to go inside, or press E on the glowing ring.
 Step moves Cog one valve in his current direction. Turn reverses him in place.
 Predict the final valve, review the trace after a miss and try again. A correct
 prediction lights the fountain and earns the Sunspire Pump badge. Return to

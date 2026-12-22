@@ -1569,7 +1569,7 @@ const found=i=>lit(i)?2:relics.filter(r=>r.i===i&&progress.has(r.key)).length;
 const keepers=sites.map(([house,name,id],i)=>({...fighter(id,0),npc:name,x:islands[i][0]-(i===1?2:1.55),z:islands[i][1]-(i===1?1.5:1.22),yaw:.35}));
 const houses=['PetalShed',null,'KilnHouse','StarDome','SnowLodge'];
 const rotations=[0,0,0,0,0];
-const workshopSite={x:5.14,z:5.18,yaw:-2.42},camGuide={x:1.54,z:3.54,npc:'Mr. Cam'};
+const workshopSite={x:5.14,z:5.18,yaw:-2.42},camGuide={x:1.54,z:3.54,npc:'Mr. Cam'},workshopRing={x:2.6,z:2.5};
 const halls=sites.map((s,i)=>({x:islands[i][0]-(i===1?4.65:3.65),z:islands[i][1]-(i===1?2.05:2.8),house:s[0]}));
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 let boss=0,warning=0,pulse=0,toast='',until=0,checkpoint=1;
@@ -1840,7 +1840,7 @@ function residentPose(m,t,wave,phase=0,walk=0,run=0,gesture=null){
 // Freeze the simulation during dialogue. Compose the shot without changing player position.
 let conversationFocus=null;
 function frameConversation(who){
- const a=team[0],p=speaker||(who==='Pip'?keepers[0]:who==='Mr. Cam'?camGuide:null);
+ const a=team[0],p=speaker||(who==='Pip'?keepers[0]:who==='Mr. Cam'?camGuide:who==='Sunspire fountain'?{id:'fountain',x:spring.x,z:spring.z}:null);
  if(!conversationFocus&&exploring&&p&&distance(a,p)<4){
   const angle=Math.atan2(p.z-a.z,a.x-p.x);
   // Of the two side views, keep the stall, fountain or orbital rings behind the cast.
@@ -1878,13 +1878,13 @@ function crewAction(){
 }
 function waterworksGoal(){
  if(progress.has('crew-friend'))return null;
- if(progress.has('flow-tested'))return {...camGuide,label:'Report to Mr. Cam · G'};
+ if(progress.has('flow-tested'))return {...camGuide,label:'Report to Mr. Cam · E'};
  if(progress.has('pump'))return {x:spring.x,z:spring.z-2,i:1,label:'Test the fountain · E'};
  return {...people[0],label:'Meet Nia · E'}
 }
 function waterworksNote(){
  if(progress.has('crew-friend'))return 'Waterworks Crew · Friends with Nia and Mr. Cam';
- if(progress.has('flow-tested'))return 'Report to Mr. Cam outside the workshop. Press G.';
+ if(progress.has('flow-tested'))return 'Report to Mr. Cam outside the workshop. Press E.';
  return progress.has('pump')?'Test the fountain on the side facing Beacon Hall.':'Help Nia repair the fountain.'
 }
 function checkFlow(){
@@ -1913,16 +1913,17 @@ function checkFlow(){
 }
 function meetCam(){
  const pal=adventureName(team[0].id);
- const next=progress.has('shield-v1')?'Your shield is ready. Try it in the arena.':'Want to build an emergency shield? Enter the workshop with E.';
- if(progress.has('crew-friend'))return talk('Mr. Cam','Good to see my crew again! '+next,[['Find Nia',()=>follow('Nia')],['Workshop',()=>follow('class')]]);
+ const workshop=['Enter workshop',()=>{closeTalk();lab.enter(true)}];
+ const next=progress.has('shield-v1')?'Your shield is ready. Try it in the arena.':'Want to build an emergency shield? The workshop is open.';
+ if(progress.has('crew-friend'))return talk('Mr. Cam','Good to see my crew again! '+next,[['Find Nia',()=>follow('Nia')],workshop]);
  if(progress.has('flow-tested'))return talk('Mr. Cam','Did the fountain hold after you closed the valve?',[
   ['Two steady streams',()=>{
    mark('crew-friend');if(pin==='waterworks')pin=null;
-   talk('Mr. Cam','Nia bet you and '+pal+' could do it. Welcome to the Waterworks Crew! '+next,[['Visit Nia',()=>follow('Nia')],['Workshop',()=>follow('class')]])
-  }]]);
- if(progress.has('pump'))return talk('Mr. Cam','Nia fixed the pump with you. Now test the valve at the fountain before we call it done.',[['Track fountain',()=>follow('waterworks')]]);
+   talk('Mr. Cam','Nia bet you and '+pal+' could do it. Welcome to the Waterworks Crew! '+next,[['Visit Nia',()=>follow('Nia')],workshop])
+  }],workshop]);
+ if(progress.has('pump'))return talk('Mr. Cam','Nia fixed the pump with you. Now test the valve at the fountain before we call it done.',[['Track fountain',()=>follow('waterworks')],workshop]);
  function send(){mark('pump-start');follow('Nia')}
- talk('Mr. Cam',progress.has('pump-start')?'Nia is by the fountain. Need another look at the commands?':'Hear that uneven splash? Nia needs help steering Cog to the right valve.',[['Show me',()=>talk('Mr. Cam','Step moves Cog one valve. Turn reverses him in place. Step, Turn, Step brings him right back.',[['Find Nia',send]])],['I’ll try it',send]])
+ talk('Mr. Cam',progress.has('pump-start')?'Nia is by the fountain. Need another look at the commands?':'Hear that uneven splash? Nia needs help steering Cog to the right valve.',[['Show me',()=>talk('Mr. Cam','Step moves Cog one valve. Turn reverses him in place. Step, Turn, Step brings him right back.',[['Find Nia',send]])],['I’ll try it',send],workshop])
 }
 function pumpTrial(hard=false){
  const goal=hard?1:2,start=hard?3:0;
@@ -1946,6 +1947,19 @@ const favors={
  Nick:['My toy flashes red, gold, red, gold. Which color comes next?', ['Gold','Red'],1,'The pair repeats from red.','Visit Holly in Frostveil for a winter stamp.'],
  Holly:['I need one bell per guest. Nine guests, seven bells. How many more?', ['Two','Three'],0,'Seven plus two makes nine.','Noelle is at the Sunspire market.']
 }
+// What a resident says next depends on the beacon, not only on their own question.
+const islandNews={
+ Seller:['You have both petals! Take them to Petal House.','Petal House is glowing again! The bees found my peaches before breakfast.'],
+ Apprentice:['Two cogs! Tock is waiting at Brass Foundry.','Hear that hum? With the beacon lit, the foundry is back on full shifts.'],
+ Astronomer:['Both stars are in your hands! Star Archive needs them.','The beacon is so bright that I had to redraw tonight’s chart. Best problem I’ve had all year.'],
+ Attendant:['You found both shards! Bring them to Glacier Lodge.','With the beacon lit, I can see the whole pier after dark. No more counting boards by feel.']
+};
+function residentHint(p){
+ const news=islandNews[p.id];
+ if(news)return lit(p.i)?news[1]:found(p.i)===2?news[0]:favors[p.id][4];
+ const hosts=['Noelle','Nick','Holly'],next=hosts.find(k=>k!==p.id&&!progress.has('met'+k));
+ return next?{Noelle:'Noelle is at the Sunspire market.',Nick:'Find Nick near the workshop for the next festival stamp.',Holly:'Visit Holly in Frostveil for a winter stamp.'}[next]:'Everyone’s talking about how you helped the whole festival!'
+}
 function meet(p,skipStory=false){
  speaker=p;
  const pending=!skipStory&&islandStories.find(s=>s.resident===p&&progress.has(s.clueKey)&&!progress.has(s.key));
@@ -1956,14 +1970,14 @@ function meet(p,skipStory=false){
   const line=progress.has('crew-friend')?'My favorite crew! The fountain’s still keeping time.':progress.has('flow-tested')?'Two steady streams! Tell Mr. Cam the valve holds.':fixed?'The pump runs! Test the valve on the side facing Beacon Hall.':(progress.has('pump-start')?'Mr. Cam sent you! ':'')+'Help me steer Cog to the right valve.';
   return talk('Nia  /  Waterworks Keeper',pal+line,[[master?'Replay reverse trial':fixed?'Reverse trial':'Help Cog',()=>pumpTrial(fixed)],...crewAction()])
  }
- const [q,opts,correct,why,hint]=favors[p.id],flag='met'+p.id;
+ const [q,opts,correct,why]=favors[p.id],flag='met'+p.id;
  const greet=()=>talk(p.npc,q,opts.map((s,i)=>[s,()=>{
   if(i!==correct)return talk(p.npc,'Almost. '+why,[['Try again',greet]])
   mark(flag);if(pin===p.id)pin=null
   if(['Nick','Holly','Noelle'].every(n=>progress.has('met'+n)))mark('festival')
-  talk(p.npc,'You got it! '+why+' '+hint+(progress.has('festival')&&p.i!==0&&['Nick','Holly','Noelle'].includes(p.id)?' Winter badge earned!':''),[])
+  talk(p.npc,'You got it! '+why+' '+residentHint(p)+(progress.has('festival')&&p.i!==0&&['Nick','Holly','Noelle'].includes(p.id)?' Winter badge earned!':''),[])
  }]))
- if(progress.has(flag))talk(p.npc,'Welcome back! '+hint,[['Play again',greet]])
+ if(progress.has(flag))talk(p.npc,'Welcome back! '+residentHint(p),[['Play again',greet]])
  else greet()
 }
 
@@ -2094,8 +2108,8 @@ function positionPrompt(near){
  const box=$('interactPrompt');
  promptTarget=null;box.hidden=true;
  if(!near||near.sky?.sky===2&&!skyReady())return;
- const p=near.person||near.story||near.sky||(near.guarded?meadowGuard:near.chest?sunChest:near.shop?camGuide:near.npc?keepers[near.i]:halls[near.i]);
- const [x,y,s]=project(p.x,p.z,near.chest?1.2:near.person?near.person.h+.56:near.story?2.72:near.shop?2.1:near.npc||near.sky||near.guarded?1.65:2.45);
+ const p=near.person||near.story||near.sky||(near.guarded?meadowGuard:near.chest?sunChest:near.mentor?camGuide:near.shop?workshopRing:near.npc?keepers[near.i]:halls[near.i]);
+ const [x,y,s]=project(p.x,p.z,near.chest?1.2:near.person?near.person.h+.56:near.story?2.72:near.mentor?2.1:near.shop?1.2:near.npc||near.sky||near.guarded?1.65:2.45);
  if(!(s>0)||x<0||x>width)return;
  promptTarget=p;
  setLabel('promptVerb',near.verb);
@@ -2179,7 +2193,7 @@ function guidePlayer(a,i,near){
    !close?'Hold C + move toward Mist Kitty':skyReady()?'Mist Kitty trusts you':quietSince===null?'Hold C · Let Mist Kitty settle':'Stay quiet…');
   return
  }
- setLabel('hints',retryBoss?'Enter · Retry boss   /   Move to explore':near?.shop?'G · Talk to Mr. Cam':a.sprinting?'Running · Release Shift to walk · Space to jump':'Shift + WASD Run · Tap Shift Dodge · Hold C Quiet Walk · Space Jump')
+ setLabel('hints',retryBoss?'Enter · Retry boss   /   Move to explore':a.sprinting?'Running · Release Shift to walk · Space to jump':'Shift + WASD Run · Tap Shift Dodge · Hold C Quiet Walk · Space Jump')
 }
 const trainers=['hana','kai','leo','maya','sora','zuri'];
 let trainer=trainers.find(n=>progress.has('trainer:'+n)),previewTrainer=trainer||trainers[0];
@@ -3959,7 +3973,10 @@ function interaction(a){
   const story=islandStories.find(s=>s.resident===person&&pin===s.key&&progress.has(s.clueKey));
   return {person,story,i:person.i,verb:story?'Ask about the clue':'Talk to '+person.npc}
  }
- if(Math.hypot(a.x-2.6,a.z-2.5)<1.25||distance(a,camGuide)<1.1)return {i:1,shop:true,verb:'Enter Mr. Cam’s Workshop'};
+ // Mr. Cam and the workshop ring overlap. The closer one takes E.
+ const toCam=distance(a,camGuide),toRing=distance(a,workshopRing);
+ if(toCam<1.25&&toCam<=toRing)return {i:1,mentor:true,verb:'Talk to Mr. Cam'};
+ if(toRing<1.25)return {i:1,shop:true,verb:'Enter Mr. Cam’s Workshop'};
  const i=district(a.x,a.z),npc=keepers[i],hall=halls[i];
  if(distance(a,npc)<1.55&&distance(a,npc)<=distance(a,hall))return {i,npc:true,verb:i===0&&lit(0)?'Practice with Pip':'Talk to '+npc.npc};
  if(distance(a,hall)<(i===1?.97:2.15))return {i,verb:i===1?(hallChallenge()?hallGoal().label:'Read the beacon map'):lit(i)?'Return to court':found(i)===2?(i===0?'Restore Petal House':'Light beacon'):'Inspect '+hall.house};
@@ -3980,6 +3997,7 @@ function interact(){
  }
  if(near.story)return near.person?tellStory(near.story):inspectStory(near.story);
  if(near.person){meet(near.person);return}
+ if(near.mentor)return meetCam();
  if(near.shop){lab.enter(true);return} const {i,npc}=near,site=sites[i];
  const entry=npc?logPal(site[2],true):'';
  if(npc&&i===0&&lit(0)){offerCharge();setLabel('prizeNote',entry);return}

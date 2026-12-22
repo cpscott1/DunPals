@@ -51,8 +51,8 @@ function positionPrompt(near){
  const box=$('interactPrompt');
  promptTarget=null;box.hidden=true;
  if(!near||near.sky?.sky===2&&!skyReady())return;
- const p=near.person||near.story||near.sky||(near.guarded?meadowGuard:near.chest?sunChest:near.shop?camGuide:near.npc?keepers[near.i]:halls[near.i]);
- const [x,y,s]=project(p.x,p.z,near.chest?1.2:near.person?near.person.h+.56:near.story?2.72:near.shop?2.1:near.npc||near.sky||near.guarded?1.65:2.45);
+ const p=near.person||near.story||near.sky||(near.guarded?meadowGuard:near.chest?sunChest:near.mentor?camGuide:near.shop?workshopRing:near.npc?keepers[near.i]:halls[near.i]);
+ const [x,y,s]=project(p.x,p.z,near.chest?1.2:near.person?near.person.h+.56:near.story?2.72:near.mentor?2.1:near.shop?1.2:near.npc||near.sky||near.guarded?1.65:2.45);
  if(!(s>0)||x<0||x>width)return;
  promptTarget=p;
  setLabel('promptVerb',near.verb);
@@ -136,7 +136,7 @@ function guidePlayer(a,i,near){
    !close?'Hold C + move toward Mist Kitty':skyReady()?'Mist Kitty trusts you':quietSince===null?'Hold C · Let Mist Kitty settle':'Stay quiet…');
   return
  }
- setLabel('hints',retryBoss?'Enter · Retry boss   /   Move to explore':near?.shop?'G · Talk to Mr. Cam':a.sprinting?'Running · Release Shift to walk · Space to jump':'Shift + WASD Run · Tap Shift Dodge · Hold C Quiet Walk · Space Jump')
+ setLabel('hints',retryBoss?'Enter · Retry boss   /   Move to explore':a.sprinting?'Running · Release Shift to walk · Space to jump':'Shift + WASD Run · Tap Shift Dodge · Hold C Quiet Walk · Space Jump')
 }
 const trainers=['hana','kai','leo','maya','sora','zuri'];
 let trainer=trainers.find(n=>progress.has('trainer:'+n)),previewTrainer=trainer||trainers[0];

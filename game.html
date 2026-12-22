@@ -959,7 +959,11 @@ let width,height,unit,cx=0,cz=0;
 function resize(){const resolution=env.low?1:1.5;width=innerWidth;height=innerHeight;unit=Math.min(width/20,height/13);
  for(let c of [sky,world,$("effects")]){c.width=width*resolution;c.height=height*resolution}
  gl.viewport(0,0,world.width,world.height);bg.setTransform(resolution,0,0,resolution,0,0);ctx.setTransform(resolution,0,0,resolution,0,0)}
-resize();onresize=resize;
+resize();onresize=()=>{
+ resize();
+ // A modal pauses the normal draw loop, but resizing clears all three canvases.
+ if($('winterCard').open&&playing&&exploring){view(0);render()}
+};
 const islands=[[-23,0,8.5],[0,0,8],[23,0,8.5],[0,-23,8.5],[0,23,8.5]];
 // Phase 1: one projection for the world, characters and canvas markers.
 const cam={classic:false,angle:0,pitch:.48,zoom:1,dist:12,focus:1,drag:null};
@@ -1064,7 +1068,7 @@ const progress=new Set(Array.isArray(saved.flags)?saved.flags.filter(f=>typeof f
 function mark(flag){
  if(!progress.has(flag)){
   if(/^find[0-4][01]$/.test(flag))gameSound('item');
-  if(/^(lit[0-4]|pump|pump-master|festival|vault1-rewards|shield-v1)$/.test(flag))gameSound('quest');
+  if(/^(lit[0-4]|pump|pump-master|crew-friend|festival|vault1-rewards|shield-v1)$/.test(flag))gameSound('quest');
  }
  progress.add(flag);if(winterReplay)return;try{localStorage.setItem(saveKey,JSON.stringify({flags:[...progress]}))}catch{durable=false}}
 const outer=[0,2,3,4],lit=i=>progress.has('lit'+i),countLit=()=>outer.filter(lit).length;
@@ -1081,15 +1085,25 @@ const say=(s,seconds=3)=>{toast=s;until=clock+seconds;notice(s)};
 // A pin belongs to this Adventure session. Campaign flags remain independent.
 let pin=null;
 /*RESIDENTS*/
+function hallChallenge(){
+ if(countLit()>=2&&!progress.has('warden'))return 1;
+ return countLit()===4?2:0
+}
+function hallGoal(){
+ const bossName=[null,'Moss Warden','Crown Regent'][hallChallenge()];
+ return {...halls[1],i:1,hall:true,label:bossName?(progress.has('crown')?'Replay ':'Challenge ')+'the '+bossName:'Beacon Hall'}
+}
 function destination(){
  const resident=people.find(p=>p.id===pin);if(resident)return {...resident,label:resident.npc};
  if(pin===null)return null;
  const story=islandStories.find(s=>s.key===pin);
  if(story)return storyGoal(story);
+ if(pin==='waterworks')return waterworksGoal();
  if(pin==='class')return {x:2.6,z:2.5,i:1,label:'Mr. Cam’s Workshop'};
  const i=pin,site=sites[i];
  if(i===0)return bloomGoal(team[0]);
- if(i===1||lit(i)||found(i)===2)return {...halls[i],i,z:halls[i].z+(i===1?0:1.25),label:site[0]};
+ if(i===1)return hallGoal();
+ if(lit(i)||found(i)===2)return {...halls[i],i,z:halls[i].z+1.25,label:site[0]};
  if(!progress.has('talk'+i))return {...keepers[i],i,label:'Talk to '+site[1]};
  const next=relics.find(r=>r.i===i&&!progress.has(r.key));
  return {...next,label:districts[i]+' · '+site[3]}
@@ -1098,8 +1112,7 @@ function destination(){
 /*SCORE*/
 function objective(){
  if(progress.has('crown'))return 'Skykeeper • All beacons restored';
- if(countLit()>=2&&!progress.has('warden'))return 'Challenge the Moss Warden at Beacon Hall';
- if(countLit()===4)return 'Challenge the Crown Regent at Beacon Hall';
+ if(hallChallenge())return hallGoal().label+' at Beacon Hall';
  return 'Restore '+(countLit()<2?'two':'four')+' beacons • Take a bridge to an unlit island'
 }
 function travel(i){
@@ -1116,6 +1129,7 @@ function interaction(a){
  const person=people.find(p=>distance(a,p)<1.32)||(distance(a,helperCog)<1.05?people[0]:null);
  if(!progress.has('sun-chest')&&distance(a,sunChest)<1.25&&a.y<1.2)return {i:1,chest:true,verb:'Open Sunspire chest'};
  if(distance(a,meadowGuard)<1.48)return {guarded:true,verb:'Meet Rune Turtle'};
+ if(progress.has('pump')&&!progress.has('flow-tested')&&distance(a,{x:spring.x,z:spring.z-2})<1.2)return {i:1,flow:true,verb:'Test fountain flow'};
  if(person){
   const story=islandStories.find(s=>s.resident===person&&pin===s.key&&progress.has(s.clueKey));
   return {person,story,i:person.i,verb:story?'Ask about the clue':'Talk to '+person.npc}
@@ -1123,13 +1137,14 @@ function interaction(a){
  if(Math.hypot(a.x-2.6,a.z-2.5)<1.25||distance(a,camGuide)<1.1)return {i:1,shop:true,verb:'Enter Mr. Cam’s Workshop'};
  const i=district(a.x,a.z),npc=keepers[i],hall=halls[i];
  if(distance(a,npc)<1.55&&distance(a,npc)<=distance(a,hall))return {i,npc:true,verb:i===0&&lit(0)?'Practice with Pip':'Talk to '+npc.npc};
- if(distance(a,hall)<(i===1?.97:2.15))return {i,verb:i===1?(countLit()>=2&&!progress.has('warden')||countLit()===4?'Challenge boss':'Read the beacon map'):lit(i)?'Return to court':found(i)===2?(i===0?'Restore Petal House':'Light beacon'):'Inspect '+hall.house};
+ if(distance(a,hall)<(i===1?.97:2.15))return {i,verb:i===1?(hallChallenge()?hallGoal().label:'Read the beacon map'):lit(i)?'Return to court':found(i)===2?(i===0?'Restore Petal House':'Light beacon'):'Inspect '+hall.house};
  const story=islandStories.find(s=>s.i===i&&!progress.has(s.clueKey)&&distance(a,s)<1.12);
  if(story)return {story,i,verb:'Inspect · '+story.title};
  return null
 }
 function interact(){
  const near=interaction(team[0]);if(!near){say('Move closer to a keeper or a lit doorway.',1.5);return}
+ if(near.flow)return checkFlow();
  if(near.guarded)return talk('Rune Turtle',logPal('runturtle')+'<br>'+(progress.has('meadow-friend')?'Rune Turtle taps its shell. Another friendly round?':'A guarded Pal raises its shell. Hold L before the hit, then release and counter with J or K. No lives at risk.'),[
   ['Friendly duel',()=>{closeTalk();startPractice(false,true,true)}],
   ['Give space',()=>{closeTalk();say('Rune Turtle relaxes. The path is open.',3)}]]);
@@ -1150,11 +1165,11 @@ function interact(){
  }
  say(entry+' · '+site[1]+' — '+(lit(i)?'The beacon is safe. Use our door to return to court.':i===1?site[4]+' '+objective():found(i)===2?'Both relics! Bring them to '+site[0]+'.':site[4]),6);return}
  if(i===1){
-  if(countLit()>=2&&!progress.has('warden'))return beginBoss(1);
-  if(countLit()===4)return beginBoss(2);
+  if(hallChallenge())return beginBoss(hallChallenge());
   say(objective()+' • '+outer.filter(j=>!lit(j)).map(j=>districts[j]).join(' / '),5);return
  }
  if(lit(i)){
+  if(pin===i)pin=null;
   travel(1);
   if(i===0&&pin===null&&!progress.has('crown')){
    if(countLit()>=2&&!progress.has('warden'))say('The Moss Warden awaits at Beacon Hall.',4);
@@ -1253,15 +1268,16 @@ function journal(){
  (puff?puffJournal():'')+
  '<section>'+(progress.has('scout-pin')?'Scout · ★ Scout lapel pin':'Recruit')+' · '+coinBalance()+' Coins · '+beaconCharge()+' starting charge'+(demoReady()?'<button id="winterReview">View demo summary</button>':winterHint())+'</section>'+
  '<p>'+[progress.has('meadow-friend')?'Meadow friend':'',progress.has('sky-pass')?'◆ Skykeeper':progress.has('sky-shy')?'Pip · Skykeeper 3/3':progress.has('sky-calm')?'Pip · Skykeeper 2/3':'',progress.has('pump')?'Sunspire Pump':'',progress.has('pump-master')?'Valve Master':'',progress.has('festival')?'Winter Festival':''].filter(Boolean).join('　•　')+'</p>'+
+ '<section>'+(waterworksGoal()?track('waterworks'):'')+'<strong>Waterworks Crew</strong><br>'+waterworksNote()+'</section>'+
  '<section>'+track('class')+'<small>SUNSPIRE COURT</small><br><strong>Mr. Cam’s Workshop</strong><br>'+(progress.has('vault1-rewards')?'Workshop Pin earned · Replay challenges':'Meet Mr. Cam and open the classroom hatch.')+'</section>'+
- '<section>'+track(1)+'<strong>Beacon Hall</strong><br>Visit Lyra and check the beacon map.</section>'+
+ '<section>'+track(1)+'<strong>Beacon Hall</strong><br>'+(hallChallenge()?hallGoal().label:'Read the beacon map')+' · Press E at the door left of Lyra.</section>'+
  people.map(p=>'<section>'+track(p.id)+'<small>'+districts[p.i].toUpperCase()+'</small><br><strong>'+p.npc+'</strong> · '+(p.id==='Nia'?(progress.has('pump')?'Fountain restored':'Fountain repair'):progress.has('met'+p.id)?'Met':p.task)+'</section>').join('')+
  outer.map(i=>{
   const [house,keeper,,item,clue]=sites[i];
   return '<section>'+track(i)+'<small>'+({0:'WEST',2:'EAST',3:'NORTH',4:'SOUTH'})[i]+'　 '+(lit(i)?'RESTORED':found(i)+' / 2 '+item.toUpperCase())+'</small><br><strong>'+districts[i]+' · '+house+'</strong><br>'+
   (lit(i)?'Use the door to travel to Sunspire Court.':found(i)===2?'Press E at the door to light this beacon.':i===0?bloomGoal(team[0]).hint:progress.has('talk'+i)?clue:'Talk to '+keeper+' near the entrance.')+'</section>'
  }).join('')+'<p>'+ (progress.has('warden')?'Moss Warden defeated • Extra boss life earned.':'Each beacon adds 10 starting charge points in boss fights.')+'</p><small>'+(durable?'LOCAL PROGRESS':'SESSION ONLY')+'</small>';
- for(const id of ['class',1,...outer,...people.map(p=>p.id),...islandStories.filter(s=>!progress.has(s.key)).map(s=>s.key)])$('pin'+id).onclick=()=>{
+ for(const id of [...(waterworksGoal()?['waterworks']:[]),'class',1,...outer,...people.map(p=>p.id),...islandStories.filter(s=>!progress.has(s.key)).map(s=>s.key)])$('pin'+id).onclick=()=>{
   stopSky();pin=pin===id?null:id;journal();
   say(pin===null?'Tracking off':'◆ '+destination().label+' • Gold ring on the map',2)
  };
@@ -1403,6 +1419,7 @@ function loseLife(p,fall){
  if(left){
   Object.assign(p,fighter(p.id,p.side),{absorb:0,shieldTime:0,lives:left,veil:.8,cd:.3});
  }else if(level){
+  if(p.side&&pin===1)pin=null;
   if(p.side)mark(level===1?'warden':'crown');
   reset(true,true);
   if(!p.side)retryBoss=level;

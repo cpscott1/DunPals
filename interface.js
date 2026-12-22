@@ -8,8 +8,7 @@ function routeGoal(){
  const here=district(team[0].x,team[0].z);
  if(here===0&&lit(0))return {...bloomGoal(team[0]),label:'Return to Sunspire'};
  if(here!==1&&lit(here))return {...halls[here],label:'Return to Sunspire'};
- if(countLit()===4||countLit()>=2&&!progress.has('warden'))
-  return {...halls[1],label:progress.has('warden')?'Challenge the Crown Regent':'Challenge the Moss Warden'};
+ if(hallChallenge())return hallGoal();
  const i=here!==1?here:outer.find(j=>!lit(j)&&(found(j)||progress.has("talk"+j)))??outer.find(j=>!lit(j));
  if(i==null)return null;
  if(i===0)return bloomGoal(team[0]);
@@ -95,6 +94,7 @@ function guidePlayer(a,i,near){
  setLabel('region',trainerName(trainer)+' + '+adventureName(a.id)+'  /  '+districts[i]);
  setLabel('task',target?.label||'All four beacons restored');
  setLabel('reward',pin!==null?'Tracking · Q to change':target?.npc==='Lyra'?'Find the gold diamond':i===1&&target?.label.startsWith('Cross')?'Follow the gold arrow':i===1?'The Four Beacons':'Beacon reward · +10 boss charge');
+ if(target?.hall)setLabel('reward',i===1?'Beacon Hall · E at the door':'Return to Sunspire Court');
  bloomGuide(a,target);
  if(target?.sky){
   setLabel('task','Skykeeper · '+names[target.id]);
@@ -196,7 +196,7 @@ function menu(open){
  if(team[0]){team[0].strikeBuffer=0;team[0].shiftPress=null;team[0].ultimateQueued=false;ultimateControl()}
  if(!open)return;
  $('tools').querySelector?.('.sheet')?.scrollTo?.(0,0);
- $('resetPetals').hidden=!exploring&&$('home').hidden;
+ $('resetPetals').hidden=!exploring||district(team[0].x,team[0].z)!==0;
  setLabel('resetPetals','Restart Bloomfall');
  $('restart').hidden=exploring||!$('home').hidden;
  $('returnHome').hidden=!$('home').hidden;
@@ -1019,8 +1019,16 @@ function winterGuide(i,near){
  const names=['Noelle','Nick','Holly'],n=winterCount();
  el.hidden=!(people.some(p=>p.id==='Holly')&&(i===4||names.includes(pin)||names.includes(near?.person?.id)||n>0&&!progress.has('winter-claimed')));
  if(el.hidden)return;
- const line='<b>Winter Festival · '+n+'/3</b><br>'+names.map(k=>k+(progress.has('met'+k)?' ✓':'')).join(' · ')+(progress.has('winter-claimed')?' · Badge earned':n===3?' · Badge ready':'');
- if(el.innerHTML!==line)el.innerHTML=line
+ const claimed=progress.has('winter-claimed');
+ const state=names.map(k=>Number(progress.has('met'+k))).join('')+Number(claimed);
+ if(el.festivalState===state)return;
+ el.festivalState=state;
+ const guests=names.map(k=>{
+  const done=progress.has('met'+k);
+  return '<li class="'+(done?'done':'pending')+'" aria-label="'+k+(done?' complete':' pending')+'">'+k+'</li>'
+ }).join('');
+ el.innerHTML='<header><strong>Winter Festival</strong><output>'+n+'/3</output></header>'+
+  '<ul>'+guests+'</ul>'+(n===3?'<footer>'+(claimed?'Badge earned':'Badge ready')+'</footer>':'')
 }
 function demoReady(){return ['scout-pin','winter-claimed','lit0','shield-v1'].every(k=>progress.has(k))}
 function winterPanel(kind,html){
@@ -1036,10 +1044,29 @@ function dismissWinter(){
 function winterReward(festival){
  guidePlayer(team[0],district(team[0].x,team[0].z),interaction(team[0]));
  view(0);render();
- const icon=festival?Array.from({length:6},(_,i)=>'<path transform="rotate('+60*i+' 60 60)" d="M60 60V25 M49 33L60 44L71 33"/>').join(''):'<path fill="#fff5bf" d="M60 26L69 49L94 51L75 67L81 92L60 78L39 92L45 67L26 51L51 49Z"/>';
- winterPanel('award','<small>✦ '+(festival?'Winter Festival':'Skykeeper Trial passed')+' ✦</small><h2 id="winterTitle">'+(festival?'Winter Festival Badge':'Rank Up: Scout!')+'</h2>'+
- '<svg viewBox="0 0 120 120" width="114" aria-hidden="true"><defs><linearGradient id="iceGold" x2=".35" y2="1"><stop stop-color="#fff3ac"/><stop offset="1" stop-color="#db8120"/></linearGradient></defs><path d="M60 5 Q76 22 105 25 L111 76 Q95 97 60 114 Q25 97 9 76 L15 25 Q44 22 60 5Z" fill="url(#iceGold)" stroke="#ffda6d" stroke-width="5"/><g stroke="#fff5bf" stroke-width="5" stroke-linecap="round" fill="none">'+icon+'</g></svg>'+
- '<b>'+(festival?'150 Coins · +10 Beacon charge':'Scout lapel pin unlocked')+'</b><p>'+(festival?'You helped Noelle, Nick and Holly!':'Your rank and pin are in Quests.')+'</p><button id="winterClaim">'+(festival?'Claim All Rewards':'Continue')+'</button>');
+ if(festival){
+  const arms=Array.from({length:6},(_,i)=>'<path transform="rotate('+60*i+' 50 55)" d="M50 55V25 M41 33L50 41L59 33"/>').join('');
+  winterPanel('festivalAward',`
+   <div class="festivalStatus"><span aria-hidden="true">❄︎</span> Frostveil <em>${winterCount()}/3</em></div>
+   <svg class="iceMedal" aria-hidden="true" viewBox="0 0 100 110">
+    <path fill="#df932d" stroke="#ffd56b" stroke-width="5" stroke-linejoin="round" d="M50 3L95 29V81L50 107L5 81V29Z"/>
+    <path fill="#337fc1" stroke="#195887" stroke-width="4" d="M50 12L87 34V76L50 98L13 76V34Z"/>
+    <path fill="#53b6ed" opacity=".5" d="M50 14V55L15 75V35Z M50 55L85 35V75Z"/>
+    <g fill="none" stroke="white" stroke-width="5" stroke-linecap="round">${arms}</g>
+   </svg>
+   <div class="festivalCopy"><div><small>Badge earned</small><h2 id="winterTitle">Winter Festival</h2></div>
+    <div class="festivalLoot">
+     <span><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="#ffdf77" stroke="#ec9e31" stroke-width="2" d="M8 2H16L22 8V16L16 22H8L2 16V8Z"/><circle cx="12" cy="12" r="7" fill="#ffc24a" stroke="#eaa030"/></svg>150 Coins</span>
+     <span><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="#79faff" d="M1 9L7 3H17L23 9L12 23Z"/><path fill="#04b6db" d="M1 9H23L12 23Z"/><path fill="#42faff" d="M8 9H16L12 23Z"/><path fill="#efffff" d="M8 9L12 3L16 9Z"/></svg>+10 Beacon Charge</span>
+    </div>
+   </div>
+   <button id="winterClaim">Claim</button>`)
+ }else{
+  const icon='<path fill="#fff5bf" d="M60 26L69 49L94 51L75 67L81 92L60 78L39 92L45 67L26 51L51 49Z"/>';
+  winterPanel('award','<small>✦ Skykeeper Trial passed ✦</small><h2 id="winterTitle">Rank Up: Scout!</h2>'+
+   '<svg viewBox="0 0 120 120" width="114" aria-hidden="true"><defs><linearGradient id="iceGold" x2=".35" y2="1"><stop stop-color="#fff3ac"/><stop offset="1" stop-color="#db8120"/></linearGradient></defs><path d="M60 5 Q76 22 105 25 L111 76 Q95 97 60 114 Q25 97 9 76 L15 25 Q44 22 60 5Z" fill="url(#iceGold)" stroke="#ffda6d" stroke-width="5"/><g stroke="#fff5bf" stroke-width="5" stroke-linecap="round" fill="none">'+icon+'</g></svg>'+
+   '<b>Scout lapel pin unlocked</b><p>Your rank and pin are in Quests.</p><button id="winterClaim">Continue</button>')
+ }
  $('winterClaim').onclick=()=>{
   mark(festival?'winter-claimed':'scout-shown');dismissWinter();
   if(festival)say('Winter Festival · '+coinBalance()+' Coins · '+beaconCharge()+' starting charge',3)

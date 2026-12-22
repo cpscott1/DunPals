@@ -258,8 +258,20 @@ body:has(:is(#tools,#retrySheet,#trial,#home,#boot):not([hidden])) #ultimateActi
 @media(max-width:900px){#ultimateAction{right:auto;left:2.5%;bottom:3%;font-size:12px;padding:8px} #playbar.duel~#hints{bottom:11%;white-space:normal;max-width:66%}}
 
 /* Winter Festival and the Christmas demo recap */
-#guide #winterStrip{font:600 14px/1.5 system-ui;color:#ffe193;border-top:1px solid #ffffff38;padding-top:5px;margin-top:6px}
-#winterStrip b,#winterCard small,#winterCard .tick span{color:var(--mint)}
+#guide #winterStrip{font:600 13px/1.35 system-ui;color:#eefaff;border-top:1px solid #ffffff30;padding-top:9px;margin-top:9px}
+#winterStrip header,#winterStrip footer{position:static;inset:auto;font:inherit}
+#winterStrip header,#winterStrip strong,#winterStrip li,#winterStrip footer{display:flex;align-items:center;gap:6px}
+#winterStrip header{justify-content:space-between;flex-wrap:wrap}
+#winterStrip strong{font:800 15px/1.3 system-ui;letter-spacing:normal;text-shadow:none;color:inherit}
+#winterStrip strong::before{content:"❄︎";font:21px/1 system-ui;color:#9eeaff}
+#winterStrip output{font-weight:800;font-variant-numeric:tabular-nums;color:var(--mint);background:#09263c;border:1px solid #8aeada55;border-radius:12px;padding:2px 10px}
+#winterStrip ul{display:flex;flex-wrap:wrap;justify-content:space-between;gap:5px 8px;list-style:none;padding:0;margin:8px 0 0}
+#winterStrip li::before{content:"";display:grid;place-items:center;width:14px;height:14px;border:1px solid #b1cada;border-radius:50%;font:900 11px/1 system-ui}
+#winterStrip .done{color:var(--mint)}
+#winterStrip .done::before{content:"✓";background:var(--mint);border-color:transparent;color:#08283c}
+#winterStrip footer{margin-top:9px;padding:4px 10px;justify-content:center;border-radius:8px;color:#402707;background:linear-gradient(110deg,#ffe9a3,#ffc750);font-weight:800}
+#winterStrip footer::before{content:"";width:14px;height:16px;background:currentColor;clip-path:polygon(50% 0,96% 15%,90% 70%,50% 100%,10% 70%,4% 15%)}
+#winterCard small,#winterCard .tick span{color:var(--mint)}
 #winterCard{color:white;background:#0c233deb;backdrop-filter:blur(14px);border:2px solid #88e9dc;border-radius:22px;padding:clamp(16px,3vh,30px);width:min(410px,90vw);max-height:92dvh;box-sizing:border-box;box-shadow:0 16px 54px #08173255;text-align:center;font:500 16px/1.4 system-ui}
 #winterCard::backdrop{background:#0b1f361c}
 #winterCard h2{font:800 clamp(22px,3.8vh,34px)/1.16 system-ui;margin:10px 0 16px}
@@ -333,3 +345,35 @@ body:has(:is(#tools,#retrySheet,#trial,#home,#boot):not([hidden])) #ultimateActi
 #islandStories summary{cursor:pointer;padding:12px 0;color:var(--gold);font-size:16px;font-weight:800}
 #journal #islandStories p{font-size:14px;margin:4px 0}
 #journal #islandStories small{letter-spacing:.05em}
+/* Festival reward keeps the navigation map visible. */
+body:has(#winterCard.festivalAward[open]) :is(#playbar,#guide,#waypoint,#interactPrompt,#quest,#msg,#hints,#petalAlert,#compass){display:none!important}
+body:has(#winterCard.festivalAward[open]) #map{width:clamp(68px,10vw,120px);height:auto;bottom:max(3vh,env(safe-area-inset-bottom));left:2vw}
+#winterCard.festivalAward{backdrop-filter:none;margin:auto auto max(3vh,env(safe-area-inset-bottom));width:min(840px,73vw);max-width:none;padding:10px 18px;background:#0b213bf7;border:1px solid #68c7d1;border-radius:22px;text-align:left;box-shadow:0 6px 20px #07213a44,inset 0 1px #a5fbff55}
+#winterCard.festivalAward[open]{display:flex;align-items:center;gap:16px}
+#winterCard.festivalAward::backdrop{background:transparent}
+#winterCard .festivalStatus{position:fixed;top:max(3vh,env(safe-area-inset-top));right:2.5vw;display:flex;align-items:center;gap:10px;background:#0b213bf5;border:1px solid #82d7df;border-radius:24px;padding:6px 16px;font:800 16px system-ui}
+.festivalStatus span{color:#a2eaff;font-size:21px}
+.festivalStatus em{font-style:normal;color:var(--mint)}
+#winterCard.festivalAward svg{margin:0;filter:none;width:22px;flex:none}
+#winterCard.festivalAward .iceMedal{width:64px}
+#winterCard.festivalAward small{font:850 13px/1.2 system-ui;letter-spacing:.05em}
+#winterCard.festivalAward h2{margin:3px 0 0;font:900 24px/1.12 system-ui;letter-spacing:-.035em;color:var(--gold)}
+#winterCard .festivalCopy,#winterCard .festivalLoot,#winterCard .festivalLoot span{display:flex;align-items:center;gap:6px}
+#winterCard .festivalCopy{flex:1;justify-content:space-evenly;gap:14px}
+#winterCard .festivalLoot{gap:4px 16px;flex-wrap:wrap;font:750 15px/1.25 system-ui;color:white}
+#winterCard.festivalAward button{width:auto;padding:10px 23px;margin:0;min-height:44px;border-radius:16px}
+#winterCard.festivalAward button:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+@media(max-width:1000px){
+ #winterCard.festivalAward[open]{gap:10px;padding:10px 12px;width:82vw;margin-right:2vw}
+ #winterCard .festivalCopy{flex-direction:column;align-items:flex-start;gap:5px}
+ #winterCard.festivalAward h2{font-size:20px}
+ #winterCard.festivalAward small{font-size:11px}
+ #winterCard .festivalLoot{font-size:13px;gap:4px 10px}
+ #winterCard.festivalAward .festivalLoot svg{width:17px}
+}
+@media(max-width:610px){
+ body:has(#winterCard.festivalAward[open]) #map{top:max(3vh,env(safe-area-inset-top));bottom:auto;left:4vw}
+ #winterCard.festivalAward[open]{width:94vw;margin-inline:auto;display:grid;grid-template-columns:auto 1fr}
+ #winterCard.festivalAward .iceMedal{width:clamp(46px,13vw,70px)}
+ #winterCard.festivalAward button{grid-column:1/-1;padding:8px}
+}

@@ -295,10 +295,56 @@ function talk(who,line,actions){
  el.scrollTop=0;el.onclick=e=>{if(e.target.dataset.answer!==undefined)answer(+e.target.dataset.answer)}
 }
 function follow(id){pin=id;closeTalk();say('◆ '+destination().label+' • Follow the gold ring',2)}
+function crewAction(){
+ return progress.has('pump')&&waterworksGoal()?[[progress.has('flow-tested')?'Track Mr. Cam':'Track fountain',()=>follow('waterworks')]]:[]
+}
+function waterworksGoal(){
+ if(progress.has('crew-friend'))return null;
+ if(progress.has('flow-tested'))return {...camGuide,label:'Report to Mr. Cam · G'};
+ if(progress.has('pump'))return {x:spring.x,z:spring.z-2,i:1,label:'Test the fountain · E'};
+ return {...people[0],label:'Meet Nia · E'}
+}
+function waterworksNote(){
+ if(progress.has('crew-friend'))return 'Waterworks Crew · Friends with Nia and Mr. Cam';
+ if(progress.has('flow-tested'))return 'Report to Mr. Cam outside the workshop. Press G.';
+ return progress.has('pump')?'Test the fountain on the side facing Beacon Hall.':'Help Nia repair the fountain.'
+}
+function checkFlow(){
+ const pal=adventureName(team[0].id);
+ const title='Sunspire fountain';
+ let level=0,open=false,history=[];
+ function panel(note=''){
+  talk(title,'Fill to 2, then close the valve. Each pump adds one level.\n\nWater level '+level+'/2　Valve '+(open?'open':'closed')+
+   (history.length?'\n'+history.join(' → '):'')+(note?'\n'+note:''),
+   [[open?'Close valve':'Open valve',()=>{
+    open=!open;history.push(open?'Open':'Close');
+    if(!open&&level===2){
+     mark('flow-tested');
+     if(pin==='waterworks')pin=null;
+     return talk(title,pal+' watches two steady streams. The valve holds! Tell Mr. Cam outside the workshop.',[['Track Mr. Cam',()=>follow('waterworks')]])
+    }
+    panel(open?'':'The water stays in the bowl. Open the valve to keep filling.')
+   }],['Pump',()=>{
+    if(!open)return panel('Open the valve first so water can flow.');
+    if(level===2)return panel('The bowl is full. Close the valve to finish.');
+    level++;history.push('Pump');gameSound('item');panel(level===2?'Full! Close the valve.':'')
+   }],['Reset',()=>checkFlow()]])
+  history=history.slice(-4)
+ }
+ panel()
+}
 function meetCam(){
- const done=progress.has('pump')
+ const pal=adventureName(team[0].id);
+ const next=progress.has('shield-v1')?'Your shield is ready. Try it in the arena.':'Want to build an emergency shield? Enter the workshop with E.';
+ if(progress.has('crew-friend'))return talk('Mr. Cam','Good to see my crew again! '+next,[['Find Nia',()=>follow('Nia')],['Workshop',()=>follow('class')]]);
+ if(progress.has('flow-tested'))return talk('Mr. Cam','Did the fountain hold after you closed the valve?',[
+  ['Two steady streams',()=>{
+   mark('crew-friend');if(pin==='waterworks')pin=null;
+   talk('Mr. Cam','Nia bet you and '+pal+' could do it. Welcome to the Waterworks Crew! '+next,[['Visit Nia',()=>follow('Nia')],['Workshop',()=>follow('class')]])
+  }]]);
+ if(progress.has('pump'))return talk('Mr. Cam','Nia fixed the pump with you. Now test the valve at the fountain before we call it done.',[['Track fountain',()=>follow('waterworks')]]);
  function send(){mark('pump-start');follow('Nia')}
- talk('Mr. Cam',done?'Nia told me you got the pump running smoothly. Try her reverse sequence next.':'The fountain is skipping a beat. Nia could use a second pair of eyes. Want to help?',done?[['Find Nia',send]]:[['Show me',()=>talk('Mr. Cam','Step moves Cog one valve in the direction he faces. Turn reverses him without moving. Step, Turn, Step brings him right back.',[['Find Nia',send]])],['I’ll try it',send]])
+ talk('Mr. Cam',progress.has('pump-start')?'Nia is by the fountain. Need another look at the commands?':'Hear that uneven splash? Nia needs help steering Cog to the right valve.',[['Show me',()=>talk('Mr. Cam','Step moves Cog one valve. Turn reverses him in place. Step, Turn, Step brings him right back.',[['Find Nia',send]])],['I’ll try it',send]])
 }
 function pumpTrial(hard=false){
  const goal=hard?1:2,start=hard?3:0;
@@ -308,8 +354,8 @@ function pumpTrial(hard=false){
  if(tile!==goal)throw Error('Invalid valve route')
  const ask=()=>talk('Nia  /  Valve test','Cog starts at valve '+start+' facing right. Step moves one space. Turn reverses him in place.\n\n'+plan.join('  →  ')+'\n\nWhich valve will he reach? Select a valve below.', [0,1,2,3].map(n=>['Valve '+n,()=>{
   if(n!==tile)return talk('Nia','Cog reached valve '+tile+'. Here’s where he stood after each command.\n\n'+plan.map((a,j)=>a+' → '+trace[j]).join('    ')+'\n\nRemember, a turn changes direction only.',[['Retry',ask]])
-  mark(hard?'pump-master':'pump');if(pin==='Nia')pin=null;
-  talk('Nia',hard?'Perfect reverse sequence. You earned the Valve Master badge.':'That’s the one! Cog tightened the valve. Look for the glow on the water and crystal. You earned the Sunspire Pump badge.',[['See the fountain',closeTalk]])
+  mark(hard?'pump-master':'pump');if(pin==='Nia'||pin==='waterworks')pin=null;
+  talk('Nia',hard?'Perfect reverse sequence. You earned the Valve Master badge.':'That’s the one! Cog tightened the valve. Look for the glow on the water and crystal. You earned the Sunspire Pump badge. Test the flow at the fountain.',[['See the fountain',closeTalk],...crewAction() ])
  }]))
  ask()
 }
@@ -327,8 +373,10 @@ function meet(p,skipStory=false){
  const pending=!skipStory&&islandStories.find(s=>s.resident===p&&progress.has(s.clueKey)&&!progress.has(s.key));
  if(pending)return talk(p.npc,pending.find,[['Ask about the clue',()=>tellStory(pending)],[p.task,()=>meet(p,true)]])
  if(p.id==='Nia'){
-  const fixed=progress.has('pump')
-  return talk('Nia  /  Waterworks Keeper',fixed?'The pump is still holding! Want to test Cog on a longer sequence?':(progress.has('pump-start')?'Mr. Cam sent you! ':'')+'I’m Nia. Cog has the wrench. Help me predict which valve he’ll reach to steady the fountain.',[[fixed?'Reverse trial':'Help Cog',()=>pumpTrial(fixed)]])
+  const fixed=progress.has('pump'),master=progress.has('pump-master');
+  const pal=team[0].id==='shadowpuff'?'Shadow Puff, keep those wings dry! ':team[0].id==='cogcritter'?'Two Cogs on the job! ':adventureName(team[0].id)+', watch the water with me. ';
+  const line=progress.has('crew-friend')?'My favorite crew! The fountain’s still keeping time.':progress.has('flow-tested')?'Two steady streams! Tell Mr. Cam the valve holds.':fixed?'The pump runs! Test the valve on the side facing Beacon Hall.':(progress.has('pump-start')?'Mr. Cam sent you! ':'')+'Help me steer Cog to the right valve.';
+  return talk('Nia  /  Waterworks Keeper',pal+line,[[master?'Replay reverse trial':fixed?'Reverse trial':'Help Cog',()=>pumpTrial(fixed)],...crewAction()])
  }
  const [q,opts,correct,why,hint]=favors[p.id],flag='met'+p.id;
  const greet=()=>talk(p.npc,q,opts.map((s,i)=>[s,()=>{

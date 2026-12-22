@@ -76,5 +76,24 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
  assert(run('!countLit()&&!coinBalance()&&!beaconCharge()'))
  assert.equal(JSON.parse(persisted).flags.filter(k=>k.startsWith('story:')).length,5)
  console.log('All five optional clues, tracking, resident stories and repeat visits passed')
+ run("progress.clear();pin=null;reset(true,true);menu(true)")
+ assert(get('resetPetals').hidden)
+ run("menu(false);travel(0);menu(true)")
+ assert(!get('resetPetals').hidden)
+ run("menu(false);travel(1);Object.assign(team[0],halls[1])")
+ for(const [flags,action] of [
+  [[], 'Read the beacon map'],
+  [['lit0','lit4'],'Challenge the Moss Warden'],
+  [['lit2','lit3'],'Challenge the Moss Warden'],
+  [['warden'],'Challenge the Crown Regent'],
+  [['crown'],'Replay the Crown Regent']
+ ]){
+  run('for(const flag of '+JSON.stringify(flags)+')progress.add(flag);pin=1;journal()')
+  assert(get('journal').innerHTML.includes(action+' · Press E'))
+  assert.equal(run('interaction(team[0]).verb'),action)
+  assert.equal(run('routeGoal().label'),flags.length?action:'Beacon Hall')
+  run('journal()')
+ }
+ console.log('Hall guidance, replay, and regional reset visibility passed')
  console.log('All six destinations, eight relics, door transitions and untracking passed')
 })().catch(e=>{console.error(e);process.exitCode=1})

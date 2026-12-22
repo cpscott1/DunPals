@@ -113,15 +113,15 @@ for(let i of outer){
  go(keepers[i]);interact();if(i===0)answer(0);assert(progress.has('talk'+i))
  go(halls[i]);interact();assert(!lit(i))
  for(let r of relics.filter(q=>q.i===i)){go(r);go(r)}
- assert.equal(found(i),2);go(halls[i]);interact();assert(lit(i));interact();assert.equal(checkpoint,1)
+ assert.equal(found(i),2);go(halls[i]);interact();assert(lit(i));pin=i;interact();assert.equal(checkpoint,1);assert.equal(pin,null)
  if(countLit()===2||countLit()===4){
-  let level=countLit()/2
+  let level=countLit()/2;pin=1
   go(halls[1]);interact();assert.equal(boss,level)
   warning=.01;step(.02);assert(pulse>0)
-  team[0].lives=1;team[0].y=-5;step(.016);assert(exploring);assert.equal(countLit(),level*2)
+  team[0].lives=1;team[0].y=-5;step(.016);assert(exploring);assert.equal(countLit(),level*2);assert.equal(pin,1)
   go(halls[1]);interact();assert.equal(boss,level)
   for(let j=0;j<level+1;j++){team[1].y=-5;step(.016)}
-  assert(exploring);assert(progress.has(level===1?'warden':'crown'))
+  assert(exploring);assert.equal(pin,null);assert(progress.has(level===1?'warden':'crown'))
  }
 }
 assert(![...progress].some(f=>f.startsWith('story:')||f.startsWith('clue:')))

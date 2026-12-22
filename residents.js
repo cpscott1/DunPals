@@ -81,6 +81,7 @@ const crewDay=[['fountain','workshop',12],['market','crate',12],['lawn','crate',
 const courtWalk=.82;
 let courtBeat=0,courtHold=0,courtPlan=repairDay;
 function resetCourt(){
+ packing=null;
  courtBeat=courtHold=0;courtPlan=progress.has('crew-friend')?crewDay:repairDay;
  for(const [p,name] of [[people[0],'fountain'],[camGuide,'workshop']]){
   const {x,z,look}=courtStops[name];
@@ -447,30 +448,34 @@ function drawValve(){
  }
  gl.drawArrays(gl.TRIANGLES,0,valve.count)
 }
+// Sample a parametric surface into the land vertex format with light baked per vertex.
+const unit3=a=>{const m=Math.hypot(...a)||1;return a.map(t=>t/m)},propSun=unit3([-.45,.72,.53]),propGlint=unit3([-.2,1.07,1.43]);
+function paintSurface(v,place,nu,nv,color,{shine=0,glow=0,inside=false,out=p=>p}={}){
+ const corner=(a,b)=>{
+  const p=place(a,b),w=Math.min(.997,Math.max(.003,b)),e=.001;
+  const [q,r,s,t]=[place(a+e,w),place(a-e,w),place(a,w+e),place(a,w-e)],A=q.map((k,i)=>k-r[i]),B=s.map((k,i)=>k-t[i]);
+  const n=unit3([A[1]*B[2]-A[2]*B[1],A[2]*B[0]-A[0]*B[2],A[0]*B[1]-A[1]*B[0]]).map(k=>inside?-k:k),dot=d=>Math.max(0,n[0]*d[0]+n[1]*d[1]+n[2]*d[2]);
+  const light=.6+.5*dot(propSun)+glow,spark=shine*dot(propGlint)**18,paint=typeof color==='function'?color(a,b):color;
+  // Material .2 keeps the ground's baked shadow off the prop.
+  return [...out(p),...paint.map((k,i)=>Math.min(1,k*light+spark*[1,.94,.74][i])),.2]
+ };
+ const grid=Array.from({length:nu+1},(_,i)=>Array.from({length:nv+1},(_,j)=>corner(i/nu,j/nv)));
+ for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){
+  const a=grid[i][j],b=grid[i+1][j],c=grid[i+1][j+1],d=grid[i][j+1];
+  v.push(...a,...b,...c,...a,...c,...d)
+ }
+}
 // Approved pedestal: fountain sandstone, gold trim and teal gems, with light baked per vertex.
 // Built facing +Z around the fountain, then turned toward Beacon Hall.
-// Material .2 keeps the ground's baked shadow off the stone.
 function valveMesh(turn,level){
  const v=[],gold=[.86,.60,.21],bright=[.97,.76,.33],bronze=[.50,.32,.13],stone=[.83,.675,.50],shade=[.62,.47,.33],teal=[.05,.55,.55],lit=[.12,.93,.93],unlit=[.10,.24,.27];
- const unit3=a=>{const m=Math.hypot(...a)||1;return a.map(t=>t/m)},sun=unit3([-.45,.72,.53]),half=unit3([-.2,1.07,1.43]);
  function surface(f,nu,nv,color,{at=[0,0,0],tilt=0,spin=0,shine=.42,glow=0,scale=[1,1]}={}){
   const ct=C(tilt),st=S(tilt),cs=C(spin),ss=S(spin);
   const place=(a,b)=>{
    const [px,py,z]=f(a,b),sx=px*scale[0],sy=py*scale[1],x=sx*cs-sy*ss,y=sx*ss+sy*cs;
    return [x+at[0],y*ct+z*st+at[1],z*ct-y*st+at[2]]
   };
-  const corner=(a,b)=>{
-   const p=place(a,b),w=Math.min(.997,Math.max(.003,b)),e=.001;
-   const [q,r,s,t]=[place(a+e,w),place(a-e,w),place(a,w+e),place(a,w-e)],A=q.map((k,i)=>k-r[i]),B=s.map((k,i)=>k-t[i]);
-   const n=unit3([A[1]*B[2]-A[2]*B[1],A[2]*B[0]-A[0]*B[2],A[0]*B[1]-A[1]*B[0]]),dot=d=>Math.max(0,n[0]*d[0]+n[1]*d[1]+n[2]*d[2]);
-   const light=.6+.5*dot(sun)+glow,spark=shine*dot(half)**18;
-   return [spring.x-p[0],p[1],spring.z-p[2],...color.map((k,i)=>Math.min(1,k*light+spark*[1,.94,.74][i])),.2]
-  };
-  const grid=Array.from({length:nu+1},(_,i)=>Array.from({length:nv+1},(_,j)=>corner(i/nu,j/nv)));
-  for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){
-   const a=grid[i][j],b=grid[i+1][j],c=grid[i+1][j+1],d=grid[i][j+1];
-   v.push(...a,...b,...c,...a,...c,...d)
-  }
+  paintSurface(v,place,nu,nv,color,{shine,glow,out:p=>[spring.x-p[0],p[1],spring.z-p[2]]})
  }
  const ring=(R,r,color,o,n=28,m=8)=>surface((a,b)=>{const q=R+r*C(b*tau);return [q*C(a*tau),q*S(a*tau),r*S(b*tau)]},n,m,color,o);
  const dome=(r,h,color,o)=>surface((a,b)=>{const t=b*Math.PI/2;return [r*C(t)*C(a*tau),r*C(t)*S(a*tau),h*S(t)]},16,4,color,o);
@@ -555,7 +560,7 @@ function pumpTrial(hard=false){
  ask()
 }
 const favors={
- Seller:['I pack three peaches per basket. How many fit in four baskets?', ['Seven','Twelve'],1,'Four groups of three make twelve.','The next petal hunt starts near the west grove.'],
+ Seller:['Every basket is full! Four baskets, with three peaches in each. How many did we pack?', ['Seven','Twelve'],1,'Four groups of three make twelve.','The next petal hunt starts near the west grove.'],
  Apprentice:['The cart holds eight rocks. Five are aboard. How many more fit?', ['Three','Five'],0,'Eight minus five leaves three.','Tock needs two cogs. Check the northeast lookout.'],
  Astronomer:['My telescope turns a quarter circle each tick. When will it face home again?', ['Two ticks','Four ticks'],1,'Four quarter turns make a full circle.','Nyx watches the west rim and the telescope to the east.'],
  Attendant:['I check every second board, starting at 2. After 2 and 4, which comes next?', ['Board 5','Board 6'],1,'Each check adds two.','Reef last saw a shard by the southeast ice.'],
@@ -586,14 +591,16 @@ function meet(p,skipStory=false){
   const line=progress.has('crew-friend')?(p.stop==='market'?'I’m picking up washers for the next leak.'+(people.some(q=>q.id==='Noelle')?' Noelle keeps slipping me cocoa.':''):p.stop==='lawn'?'Five minutes of quiet. From here I can hear if a pipe is off.':'My favorite crew! The fountain’s still keeping time.'):progress.has('flow-tested')?'All four streams! Tell Mr. Cam the valve holds.':fixed?'The pump runs! Test the valve on the side facing Beacon Hall.':(progress.has('pump-start')?'Mr. Cam sent you! ':'')+'Help me steer Cog to the right valve.';
   return talk('Nia  /  Waterworks Keeper',pal+line,[[master?'Replay reverse trial':fixed?'Reverse trial':'Help Cog',()=>pumpTrial(fixed)],...crewAction()])
  }
+ if(p.id==='Seller'&&meetSeller(p))return;
  const [q,opts,correct,why]=favors[p.id],flag='met'+p.id;
  const greet=()=>talk(p.npc,q,opts.map((s,i)=>[s,()=>{
   if(i!==correct)return talk(p.npc,'Almost. '+why,[['Try again',greet]])
-  mark(flag);if(pin===p.id)pin=null
+  mark(flag);if(pin===p.id)pin=null;
+  if(p.id==='Seller')packing=null;
   if(['Nick','Holly','Noelle'].every(n=>progress.has('met'+n)))mark('festival')
   talk(p.npc,'You got it! '+why+' '+residentHint(p)+(progress.has('festival')&&p.i!==0&&['Nick','Holly','Noelle'].includes(p.id)?' Winter badge earned!':''),[])
  }]))
- if(progress.has(flag))talk(p.npc,'Welcome back! '+residentHint(p),[['Play again',greet]])
+ if(progress.has(flag)&&p.id!=='Seller')talk(p.npc,'Welcome back! '+residentHint(p),[['Play again',greet]])
  else greet()
 }
 

@@ -109,6 +109,7 @@ context.Date=class extends Date{constructor(...args){super(...(args.length?args:
  run("interact();answer(0);answer(1);closeTalk()")
  assert(run("progress.has('pump-master')"))
  for(const id of Object.keys(poses).slice(1,8)){
+  if(id==='Seller')run('startPacking();packing.filled.fill(3);packing.left.fill(false)')
   run("meet(people.find(p=>p.id==='"+id+"'));answer(1-favors['"+id+"'][2]);answer(0);answer(favors['"+id+"'][2]);closeTalk()")
   assert(run("progress.has('met"+id+"')"))
  }
@@ -152,7 +153,7 @@ context.Date=class extends Date{constructor(...args){super(...(args.length?args:
  assert.equal(run("bondLevel('Nia')+bondLevel('mentor')"),4)
  run("progress.delete('metSeller');progress.delete('story:petal-post');meet(people.find(p=>p.id==='Seller'))")
  assert(get('talk').innerHTML.includes('portraitCard')&&get('talk').innerHTML.includes('Neighbor, 1 of 3'))
- run("answer(1)");assert(get('talk').innerHTML.includes('New friend!'))
+ run("startPacking();packing.filled.fill(3);packing.left.fill(false);meet(people.find(p=>p.id==='Seller'));answer(1)");assert(get('talk').innerHTML.includes('New friend!'))
  run("closeTalk();progress.add('story:petal-post')")
  assert.equal(run("bondLevel('Seller')"),2)
  run("progress.delete('story:petal-post');talk('Rune Turtle','Hello',[])")

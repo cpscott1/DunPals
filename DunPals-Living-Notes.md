@@ -245,6 +245,16 @@ Logged after the fact from commit 54794d9. Added the Waterworks Crew flow test a
 - **Retest:** Walked to the test spot, tried to walk through the post, opened the panel from both sides and stepped through every water level in headless Chrome. Compared with the approved reference from the same camera.
 - **Open:** Human review on a Mac and a school device.
 
+### 2026-12-22 — Peach packing replaces the Orchard Seller quiz
+
+- **Choice:** Cam picked layout A, the basket row, from three layouts staged in Bloomfall.
+- **Change:** New orchard.js. Three trees, twelve fallen peaches and four solid baskets by the stall. Walk over peaches to carry up to three, press E at a basket to pack, then answer how many were packed. Gold and mint rings mark open and full baskets. The hint bar and quest box show progress. Flowers no longer overlap the props.
+- **Saves:** Uses the existing metSeller flag. Older quiz clears stay friends and can pack again. An unfinished job is not saved and resets when a new adventure starts.
+- **Found and fixed:** The first spacing trapped players between the Seller and the baskets. The row is wider and players can walk between baskets.
+- **Retest:** verify-orchard.cjs walks the full job with key input in about 21 simulated seconds, then checks a wrong answer, retry, partial baskets, start over and replay. Reviewed at 1100 x 700 and 390 x 844 in headless Chrome.
+- **Art:** Peaches and baskets are built in code. Trees reuse the Sunspire laurel.
+- **Open:** Child playtest of pacing and whether four groups of three reads clearly. Dedicated peach trees if Cam wants new art. Other residents still ask quiz questions.
+
 ### New entry template
 
 - **Date / build:**

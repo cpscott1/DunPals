@@ -1121,6 +1121,7 @@ function hallGoal(){
  return {...halls[1],i:1,hall:true,label:bossName?(progress.has('crown')?'Replay ':'Challenge ')+'the '+bossName:'Beacon Hall'}
 }
 function destination(){
+ if(pin==='Seller'&&packing)return packGoal();
  const resident=people.find(p=>p.id===pin);if(resident)return {...resident,label:resident.npc};
  if(pin===null)return null;
  const story=islandStories.find(s=>s.key===pin);
@@ -1153,6 +1154,7 @@ const sunChest={x:5.32,z:2.57};
 function interaction(a){
  const g=skyGoal(a);
  if(g&&distance(a,g)<1.55)return {i:0,sky:g,verb:g.sky===2&&!skyReady()?'Hold C near Mist Kitty':g.label};
+ const basket=basketNear(a);if(basket)return basket;
  const person=people.filter(p=>distance(a,p)<1.32).sort((p,q)=>distance(a,p)-distance(a,q))[0]||(distance(a,helperCog)<1.05&&nearCog()?people[0]:null);
  if(!progress.has('sun-chest')&&distance(a,sunChest)<1.25&&a.y<1.2)return {i:1,chest:true,verb:'Open Sunspire chest'};
  if(distance(a,meadowGuard)<1.48)return {guarded:true,verb:'Meet Rune Turtle'};
@@ -1175,6 +1177,7 @@ function interaction(a){
 function interact(){
  const near=interaction(team[0]);if(!near){say('Move closer to a keeper or a lit doorway.',1.5);return}
  if(near.flow)return checkFlow();
+ if(near.basket)return packBasket(near.index);
  if(near.guarded)return talk('Rune Turtle',logPal('runturtle')+'<br>'+(progress.has('meadow-friend')?'Rune Turtle taps its shell. Another friendly round?':'A guarded Pal raises its shell. Hold L before the hit, then release and counter with J or K. No lives at risk.'),[
   ['Friendly duel',()=>{closeTalk();startPractice(false,true,true)}],
   ['Give space',()=>{closeTalk();say('Rune Turtle relaxes. The path is open.',3)}]]);
@@ -2210,6 +2213,8 @@ function makeLand(stage){
    // Sorting bench tucked beside the packing shed, away from the doorway.
    regionalProps.push(['OrchardBench',x-5.31,0,z-1.14,1,.1]);
    solid(x-5.31,z-1.14,.02,.625,.41);
+   for(const [X,Z,h] of orchard.trees){plantings.push(['Laurel',X,-h*.164,Z,h,X]);solid(X,Z,h*.108)}
+   for(const b of orchard.baskets)solid(b.x,b.z,.18);
    // Orchard workers pack fruit by the stream, below a blossom canopy.
    for(let j=0;j<5;j++)tree(x+1.2+j*.96,0,z-5+.72*S(j*2),j===1?4.8:2.35+.6*C(j),0);
    pool(x+3,z+2.5,2.17,1.43,'#648e78',.012,48);
@@ -2560,7 +2565,13 @@ function makeLand(stage){
  }
  return new Float32Array(verts)
 }
-const terrain=makeLand(),landVAO=gl.createVertexArray();
+const terrain=makeLand();
+// Keep flowers out of the baskets and off the peaches.
+for(let k=landDetails.length;k--;){
+ const [kind,x,,z]=landDetails[k];
+ if(kind==='PetalPatch'&&(orchard.baskets.some(b=>Math.hypot(b.x-x,b.z-z)<.75)||orchard.peaches.some(b=>Math.hypot(b.x-x,b.z-z)<.4)))landDetails.splice(k,1)
+}
+const landVAO=gl.createVertexArray();
 // Bake soft contacts once, after tree placement has resolved shore and path clearance.
 function bakeGroundShade(){
  const n=1024,scale=n/68,map=new Uint8Array(n*n*2);
@@ -2585,6 +2596,7 @@ function bakeGroundShade(){
  }
  stamp(spring.x,spring.z,2.55);
  stamp(valvePost.x,valvePost.z,.6);
+ for(const b of orchard.baskets)stamp(b.x,b.z,.55);
  for(const sign of [-1,1]){
   stamp(sign*2.48,-6.87,.78);
   stamp(sign*1.5,-7.5,.49)
@@ -2811,7 +2823,7 @@ function step(dt){
  if(exploring){
   const next=delivery(routeTime+dt);
   if(distance(a,next)>.77||distance(a,next)>distance(a,delivery(routeTime)))routeTime+=dt;
-  stepCourt(dt);exploreStep(a);followPal(a,dt)
+  stepCourt(dt);stepPacking(a);exploreStep(a);followPal(a,dt)
  }
 }
 /*SPECIALS*/
@@ -2974,7 +2986,7 @@ function render(){
  gl.uniform3f(u('courier'),pip.x,exploring&&distance(pip,team[0])<13&&!behindWorkshop(pip)?pip.y:-50,pip.z);
  gl.uniform1i(u('land'),1);gl.uniform1f(u('time'),clock);gl.uniform3f(u('base'),-cam.x,0,-cam.z);
  gl.bindVertexArray(landVAO);gl.drawArrays(gl.TRIANGLES,0,terrain.length/7);
- drawValve();
+ drawValve();drawOrchard();
  gl.uniform1i(u('land'),0);
  const fighting=playing&&!exploring&&!demo&&!trialState;
  const halfW=(width/2+3)/unit,halfH=(height/2+3)/unit;

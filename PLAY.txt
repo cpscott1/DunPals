@@ -86,6 +86,12 @@ Sound — Off by default. Enable for wind, rain, water and district ambience.
 Escape pauses the world and sound.
 DunPals-Weather.png is an offline lighting comparison with approximate shading.
 
+PEACH PACKING • BLOOMFALL
+Talk to the Orchard Seller by the striped stall. Walk over fallen peaches to
+pick them up, three at a time. Press E beside a basket to pack it. Fill four
+baskets with three peaches each, then tell the Orchard Seller how many you
+packed. You can start over or pack again at any time.
+
 HUMAN RESIDENTS • SUNSPIRE REPAIR
 Open Adventure and press Q. Select Track beside Nia, then follow the gold ring
 southwest to the fountain. Press E beside Nia or Cog. Choose an answer with

@@ -1704,6 +1704,7 @@ const crewDay=[['fountain','workshop',12],['market','crate',12],['lawn','crate',
 const courtWalk=.82;
 let courtBeat=0,courtHold=0,courtPlan=repairDay;
 function resetCourt(){
+ packing=null;
  courtBeat=courtHold=0;courtPlan=progress.has('crew-friend')?crewDay:repairDay;
  for(const [p,name] of [[people[0],'fountain'],[camGuide,'workshop']]){
   const {x,z,look}=courtStops[name];
@@ -2070,30 +2071,34 @@ function drawValve(){
  }
  gl.drawArrays(gl.TRIANGLES,0,valve.count)
 }
+// Sample a parametric surface into the land vertex format with light baked per vertex.
+const unit3=a=>{const m=Math.hypot(...a)||1;return a.map(t=>t/m)},propSun=unit3([-.45,.72,.53]),propGlint=unit3([-.2,1.07,1.43]);
+function paintSurface(v,place,nu,nv,color,{shine=0,glow=0,inside=false,out=p=>p}={}){
+ const corner=(a,b)=>{
+  const p=place(a,b),w=Math.min(.997,Math.max(.003,b)),e=.001;
+  const [q,r,s,t]=[place(a+e,w),place(a-e,w),place(a,w+e),place(a,w-e)],A=q.map((k,i)=>k-r[i]),B=s.map((k,i)=>k-t[i]);
+  const n=unit3([A[1]*B[2]-A[2]*B[1],A[2]*B[0]-A[0]*B[2],A[0]*B[1]-A[1]*B[0]]).map(k=>inside?-k:k),dot=d=>Math.max(0,n[0]*d[0]+n[1]*d[1]+n[2]*d[2]);
+  const light=.6+.5*dot(propSun)+glow,spark=shine*dot(propGlint)**18,paint=typeof color==='function'?color(a,b):color;
+  // Material .2 keeps the ground's baked shadow off the prop.
+  return [...out(p),...paint.map((k,i)=>Math.min(1,k*light+spark*[1,.94,.74][i])),.2]
+ };
+ const grid=Array.from({length:nu+1},(_,i)=>Array.from({length:nv+1},(_,j)=>corner(i/nu,j/nv)));
+ for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){
+  const a=grid[i][j],b=grid[i+1][j],c=grid[i+1][j+1],d=grid[i][j+1];
+  v.push(...a,...b,...c,...a,...c,...d)
+ }
+}
 // Approved pedestal: fountain sandstone, gold trim and teal gems, with light baked per vertex.
 // Built facing +Z around the fountain, then turned toward Beacon Hall.
-// Material .2 keeps the ground's baked shadow off the stone.
 function valveMesh(turn,level){
  const v=[],gold=[.86,.60,.21],bright=[.97,.76,.33],bronze=[.50,.32,.13],stone=[.83,.675,.50],shade=[.62,.47,.33],teal=[.05,.55,.55],lit=[.12,.93,.93],unlit=[.10,.24,.27];
- const unit3=a=>{const m=Math.hypot(...a)||1;return a.map(t=>t/m)},sun=unit3([-.45,.72,.53]),half=unit3([-.2,1.07,1.43]);
  function surface(f,nu,nv,color,{at=[0,0,0],tilt=0,spin=0,shine=.42,glow=0,scale=[1,1]}={}){
   const ct=C(tilt),st=S(tilt),cs=C(spin),ss=S(spin);
   const place=(a,b)=>{
    const [px,py,z]=f(a,b),sx=px*scale[0],sy=py*scale[1],x=sx*cs-sy*ss,y=sx*ss+sy*cs;
    return [x+at[0],y*ct+z*st+at[1],z*ct-y*st+at[2]]
   };
-  const corner=(a,b)=>{
-   const p=place(a,b),w=Math.min(.997,Math.max(.003,b)),e=.001;
-   const [q,r,s,t]=[place(a+e,w),place(a-e,w),place(a,w+e),place(a,w-e)],A=q.map((k,i)=>k-r[i]),B=s.map((k,i)=>k-t[i]);
-   const n=unit3([A[1]*B[2]-A[2]*B[1],A[2]*B[0]-A[0]*B[2],A[0]*B[1]-A[1]*B[0]]),dot=d=>Math.max(0,n[0]*d[0]+n[1]*d[1]+n[2]*d[2]);
-   const light=.6+.5*dot(sun)+glow,spark=shine*dot(half)**18;
-   return [spring.x-p[0],p[1],spring.z-p[2],...color.map((k,i)=>Math.min(1,k*light+spark*[1,.94,.74][i])),.2]
-  };
-  const grid=Array.from({length:nu+1},(_,i)=>Array.from({length:nv+1},(_,j)=>corner(i/nu,j/nv)));
-  for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){
-   const a=grid[i][j],b=grid[i+1][j],c=grid[i+1][j+1],d=grid[i][j+1];
-   v.push(...a,...b,...c,...a,...c,...d)
-  }
+  paintSurface(v,place,nu,nv,color,{shine,glow,out:p=>[spring.x-p[0],p[1],spring.z-p[2]]})
  }
  const ring=(R,r,color,o,n=28,m=8)=>surface((a,b)=>{const q=R+r*C(b*tau);return [q*C(a*tau),q*S(a*tau),r*S(b*tau)]},n,m,color,o);
  const dome=(r,h,color,o)=>surface((a,b)=>{const t=b*Math.PI/2;return [r*C(t)*C(a*tau),r*C(t)*S(a*tau),h*S(t)]},16,4,color,o);
@@ -2178,7 +2183,7 @@ function pumpTrial(hard=false){
  ask()
 }
 const favors={
- Seller:['I pack three peaches per basket. How many fit in four baskets?', ['Seven','Twelve'],1,'Four groups of three make twelve.','The next petal hunt starts near the west grove.'],
+ Seller:['Every basket is full! Four baskets, with three peaches in each. How many did we pack?', ['Seven','Twelve'],1,'Four groups of three make twelve.','The next petal hunt starts near the west grove.'],
  Apprentice:['The cart holds eight rocks. Five are aboard. How many more fit?', ['Three','Five'],0,'Eight minus five leaves three.','Tock needs two cogs. Check the northeast lookout.'],
  Astronomer:['My telescope turns a quarter circle each tick. When will it face home again?', ['Two ticks','Four ticks'],1,'Four quarter turns make a full circle.','Nyx watches the west rim and the telescope to the east.'],
  Attendant:['I check every second board, starting at 2. After 2 and 4, which comes next?', ['Board 5','Board 6'],1,'Each check adds two.','Reef last saw a shard by the southeast ice.'],
@@ -2209,14 +2214,16 @@ function meet(p,skipStory=false){
   const line=progress.has('crew-friend')?(p.stop==='market'?'I’m picking up washers for the next leak.'+(people.some(q=>q.id==='Noelle')?' Noelle keeps slipping me cocoa.':''):p.stop==='lawn'?'Five minutes of quiet. From here I can hear if a pipe is off.':'My favorite crew! The fountain’s still keeping time.'):progress.has('flow-tested')?'All four streams! Tell Mr. Cam the valve holds.':fixed?'The pump runs! Test the valve on the side facing Beacon Hall.':(progress.has('pump-start')?'Mr. Cam sent you! ':'')+'Help me steer Cog to the right valve.';
   return talk('Nia  /  Waterworks Keeper',pal+line,[[master?'Replay reverse trial':fixed?'Reverse trial':'Help Cog',()=>pumpTrial(fixed)],...crewAction()])
  }
+ if(p.id==='Seller'&&meetSeller(p))return;
  const [q,opts,correct,why]=favors[p.id],flag='met'+p.id;
  const greet=()=>talk(p.npc,q,opts.map((s,i)=>[s,()=>{
   if(i!==correct)return talk(p.npc,'Almost. '+why,[['Try again',greet]])
-  mark(flag);if(pin===p.id)pin=null
+  mark(flag);if(pin===p.id)pin=null;
+  if(p.id==='Seller')packing=null;
   if(['Nick','Holly','Noelle'].every(n=>progress.has('met'+n)))mark('festival')
   talk(p.npc,'You got it! '+why+' '+residentHint(p)+(progress.has('festival')&&p.i!==0&&['Nick','Holly','Noelle'].includes(p.id)?' Winter badge earned!':''),[])
  }]))
- if(progress.has(flag))talk(p.npc,'Welcome back! '+residentHint(p),[['Play again',greet]])
+ if(progress.has(flag)&&p.id!=='Seller')talk(p.npc,'Welcome back! '+residentHint(p),[['Play again',greet]])
  else greet()
 }
 
@@ -2270,6 +2277,148 @@ function hanaLegs(out,phase,weight,run=0){
    basis[axis]*ankle[0]-basis[4+axis]*ankle[1]-basis[8+axis]*ankle[2])
  }
 }
+// Peach packing in Bloomfall. Four baskets hold three peaches each, so the groups stay visible.
+// The job lives in memory. Only the existing metSeller flag is saved, after the count.
+const orchard={
+ trees:[[-29.9,4.6,2.3],[-22.7,5.3,2.4],[-30,1.6,2.1]],
+ // Gaps are wide enough to walk through, so the row never traps anyone by the stall.
+ baskets:[-28.6,-27.4,-26.2,-25].map(x=>({x,z:4.95})),
+ peaches:[[-30.85,4.2],[-29.2,5.4],[-29,3.95],[-30.35,5.4],[-23.7,5],[-22.9,4.3],[-21.75,4.9],[-21.8,5.7],[-31,1.3],[-30.4,2.55],[-29.05,1.9],[-29.4,.7]].map(([x,z])=>({x,z}))
+};
+const basketSize=3,armful=3;
+let packing=null;
+function startPacking(){
+ packing={left:orchard.peaches.map(()=>true),filled:orchard.baskets.map(()=>0),carry:0,moving:null};
+ pin='Seller';closeTalk();
+ say('Carry up to three peaches at a time. Walk over them to pick them up.',5)
+}
+const packedCount=()=>packing.filled.reduce((a,b)=>a+b,0);
+const packingDone=()=>!!packing&&packedCount()===orchard.baskets.length*basketSize;
+function nearest(points,a){return points.reduce((best,p)=>!best||distance(a,p)<distance(a,best)?p:best,null)}
+const openBaskets=()=>orchard.baskets.filter((_,i)=>packing.filled[i]<basketSize);
+const loosePeaches=()=>orchard.peaches.filter((_,i)=>packing.left[i]);
+function packGoal(){
+ const seller=people.find(p=>p.id==='Seller'),a=team[0];
+ if(packingDone())return {...seller,label:'Show the Orchard Seller'};
+ const loose=loosePeaches();
+ if(packing.carry<armful&&loose.length&&!packing.moving)return {...nearest(loose,a),i:0,label:'Pick up peaches'};
+ const b=nearest(openBaskets(),a);
+ return {...b,i:0,label:'Pack basket '+(orchard.baskets.findIndex(q=>q.x===b.x)+1)}
+}
+// One press fills the closest open basket, one peach at a time.
+function basketNear(a){
+ if(!packing||!packing.carry||packing.moving)return null;
+ const b=nearest(openBaskets(),a);
+ if(!b||distance(a,b)>1.05)return null;
+ const index=orchard.baskets.indexOf(b);
+ return {i:0,basket:b,index,verb:'Pack basket '+(index+1)}
+}
+function packBasket(index){packing.moving={index,next:clock}}
+function stepPacking(a){
+ if(!packing)return;
+ const m=packing.moving;
+ if(m&&clock>=m.next){
+  if(packing.carry&&packing.filled[m.index]<basketSize){
+   packing.carry--;packing.filled[m.index]++;m.next=clock+.17;gameSound('item')
+  }
+  if(!packing.carry||packing.filled[m.index]===basketSize){
+   packing.moving=null;
+   if(packing.filled[m.index]===basketSize)gameSound(packingDone()?'quest':'near');
+   if(packingDone())say('Four full baskets! Show the Orchard Seller.',4)
+  }
+  return
+ }
+ if(m)return;
+ orchard.peaches.forEach((p,i)=>{
+  if(packing.left[i]&&packing.carry<armful&&distance(a,p)<.62&&a.y<.8){packing.left[i]=false;packing.carry++;gameSound('item')}
+ })
+}
+function packStatus(a){
+ if(!packing||district(a.x,a.z)!==0)return null;
+ if(packingDone())return 'All 12 peaches packed · Show the Orchard Seller';
+ const full=packing.filled.filter(n=>n===basketSize).length,part=packing.filled.findIndex(n=>n>0&&n<basketSize);
+ return 'Carrying '+packing.carry+' of '+armful+' · '+full+' of 4 baskets full'+(part<0?'':' · Basket '+(part+1)+' needs '+(basketSize-packing.filled[part]))
+}
+function meetSeller(p){
+ const flag='met'+p.id,pal=adventureName(team[0].id);
+ if(packing&&!packingDone()){
+  talk(p.npc,'Three peaches in every basket. '+packedCount()+' of 12 are packed so far!',[['Start over',startPacking]]);return true
+ }
+ if(!packing){
+  if(progress.has(flag))talk(p.npc,'Welcome back! '+residentHint(p),[['Pack again',startPacking]]);
+  else talk(p.npc,'That wind shook my trees bare! Can you and '+pal+' pack four baskets, with three peaches in each?',[['Let’s pack',startPacking]]);
+  return true
+ }
+ return false
+}
+// Local-space props, drawn through the land shader at a world offset.
+let orchardMeshes=null;
+function buildOrchard(){
+ const parts={},make=(name,build)=>{
+  const v=[];build((f,nu,nv,color,inside=false)=>paintSurface(v,f,nu,nv,color,{inside}));
+  const vao=gl.createVertexArray();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.STATIC_DRAW);
+  for(let j=0;j<3;j++){gl.enableVertexAttribArray(j);gl.vertexAttribPointer(j,j===2?1:3,gl.FLOAT,false,28,j*12)}
+  parts[name]={vao,count:v.length/7}
+ };
+ // Straight-sided profiles turned around the Y axis.
+ const turned=pts=>(a,b)=>{
+  const s=Math.min(pts.length-1.0001,b*(pts.length-1)),i=Math.floor(s),t=s-i,r=pts[i][0]+(pts[i+1][0]-pts[i][0])*t;
+  return [r*C(a*tau),pts[i][1]+(pts[i+1][1]-pts[i][1])*t,-r*S(a*tau)]
+ };
+ make('peach',surface=>{
+  const r=.12;
+  surface((a,b)=>{
+   const lat=(b-.5)*Math.PI,seam=Math.atan2(S(a*tau),C(a*tau));
+   const q=r*(1-.17*Math.exp(-((seam/.24)**2))-.14*Math.exp(-(((1-b)/.09)**2)));
+   return [q*C(lat)*C(a*tau),r*.93+q*.95*S(lat),-q*C(lat)*S(a*tau)]
+  },16,10,(a,b)=>{
+   const blush=Math.min(1,Math.max(0,(.18+.5*S(a*tau+.6)*C((b-.5)*2.2))*1.9));
+   return [1-.05*blush,.78-.44*blush,.5-.12*blush]
+  });
+  surface((a,b)=>[.15*b,r*1.8+.012+.055*S(b*2.2),-.038*S(Math.PI*b)*(2*a-1)],2,5,[.3,.62,.2]);
+  surface(turned([[.01,r*1.78],[.007,r*1.78+.05],[.001,r*1.78+.055]]),6,2,[.42,.27,.13])
+ });
+ make('basket',surface=>{
+  const weave=(a,b)=>(Math.floor(a*24+.01)+Math.floor(b*5+.01))%2?[.74,.5,.27]:[.6,.38,.19];
+  surface(turned([[.21,0],[.28,.25]]),36,5,weave);
+  surface(turned([[.256,.25],[.19,.07],[.001,.07]]),20,2,[.34,.2,.1],true);
+  surface((a,b)=>{const q=.275+.025*C(b*tau);return [q*C(a*tau),.25+.025*S(b*tau),-q*S(a*tau)]},24,6,[.8,.57,.31]);
+  surface((a,b)=>{const t=b*Math.PI,q=.27+.016*C(a*tau);return [q*C(t),.25+q*1.05*S(t),.016*S(a*tau)]},6,14,[.66,.43,.21],true)
+ });
+ const halo=color=>surface=>surface(turned([[.46,0],[.455,.012],[.4,.012],[.395,0]]),32,3,color);
+ make('open',halo([1,.8,.3]));make('full',halo([.45,.95,.85]));
+ make('spot',surface=>surface(turned([[.15,.012],[.001,.012]]),14,1,[.33,.53,.33]));
+ return parts
+}
+function drawOrchard(){
+ const a=team[0];
+ if(!exploring||distance(a,orchard.baskets[1])>17)return;
+ orchardMeshes??=buildOrchard();
+ const put=(name,x,y,z)=>{
+  const m=orchardMeshes[name];gl.bindVertexArray(m.vao);
+  gl.uniform3f(u('base'),x-cam.x,y,z-cam.z);gl.drawArrays(gl.TRIANGLES,0,m.count)
+ };
+ const done=!packing&&progress.has('metSeller');
+ orchard.baskets.forEach(({x,z},i)=>{
+  const n=packing?packing.filled[i]:done?basketSize:0;
+  put('basket',x,.02,z);
+  if(packing)put(n===basketSize?'full':'open',x,.02,z);
+  [[-.11,.05],[.11,.05],[0,-.1]].slice(0,n).forEach(([dx,dz])=>put('peach',x+dx,.15,z+dz))
+ });
+ if(!done)orchard.peaches.forEach(({x,z},i)=>{
+  if(packing&&!packing.left[i])return;
+  put('spot',x,0,z);put('peach',x,.02,z)
+ });
+ // Fruit still on the branches.
+ orchard.trees.forEach(([x,z,h],t)=>{
+  for(let j=0;j<5;j++){const w=j*2.4+t,q=h*(.12+.02*(j%2));put('peach',x+q*C(w),h*(.44+.07*j),z+q*S(w))}
+ });
+ // A carried armful floats beside the trainer.
+ if(packing?.carry&&!conversationFocus)for(let j=0;j<packing.carry;j++){
+  const side=.46+(j===2?.11:j*.22),lift=.62+(j===2?.17:0)+(still()?0:.025*S(clock*3+j));
+  put('peach',a.x+side*cam.c,a.y+lift,a.z-side*cam.s)
+ }
+}
 
 function hallChallenge(){
  if(countLit()>=2&&!progress.has('warden'))return 1;
@@ -2280,6 +2429,7 @@ function hallGoal(){
  return {...halls[1],i:1,hall:true,label:bossName?(progress.has('crown')?'Replay ':'Challenge ')+'the '+bossName:'Beacon Hall'}
 }
 function destination(){
+ if(pin==='Seller'&&packing)return packGoal();
  const resident=people.find(p=>p.id===pin);if(resident)return {...resident,label:resident.npc};
  if(pin===null)return null;
  const story=islandStories.find(s=>s.key===pin);
@@ -2347,8 +2497,8 @@ function positionPrompt(near){
  const box=$('interactPrompt');
  promptTarget=null;box.hidden=true;
  if(!near||near.sky?.sky===2&&!skyReady())return;
- const p=near.person||near.story||near.sky||(near.guarded?meadowGuard:near.chest?sunChest:near.mentor?camGuide:near.shop?workshopRing:near.npc?keepers[near.i]:halls[near.i]);
- const [x,y,s]=project(p.x,p.z,near.chest?1.2:near.person?near.person.h+.56:near.story?2.72:near.mentor?2.1:near.shop?1.2:near.npc||near.sky||near.guarded?1.65:2.45);
+ const p=near.basket||near.person||near.story||near.sky||(near.guarded?meadowGuard:near.chest?sunChest:near.mentor?camGuide:near.shop?workshopRing:near.npc?keepers[near.i]:halls[near.i]);
+ const [x,y,s]=project(p.x,p.z,near.basket?.95:near.chest?1.2:near.person?near.person.h+.56:near.story?2.72:near.mentor?2.1:near.shop?1.2:near.npc||near.sky||near.guarded?1.65:2.45);
  if(!(s>0)||x<0||x>width)return;
  promptTarget=p;
  setLabel('promptVerb',near.verb);
@@ -2389,7 +2539,7 @@ function guidePlayer(a,i,near){
  const target=routeGoal(),marker=$('waypoint');
  setLabel('region',trainerName(trainer)+' + '+adventureName(a.id)+'  /  '+districts[i]);
  setLabel('task',target?.label||'All four beacons restored');
- setLabel('reward',pin!==null?'Tracking · Q to change':target?.npc==='Lyra'?'Find the gold diamond':i===1&&target?.label.startsWith('Cross')?'Follow the gold arrow':i===1?'The Four Beacons':'Beacon reward · +10 boss charge');
+ setLabel('reward',packing&&pin==='Seller'?packedCount()+' of 12 peaches packed':pin!==null?'Tracking · Q to change':target?.npc==='Lyra'?'Find the gold diamond':i===1&&target?.label.startsWith('Cross')?'Follow the gold arrow':i===1?'The Four Beacons':'Beacon reward · +10 boss charge');
  if(target?.hall)setLabel('reward',i===1?'Beacon Hall · E at the door':'Return to Sunspire Court');
  bloomGuide(a,target);
  if(target?.sky){
@@ -2432,7 +2582,7 @@ function guidePlayer(a,i,near){
    !close?'Hold C + move toward Mist Kitty':skyReady()?'Mist Kitty trusts you':quietSince===null?'Hold C · Let Mist Kitty settle':'Stay quiet…');
   return
  }
- setLabel('hints',retryBoss?'Enter · Retry boss   /   Move to explore':a.sprinting?'Running · Release Shift to walk · Space to jump':'Shift + WASD Run · Tap Shift Dodge · Hold C Quiet Walk · Space Jump')
+ setLabel('hints',packStatus(a)||(retryBoss?'Enter · Retry boss   /   Move to explore':a.sprinting?'Running · Release Shift to walk · Space to jump':'Shift + WASD Run · Tap Shift Dodge · Hold C Quiet Walk · Space Jump'))
 }
 const trainers=['hana','kai','leo','maya','sora','zuri'];
 let trainer=trainers.find(n=>progress.has('trainer:'+n)),previewTrainer=trainer||trainers[0];
@@ -4204,6 +4354,7 @@ const sunChest={x:5.32,z:2.57};
 function interaction(a){
  const g=skyGoal(a);
  if(g&&distance(a,g)<1.55)return {i:0,sky:g,verb:g.sky===2&&!skyReady()?'Hold C near Mist Kitty':g.label};
+ const basket=basketNear(a);if(basket)return basket;
  const person=people.filter(p=>distance(a,p)<1.32).sort((p,q)=>distance(a,p)-distance(a,q))[0]||(distance(a,helperCog)<1.05&&nearCog()?people[0]:null);
  if(!progress.has('sun-chest')&&distance(a,sunChest)<1.25&&a.y<1.2)return {i:1,chest:true,verb:'Open Sunspire chest'};
  if(distance(a,meadowGuard)<1.48)return {guarded:true,verb:'Meet Rune Turtle'};
@@ -4226,6 +4377,7 @@ function interaction(a){
 function interact(){
  const near=interaction(team[0]);if(!near){say('Move closer to a keeper or a lit doorway.',1.5);return}
  if(near.flow)return checkFlow();
+ if(near.basket)return packBasket(near.index);
  if(near.guarded)return talk('Rune Turtle',logPal('runturtle')+'<br>'+(progress.has('meadow-friend')?'Rune Turtle taps its shell. Another friendly round?':'A guarded Pal raises its shell. Hold L before the hit, then release and counter with J or K. No lives at risk.'),[
   ['Friendly duel',()=>{closeTalk();startPractice(false,true,true)}],
   ['Give space',()=>{closeTalk();say('Rune Turtle relaxes. The path is open.',3)}]]);
@@ -5261,6 +5413,8 @@ function makeLand(stage){
    // Sorting bench tucked beside the packing shed, away from the doorway.
    regionalProps.push(['OrchardBench',x-5.31,0,z-1.14,1,.1]);
    solid(x-5.31,z-1.14,.02,.625,.41);
+   for(const [X,Z,h] of orchard.trees){plantings.push(['Laurel',X,-h*.164,Z,h,X]);solid(X,Z,h*.108)}
+   for(const b of orchard.baskets)solid(b.x,b.z,.18);
    // Orchard workers pack fruit by the stream, below a blossom canopy.
    for(let j=0;j<5;j++)tree(x+1.2+j*.96,0,z-5+.72*S(j*2),j===1?4.8:2.35+.6*C(j),0);
    pool(x+3,z+2.5,2.17,1.43,'#648e78',.012,48);
@@ -5611,7 +5765,13 @@ function makeLand(stage){
  }
  return new Float32Array(verts)
 }
-const terrain=makeLand(),landVAO=gl.createVertexArray();
+const terrain=makeLand();
+// Keep flowers out of the baskets and off the peaches.
+for(let k=landDetails.length;k--;){
+ const [kind,x,,z]=landDetails[k];
+ if(kind==='PetalPatch'&&(orchard.baskets.some(b=>Math.hypot(b.x-x,b.z-z)<.75)||orchard.peaches.some(b=>Math.hypot(b.x-x,b.z-z)<.4)))landDetails.splice(k,1)
+}
+const landVAO=gl.createVertexArray();
 // Bake soft contacts once, after tree placement has resolved shore and path clearance.
 function bakeGroundShade(){
  const n=1024,scale=n/68,map=new Uint8Array(n*n*2);
@@ -5636,6 +5796,7 @@ function bakeGroundShade(){
  }
  stamp(spring.x,spring.z,2.55);
  stamp(valvePost.x,valvePost.z,.6);
+ for(const b of orchard.baskets)stamp(b.x,b.z,.55);
  for(const sign of [-1,1]){
   stamp(sign*2.48,-6.87,.78);
   stamp(sign*1.5,-7.5,.49)
@@ -5862,7 +6023,7 @@ function step(dt){
  if(exploring){
   const next=delivery(routeTime+dt);
   if(distance(a,next)>.77||distance(a,next)>distance(a,delivery(routeTime)))routeTime+=dt;
-  stepCourt(dt);exploreStep(a);followPal(a,dt)
+  stepCourt(dt);stepPacking(a);exploreStep(a);followPal(a,dt)
  }
 }
 // Draw in world units on the existing effects layer. A cast remembers its
@@ -6352,7 +6513,7 @@ function render(){
  gl.uniform3f(u('courier'),pip.x,exploring&&distance(pip,team[0])<13&&!behindWorkshop(pip)?pip.y:-50,pip.z);
  gl.uniform1i(u('land'),1);gl.uniform1f(u('time'),clock);gl.uniform3f(u('base'),-cam.x,0,-cam.z);
  gl.bindVertexArray(landVAO);gl.drawArrays(gl.TRIANGLES,0,terrain.length/7);
- drawValve();
+ drawValve();drawOrchard();
  gl.uniform1i(u('land'),0);
  const fighting=playing&&!exploring&&!demo&&!trialState;
  const halfW=(width/2+3)/unit,halfH=(height/2+3)/unit;

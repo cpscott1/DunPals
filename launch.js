@@ -3,13 +3,13 @@
 // The motion itself comes from palstyles.js, so no two Pals fly alike.
 // Everything here is visual, apart from the short impact freeze and a rival's get-up.
 const launchTiers=[null,
- {pause:.05,shake:.012,puff:0,life:0,burst:.5,points:4,show:.14},
- {pause:.09,shake:.022,puff:.17,life:.42,burst:.95,points:7,show:.2},
- {pause:.16,shake:.045,puff:.29,life:.85,burst:1.5,points:12,show:.3}];
+ {pause:.05,shake:.012,burst:.5,points:4,show:.14},
+ {pause:.09,shake:.022,streak:[.08,.22],bits:.5,life:.45,burst:.95,points:7,show:.2},
+ {pause:.16,shake:.045,streak:[.13,.38],bits:.3,life:.8,burst:1.5,points:12,show:.3}];
 const launchTier=damage=>damage<40?1:damage<75?2:3;
-let hitPause=null,launchPuffs=[],launchMarks=[];
+let hitPause=null,launchBits=[],launchDust=[],launchPaths=[],launchMarks=[];
 const inDuel=()=>playing&&!exploring&&!trialState&&!demo;
-function clearLaunches(){hitPause=null;launchPuffs=[];launchMarks=[]}
+function clearLaunches(){hitPause=null;launchBits=[];launchDust=[];launchPaths=[];launchMarks=[]}
 // Called once a hit has landed and its knockback is set.
 function startLaunch(a,b,damage){
  if(!inDuel()||!damage)return;
@@ -41,7 +41,7 @@ function stepLaunch(p,dt){
   g.landed=0;
   if(g.tier>1&&!still())for(let i=0,n=(big?8:4)+(style.heavy?5:0);i<n;i++){
    const a=i*tau/n+.4;
-   launchPuffs.push({x:p.x+.5*C(a),z:p.z+.5*S(a),y:floor+.1,dx:C(a)*1.6,dz:S(a)*1.6,size:(big?.19:.12)*(style.heavy?1.5:1),life:.42,at:clock,side:2})
+   launchDust.push({x:p.x+.5*C(a),z:p.z+.5*S(a),y:floor+.1,dx:C(a)*1.6,dz:S(a)*1.6,size:(big?.2:.13)*(style.heavy?1.5:1),at:clock})
   }
  }else if(g.landed!==null)g.landed+=dt;
  // The player can act mid-tumble. Any action turns the Pal upright.
@@ -58,16 +58,19 @@ function stepLaunch(p,dt){
   if(!down&&g.upright>.34&&g.turns.every((k,i)=>Math.abs(k-goal[i])<.006)){p.launch=null;return}
  }else if(p.y<floor-.3)g.turns[0]+=dt*1.4;
  else g.turns=g.tier===1?style.flinch.map(k=>k*S(Math.PI*u**.6)):style.spin(u,big);
- // Puffs are spaced by distance, so a fast launch leaves a full cloud instead of beads.
- if(t.puff&&g.landed===null&&!g.righting){
-  const from=g.last||=[p.x,p.y,p.z],gap=(typeof env==='object'&&env.low||still()?1.6:1)*t.puff*.52;
-  const dx=p.x-from[0],dy=p.y-from[1],dz=p.z-from[2],far=Math.hypot(dx,dy,dz),steps=Math.floor(far/gap);
-  for(let i=1;i<=steps&&launchPuffs.length<110;i++){
-   const k=i*gap/far,n=g.next++,x=from[0]+dx*k,y=from[1]+dy*k+.95,z=from[2]+dz*k,wide=t.puff*.75;
-   launchPuffs.push({x:x+wide*S(n*2.4),z:z+wide*S(n*1.3),y:y+wide*C(n*2.4),dx:0,dz:0,size:t.puff*(.72+.5*Math.abs(S(n*37))),life:t.life*(.8+.2*Math.abs(S(n*11))),at:clock+.07,side:g.side});
-   if(n%4===2&&!still())launchPuffs.push({x:x+.55*S(n*3),z:z+.2,y:y+.55*C(n*5),dx:0,dz:0,size:.17,life:t.life*.95,at:clock+.07,side:3,bit:style.bit})
+ // Speed streaks follow the flight path. The Pal's own bits shake loose along the way.
+ if(t.streak&&g.landed===null&&!g.righting){
+  if(!g.path){g.path={points:[],side:g.side,streak:t.streak};launchPaths.push(g.path)}
+  g.path.points.push([p.x,p.y+.95,p.z,clock]);
+  if(!still()){
+   const from=g.last||=[p.x,p.y,p.z],gap=t.bits*(typeof env==='object'&&env.low?1.8:1);
+   const dx=p.x-from[0],dy=p.y-from[1],dz=p.z-from[2],far=Math.hypot(dx,dy,dz),steps=Math.floor(far/gap);
+   for(let i=1;i<=steps&&launchBits.length<40;i++){
+    const k=i*gap/far,n=g.next++,h=Math.abs(S(n*37.7)),w=n*2.4;
+    launchBits.push({x:from[0]+dx*k+.3*S(w),y:from[1]+dy*k+.95+.32*C(w),z:from[2]+dz*k+.2*S(n*1.3),dx:(h-.2)*1.1*S(n*4.1),dy:.9*h,dz:.3*C(n*2.9),size:.13+.1*h,life:t.life*(.7+.3*h),at:clock+.06,turn:h*6,rate:7*(h-.5),bit:style.bit})
+   }
+   if(steps)for(const [a,d] of [dx,dy,dz].entries())from[a]+=d*steps*gap/far
   }
-  if(steps)for(const [a,d] of [dx,dy,dz].entries())from[a]+=d*steps*gap/far
  }
 }
 // Column-major 4 x 4 product.
@@ -102,41 +105,54 @@ function launchPose(p,bones){
  if(q.spin)q.spin.forEach((k,i)=>turns[i]+=k);
  return bodyMotion(bones,lx,lz,turns,{...q,hop:(q.hop||0)-style.low*g.lay,pivot:.43-.43*Number(!!style.feet)*g.lay})
 }
-let puffMesh=null;
-// Solid little puffs shrink away, so the Pal always reads in front of its trail.
+let trailMesh=null;
+const streakTints=[[[.86,1,.97],[.7,.98,.92]],[[1,.9,.92],[1,.72,.77]]];
+// Thin tapered streaks and small flat shapes, drawn with depth so they stay behind the Pal.
 function drawLaunchTrail(){
- launchPuffs=launchPuffs.filter(q=>clock-q.at<q.life);
- if(!inDuel()||!launchPuffs.length)return;
- if(!puffMesh){
-  const ball=[],n=9,m=5,at=(i,j)=>{const b=(j/m-.5)*Math.PI,a=i*tau/n;return [C(b)*C(a),S(b),-C(b)*S(a)]};
-  for(let i=0;i<n;i++)for(let j=0;j<m;j++){const a=at(i,j),b=at(i+1,j),c=at(i+1,j+1),d=at(i,j+1);if(j)ball.push(a,b,c);if(j<m-1)ball.push(a,c,d)}
-  puffMesh={ball,vao:gl.createVertexArray(),buffer:gl.createBuffer()};
-  gl.bindVertexArray(puffMesh.vao);gl.bindBuffer(gl.ARRAY_BUFFER,puffMesh.buffer);propAttributes()
- }
- const v=[],tints=[[.50,.95,.84],[1,.62,.66],[1,.95,.84],[1,.83,.32]];
- for(const q of launchPuffs){
+ launchBits=launchBits.filter(q=>clock-q.at<q.life);
+ launchPaths=launchPaths.filter(t=>t.points.length&&clock-t.points.at(-1)[3]<t.streak[1]);
+ if(!inDuel()||!launchBits.length&&!launchPaths.length)return;
+ const v=[],tri=(a,b,c,tint)=>{for(const p of [a,b,c])v.push(...p,...tint,.2)};
+ for(const {points,side,streak:[width,length]} of launchPaths)
+  for(const [offset,scale,reach,tint] of still()?[[0,.7,.7,1]]:[[0,1,1,0],[.52,.54,.74,1],[-.5,.54,.82,1]]){
+   const live=points.filter(p=>clock-p[3]<length*reach&&clock-p[3]>.03);
+   // Share one smoothed edge direction per point, so the ribbon never breaks on a sharp turn.
+   const edges=live.map((p,i)=>{
+    const a=live[Math.max(0,i-4)],b=live[Math.min(live.length-1,i+4)],across=(b[0]-a[0])*cam.c-(b[2]-a[2])*cam.s,rise=b[1]-a[1],m=Math.hypot(across,rise)||1;
+    return [-1,1].map(s=>{
+     // Widest beside the Pal, down to a point at the far end.
+     const w=offset+s*width*scale*Math.max(0,1-(clock-p[3])/(length*reach)),nx=-rise/m*w,ny=across/m*w;
+     return [p[0]+nx*cam.c-.35*cam.s,p[1]+ny,p[2]-nx*cam.s-.35*cam.c]
+    })
+   }),color=streakTints[side][tint];
+   for(let i=0;i<edges.length-1;i++){const [A,B]=edges[i],[E,D]=edges[i+1];tri(A,B,D,color);tri(A,D,E,color)}
+  }
+ for(const q of launchBits){
   const age=clock-q.at;if(age<0)continue;
-  const f=age/q.life,size=q.size*(.6+.4*smooth(f,0,.15))*(1-f*f),x=q.x+q.dx*age*(1-f*.5),z=q.z+q.dz*age*(1-f*.5),y=q.y+.14*f,pale=q.side===3?0:.22+.5*f,tint=(q.bit?.tint||tints[q.side]).map(k=>k+(1-k)*pale);
-  if(q.side===3){
-   // Small flat shapes turned toward the camera: gears, drops, leaves, embers and stars.
-   const n=q.bit.points*2,tip=j=>{const w=j*tau/n+age*3,l=j%2?size*q.bit.inner:size,a=l*C(w);return [x+a*cam.c,y+l*S(w),z-a*cam.s,...tint,.2]};
-   for(let j=0;j<n;j++)v.push(x,y,z,...tint,.2,...tip(j),...tip(j+1));continue
-  }
-  for(const p of puffMesh.ball){
-   const light=.74+.34*Math.max(0,p[0]*propSun[0]+p[1]*propSun[1]+p[2]*propSun[2]);
-   v.push(x+p[0]*size,y+p[1]*size,z+p[2]*size,Math.min(1,tint[0]*light),Math.min(1,tint[1]*light),Math.min(1,tint[2]*light),.2)
-  }
+  const f=age/q.life,size=q.size*(1-f*f),n=q.bit.points*2,mid=[q.x+q.dx*age,q.y+q.dy*age-2.4*age*age,q.z+q.dz*age];
+  const tip=j=>{const w=j*tau/n+q.turn+age*q.rate,l=j%2?size*q.bit.inner:size;return [mid[0]+l*C(w)*cam.c,mid[1]+l*S(w),mid[2]-l*C(w)*cam.s]};
+  for(let j=0;j<n;j++)tri(mid,tip(j),tip(j+1),q.bit.tint)
  }
  if(!v.length)return;
+ if(!trailMesh){trailMesh={vao:gl.createVertexArray(),buffer:gl.createBuffer()};gl.bindVertexArray(trailMesh.vao);gl.bindBuffer(gl.ARRAY_BUFFER,trailMesh.buffer);propAttributes()}
  gl.uniform1i(u('land'),1);
- gl.bindVertexArray(puffMesh.vao);gl.bindBuffer(gl.ARRAY_BUFFER,puffMesh.buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.DYNAMIC_DRAW);
+ gl.bindVertexArray(trailMesh.vao);gl.bindBuffer(gl.ARRAY_BUFFER,trailMesh.buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.DYNAMIC_DRAW);
  gl.uniform3f(u('base'),-cam.x,0,-cam.z);gl.drawArrays(gl.TRIANGLES,0,v.length/7);
  gl.uniform1i(u('land'),0)
 }
 // A star at the point of contact, larger as damage climbs. No flash and no camera shake.
 function drawLaunchMarks(){
  launchMarks=launchMarks.filter(m=>clock-m.at<launchTiers[m.tier].show);
+ launchDust=launchDust.filter(q=>clock-q.at<.42);
  if(!inDuel())return;
+ // Soft landing dust that thins out as it spreads.
+ for(const q of launchDust){
+  const age=clock-q.at,f=age/.42,[x,y,scale]=project(q.x+q.dx*age,q.z+q.dz*age,q.y+.25*f);
+  if(!(scale>0))continue;
+  const r=scale*q.size*(.7+1.1*f),fade=ctx.createRadialGradient(x,y,0,x,y,r);
+  fade.addColorStop(0,'rgba(255,246,226,'+.6*(1-f)+')');fade.addColorStop(1,'rgba(255,246,226,0)');
+  ctx.save();ctx.shadowBlur=0;ctx.fillStyle=fade;ctx.beginPath();ctx.arc(x,y,r,0,tau);ctx.fill();ctx.restore()
+ }
  for(const m of launchMarks){
   const t=launchTiers[m.tier],f=(clock-m.at)/t.show,[x,y,scale]=project(m.x,m.z,m.y);
   if(!(scale>0))continue;

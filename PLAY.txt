@@ -59,7 +59,7 @@ ACT    E interact • Q journal • Escape pause
 FIGHT  J strike • K unique move • L guard • Shift dodge • U ultimate at full charge
 
 Hits look bigger as damage climbs. Under 40 a Pal flinches. From 40 it flips.
-At 75 or more it bursts, tumbles with a long trail and needs a moment to get up.
+At 75 or more it bursts, tumbles with long streaks and needs a moment to get up.
 Every Pal flinches, tumbles, lands, gets up and strikes in its own way.
 You can act again mid-tumble, and any action turns your Pal upright.
 

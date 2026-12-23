@@ -35,10 +35,13 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
   run(`tickDuel(2.6,${hz})`);assert.equal(run('team[1].launch'),null,[id,hz,hp].join())
  }
  // High damage spins twice, lies down, then gets up. The rival waits only while down.
- duel(75);run('team[1].cd=0;globalThis.seen=[0,0,0];for(let i=0;i<150;i++){tickDuel(1/60);const g=team[1].launch;if(g){seen[0]=Math.max(seen[0],g.turns[0]);seen[1]+=gettingUp(team[1])?1/60:0}seen[2]=Math.max(seen[2],launchPuffs.length)}')
- const [turns,down,trail]=run('seen');assert(turns>2.1&&turns<2.3,'turns '+turns);assert(down>.35&&down<.5,'down '+down);assert(trail>10&&trail<=110)
+ duel(75);run('team[1].cd=0;globalThis.seen=[0,0,0];for(let i=0;i<150;i++){tickDuel(1/60);const g=team[1].launch;if(g){seen[0]=Math.max(seen[0],g.turns[0]);seen[1]+=gettingUp(team[1])?1/60:0}seen[2]=Math.max(seen[2],launchBits.length)}')
+ const [turns,down,trail]=run('seen');assert(turns>2.1&&turns<2.3,'turns '+turns);assert(down>.35&&down<.5,'down '+down);assert(trail>5&&trail<=40,'bits '+trail)
+ assert.equal(run('drawLaunchTrail(),drawLaunchMarks(),launchBits.length+launchPaths.length+launchDust.length'),0,'trail should clear')
  // Low damage leaves no trail. Trails outlast the landing, then clear.
- duel(0);run('tickDuel(.5)');assert.equal(run('launchPuffs.length'),0)
+ duel(0);run('tickDuel(.5)');assert.equal(run('launchBits.length+launchPaths.length'),0)
+ // Streaks carry the attacker's side, and medium hits leave a smaller trail.
+ duel(45);run('tickDuel(.3)');assert(run('launchPaths[0].side===0&&launchPaths[0].streak[1]<.3&&launchPaths[0].points.length>5'))
  // Every Pal has a full style, and no two share a flinch, tumble, landing, get-up or strike.
  assert(run("Object.keys(names).every(id=>['flinch','hit','spin','rest','limbs','land','rise','bit','strike'].every(k=>palStyles[id][k]))&&Object.keys(palStyles).length===11"))
  const pals=run("JSON.stringify(Object.keys(names))").match(/[a-z]+/g),marks={}
@@ -68,8 +71,8 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
  duel(75,'bonepup','team[1].guard=true');assert.equal(run('team[1].launch'),null)
  run('beginBoss(1);Object.assign(team[0],{x:-1});Object.assign(team[1],{x:1,hp:80});strike(...team,0)');assert.equal(run('team[1].launch'),null);assert.equal(run('hitPause.total'),.05)
  run('reduceMotion=true');duel(75);run('tickDuel(.3)')
- assert.deepEqual(run('Array.from(launchPose(team[1],pose(team[1],clock)))').map(n=>+n.toFixed(4)),run('Array.from(pose(team[1],clock))').map(n=>+n.toFixed(4)));assert(run('launchMarks.every(m=>m.tier===1)&&launchPuffs.every(q=>q.side<2)'))
+ assert.deepEqual(run('Array.from(launchPose(team[1],pose(team[1],clock)))').map(n=>+n.toFixed(4)),run('Array.from(pose(team[1],clock))').map(n=>+n.toFixed(4)));assert(run('launchMarks.every(m=>m.tier===1)&&!launchBits.length&&!launchDust.length'))
  run('reduceMotion=false');duel(75,'bonepup','team[1].x=.2');run('Object.assign(team[1],{x:33,vx:20});tickDuel(1.5)');assert.equal(run('team[1].lives'),2);assert(!run('team[1].launch'))
- duel(75);run('reset(true,true)');assert(run('!hitPause&&!launchPuffs.length&&!launchMarks.length'))
- console.log('Three launch tiers, freeze, balance, landings, control, bosses and reduced motion passed · peak trail',trail)
+ duel(75);run('reset(true,true)');assert(run('!hitPause&&!launchBits.length&&!launchPaths.length&&!launchDust.length&&!launchMarks.length'))
+ console.log('Three launch tiers, freeze, balance, landings, control, bosses and reduced motion passed · peak bits',trail)
 })().catch(e=>{console.error(e);process.exitCode=1})

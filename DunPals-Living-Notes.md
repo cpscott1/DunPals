@@ -309,6 +309,15 @@ Logged after the fact from commit 54794d9. Added the Waterworks Crew flow test a
 - **Retest:** verify-launch.cjs compares all 55 pairs of Pals for five motions and fails if any two are too alike. Also filmed every Pal in headless Chrome.
 - **Open:** Child playtest. Ask whether players can tell Pals apart by motion. Weight classes that change knockback are a balance choice for later.
 
+### 2026-12-22 — Launch trail, streaks plus Pal bits
+
+- **Request:** Cam asked what the blue animation was. The solid puffs read as bubbles and hid the tumbles.
+- **Choice:** Cam compared soft dust, speed streaks, Pal bits and a mix in motion, then picked the streaks and bits mix.
+- **Change:** Three thin streaks follow the flight path, blue-green when the player lands the hit and pink when the rival does. Each Pal's own bits shake loose and fall. Medium hits get shorter streaks and fewer bits. Landing dust is now soft and see-through instead of white balls.
+- **Reduced motion:** One thin streak, no bits and no dust.
+- **Retest:** verify-launch.cjs checks sides, tiers, limits, clearing and reduced motion. Reviewed both attack directions in headless Chrome.
+- **Open:** The older pale yellow hit sparks are unchanged. Cam has not decided whether to remove them.
+
 ### New entry template
 
 - **Date / build:**

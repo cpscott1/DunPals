@@ -289,6 +289,16 @@ Logged after the fact from commit 54794d9. Added the Waterworks Crew flow test a
 - **Art:** Floes and numbers are built in code. No credits used.
 - **Open:** Child playtest. Each hop has two choices, so watch for guessing. All four island neighbors now have hands-on jobs. The festival hosts still ask quiz questions.
 
+### 2026-12-22 — Battle launch pack, A growing into C
+
+- **Choice:** Cam compared three launch styles in motion, asked for research on the Smash Bros. Ultimate video (gtO3gi--rTw), then approved A growing into C by damage.
+- **Change:** New launch.js. Three tiers by damage after the hit: low under 40, medium 40 to 74, high 75 and up. Impact freeze of 0.05, 0.09 and 0.16 seconds, victim shake, a contact star, one or two flips, trail puffs in the attacker's color, landing squash and dust, and a get-up after high launches. Shared by all 11 Pals.
+- **Balance:** Damage, knockback speed and the 0.26 second stun are unchanged. The freeze adds time to each hit. A rival also waits 0.42 seconds after landing from a high launch. The player never does, and any action turns their Pal upright.
+- **Limits:** Guarded hits, Shell Wall and bosses keep the small reaction. Reduced motion keeps a freeze of at most 0.05 seconds and a thinner trail, with no spin, shake or large burst. The camera never shakes.
+- **Research used:** Freeze grows with damage, only the victim shakes, light hits leave no trail, strong launches start fast, and trails hang in the air. No Smash art, characters or animation data were used.
+- **Retest:** verify-launch.cjs checks tier limits, freeze, unchanged knockback math, all Pals at 30, 60 and 120 updates a second, get-up, control mid-tumble, guards, bosses, reduced motion, ring-outs and reset. Reviewed low, medium and high hits in headless Chrome with the battle camera.
+- **Open:** Child playtest of the 40 and 75 cutoffs. School Chromebook frame rate during long trails. KO burst and light beam, K and U wind-ups, strike combo and victory poses are still to come.
+
 ### New entry template
 
 - **Date / build:**

@@ -10,7 +10,7 @@ Open **DunPals.html** locally in a WebGL 2 browser. See [PLAY.txt](PLAY.txt) for
 
 Edit island and lesson data in `content/`. Follow the [production and visual review guide](qa/README.md) before sharing a build.
 
-Edit game.html, interface.html, interface.css, interface.js, residents.js, orchard.js, ore.js, stargaze.js, icehop.js, launch.js, workshop.js and workshop.css. Run `python3 build.py` from this folder to regenerate DunPals.html offline. The build uses packaged GLBs and macOS sips for texture resizing. No Meshy credentials are needed.
+Edit game.html, interface.html, interface.css, interface.js, residents.js, orchard.js, ore.js, stargaze.js, icehop.js, launch.js, palstyles.js, workshop.js and workshop.css. Run `python3 build.py` from this folder to regenerate DunPals.html offline. The build uses packaged GLBs and macOS sips for texture resizing. No Meshy credentials are needed.
 
 Run the regression checks with Node.js in a shell from the repository root.
 

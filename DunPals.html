@@ -3098,12 +3098,13 @@ function drawIce(){
  if(active&&!g.held&&!conversationFocus){const p=hopStart();putTurned(iceParts.stand,p.x,.045,p.z,0)}
 }
 // Battle launches. The same knockback reads bigger as damage climbs.
-// Low damage flinches, medium flips once, high bursts, tumbles and gets back up.
+// Low damage flinches, medium tumbles once, high bursts, tumbles and gets back up.
+// The motion itself comes from palstyles.js, so no two Pals fly alike.
 // Everything here is visual, apart from the short impact freeze and a rival's get-up.
 const launchTiers=[null,
- {pause:.05,shake:.012,turns:0,puff:0,life:0,burst:.5,points:4,show:.14},
- {pause:.09,shake:.022,turns:1,puff:.17,life:.42,burst:.95,points:7,show:.2},
- {pause:.16,shake:.045,turns:2,puff:.29,life:.85,burst:1.5,points:12,show:.3}];
+ {pause:.05,shake:.012,puff:0,life:0,burst:.5,points:4,show:.14},
+ {pause:.09,shake:.022,puff:.17,life:.42,burst:.95,points:7,show:.2},
+ {pause:.16,shake:.045,puff:.29,life:.85,burst:1.5,points:12,show:.3}];
 const launchTier=damage=>damage<40?1:damage<75?2:3;
 let hitPause=null,launchPuffs=[],launchMarks=[];
 const inDuel=()=>playing&&!exploring&&!trialState&&!demo;
@@ -3113,7 +3114,7 @@ function startLaunch(a,b,damage){
  if(!inDuel()||!damage)return;
  const soft=b.guard||b.shell||b.shieldTime>0||boss&&b.side,tier=soft?1:launchTier(b.hp),t=launchTiers[tier];
  const speed=Math.hypot(b.vx,b.vz)||.001,ux=b.vx/speed,uz=b.vz/speed;
- b.launch=soft?null:{tier,ux,uz,side:a.side,time:0,air:Math.max(.25,Math.min(1.25,b.vy/11)),angle:0,lay:0,landed:null,righting:false,next:0};
+ b.launch=soft?null:{tier,ux,uz,side:a.side,time:0,air:Math.max(.25,Math.min(1.25,b.vy/11)),turns:[0,0,0],lay:0,upright:0,landed:null,righting:false,next:0};
  hitPause={a,b,left:still()?Math.min(.05,t.pause):t.pause,total:t.pause,shake:still()?0:t.shake};
  const away=distance(a,b)||.001,reach=Math.max(0,away-.75)/away;
  launchMarks.push({x:a.x+(b.x-a.x)*reach,z:a.z+(b.z-a.z)*reach,y:b.y+1.1,at:clock,tier:still()?1:tier})
@@ -3132,27 +3133,30 @@ const gettingUp=p=>p.side&&p.launch?.tier===3&&p.launch.landed!==null&&p.launch.
 function stepLaunch(p,dt){
  const g=p.launch;if(!g)return;
  if(!inDuel()){p.launch=null;return}
- const t=launchTiers[g.tier],full=t.turns*tau;
+ const t=launchTiers[g.tier],style=palStyles[p.id],big=g.tier===3;
  g.time+=dt;
  const floor=marketHeight(p.x,p.z),grounded=g.time>.07&&p.vy===0&&Math.abs(p.y-floor)<.01;
  if(grounded&&g.landed===null){
   g.landed=0;
-  if(g.tier>1&&!still())for(let i=0;i<(g.tier===3?8:4);i++){
-   const a=i*tau/(g.tier===3?8:4)+.4;
-   launchPuffs.push({x:p.x+.5*C(a),z:p.z+.5*S(a),y:floor+.1,dx:C(a)*1.6,dz:S(a)*1.6,size:g.tier===3?.19:.12,life:.42,at:clock,side:2})
+  if(g.tier>1&&!still())for(let i=0,n=(big?8:4)+(style.heavy?5:0);i<n;i++){
+   const a=i*tau/n+.4;
+   launchPuffs.push({x:p.x+.5*C(a),z:p.z+.5*S(a),y:floor+.1,dx:C(a)*1.6,dz:S(a)*1.6,size:(big?.19:.12)*(style.heavy?1.5:1),life:.42,at:clock,side:2})
   }
  }else if(g.landed!==null)g.landed+=dt;
  // The player can act mid-tumble. Any action turns the Pal upright.
  if(!g.righting&&p.hit<=0&&!launchIdle(p))g.righting=true;
- const u=Math.min(1,g.time/g.air),lying=g.tier===3&&!g.righting&&(g.landed===null?u>.82:g.landed<.42);
- g.lay+=(Number(lying)-g.lay)*(1-Math.exp(-dt*14));
+ const u=Math.min(1,g.time/g.air),down=g.landed!==null&&g.landed<.42&&big&&!g.righting;
+ g.lay+=(Number(down||big&&!g.righting&&g.landed===null&&u>.82)-g.lay)*(1-Math.exp(-dt*16));
  if(g.righting||g.landed!==null){
-  const goal=lying?full+tau/4:g.landed!==null?full:Math.round(g.angle/tau)*tau;
-  g.angle+=(goal-g.angle)*(1-Math.exp(-dt*(lying?20:13)));
-  if(Math.abs(goal-g.angle)<.03&&!lying&&(g.righting||g.landed>.45)){p.launch=null;return}
- }else if(p.y<floor-.3)g.angle+=dt*9;
- else g.angle=g.tier===1?.42*S(Math.PI*u**.6):g.tier===2?full*smooth(u,.02,.96):(full+tau/4)*(1-(1-u)**1.35);
- // The trail follows a beat behind the Pal and hangs in the air after it.
+  const end=big?style.spin(1,true):[0,0,0];
+  // Hold the landing pose, then take the shortest way back upright.
+  if(!down&&!g.goal)g.goal=g.turns.map(Math.round);
+  if(!down)g.upright+=dt;
+  const goal=down?end:g.goal,ease=1-Math.exp(-dt*(down?20:13));
+  g.turns=g.turns.map((k,i)=>k+(goal[i]-k)*ease);
+  if(!down&&g.upright>.34&&g.turns.every((k,i)=>Math.abs(k-goal[i])<.006)){p.launch=null;return}
+ }else if(p.y<floor-.3)g.turns[0]+=dt*1.4;
+ else g.turns=g.tier===1?style.flinch.map(k=>k*S(Math.PI*u**.6)):style.spin(u,big);
  // Puffs are spaced by distance, so a fast launch leaves a full cloud instead of beads.
  if(t.puff&&g.landed===null&&!g.righting){
   const from=g.last||=[p.x,p.y,p.z],gap=(typeof env==='object'&&env.low||still()?1.6:1)*t.puff*.52;
@@ -3160,7 +3164,7 @@ function stepLaunch(p,dt){
   for(let i=1;i<=steps&&launchPuffs.length<110;i++){
    const k=i*gap/far,n=g.next++,x=from[0]+dx*k,y=from[1]+dy*k+.95,z=from[2]+dz*k,wide=t.puff*.75;
    launchPuffs.push({x:x+wide*S(n*2.4),z:z+wide*S(n*1.3),y:y+wide*C(n*2.4),dx:0,dz:0,size:t.puff*(.72+.5*Math.abs(S(n*37))),life:t.life*(.8+.2*Math.abs(S(n*11))),at:clock+.07,side:g.side});
-   if(n%5===2&&!still())launchPuffs.push({x:x+.5*S(n*3),z,y:y+.5*C(n*5),dx:0,dz:0,size:.13,life:t.life*.9,at:clock+.07,side:3})
+   if(n%4===2&&!still())launchPuffs.push({x:x+.55*S(n*3),z:z+.2,y:y+.55*C(n*5),dx:0,dz:0,size:.17,life:t.life*.95,at:clock+.07,side:3,bit:style.bit})
   }
   if(steps)for(const [a,d] of [dx,dy,dz].entries())from[a]+=d*steps*gap/far
  }
@@ -3170,25 +3174,32 @@ function matrixProduct(a,b,out,at=0,from=0){
  for(let c=0;c<4;c++)for(let r=0;r<4;r++)out[at+c*4+r]=a[r]*b[from+c*4]+a[4+r]*b[from+c*4+1]+a[8+r]*b[from+c*4+2]+a[12+r]*b[from+c*4+3];
  return out
 }
-// Tip the whole Pal along its launch, about its middle, in model space.
+// Combine the shared pose with this Pal's own launch or strike motion.
 function launchPose(p,bones){
  const g=p.launch,held=hitPause?.b===p?hitPause:null;
- if(!g&&!held)return bones;
- const c=C(p.yaw),s=S(p.yaw);
+ if(!g&&!held)return strikeMotion(p,bones);
+ const style=palStyles[p.id],calm=still();
  let ux=0,uz=1;if(g){ux=g.ux;uz=g.uz}else{const d=distance(held.a,p)||1;ux=(p.x-held.a.x)/d;uz=(p.z-held.a.z)/d}
- const lx=ux*c-uz*s,lz=ux*s+uz*c,angle=g&&!still()?g.angle:0;
- // Rotation about the level axis that carries the head in the launch direction.
- const ax=lz,az=-lx,C1=C(angle),S1=S(angle),k=1-C1;
- let tall=1,wide=1;
- if(g&&g.landed!==null&&g.tier>1&&g.lay<.5&&!still()){const q=.17*Math.exp(-g.landed*14)*C(g.landed*20);tall=1-q;wide=1+q*.6}
- if(held&&!still()){tall=1.03;wide=.96}
- const r=[C1+ax*ax*k,az*S1,ax*az*k,0, -az*S1,C1,ax*S1,0, ax*az*k,-ax*S1,C1+az*az*k,0, 0,0,0,1];
- const pivot=tall===1?.43:0,shake=held?held.shake*(held.left/held.total)*S(held.left*180):0;
- r[12]=-pivot*r[4]+lx*shake;r[13]=pivot-pivot*r[5]-.24*(g&&!still()?g.lay:0);r[14]=-pivot*r[6]+lz*shake;
- for(let j=0;j<3;j++){r[j]*=wide;r[4+j]*=tall;r[8+j]*=wide}
- const out=new Float32Array(bones.length);
- for(let i=0;i<bones.length;i+=16)matrixProduct(r,bones,out,i,i);
- return out
+ const c=C(p.yaw),s=S(p.yaw),lx=ux*c-uz*s,lz=ux*s+uz*c;
+ if(calm)return bones;
+ if(held)return bodyMotion(bones,lx,lz,[0,0,0],{tall:style.hit[0],wide:style.hit[1],pivot:0,shake:held.shake*(held.left/held.total)*S(held.left*180)});
+ const u=Math.min(1,g.time/g.air),turns=[...g.turns];
+ let q={};
+ if(g.landed===null){
+  if(g.tier>1){
+   const [tall,wide]=style.body?.(g.time,u)||[1,1],fly=g.righting?Math.exp(-g.upright*14):smooth(u,0,.08)*(1-smooth(u,.88,1)*Number(!!style.feet));
+   q={tall:1+(tall-1)*fly,wide:1+(wide-1)*fly};applyLimbs(p.id,bones,style.limbs(g.time,u),fly)
+  }
+ }else if(g.tier>1){
+  const down=g.tier===3&&!g.righting&&g.landed<.42;
+  if(down||g.tier===2&&!g.upright)q=style.land(g.landed);
+  else{q=style.rise(g.upright);const from=g.tier===3?style.land(.42):style.land(0),fade=Math.exp(-g.upright*16);if(q.tall===undefined){q.tall=1+((from.tall??1)-1)*fade;q.wide=1+((from.wide??1)-1)*fade}}
+  // Medium hits use a lighter version of the same landing.
+  if(g.tier===2){q={...style.land(g.landed)};const k=.45*Math.exp(-g.landed*7);q.tall=1+((q.tall??.9)-1)*k;q.wide=1+((q.wide??1.06)-1)*k;q.spin=null;q.hop=0;q.tuck=0;q.arm=q.leg=q.head=null}
+  else applyLimbs(p.id,bones,down?{...style.limbs(g.time,1),...q}:q,down?.8:1)
+ }
+ if(q.spin)q.spin.forEach((k,i)=>turns[i]+=k);
+ return bodyMotion(bones,lx,lz,turns,{...q,hop:(q.hop||0)-style.low*g.lay,pivot:.43-.43*Number(!!style.feet)*g.lay})
 }
 let puffMesh=null;
 // Solid little puffs shrink away, so the Pal always reads in front of its trail.
@@ -3204,11 +3215,11 @@ function drawLaunchTrail(){
  const v=[],tints=[[.50,.95,.84],[1,.62,.66],[1,.95,.84],[1,.83,.32]];
  for(const q of launchPuffs){
   const age=clock-q.at;if(age<0)continue;
-  const f=age/q.life,size=q.size*(.6+.4*smooth(f,0,.15))*(1-f*f),x=q.x+q.dx*age*(1-f*.5),z=q.z+q.dz*age*(1-f*.5),y=q.y+.14*f,pale=q.side===3?0:.22+.5*f,tint=tints[q.side].map(k=>k+(1-k)*pale);
+  const f=age/q.life,size=q.size*(.6+.4*smooth(f,0,.15))*(1-f*f),x=q.x+q.dx*age*(1-f*.5),z=q.z+q.dz*age*(1-f*.5),y=q.y+.14*f,pale=q.side===3?0:.22+.5*f,tint=(q.bit?.tint||tints[q.side]).map(k=>k+(1-k)*pale);
   if(q.side===3){
-   // A flat four-point star turned toward the camera.
-   const tip=j=>{const w=j*tau/8+age*3,l=j%2?size*.36:size,a=l*C(w);return [x+a*cam.c,y+l*S(w),z-a*cam.s,...tint,.2]};
-   for(let j=0;j<8;j++)v.push(x,y,z,...tint,.2,...tip(j),...tip(j+1));continue
+   // Small flat shapes turned toward the camera: gears, drops, leaves, embers and stars.
+   const n=q.bit.points*2,tip=j=>{const w=j*tau/n+age*3,l=j%2?size*q.bit.inner:size,a=l*C(w);return [x+a*cam.c,y+l*S(w),z-a*cam.s,...tint,.2]};
+   for(let j=0;j<n;j++)v.push(x,y,z,...tint,.2,...tip(j),...tip(j+1));continue
   }
   for(const p of puffMesh.ball){
    const light=.74+.34*Math.max(0,p[0]*propSun[0]+p[1]*propSun[1]+p[2]*propSun[2]);
@@ -3236,6 +3247,113 @@ function drawLaunchMarks(){
   if(m.tier===3){ctx.strokeStyle='#ffffff';ctx.lineWidth=scale*.09*(1-f)+1;ctx.beginPath();ctx.arc(x,y,scale*(.5+1.9*f),0,tau);ctx.stroke()}
   ctx.restore()
  }
+}
+// Each Pal's own way of getting hit, flying, landing, getting up and striking.
+// Turns are [flip, roll, twist]: head over heels, cartwheel, and spinning upright.
+// Timing, damage and knockback stay the same for every Pal. Only the motion differs.
+const spinOut=(u,p=1.35)=>1-(1-u)**p;
+const wag=(t,speed,fade=0)=>S(t*speed)*Math.exp(-t*fade);
+const palStyles={
+ // Loose bones rattle and splay, then a wet-dog shake on the way up.
+ bonepup:{flinch:[.07,0,0],hit:[.96,1.04],spin:(u,big)=>[(big?2.25:1)*spinOut(u),0,0],rest:[.25,0,0],low:.24,
+  limbs:t=>({arm:[.7*S(t*31),.5],leg:[.7*S(t*27+2),.4],head:[.35*S(t*36),.2*S(t*29)]}),
+  land:l=>({spin:[0,.05*wag(l,46,3),0]}),rise:l=>({spin:[0,.055*wag(l,52,5),0]}),
+  bit:{tint:[1,.98,.9],points:4,inner:.5},
+  strike:w=>({spin:[.07*w,0,0],shift:.16*w,hop:.05*w,head:[-.75*w,0]})},
+ // Tucks into the shell and spins flat like a top, landing upside down.
+ runturtle:{flinch:[0,0,.08],hit:[.9,1.05],spin:(u,big)=>[(big?.5:0)*smooth(u,.1,.9),0,(big?3:1)*spinOut(u,1.2)],rest:[.5,0,0],low:-.03,
+  limbs:()=>({tuck:.35}),land:l=>({spin:[.03*wag(l,20,3),0,1.1*spinOut(Math.min(1,l/.42),2)],tuck:.35}),rise:l=>({hop:.12*S(Math.min(1,l/.26)*Math.PI),spin:[0,0,.04*wag(l,40,6)]}),
+  bit:{tint:[.45,.95,.9],points:4,inner:.72},
+  strike:(w,k)=>({spin:[0,0,smooth(k,0,.8)],tuck:.4*w,shift:.16*w})},
+ // Light as fluff: cartwheels fast, then flutters and settles with a soft poof.
+ shadowpuff:{flinch:[0,.07,0],hit:[.92,1.07],spin:(u,big)=>[0,(big?2:1)*spinOut(u,2.2),0],rest:[0,.06,0],low:.02,
+  limbs:t=>({arm:[.2*S(t*44),.55*S(t*38)]}),land:l=>({tall:1-.22*Math.exp(-l*9)*C(l*17),wide:1+.15*Math.exp(-l*9)*C(l*17),spin:[0,.05*wag(l,17,3),0]}),rise:l=>({hop:.09*S(Math.min(1,l/.3)*Math.PI)}),
+  bit:{tint:[.62,.5,.86],points:3,inner:.4},
+  strike:w=>({spin:[.10*w,.05*w,0],shift:.24*w,wide:1+.07*w})},
+ // Corkscrews like a tossed lantern, then swings to a stop.
+ lanternwhisp:{flinch:[.02,-.08,.04],hit:[1.05,.94],spin:(u,big)=>[.12*S(u*Math.PI*3)*(1-u),.10*S(u*tau*1.5)*(1-u*.4),(big?3:1)*spinOut(u,1.6)],rest:[0,.13,0],low:.03,
+  limbs:t=>({head:[.4*S(t*30),.4*C(t*27)]}),land:l=>({spin:[0,.10*C(l*15)*Math.exp(-l*3.2)-.05,0]}),rise:l=>({hop:.10*S(Math.min(1,l/.34)*Math.PI),spin:[0,.05*wag(l,18,3),.06*S(Math.min(1,l/.34)*Math.PI)]}),
+  bit:{tint:[1,.62,.25],points:4,inner:.3},
+  strike:(w,k)=>({spin:[.05*w,-.13*S(k*tau)*(1-k),.10*w],shift:.15*w,hop:.05*w})},
+ // A quick flail, then a cat twist. Always lands on her feet and holds a crouch.
+ mistkitty:{flinch:[.03,0,-.08],hit:[1.04,.95],spin:(u,big)=>[(big?1:0)*smooth(u,0,.55),.35*S(u*Math.PI)*(1-u),smooth(u,.35,.85)],rest:[0,0,0],low:.0,feet:true,
+  limbs:(t,u)=>({arm:[-.9*(1-u)*S(t*25),.6],leg:[.8*(1-u)*C(t*25),.45]}),land:l=>({tall:1-.24*Math.exp(-l*4.5),wide:1+.12*Math.exp(-l*4.5),spin:[-.02*Math.exp(-l*5),0,0]}),rise:l=>({tall:1+.17*S(Math.min(1,l/.32)*Math.PI),wide:1-.08*S(Math.min(1,l/.32)*Math.PI),spin:[-.04*S(Math.min(1,l/.32)*Math.PI),0,0]}),
+  bit:{tint:[.86,.78,1],points:5,inner:.45},
+  strike:(w,k)=>({spin:[.03*w,-.03*w,-.09*S(k*tau)*(1-k)],shift:.18*w,arm:[-.7*w,.4*w]})},
+ // Curls into a boulder and bowls along, then plops onto its seat.
+ gemmuncher:{flinch:[.02,.06,-.05],hit:[.88,1.08],spin:(u,big)=>[(big?3:1)*u,0,0],rest:[.13,0,0],low:.07,
+  limbs:()=>({arm:[-1.1,-.2],leg:[-.9,0],head:[.35,0]}),body:()=>[.88,1.05],land:l=>({hop:.16*Math.abs(S(l*15))*Math.exp(-l*8),spin:[.02*wag(l,15,4),0,0],leg:[-.9,.15]}),rise:l=>({hop:.05*S(Math.min(1,l/.28)*Math.PI),spin:[-.07*S(Math.min(1,l/.28)*Math.PI),0,0]}),
+  bit:{tint:[1,.55,.86],points:4,inner:.6},
+  strike:w=>({spin:[.15*w,0,0],shift:.18*w,hop:.10*w,head:[.4*w,0]})},
+ // Rigid clockwork. Turns in ticks like a second hand and winds back upright.
+ cogcritter:{flinch:[.045,-.05,0],hit:[1,1],spin:(u,big)=>{const n=big?9:4,s=u*n,i=Math.floor(Math.min(s,n-.001));return [(big?2.25:1)*(i+smooth(s-i,0,.45))/n,0,0]},rest:[.25,0,0],low:.27,ticks:5,
+  limbs:()=>({arm:[-1.35,.1],leg:[.12,.05],stiff:true}),land:l=>({spin:[.012*wag(l,60,9),0,0],arm:[-1.35,.1]}),rise:l=>({spin:[0,0,l<.32?.05*(Math.floor(l*16)%2?1:-1)*(1-l/.32):0]}),
+  bit:{tint:[1,.8,.3],points:8,inner:.68},
+  strike:w=>({spin:[.03*w,0,0],shift:.24*w,arm:[-1.5*w,-.1*w]})},
+ // Sloshes and wobbles, hits the ground as a puddle, then pours back up.
+ puddleimp:{flinch:[.04,.05,.05],hit:[1.12,.9],spin:(u,big)=>[(big?1:.0)*spinOut(u),(big?1:1)*smooth(u,.05,.95),0],rest:[0,0,0],low:0,feet:true,
+  limbs:t=>({arm:[.5*S(t*17),.8],leg:[.4*S(t*15),.2]}),body:t=>[1+.13*S(t*22),1-.09*S(t*22)],land:l=>({tall:.36+.09*smooth(l,.1,.42),wide:1.42-.08*smooth(l,.1,.42)}),rise:l=>({tall:1-.55*Math.exp(-l*11)*C(l*13),wide:1+.34*Math.exp(-l*11)*C(l*13)}),
+  bit:{tint:[.4,.75,1],points:2,inner:.55},
+  strike:(w,k)=>({spin:[.05*w,0,0],shift:.24*w,tall:1-.13*w,wide:1+.05*w,arm:[-.5*w,-.2*w]})},
+ // Too heavy to tumble far. One slow flip with windmilling arms and a ground-shaking sit.
+ flufflelgolem:{flinch:[.025,0,0],hit:[.98,1.01],spin:(u,big)=>[(big?1.09:.0)*smooth(u,.08,1)+(big?0:.12*S(u*Math.PI)),big?0:.05*S(u*Math.PI*2),0],rest:[.09,0,0],low:.12,heavy:true,
+  limbs:t=>({armSpin:t*13,leg:[-.5,.1]}),land:l=>({tall:1-.13*Math.exp(-l*10),wide:1+.09*Math.exp(-l*10),leg:[-1.05,.12],spin:[.018*wag(l,11,2),0,0]}),rise:l=>({tall:1-.10*S(Math.min(1,l/.34)*Math.PI),wide:1+.05*S(Math.min(1,l/.34)*Math.PI),spin:[-.06*S(Math.min(1,l/.34)*Math.PI),0,0]}),
+  bit:{tint:[.55,.78,.35],points:2,inner:.7},
+  strike:(w,k)=>({spin:[-.05*S(Math.min(1,k*4)*Math.PI)+.09*w,0,0],shift:.08*w,arm:[-1.5*(1-k)*w,.15*w]})},
+ // Never loses her poise: a pirouette, a dizzy sway and a curtsy.
+ cuddlecrown:{flinch:[.02,0,.14],hit:[1.02,.98],spin:(u,big)=>[.09*S(u*Math.PI),.035*S(u*tau),(big?3:2)*spinOut(u,1.5)],rest:[.03,0,0],low:.0,feet:true,
+  limbs:()=>({arm:[-.3,1.05],leg:[.25,.05]}),land:l=>({spin:[.04*C(l*13)*Math.exp(-l*3),.05*S(l*13)*Math.exp(-l*2),0],arm:[-.2,.7]}),rise:l=>({spin:[.05*S(Math.min(1,l/.32)*Math.PI),0,0],tall:1-.08*S(Math.min(1,l/.32)*Math.PI)}),
+  bit:{tint:[1,.6,.8],points:5,inner:.5},
+  strike:(w,k)=>({spin:[0,0,smooth(k,0,.75)],shift:.14*w,arm:[-.2*w,.8*w]})},
+ // Pure rubber: stretches out, slaps flat and springs back up.
+ slimebun:{flinch:[-.05,0,0],hit:[.74,1.18],spin:(u,big)=>[(big?2:1)*smooth(u,0,.96),0,0],rest:[0,0,0],low:0,feet:true,
+  limbs:t=>({arm:[-.6,.7],head:[.3*S(t*24),0]}),body:(t,u)=>[1+.26*S(Math.PI*u)*Math.abs(C(t*9)),1-.12*S(Math.PI*u)*Math.abs(C(t*9))],
+  land:l=>({tall:1-.52*Math.exp(-l*6)*C(l*21),wide:1+.32*Math.exp(-l*6)*C(l*21),hop:.12*Math.max(0,-C(l*21))*Math.exp(-l*5)}),rise:l=>({tall:1+.24*S(Math.min(1,l/.3)*Math.PI),wide:1-.12*S(Math.min(1,l/.3)*Math.PI),hop:.13*S(Math.min(1,l/.3)*Math.PI)}),
+  bit:{tint:[.72,.95,.4],points:6,inner:.86},
+  strike:(w,k)=>({spin:[.05*w,0,0],shift:.20*w,hop:.10*w,tall:1+.16*w-.2*S(Math.min(1,k*5)*Math.PI),wide:1-.07*w+.1*S(Math.min(1,k*5)*Math.PI)})}
+};
+// Bind-space joints for the shared six-part rig.
+function limbJoint(id,i){
+ const [kind,hip,sh,arm,neck]=rigs[id],side=i%2?-1:1,quad=kind==='quad';
+ if(i===5)return kind==='flame'?[0,.3,0]:kind==='tail'?[0,.32,-.21]:[0,neck,0];
+ if(i<3)return kind==='wing'?wingRoots[i-1]:quad?[side*.13,hip,.18]:[side*arm,sh,0];
+ return [side*.1,hip,quad?-.14:0]
+}
+// Move one part about its own joint, after the shared pose is built.
+function bendLimb(id,bones,i,rx,rz,size=1){
+ const j=limbJoint(id,i),m=rotation(...j,rx,0,rz),out=[];
+ if(size!==1)for(let c=0;c<3;c++)for(let r=0;r<3;r++)m[c*4+r]*=size;
+ if(size!==1)for(let r=0;r<3;r++)m[12+r]=j[r]-m[r]*j[0]-m[4+r]*j[1]-m[8+r]*j[2];
+ matrixProduct(bones.slice(i*16,i*16+16),m,out);bones.set(out,i*16)
+}
+function applyLimbs(id,bones,q,amount=1){
+ if(amount<.01)return;
+ for(const s of [0,1]){
+  const side=s?1:-1;
+  if(q.arm||q.armSpin!==undefined)bendLimb(id,bones,1+s,((q.arm?.[0]||0)+(q.armSpin===undefined?0:S(q.armSpin+s*Math.PI)*1.5))*amount,side*(q.arm?.[1]??.5)*amount);
+  if(q.leg)bendLimb(id,bones,3+s,q.leg[0]*amount*(s?1:.8),side*q.leg[1]*amount)
+ }
+ if(q.head)bendLimb(id,bones,5,q.head[0]*amount,q.head[1]*amount);
+ if(q.tuck)for(let i=1;i<6;i++)bendLimb(id,bones,i,0,0,1-(1-q.tuck)*amount)
+}
+// One transform for the whole Pal. (lx, lz) is the direction the head travels.
+function bodyMotion(bones,lx,lz,turns,{tall=1,wide=1,shift=0,hop=0,shake=0,pivot=.43}={}){
+ const [flip,roll,twist]=turns.map(k=>k*tau),m3=(a,b)=>{const o=[];for(let c=0;c<3;c++)for(let r=0;r<3;r++)o[c*3+r]=a[r]*b[c*3]+a[3+r]*b[c*3+1]+a[6+r]*b[c*3+2];return o};
+ const about=(x,z,w)=>{const c=C(w),s=S(w),k=1-c;return [c+x*x*k,z*s,x*z*k,-z*s,c,x*s,x*z*k,-x*s,c+z*z*k]};
+ const c=C(twist),s=S(twist),m=m3(about(lz,-lx,flip),m3(about(lx,lz,roll),[c,0,-s,0,1,0,s,0,c]));
+ const r=[...m.slice(0,3),0,...m.slice(3,6),0,...m.slice(6,9),0,0,0,0,1],at=pivot*tall;
+ r[12]=-at*r[4]+lx*(shake+shift);r[13]=at-at*r[5]+hop;r[14]=-at*r[6]+lz*(shake+shift);
+ for(let j=0;j<3;j++){r[j]*=wide;r[4+j]*=tall;r[8+j]*=wide}
+ const out=new Float32Array(bones.length);
+ for(let i=0;i<bones.length;i+=16)matrixProduct(r,bones,out,i,i);
+ return out
+}
+// The J strike. K and U already have their own full poses.
+function strikeMotion(p,bones){
+ if(!p.attack||p.move!==0||p.cast||still())return bones;
+ const k=1-Math.min(1,p.attack/.23),w=ramp(k,0,.25)*(1-ramp(k,.29,1)),q=palStyles[p.id].strike(w,k);
+ applyLimbs(p.id,bones,q);
+ return bodyMotion(bones,0,1,q.spin||[0,0,0],q)
 }
 
 function hallChallenge(){

@@ -35,10 +35,31 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
   run(`tickDuel(2.6,${hz})`);assert.equal(run('team[1].launch'),null,[id,hz,hp].join())
  }
  // High damage spins twice, lies down, then gets up. The rival waits only while down.
- duel(75);run('team[1].cd=0;globalThis.seen=[0,0,0];for(let i=0;i<150;i++){tickDuel(1/60);const g=team[1].launch;if(g){seen[0]=Math.max(seen[0],g.angle/tau);seen[1]+=gettingUp(team[1])?1/60:0}seen[2]=Math.max(seen[2],launchPuffs.length)}')
+ duel(75);run('team[1].cd=0;globalThis.seen=[0,0,0];for(let i=0;i<150;i++){tickDuel(1/60);const g=team[1].launch;if(g){seen[0]=Math.max(seen[0],g.turns[0]);seen[1]+=gettingUp(team[1])?1/60:0}seen[2]=Math.max(seen[2],launchPuffs.length)}')
  const [turns,down,trail]=run('seen');assert(turns>2.1&&turns<2.3,'turns '+turns);assert(down>.35&&down<.5,'down '+down);assert(trail>10&&trail<=110)
  // Low damage leaves no trail. Trails outlast the landing, then clear.
  duel(0);run('tickDuel(.5)');assert.equal(run('launchPuffs.length'),0)
+ // Every Pal has a full style, and no two share a flinch, tumble, landing, get-up or strike.
+ assert(run("Object.keys(names).every(id=>['flinch','hit','spin','rest','limbs','land','rise','bit','strike'].every(k=>palStyles[id][k]))&&Object.keys(palStyles).length===11"))
+ const pals=run("JSON.stringify(Object.keys(names))").match(/[a-z]+/g),marks={}
+ // Subtract the shared pose so the comparison covers the style, not the body shape.
+ const sample=(who,frames)=>JSON.parse(run(`JSON.stringify([${frames}].map(n=>{tickDuel(n);const p=team[${who}],rest=new Float32Array(96);for(let i=0;i<6;i++)rest.set([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1],i*16);return Array.from(launchPose(p,rest))}))`))
+ for(const id of pals){
+  marks[id]={};
+  duel(0,id);marks[id].flinch=sample(1,'.11,.05,.05')
+  duel(75,id);marks[id].tumble=sample(1,'.26,.1,.1,.1,.1')
+  run('for(let i=0;i<200&&team[1].launch.landed===null;i++)tickDuel(1/60)');marks[id].landing=sample(1,'.05,.08,.1,.1');marks[id].rise=sample(1,'.12,.06,.08')
+  run(`reset(true);team[0]=fighter('${id}',0);team[1].cd=9;Object.assign(team[0],{x:-1,z:.4});Object.assign(team[1],{x:.9,z:.4});strike(...team,0)`);marks[id].strike=sample(0,'.05,.05,.04,.05')
+  for(const k in marks[id])assert(marks[id][k].flat().every(Number.isFinite),id+' '+k)
+ }
+ const gap=(a,b)=>Math.max(...a.flat().map((v,i)=>Math.abs(v-b.flat()[i]))),closest={}
+ for(const k of ['flinch','tumble','landing','rise','strike'])for(const [i,a] of pals.entries())for(const b of pals.slice(i+1)){
+  const d=gap(marks[a][k],marks[b][k]);if(!closest[k]||d<closest[k][0])closest[k]=[+d.toFixed(3),a,b]
+ }
+ for(const k in closest)assert(closest[k][0]>(k==='rise'?.05:.12),k+' too alike '+closest[k])
+ // Style never changes timing: every rival is down for the same moment.
+ for(const id of pals){duel(75,id);run('globalThis.wait=0;for(let i=0;i<180;i++){tickDuel(1/60);if(gettingUp(team[1]))wait+=1/60}');assert(Math.abs(run('wait')-.42)<.04,id+' '+run('wait'))}
+ console.log('Closest pairs',JSON.stringify(closest))
  // The player regains control after the normal stun and any action turns them upright.
  run("reset(true);Object.assign(team[1],{x:.8,z:.4,cd:0});Object.assign(team[0],{x:-1.2,z:.4,hp:75});strike(team[1],team[0],0)")
  run('team[1].cd=9;tickDuel(.46)');assert(run('team[0].hit===0&&team[0].y>0&&!team[0].launch.righting'))

@@ -299,6 +299,16 @@ Logged after the fact from commit 54794d9. Added the Waterworks Crew flow test a
 - **Retest:** verify-launch.cjs checks tier limits, freeze, unchanged knockback math, all Pals at 30, 60 and 120 updates a second, get-up, control mid-tumble, guards, bosses, reduced motion, ring-outs and reset. Reviewed low, medium and high hits in headless Chrome with the battle camera.
 - **Open:** Child playtest of the 40 and 75 cutoffs. School Chromebook frame rate during long trails. KO burst and light beam, K and U wind-ups, strike combo and victory poses are still to come.
 
+### 2026-12-22 — Every Pal moves its own way in battle
+
+- **Request:** Cam asked for animations unique to each Pal, using how Smash Bros. handles it as research. Sakurai has said each fighter gets its own set of hit animations because body types differ, so reactions cannot simply be copied across.
+- **Change:** New palstyles.js. Each of the 11 Pals has its own flinch, impact squash, tumble, limb motion, landing, get-up, trail bits and J strike. K specials and U ultimates were already unique.
+- **Styles:** Bone Pup rattles. Rune Turtle spins in its shell. Shadow Puff cartwheels and flutters. Lantern Wisp corkscrews and swings. Mist Kitty lands on her feet. Gem Muncher rolls like a boulder. Cog Critter turns in ticks. Puddle Imp splats and pours back up. Fluffel Golem barely flips and sits hard. Cuddle Crown pirouettes. Slime Bun stretches and springs.
+- **Balance:** Timing, damage, knockback and the rival's 0.42 second get-up are the same for every Pal.
+- **Where they appear:** Ten Pals fight in quick battles. Cuddle Crown is the Crown Regent boss, so players see her strike, while her tumble waits until she is playable. Moss Warden uses Fluffel Golem's strike.
+- **Retest:** verify-launch.cjs compares all 55 pairs of Pals for five motions and fails if any two are too alike. Also filmed every Pal in headless Chrome.
+- **Open:** Child playtest. Ask whether players can tell Pals apart by motion. Weight classes that change knockback are a balance choice for later.
+
 ### New entry template
 
 - **Date / build:**

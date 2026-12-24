@@ -360,6 +360,7 @@ Logged after the fact from commit 54794d9. Added the Waterworks Crew flow test a
 - **Rules:** Boss rewards save before the celebration starts, so closing the game keeps them. Enter rematches or continues right away. A boss celebration ends by itself after 4.4 seconds. Losing is unchanged.
 - **Reduced motion:** The camera stays put and the Pal holds a calm pose. No confetti, bursts or pop.
 - **Retest:** verify-victory.cjs covers every Pal, boss rewards, skipping, time out, losing, ring-out wins, reduced motion and leaving early. Reviewed in headless Chrome.
+- **Follow-up:** Cam said the Slime Bun move looked bad. Its arms tore when raised and the flip showed its underside. It is now a bounce, squash, twist, splat and wiggle dance. The same check across all Pals lowered the arms of Cog Critter, Puddle Imp and Fluffel Golem, kept Rune Turtle's face whole while it spins, swapped Mist Kitty's flip for a twirl and kept bursts off faces. Rule: Slime Bun arms stay low, Puddle Imp and Fluffel Golem arms stay below shoulder height.
 - **Open:** Child playtest of the length. Chromebook check of the confetti.
 
 ### New entry template

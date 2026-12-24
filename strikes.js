@@ -24,7 +24,7 @@ const strikeMoves={
  slimebun:[punch(1,2.1,{shift:.03}),kick(1,2),{fx:'jab',at:.42,move:w=>({limbs:[[1,.9*w,0,-.4*w,1],[2,.9*w,0,.4*w,1]],spin:[.12*w,0,0],tall:1+.3*w,wide:1-.1*w,hop:.08*w})}],
  cuddlecrown:[{fx:'arc',at:.34,move:(w,k)=>({limbs:[[4,-1.5*w,0,.3*w,1+.7*w]],spin:[-.05*w,0,smooth(k,0,.24)],hop:.08*w})},punch(1,1.6),kick(0,1.6)],
  bonepup:[{fx:'jab',at:.55,move:w=>({limbs:[[5,.45*w,0,0,1+.2*w]],spin:[.05*w,0,0],hop:.07*w})},{fx:'claw',at:.5,move:w=>({limbs:[[1,-.3*w,0,0,1],[2,-.3*w,0,0,1],[5,-.3*w,0,0,1+.2*w]],spin:[-.10*w,0,-.05*w],hop:.2*w})},{fx:'arc',at:.55,move:w=>({limbs:[[5,.2*w,-.9*w,.3*w,1+.2*w]],spin:[.02*w,.03*w,.08*w],hop:.09*w})}],
- runturtle:[swipe(1,1.9),swipe(0,1.9),{fx:'arc',at:.4,move:(w,k)=>({tuck:.65*w,spin:[0,0,2*smooth(k,0,.8)],hop:.06*w})}],
+ runturtle:[swipe(1,1.9),swipe(0,1.9),{fx:'arc',at:.4,move:(w,k)=>({tuck:.3*w,tall:1-.12*w,spin:[0,0,2*smooth(k,0,.8)],hop:.06*w})}],
  // The tail comes round to the front at the moment of contact.
  mistkitty:[{fx:'arc',at:.42,move:(w,k)=>({limbs:[[5,-1.2*w,0,0,1+.4*w]],spin:[-.03*w,0,.5*smooth(k,0,.24)+.5*smooth(k,.55,1)],hop:.04*w})},{fx:'claw',at:.5,move:w=>({spin:[-.09*w,.02*w,-.05*w],hop:.16*w,tall:1+.1*w,wide:1-.04*w,shift:.06*w})}],
  gemmuncher:[{fx:'jab',at:.55,move:w=>({limbs:[[1,.3*w,0,0,1]],spin:[.13*w,0,-.06*w],hop:.08*w})},{fx:'arc',at:.4,move:(w,k)=>({spin:[-.03*w,0,.5*smooth(k,0,.24)+.5*smooth(k,.55,1)],hop:.06*w})},{fx:'slam',at:.45,move:w=>({spin:[.10*w,0,0],hop:.24*w,tall:1-.1*w,wide:1+.1*w})}],

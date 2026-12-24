@@ -128,6 +128,7 @@ body.inWorkshop #world{pointer-events:none}
 #msg:empty{display:none}
 #hints{position:absolute;bottom:3%;left:50%;transform:translateX(-50%);pointer-events:none;white-space:nowrap;font-size:13px;color:#fff;background:#0d243ce8;border-radius:14px;padding:9px 15px}
 #waypoint{position:absolute;pointer-events:none;transform:translate(-50%,-50%);color:#ffcf48;font-size:27px;text-shadow:0 2px 2px #482317;-webkit-text-stroke:1.5px #fff2b5}
+#ko.won{top:7%;background:none;border:0;box-shadow:none;padding:0;color:#ffe06b}#ko .win{display:block;animation:winPop .32s 1.75s both}#ko.won b.win{color:#ffe06b;-webkit-text-fill-color:#ffe06b}#ko b.win{font:italic 900 clamp(44px,7.6vw,96px)/1.05 system-ui;letter-spacing:-.02em;text-transform:uppercase;-webkit-text-stroke:clamp(8px,1.3vw,16px) #1b1f45;paint-order:stroke fill}#ko small.win{margin-top:4px;font:900 clamp(16px,2.2vw,28px) system-ui;color:#fff;-webkit-text-stroke:7px #1b1f45;paint-order:stroke fill}#ko .calm{animation:none}@keyframes winPop{0%{opacity:0;transform:scale(1.6)}60%{opacity:1;transform:scale(.95)}100%{opacity:1;transform:none}}
 #hud{top:3%;bottom:auto;left:2.5%;right:2.5%;align-items:start}
 #hud article{background:var(--glass);border-radius:14px;width:min(30vw,268px);min-width:0;padding:7px 13px;font-size:12px;line-height:1.3}#hud .meter{height:5px;margin:3px 0}#hud b{font-size:19px}#hud small{font-size:10.5px}
 #playbar.duel{right:50%;transform:translateX(50%)}
@@ -1580,6 +1581,7 @@ function view(dt){
  }
  cam.dist=cam.dist<=0||required>cam.dist?required:required+(cam.dist-required)*Math.exp(-dt*6);
  unit=focal/cam.dist;
+ if(duel)victoryView(focal)
 }
 function project(x,z,y=0){
  const dx=x-cam.x,dz=z-cam.z,dy=y-cam.focus;
@@ -3108,7 +3110,7 @@ const launchTiers=[null,
 const launchTier=damage=>damage<40?1:damage<75?2:3;
 let hitPause=null,launchBits=[],launchDust=[],launchPaths=[],launchMarks=[];
 const inDuel=()=>playing&&!exploring&&!trialState&&!demo;
-function clearLaunches(){hitPause=null;launchBits=[];launchDust=[];launchPaths=[];launchMarks=[];gusts=[];clearKnockouts()}
+function clearLaunches(){hitPause=null;launchBits=[];launchDust=[];launchPaths=[];launchMarks=[];gusts=[];victory=null;clearKnockouts()}
 // Called once a hit has landed and its knockback is set.
 function startLaunch(a,b,damage){
  if(!inDuel()||!damage)return;
@@ -3181,6 +3183,7 @@ function matrixProduct(a,b,out,at=0,from=0){
 }
 // Combine the shared pose with this Pal's own launch or strike motion.
 function launchPose(p,bones,height=2){
+ if(victory?.p===p)return winPose(p,bones,height);
  if(knockout?.p===p)return knockoutPose(p,bones,height);
  const g=p.launch,held=hitPause?.b===p?hitPause:null;
  if(!g&&!held)return strikeMotion(p,windMotion(p,bones),height);
@@ -3688,6 +3691,7 @@ function drawGusts(){
 }
 // In a duel, a Pal that is standing still looks at its rival. This turns the model only.
 function duelYaw(p){
+ if(victory?.p===p)return winYaw(p);
  if(!inDuel()||team.length<2||!team[1-p.side]||p.guest)return p.yaw;
  const b=team[1-p.side],free=p.motion>.12||p.attack||p.hit||p.dodge||p.launch||p.cast||knockout;
  const goal=free||distance(p,b)<.05?p.yaw:Math.atan2(b.x-p.x,b.z-p.z);
@@ -3695,6 +3699,136 @@ function duelYaw(p){
  const turn=Math.atan2(S(goal-p.look),C(goal-p.look));
  p.look+=turn*(free&&(p.attack||p.launch||p.hit)?1:1-Math.exp(-Math.min(.1,clock-(p.lookAt??clock))*12));p.lookAt=clock;
  return p.look
+}
+// Victory. The winning Pal shows off its own move. After a boss, the trainer runs in
+// for a high five. Rewards are saved before any of this plays, and Enter skips it.
+let victory=null;
+const victoryTime=()=>victory?Math.max(0,clock-victory.at):null;
+const hopAt=(t,start,length,high)=>t>start&&t<start+length?high*S(Math.PI*(t-start)/length):0;
+const both=(rx,rz,size=1)=>[[1,rx,0,-rz,size],[2,rx,0,rz,size]];
+const winTitle=1.75;
+// Each move takes about two seconds, then settles into a happy idle.
+const winMoves={
+ // A loop in the air.
+ shadowpuff:t=>{const u=smooth(t,.35,1.75),f=S(Math.PI*u),land=smooth(t,1.7,2),beat=S(t*22)*(1-land);
+  return {spin:[-u,0,0],hop:1.05*f+.05*land+.03*S(t*4)*land,limbs:[[1,0,.3*beat,-.55*beat-.35*land,1+.25*f+.2*land],[2,0,-.3*beat,.55*beat+.35*land,1+.25*f+.2*land]],tall:1-.16*Math.exp(-Math.max(0,t-1.75)*9)*Number(t>1.75)}},
+ // Spins in the shell, then pops up smiling.
+ runturtle:t=>{const inn=smooth(t,.25,.5)*(1-smooth(t,1.75,1.95)),u=smooth(t,.35,1.85),out=smooth(t,1.8,2.05);
+  return {tuck:.72*inn,spin:[-.09*out,0,5*u],hop:.42*S(Math.PI*smooth(t,1.45,2))+.05*out,limbs:[[1,-1.35*out,0,-.35*out,1+.25*out],[2,-1.35*out+.35*S(t*9)*out,0,.35*out,1+.25*out],[5,-.25*out,0,.1*S(t*5)*out,1]]}},
+ // Ticks around like a clock hand, then rings the alarm.
+ cogcritter:t=>{const on=Number(t>.3),n=Math.min(8,Math.floor(Math.max(0,t-.3)*7)),q=smooth(Math.max(0,t-.3)*7%1,0,.4)*on,up=smooth(t,1.5,1.7),bent=-.5*(1-up)*on-.2*up;
+  return {spin:[0,0,t<1.45?(n+q)/8:1],hop:hopAt(t,1.5,.5,.38),limbs:[[1,bent,0,-2.5*up,1+.35*up],[2,bent,0,(2.5+.25*S(t*11))*up,1+.35*up]]}},
+ // Chases its tail, then lifts its head for a happy howl.
+ bonepup:t=>{const run=smooth(t,.3,.5)*(1-smooth(t,1.35,1.5)),up=smooth(t,1.6,1.85);
+  return {spin:[-.07*up,.03*run,3*smooth(t,.3,1.5)],hop:.09*Math.abs(S(t*13))*run+hopAt(t,1.5,.35,.2),limbs:[[1,.5*S(t*26)*run,0,0,1],[2,-.5*S(t*26)*run,0,0,1],[5,-.26*up+.06*S(t*14)*up,0,.12*S(t*7)*up,1]]}},
+ // A tidy backflip, a held landing and a slow tail swish.
+ mistkitty:t=>{const u=smooth(t,.55,1.25),low=smooth(t,.2,.5)*(1-smooth(t,.5,.6))+smooth(t,1.2,1.3)*(1-smooth(t,1.4,1.75)),up=smooth(t,1.6,1.9);
+  return {spin:[-u-.05*up,0,0],hop:.75*S(Math.PI*u),tall:1-.24*low+.06*up,wide:1+.12*low,limbs:[[5,0,.5*S(t*4)*up,.25*S(t*4)*up,1+.15*up]]}},
+ // Three bounces, each one bigger, and the gems sparkle.
+ gemmuncher:t=>{const h=hopAt(t,.3,.35,.16)+hopAt(t,.65,.42,.3)+hopAt(t,1.07,.55,.52),sq=[.3,.65,1.07,1.62].reduce((v,a)=>v+(t>a?Math.exp(-(t-a)*16):0),0),up=smooth(t,1.65,1.9);
+  return {spin:[-.05*up,0,smooth(t,1.07,1.62)],hop:h+.03*Math.abs(S(t*6))*up,tall:1-.2*Math.min(1,sq),wide:1+.12*Math.min(1,sq),limbs:[[3,.5*S(t*20)*Number(h>.05),0,0,1],[4,-.5*S(t*20)*Number(h>.05),0,0,1]]}},
+ // Curls down small, then flares bright and twirls.
+ lanternwhisp:t=>{const low=smooth(t,.2,.6)*(1-smooth(t,.65,.85)),up=smooth(t,.7,1);
+  return {spin:[0,.05*S(t*3)*up,3*smooth(t,.7,1.75)],hop:-.03*low+.5*S(Math.PI*smooth(t,.7,1.75))+.1*up+.03*S(t*3.4)*up,tall:1-.2*low+.05*up,limbs:[[5,.12*S(t*9)*up,.2*S(t*6)*up,0,1-.45*low+.4*up]]}},
+ // Melts into a puddle and leaps out with a splash.
+ puddleimp:t=>{const flat=smooth(t,.25,.65)*(1-smooth(t,.95,1.08)),up=smooth(t,1,1.2),end=smooth(t,1.55,1.75);
+  return {spin:[0,0,smooth(t,1,1.6)],hop:hopAt(t,1,.6,.56)+.08*Math.abs(S((t-1.75)*7))*Number(t>1.75),tall:1-.74*flat+.12*up*(1-end),wide:1+.5*flat-.06*up*(1-end),limbs:both(-.4*up,(2.2+.25*S(t*13))*up,1+.3*up)}},
+ // One giant stomp, then a proud flex.
+ flufflelgolem:t=>{const u=smooth(t,1.15,1.4),b=S(Math.max(0,t-1.4)*8),land=t>1?Math.exp(-(t-1)*9):0,hop=hopAt(t,.4,.6,.55);
+  return {spin:[-.035*u,.012*b*u,0],hop,tall:1-.16*land,wide:1+.1*land,limbs:[[1,-1.5*u-.35*b*u,0,.5*u-1.2*Number(hop>0),1+.25*u],[2,-1.5*u+.35*b*u,0,-.5*u+1.2*Number(hop>0),1+.25*u]]}},
+ // A rubbery bounce, a bigger one, then a flip and a wobble.
+ slimebun:t=>{const h=hopAt(t,.3,.4,.25)+hopAt(t,.7,.9,.6),land=t>1.6?Math.exp(-(t-1.6)*4.5)*C((t-1.6)*20):0,dip=[.25,.68].reduce((v,a)=>v+Math.exp(-(((t-a)/.06)**2)),0),up=smooth(t,1.7,1.9);
+  return {spin:[-smooth(t,.8,1.5),0,0],hop:h,tall:1+.25*Math.min(1,h*2)*(1-smooth(t,1.2,1.6))-.34*dip-.38*land,wide:1-.1*Math.min(1,h*2)*(1-smooth(t,1.2,1.6))+.2*dip+.24*land,limbs:both(-.2*up,(1.7+.3*S(t*10))*up,1+.4*up)}},
+ cuddlecrown:t=>{const bow=smooth(t,1.55,1.85);return {spin:[.05*bow,0,2*smooth(t,.3,1.5)],hop:hopAt(t,.3,1.1,.2),limbs:[[2,-.2,0,1.2*smooth(t,.3,.6),1.1]]}}
+};
+// High five at 1.4 seconds, then a cheer together.
+function teamMove(id,t){
+ const five=smooth(t,1.25,1.45)*(1-smooth(t,1.62,1.8)),ch=smooth(t,1.85,2.05),hop=hopAt(t,1.25,.45,.34)+(t>1.95?Math.max(0,S((t-1.95)*8.5))*.16:0),kind=rigs[id][0];
+ if(kind==='wing'){const b=S(t*24)*smooth(t,1.2,1.5);return {hop:hop+.08,limbs:[[1,0,.2*b,-.35*b,1.25],[2,0,-.2*b,.35*b,1.25]]}}
+ if(kind==='walk')return {hop,limbs:[[1,-2.6*five-.3*ch,0,-(1.9+.25*S(t*17))*ch,1+.35*Math.max(five,ch)],[2,-2.6*five-.3*ch,0,(1.9+.25*S(t*17))*ch,1+.35*Math.max(five,ch)]]};
+ // Pals without hands nudge the trainer's palm with a nose, tail or flame.
+ return {hop:hop*1.15,spin:[-.07*five-.04*ch,.03*S(t*8.5)*ch,0],limbs:[[5,-.2*five,0,.15*S(t*9)*ch,1+.1*five]]}
+}
+function winPose(p,bones,height){
+ const t=victoryTime(),calm=still();
+ const q=calm?{limbs:rigs[p.id][0]==='walk'?both(-.2,1.7,1.15):[]}:victory.team?teamMove(p.id,t):winMoves[p.id](t);
+ for(const [i,rx,ry,rz,size=1] of q.limbs||[])swingLimb(p.id,bones,i,rx,ry,rz,size);
+ if(q.tuck)for(let i=1;i<6;i++)swingLimb(p.id,bones,i,0,0,0,1-q.tuck);
+ return bodyMotion(bones,0,1,q.spin||[0,0,0],q)
+}
+// Begins the celebration for the player. leave runs once at the end of a boss win.
+function startVictory(leave=null){
+ const p=team[0];if(!p||!p.lives||!ground(p.x,p.z))return false;
+ Object.assign(p,{attack:0,hit:0,guard:false,dodge:0,tell:0,windPose:0,windup:0,motion:0,cast:null,launch:null,wound:null,shieldTime:0,absorb:0,veil:0,shell:0,vx:0,vz:0,vy:0,jumps:0,y:Math.max(0,marketHeight(p.x,p.z))});
+ victory={p,at:clock,leave,team:!!leave&&!!trainer,from:{x:cam.x,z:cam.z,dist:cam.dist,focus:cam.focus,pitch:Math.asin(Math.max(-1,Math.min(1,cam.down)))},turn:duelYaw(p)};
+ warning=9;pulse=0;return true
+}
+function endVictory(){const leave=victory?.leave;victory=null;leave?.()}
+function stepVictory(){
+ if(!victory)return false;
+ if(victory.leave&&clock-victory.at>(still()?2.6:4.4))endVictory();
+ return true
+}
+function winBanner(){
+ const p=victory.p,who=victory.team?trainerName(trainer)+' and '+names[p.id]+' win':names[p.id]+' wins';
+ return '<b class="'+(still()?'win calm':'win')+'">Victory!</b><small class="'+(still()?'win calm':'win')+'">'+who+(victory.leave?' · Enter to continue':'')+'</small>'
+}
+// Glide in on the winner from wherever the battle camera was. Reduced motion stays put.
+function victoryView(focal){
+ if(!victory||still()||cam.classic||!cam.dist)return;
+ const v=victory,t=victoryTime(),e=smooth(t,0,.75),mix=(a,b)=>a+(b-a)*e,narrow=Math.max(1,1.15/(width/height)),side=v.team?-.8:0;
+ const pitch=mix(v.from.pitch,.2);cam.up=C(pitch);cam.down=S(pitch);
+ cam.x=mix(v.from.x,v.p.x+side*cam.c);cam.z=mix(v.from.z,v.p.z-side*cam.s);
+ cam.dist=mix(v.from.dist||8,(v.team?5.6:6)*narrow);cam.focus=mix(v.from.focus,(v.team?1.6:1.75)+v.p.y);
+ unit=focal/cam.dist
+}
+function winYaw(p){
+ const v=victory,t=victoryTime(),e=still()?1:smooth(t,0,.35),face=cam.angle+.12,near=v.team&&!still()?-Math.PI/2*smooth(t,.4,.7)*(1-smooth(t,1.62,1.9)):0;
+ return v.turn+Math.atan2(S(face-v.turn),C(face-v.turn))*e+near
+}
+function drawWinTrainer(){
+ const v=victory,t=still()?9:victoryTime(),p=v.p,run=Math.max(0,Math.min(1,(t-.1)/1.05)),off=-4.6+3.15*(1-(1-run)**1.4);
+ const x=p.x+off*cam.c+.12*cam.s,z=p.z-off*cam.s+.12*cam.c,y=ground(x,z)?marketHeight(x,z):p.y,face=cam.angle;
+ if(run<1&&readyModel(studioAssets[trainer+'Stride']))return lab.showHuman(trainer+'Stride',x,z,1.9,clock,face+Math.PI/2,y,t*11,1,1);
+ const calm=still(),turn=smooth(t,1.65,1.95),cheer=!calm&&t>1.95?Math.max(0,S((t-1.95)*8.5))*.3:0;
+ lab.showHuman(trainer,x,z,1.9,clock,face+(calm?.18:Math.PI/2*(1-turn)+.18*turn),y+(calm?0:hopAt(t,1.25,.45,.42)+cheer),0,0,0,
+  {id:trainer,age:.58*smooth(t,1.15,1.4),beat:calm?.8:t<1.7?smooth(t,1.15,1.4):.75+.25*S(t*8.5),tilt:calm?0:.4*S(t*8.5)})
+}
+const winBurst={cogcritter:1.52,bonepup:1.62,mistkitty:1.27,gemmuncher:1.62,lanternwhisp:.8,puddleimp:1.02,flufflelgolem:1,slimebun:1.6,cuddlecrown:1.5};
+function drawVictory(){
+ if(!victory||still())return;
+ const t=victoryTime(),p=victory.p,tint=swooshTint[p.id],low=typeof env==='object'&&env.low,solo=!victory.team;
+ ctx.save();ctx.shadowBlur=0;
+ if(solo&&p.id==='shadowpuff'&&t>.35&&t<2){
+  // A ribbon of wind traces the loop.
+  const [x,y,s]=project(p.x,p.z,p.y+1.9),pts=[],u=smooth(t,.35,1.75);
+  for(let i=0;i<=34;i++){const w=tau*(u*1.02-.55*i/34);pts.push([x+S(w)*s*1.25,y+C(w)*s*.95,s*.07*S(Math.PI*i/34)])}
+  ctx.globalAlpha=1-smooth(t,1.6,2);taper(pts,'#ffffff','#8f7fd8')
+ }
+ if(solo&&p.id==='runturtle'&&t>.35&&t<1.95){
+  const [x,y,s]=project(p.x,p.z,p.y+.12);ctx.globalAlpha=1-smooth(t,1.6,1.95);
+  for(let k=0;k<3;k++){const pts=[];for(let i=0;i<=20;i++){const w=t*15+k*tau/3-i*.085;pts.push([x+C(w)*s*1.35,y+S(w)*s*.42,s*.075*S(Math.PI*i/20)])}taper(pts,'#ffffff','#2f9c94')}
+ }
+ const pop=victory.team?1.42:winBurst[p.id];
+ if(pop&&t>pop&&t<pop+.75){
+  // The Pal's own bits burst out: gems, droplets, cogs, dust or sparks.
+  const [x,y,s]=project(p.x-(victory.team?.75*cam.c:0),p.z+(victory.team?.75*cam.s:0),p.y+(victory.team?2.1:p.id==='flufflelgolem'?.2:1.2)),a=t-pop,f=a/.75,{points,inner}=palStyles[p.id].bit,n=points*2;
+  if(s>0)for(let i=0,m=low?9:18;i<m;i++){
+   const h=Math.abs(S(i*12.99+3)*43.7)%1,w=i*tau/m+h*.4,d=s*(.55+1.5*h)*(1-(1-f)**2),r=s*(.09+.09*h)*(1-f*f),cx=x+d*C(w),cy=y+d*S(w)*.8+s*1.5*a*a;
+   ctx.globalAlpha=1-f*f;ctx.fillStyle=i%3?tint:'#ffffff';ctx.strokeStyle='#1b1f4555';ctx.lineWidth=1.5;ctx.beginPath();
+   for(let j=0;j<n;j++){const g=j*tau/n+h*6+a*5*(h-.5),l=j%2?r*inner:r;ctx.lineTo(cx+l*C(g),cy+l*S(g))}
+   ctx.closePath();ctx.fill();ctx.stroke()
+  }
+ }
+ // One shower of confetti in the Pal's color.
+ const tints=[tint,'#ffe06b','#ffffff'],begin=victory.team?1.45:winTitle;ctx.globalAlpha=1;
+ for(let i=0,m=low?28:70;i<m;i++){
+  const h=Math.abs(S(i*12.9898)*43758.5)%1,g=Math.abs(S(i*78.233)*12543.1)%1,a=t-begin-g*.35;if(a<0)continue;
+  const y=-30+a*(170+150*g)+a*a*20,size=6+7*g;if(y>height+20)continue;
+  ctx.save();ctx.translate(width*h+S(a*2+i)*26,y);ctx.rotate(i+a*(3+4*h));ctx.scale(1,Math.abs(C(a*(4+3*g)+i))*.85+.15);
+  ctx.fillStyle=tints[i%3];ctx.fillRect(-size/2,-size/3,size,size*.66);ctx.restore()
+ }
+ ctx.restore()
 }
 
 function hallChallenge(){
@@ -5946,18 +6080,26 @@ function loseLife(p,fall){
  }else if(level){
   if(p.side&&pin===1)pin=null;
   if(p.side)mark(level===1?'warden':'crown');
-  reset(true,true);
-  if(!p.side)retryBoss=level;
-  say(p.side?(level===1?'Warden defeated • Extra life unlocked. Restore the remaining beacons.':'Crown Regent defeated • You earned the Skykeeper title!'):'Enter to retry the boss · Move to keep exploring.',5)
+  const leave=()=>{
+   reset(true,true);
+   if(!p.side)retryBoss=level;
+   say(p.side?(level===1?'Warden defeated • Extra life unlocked. Restore the remaining beacons.':'Crown Regent defeated • You earned the Skykeeper title!'):'Enter to retry the boss · Move to keep exploring.',5)
+  };
+  if(p.side&&startVictory(leave)){
+   p.lives=0;hud();$('hud').style.display='none';$('ultimateAction').hidden=true;
+   $('ko').className='won';$('ko').innerHTML=winBanner();koUntil=Infinity;return
+  }
+  leave()
  }else{
   p.lives=0;playing=false;pick.disabled=false;countBattle();$('restart').hidden=false;setLabel('hints','Enter · Rematch   /   Menu · Choose another DunPal');if(p.side)round++;
   notice(p.side?'Rift secured · Enter to play again':'Rival wins · Enter to retry')
  }
- $('ko').innerHTML=title+'<small>'+detail+'</small>';
- koUntil=playing?clock+(left?.95:1.8):Infinity;hud();
+ const won=!left&&!level&&p.side&&startVictory();
+ $('ko').className=won?'won':'';$('ko').innerHTML=won?winBanner():title+'<small>'+detail+'</small>';
+ koUntil=playing?clock+(left?.95:1.8):Infinity;hud();if(won)$('hud').style.display='none';
  if(!left&&!p.side)showRetry(rival,level,fall)
 }
-function jump(a){if(!knockout&&a.jumps<2&&!a.hit){a.launchPhase=a.jumps?a.jumpPhase:0;a.jumps++;a.vy=9;a.jumpPhase=0}}
+function jump(a){if(!knockout&&!victory&&a.jumps<2&&!a.hit){a.launchPhase=a.jumps?a.jumpPhase:0;a.jumps++;a.vy=9;a.jumpPhase=0}}
 const strikeReach=2.5,ultimateReach=6;
 function strikeMiss(a,b,range){
  if(distance(a,b)>range)return 'Out of reach';
@@ -5968,7 +6110,7 @@ function strikeMiss(a,b,range){
  return ''
 }
 function strike(a,b,type){
- if(knockout||a.hp>=100||a.cd||a.hit||a.dodge||a.guard||(type===2&&a.charge<100))return;
+ if(knockout||victory||a.hp>=100||a.cd||a.hit||a.dodge||a.guard||(type===2&&a.charge<100))return;
  const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz)||.001;
  a.windPose=a.tell;
  a.yaw=Math.atan2(dx,dz);a.cd=[.38,.95,1.2][type];a.attack=.23;a.move=type;
@@ -6015,6 +6157,7 @@ onkeydown=e=>{
   return
  }
  if(loadingScene)return;
+ if(victory?.leave&&e.code==='Enter'&&!e.repeat&&!paused){e.preventDefault?.();endVictory();return}
  if(e.metaKey||e.ctrlKey||e.altKey)return;
  if(!$('home').hidden&&!$('trainers').hidden){
   if(['ArrowLeft','ArrowRight'].includes(e.code)){
@@ -7144,7 +7287,7 @@ function moveBody(p,dx,dz,steer=false){
 function step(dt){
  if(koUntil&&clock>=koUntil){$('ko').innerHTML='';koUntil=0}
  if(!boss&&until&&clock>=until){retryBoss=0;msg.textContent='';until=0}
- if(stepKnockout(dt))return;
+ if(stepVictory()||stepKnockout(dt))return;
  if(boss)bossStep(dt);
  const [a,b]=team;
  for(let p of team){
@@ -7771,13 +7914,13 @@ function render(){
  gl.uniform4f(u('axes'),cam.c,cam.s,cam.up,cam.down);gl.uniform2f(u('lens'),cam.focus,cam.dist);
  const pip=delivery(routeTime);
  const other=exploring?(escort||pip):team[1];
- gl.uniform4f(u('feet'),team[0].x,team[0].z,other.x,other.z);
+ gl.uniform4f(u('feet'),team[0].x,team[0].z,victory?999:other.x,other.z);
  gl.uniform3f(u('courier'),pip.x,exploring&&distance(pip,team[0])<13&&!behindWorkshop(pip)?pip.y:-50,pip.z);
  gl.uniform1i(u('land'),1);gl.uniform1f(u('time'),clock);gl.uniform3f(u('base'),-cam.x,0,-cam.z);
  gl.bindVertexArray(landVAO);gl.drawArrays(gl.TRIANGLES,0,terrain.length/7);
  drawValve();drawOrchard();drawOre();drawScope();drawIce();
  gl.uniform1i(u('land'),0);
- const fighting=playing&&!exploring&&!demo&&!trialState;
+ const fighting=(playing||victory)&&!exploring&&!demo&&!trialState;
  const halfW=(width/2+3)/unit,halfH=(height/2+3)/unit;
  for(const [model,x,y,z,h,yaw] of [[studioAssets.ClockWorkshop,workshopSite.x,.08,workshopSite.z,studioAssets.ClockWorkshop.worldHeight,workshopSite.yaw],[guild,-3.99,.08,-4.17,4.09,0],[merchant,5.08,.36,-3.27,2.2,0],[fountain,spring.x,.055,spring.z,spring.h,0],...roads.map(({u,v})=>[bridge,11*u,bridge.lo[1],11*v,bridge.hi[1]-bridge.lo[1],v?Math.PI/2:0]),...outer.map(i=>{const m=buildings[houses[i]],p=halls[i];return [m,p.x,.064,p.z-.39,m.hi[1]-m.lo[1],rotations[i]]}),...plantings,...regionalProps,...landDetails,...bloomModels()]){
   if(model!==fountain&&(openingStep==='selection'||!$('launchMenu').hidden)&&!$('home').hidden&&z>1&&Math.abs(x)<8)continue;
@@ -7815,7 +7958,7 @@ function render(){
  gl.uniform1i(u('plazaMesh'),0);gl.uniform1i(u('actor'),1);gl.uniform1i(u('hallMesh'),0);gl.clear(gl.DEPTH_BUFFER_BIT);
  const preview=!$('home').hidden&&openingStep==='request';
  if(preview)lab.showHuman('mentor',0,0,2.85,still()?0:clock,still()?0:.24*S(clock));
- if(playing&&!exploring&&!trialState&&trainer)lab.showHuman(trainer,-3,-3,1.58,clock,.55);
+ if(victory?.team)drawWinTrainer();else if((playing||victory)&&!exploring&&!trialState&&trainer)lab.showHuman(trainer,-3,-3,1.58,clock,.55);
  if(exploring&&trainer){
   const lead=team[0];
   lab.showHuman(trainer+'Stride',lead.x,lead.z,1.58,clock,conversationFocus?Math.atan2(conversationFocus.p.x-lead.x,conversationFocus.p.z-lead.z):lead.yaw,lead.y,lead.gait||0,lead.blend||0,lead.runMix||0,lead);
@@ -7862,7 +8005,7 @@ function render(){
   ellipse(x,y-pixels,pixels*1.32,pixels*1.32,'#49fff32f','#74fff0');
  }
  if(!a.guest&&!demo&&castTime===null&&(a.guard||(a.shell||a.veil)&&!a.attack)){let r=pixels*1.5;ellipse(x,y-pixels*.85,r,r,a.guard?'#ffffff33':'#ffffff1c',colors[a.side])}
- ctx.fillStyle=colors[a.side];ctx.shadowColor='#112341';ctx.shadowBlur=5;ctx.font='bold 14px system-ui';ctx.textAlign='center';if(!(exploring&&promptTarget&&a.npc&&promptTarget.npc===a.npc)&&!conversationFocus&&!a.following&&!trialState&&!a.guest&&knockout?.p!==a&&$('home').hidden&&(!a.npc||distance(a,team[0])<3.6||routeGoal()?.npc===a.npc))ctx.fillText(a.npc?('◆ '+a.npc):a.side?(boss?'BOSS ▼':'CPU ▼'):'YOU ▼',...project(a.x,a.z,a.y+h+.27+(a.npc&&distance(a,team[0])<2?.95:0)).slice(0,2));
+ ctx.fillStyle=colors[a.side];ctx.shadowColor='#112341';ctx.shadowBlur=5;ctx.font='bold 14px system-ui';ctx.textAlign='center';if(!(exploring&&promptTarget&&a.npc&&promptTarget.npc===a.npc)&&!conversationFocus&&!a.following&&!trialState&&!a.guest&&knockout?.p!==a&&!victory&&$('home').hidden&&(!a.npc||distance(a,team[0])<3.6||routeGoal()?.npc===a.npc))ctx.fillText(a.npc?('◆ '+a.npc):a.side?(boss?'BOSS ▼':'CPU ▼'):'YOU ▼',...project(a.x,a.z,a.y+h+.27+(a.npc&&distance(a,team[0])<2?.95:0)).slice(0,2));
  ctx.shadowBlur=0;gl.bindVertexArray(m.vao);gl.bindTexture(gl.TEXTURE_2D,m.texture);
  gl.uniform3f(u('origin'),(m.hi[0]+m.lo[0])/2,m.lo[1],(m.hi[2]+m.lo[2])/2);
  gl.uniform3f(u('base'),a.x-cam.x,a.y+.025,a.z-cam.z);
@@ -7873,7 +8016,7 @@ function render(){
  gl.uniform1f(u('flash'),hitLight(a));
  gl.drawElements(gl.TRIANGLES,m.count,m.indexBytes===2?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT,0)
  }
- drawHintRings();drawLaunchTrail();drawLaunchMarks();drawKnockouts();drawGusts();drawWindFlash();
+ drawHintRings();drawLaunchTrail();drawLaunchMarks();drawKnockouts();drawGusts();drawWindFlash();drawVictory();
  if(playing&&!exploring&&!demo&&!trialState){
   const boost=team[0].boost;
   if(boost){

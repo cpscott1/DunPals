@@ -352,6 +352,16 @@ Logged after the fact from commit 54794d9. Added the Waterworks Crew flow test a
 - **Retest:** verify-strikes.cjs covers every move, move order, gusts, damage, reduced motion and facing. verify-launch.cjs still checks that no two first strikes look alike. Reviewed all moves in headless Chrome.
 - **Open:** Listen to the new swing and gust sounds. Play a match on a Chromebook with the closer camera.
 
+### 2026-12-24 — Victory moves
+
+- **Choice:** Cam compared signature moves, a beacon spotlight and a team celebration in motion. He picked signature moves, with the high five saved for boss wins.
+- **Before:** A win froze the fight behind a small banner. Beating a boss jumped straight back to exploring.
+- **Change:** New victory.js. The camera glides in, every Pal plays its own two-second move, then a large Victory title and one shower of confetti. After a boss, the trainer runs in, high-fives the Pal and they cheer. Pals without hands nudge the trainer's palm.
+- **Rules:** Boss rewards save before the celebration starts, so closing the game keeps them. Enter rematches or continues right away. A boss celebration ends by itself after 4.4 seconds. Losing is unchanged.
+- **Reduced motion:** The camera stays put and the Pal holds a calm pose. No confetti, bursts or pop.
+- **Retest:** verify-victory.cjs covers every Pal, boss rewards, skipping, time out, losing, ring-out wins, reduced motion and leaving early. Reviewed in headless Chrome.
+- **Open:** Child playtest of the length. Chromebook check of the confetti.
+
 ### New entry template
 
 - **Date / build:**

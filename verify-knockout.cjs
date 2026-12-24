@@ -40,7 +40,7 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
  // Every Pal has a finite pose from hit to light.
  for(const id of run('JSON.stringify(Object.keys(names))').match(/[a-z]+/g)){run(`reset(true);team[1]=fighter('${id}',1);Object.assign(team[1],{x:.8,z:.4,hp:100});tickDuel(.05)`);finish();assert.equal(run('team[1].lives'),2,id)}
  // Bosses keep their own rules and rewards.
- run("beginBoss(1);Object.assign(team[1],{lives:1,hp:100});tickDuel(.05)");assert(run('knockout.final'));finish();assert(run("exploring&&progress.has('warden')&&!knockout"))
+ run("beginBoss(1);Object.assign(team[1],{lives:1,hp:100});tickDuel(.05)");assert(run('knockout.final'));finish();assert(run("!exploring&&victory&&progress.has('warden')&&!knockout"));run('tickDuel(5)');assert(run('exploring&&!victory'))
  // Reduced motion stays upright and in place, with no bits or rings.
  run('reduceMotion=true');duel(92);run('tickDuel(.4)');assert(run('knockout.turns.every(k=>k===0)&&knockout.arc===0&&!launchBits.length'));finish();run('reduceMotion=false')
  // Leaving mid-beam clears it without costing a life.

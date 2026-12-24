@@ -132,6 +132,7 @@ function drawGusts(){
 }
 // In a duel, a Pal that is standing still looks at its rival. This turns the model only.
 function duelYaw(p){
+ if(victory?.p===p)return winYaw(p);
  if(!inDuel()||team.length<2||!team[1-p.side]||p.guest)return p.yaw;
  const b=team[1-p.side],free=p.motion>.12||p.attack||p.hit||p.dodge||p.launch||p.cast||knockout;
  const goal=free||distance(p,b)<.05?p.yaw:Math.atan2(b.x-p.x,b.z-p.z);

@@ -9,7 +9,7 @@ const launchTiers=[null,
 const launchTier=damage=>damage<40?1:damage<75?2:3;
 let hitPause=null,launchBits=[],launchDust=[],launchPaths=[],launchMarks=[];
 const inDuel=()=>playing&&!exploring&&!trialState&&!demo;
-function clearLaunches(){hitPause=null;launchBits=[];launchDust=[];launchPaths=[];launchMarks=[];gusts=[];clearKnockouts()}
+function clearLaunches(){hitPause=null;launchBits=[];launchDust=[];launchPaths=[];launchMarks=[];gusts=[];victory=null;clearKnockouts()}
 // Called once a hit has landed and its knockback is set.
 function startLaunch(a,b,damage){
  if(!inDuel()||!damage)return;
@@ -82,6 +82,7 @@ function matrixProduct(a,b,out,at=0,from=0){
 }
 // Combine the shared pose with this Pal's own launch or strike motion.
 function launchPose(p,bones,height=2){
+ if(victory?.p===p)return winPose(p,bones,height);
  if(knockout?.p===p)return knockoutPose(p,bones,height);
  const g=p.launch,held=hitPause?.b===p?hitPause:null;
  if(!g&&!held)return strikeMotion(p,windMotion(p,bones),height);

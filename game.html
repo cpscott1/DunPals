@@ -1062,9 +1062,10 @@ function view(dt){
    }
   }
  }
+ if(showDist){cam.dist=cam.dist&&showDist;showDist=0}
  cam.dist=cam.dist<=0||required>cam.dist?required:required+(cam.dist-required)*Math.exp(-dt*6);
  unit=focal/cam.dist;
- if(duel)victoryView(focal)
+ if(duel){showView(focal,dt);victoryView(focal)}
 }
 function project(x,z,y=0){
  const dx=x-cam.x,dz=z-cam.z,dy=y-cam.focus;
@@ -1438,7 +1439,7 @@ function ultimateControl(){
  setLabel('ultimateAction','U · Ultimate · '+(a.ultimateQueued?'Queued':full?'Ready':Math.floor(a.charge)+'%'))
 }
 function requestUltimate(){
- if(!playing||exploring||paused||trialState||loadingScene)return;
+ if(!playing||exploring||paused||trialState||loadingScene||charging||knockout||victory)return;
  const [a,b]=team;
  if(a.charge<100){say('Land J strikes or K specials to charge U to 100%.',2);return}
  if(down('KeyL')||a.guard){say('Release guard, then press U.',1.5);return}
@@ -1447,7 +1448,7 @@ function requestUltimate(){
  a.ultimateQueued=false;
  const miss=strikeMiss(a,b,ultimateReach);
  if(miss){say(miss+' · U still charged',2);ultimateControl();return}
- strike(a,b,2)
+ beginCharge(a,b)
 }
 $('ultimateAction').onclick=requestUltimate;
 function hud(){
@@ -1496,7 +1497,7 @@ function loseLife(p,fall){
  koUntil=playing?clock+(left?.95:1.8):Infinity;hud();if(won)$('hud').style.display='none';
  if(!left&&!p.side)showRetry(rival,level,fall)
 }
-function jump(a){if(!knockout&&!victory&&a.jumps<2&&!a.hit){a.launchPhase=a.jumps?a.jumpPhase:0;a.jumps++;a.vy=9;a.jumpPhase=0}}
+function jump(a){if(!knockout&&!victory&&!charging&&a.jumps<2&&!a.hit){a.launchPhase=a.jumps?a.jumpPhase:0;a.jumps++;a.vy=9;a.jumpPhase=0}}
 const strikeReach=2.5,ultimateReach=6;
 function strikeMiss(a,b,range){
  if(distance(a,b)>range)return 'Out of reach';
@@ -1507,7 +1508,7 @@ function strikeMiss(a,b,range){
  return ''
 }
 function strike(a,b,type){
- if(knockout||victory||a.hp>=100||a.cd||a.hit||a.dodge||a.guard||(type===2&&a.charge<100))return;
+ if(knockout||victory||charging||a.hp>=100||a.cd||a.hit||a.dodge||a.guard||(type===2&&a.charge<100))return;
  const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz)||.001;
  a.windPose=a.tell;
  a.yaw=Math.atan2(dx,dz);a.cd=[.38,.95,1.2][type];a.attack=.23;a.move=type;
@@ -1517,7 +1518,7 @@ function strike(a,b,type){
  const travel=miss==='Path blocked'?0:Math.min(d,range)/d;
  const aim={x:a.x,y:a.y,z:a.z,ex:a.x+dx*travel,ez:a.z+dz*travel,ey:connects?b.y:a.y};
  a.contact={...aim,at:clock,lives:b.lives,connected:connects,label:miss,tint:'#ffdf86'};
- if(type===0)startSwing(a);
+ if(type===0){a.show=null;startSwing(a)}
  if(type===1)gameSound('special',a.id,connects);
  if(type===2){
   a.cast={ultimate:true,start:clock,duration:1.08,hit:connects,targetLives:b.lives,
@@ -1540,6 +1541,7 @@ function strike(a,b,type){
  b.vx=dx/d*power;b.vz=dz/d*power;b.vy=power*.48;b.hit=b.guard?.04:.26;
  if(type===1)playSpecial(a,b,dx,dz,d);
  startLaunch(a,b,damage);
+ if(type)startShow(a,b,type);
  // Battles use the impact star instead. Trials and the menu demo keep the older sparks.
  if(!inDuel())for(let i=0;i<18;i++)particles.push({x:b.x,y:b.y+1,z:b.z,dx:Math.random()*12-6,dy:Math.random()*10,t:.38})
  }hud()
@@ -2684,7 +2686,7 @@ function moveBody(p,dx,dz,steer=false){
 function step(dt){
  if(koUntil&&clock>=koUntil){$('ko').innerHTML='';koUntil=0}
  if(!boss&&until&&clock>=until){retryBoss=0;msg.textContent='';until=0}
- if(stepVictory()||stepKnockout(dt))return;
+ if(stepVictory()||stepCharge(dt)||stepKnockout(dt))return;
  if(boss)bossStep(dt);
  const [a,b]=team;
  for(let p of team){
@@ -3059,7 +3061,7 @@ function render(){
  const [x,y,pixels]=project(a.x,a.z,a.y),m=dummy?studioAssets.VaultDummy:data[a.id],h=dummy?1.85:a.guest?.78:demo?(a.side?1.48*demo.rivalScale:1.74*demo.frame+(a.id==='shadowpuff'?1.7:2.2)*(1-demo.frame)):exploring?adventurePalHeight:boss&&a.side?3.15:a.id==='shadowpuff'?1.7:2.2;
  if(!pixels||!readyModel(m))continue;
  const castTime=signatureTime(a);
- if(castTime!==null)(a.cast.ultimate?drawUltimate:drawSignature)(a,{...a.cast,t:castTime},h);
+ if(castTime!==null){if(!a.show)(a.cast.ultimate?drawUltimate:drawSignature)(a,{...a.cast,t:castTime},h)}
  else if(a.attack&&a.move===0)drawSwoosh(a);
  else if(a.attack&&a.move>0&&!a.cast){
   const f=1-a.attack/.23,reach=a.range*pixels*(.25+.75*f);
@@ -3075,18 +3077,18 @@ function render(){
   ellipse(x,y-pixels,pixels*1.32,pixels*1.32,'#49fff32f','#74fff0');
  }
  if(!a.guest&&!demo&&castTime===null&&(a.guard||(a.shell||a.veil)&&!a.attack)){let r=pixels*1.5;ellipse(x,y-pixels*.85,r,r,a.guard?'#ffffff33':'#ffffff1c',colors[a.side])}
- ctx.fillStyle=colors[a.side];ctx.shadowColor='#112341';ctx.shadowBlur=5;ctx.font='bold 14px system-ui';ctx.textAlign='center';if(!(exploring&&promptTarget&&a.npc&&promptTarget.npc===a.npc)&&!conversationFocus&&!a.following&&!trialState&&!a.guest&&knockout?.p!==a&&!victory&&$('home').hidden&&(!a.npc||distance(a,team[0])<3.6||routeGoal()?.npc===a.npc))ctx.fillText(a.npc?('◆ '+a.npc):a.side?(boss?'BOSS ▼':'CPU ▼'):'YOU ▼',...project(a.x,a.z,a.y+h+.27+(a.npc&&distance(a,team[0])<2?.95:0)).slice(0,2));
+ ctx.fillStyle=colors[a.side];ctx.shadowColor='#112341';ctx.shadowBlur=5;ctx.font='bold 14px system-ui';ctx.textAlign='center';if(!(exploring&&promptTarget&&a.npc&&promptTarget.npc===a.npc)&&!conversationFocus&&!a.following&&!trialState&&!a.guest&&knockout?.p!==a&&!victory&&!charging&&$('home').hidden&&(!a.npc||distance(a,team[0])<3.6||routeGoal()?.npc===a.npc))ctx.fillText(a.npc?('◆ '+a.npc):a.side?(boss?'BOSS ▼':'CPU ▼'):'YOU ▼',...project(a.x,a.z,a.y+h+.27+(a.npc&&distance(a,team[0])<2?.95:0)).slice(0,2));
  ctx.shadowBlur=0;gl.bindVertexArray(m.vao);gl.bindTexture(gl.TEXTURE_2D,m.texture);
  gl.uniform3f(u('origin'),(m.hi[0]+m.lo[0])/2,m.lo[1],(m.hi[2]+m.lo[2])/2);
  gl.uniform3f(u('base'),a.x-cam.x,a.y+.025,a.z-cam.z);
  gl.uniform1f(u('scale'),h);gl.uniform1f(u('modelHeight'),m.hi[1]-m.lo[1]);
- gl.uniformMatrix4fv(u('bones[0]'),false,dummy?identityBones:launchPose(a,pose(posedAlone(a),clock+a.side),h));
+ gl.uniformMatrix4fv(u('bones[0]'),false,dummy?identityBones:launchPose(a,pose(showFree(a),clock+a.side),h));
 
  gl.uniform1f(u('yaw'),dummy?-.35+(still()?0:.28*S((1-a.hit/.26)*tau)*a.hit/.26):!$('home').hidden&&!demo?-.24+.22*S(clock*.95):duelYaw(a));
  gl.uniform1f(u('flash'),hitLight(a));
  gl.drawElements(gl.TRIANGLES,m.count,m.indexBytes===2?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT,0)
  }
- drawHintRings();drawLaunchTrail();drawLaunchMarks();drawKnockouts();drawGusts();drawWindFlash();drawVictory();
+ drawHintRings();drawSpikes();drawLaunchTrail();drawLaunchMarks();drawKnockouts();drawGusts();drawWindFlash();drawShowstoppers();drawVictory();
  if(playing&&!exploring&&!demo&&!trialState){
   const boost=team[0].boost;
   if(boost){

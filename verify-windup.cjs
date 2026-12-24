@@ -23,7 +23,7 @@ async function start(store={}){
   assert(Math.abs(s-(special?.48:.32))<.03,id+' '+s)
   if(!special)seen.add(JSON.stringify(run(`windStyles['${id}'](1,.02)`)))
   // It eases out after the strike begins and leaves nothing behind.
-  run('for(let i=0;i<12;i++){clock+=1/60;launchPose(team[1],pose(windFree(team[1]),clock))}');assert(run('!(team[1].wound?.w>0)||team[1].windup>0'))
+  run('for(let i=0;i<12;i++){clock+=1/60;launchPose(team[1],pose(windFree(team[1]),clock))}');assert(run('!!team[1].show||!(team[1].wound?.w>0)||team[1].windup>0'))
  }
  assert.equal(seen.size,11)
  // Reach, damage and timing match the pink ring: the ring uses the same reach as the attack.

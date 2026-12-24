@@ -67,6 +67,9 @@ The percentage is damage taken. Higher damage means greater knockback.
 Win a battle and your Pal shows off its own victory move. Beat a boss and your
 trainer runs in for a high five. Press Enter to skip ahead.
 
+K specials and U ultimates are big moves now. When you press U at 100 percent, the
+fight pauses for a second while your Pal charges up, then the hit lands.
+
 Strikes are real moves now. Press J again quickly to go through each Pal's set of
 punches, kicks, paw swipes or tail whips. Shadow Puff claps out gusts of wind.
 

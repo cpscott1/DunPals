@@ -51,7 +51,7 @@ const context=vm.createContext({matchMedia:()=>({get matches(){return !!context.
    for(const delta of [-.01,0,.01]){
     const damage=run(`reset(true);team[0].x=0;team[0].charge=100;
      team[1].x=({J:2.5,K:abilities[team[0].id][1],U:6}).${key}+${delta};
-     onkeydown({code:'Key${key}'});onkeyup({code:'Key${key}'});team[1].hp`)
+     onkeydown({code:'Key${key}'});onkeyup({code:'Key${key}'});if('${key}'==='U')for(let i=0;i<90&&charging;i++)step(1/60);team[1].hp`)
     assert.equal(damage>0,delta<=0,id+' '+key+' '+delta)
     if(key==='U')assert.equal(run('team[0].charge===100'),delta>0)
    }
@@ -81,7 +81,7 @@ const context=vm.createContext({matchMedia:()=>({get matches(){return !!context.
   get('pick').value=id
   run("reset(true);team[1].x=-1;strike(...team,2)")
   assert(!run('team[0].cast'))
-  run("team[0].charge=100;strike(...team,2);view(.016)")
+  run("team[0].charge=100;strike(...team,2);team[0].show=null;view(.016)")
   assert(run('team[0].cast.ultimate&&team[0].cast.hit&&team[1].hp===38&&team[0].charge<100'))
   ultNames.add(run('finishers[team[0].id][0]'))
   for(const age of [.06,.28,.6,.98]){
@@ -102,7 +102,7 @@ const context=vm.createContext({matchMedia:()=>({get matches(){return !!context.
  console.log('Ultimate charge, hit, dodge, animation and expiry passed for all ten partners')
  for(const id of run('ids')){
    get('pick').value=id
-   run('reset(true);team[1].x=-1;strike(...team,1);clock+=.15;view(.016);globalThis.lastFX=null;render()')
+   run('reset(true);team[1].x=-1;strike(...team,1);team[0].show=null;clock+=.15;view(.016);globalThis.lastFX=null;render()')
    assert.equal(context.lastFX,id)
    assert(run('team[0].cast.hit'))
    run('clock+=1')
@@ -178,13 +178,13 @@ const context=vm.createContext({matchMedia:()=>({get matches(){return !!context.
  run('reset(true);team[1].x=-1;team[0].charge=100;team[0].cd=.4;onkeydown({code:"KeyU"})')
  assert(run('team[0].ultimateQueued'))
  run('step(.42)')
- assert(run('team[0].cast?.ultimate&&team[1].hp===38'))
+ run('for(let i=0;i<90&&charging;i++)step(1/60)');assert(run('team[0].cast?.ultimate&&team[1].hp===38'))
  run('reset(true);team[1].x=5;team[0].charge=100')
  click('ultimateAction')
  assert(run('team[0].charge===100&&!team[0].cast'))
  run('team[1].x=-1')
  click('ultimateAction')
- assert(run('team[0].cast?.ultimate&&team[1].hp===38'))
+ run('for(let i=0;i<90&&charging;i++)step(1/60)');assert(run('team[0].cast?.ultimate&&team[1].hp===38'))
  const rival=run('team[1].id')
  run("team[0].lives=1;loseLife(team[0],false)")
  assert(!get('retrySheet').hidden&&get('retryTip').textContent)

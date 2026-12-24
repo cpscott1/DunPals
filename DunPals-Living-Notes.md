@@ -363,6 +363,17 @@ Logged after the fact from commit 54794d9. Added the Waterworks Crew flow test a
 - **Follow-up:** Cam said the Slime Bun move looked bad. Its arms tore when raised and the flip showed its underside. It is now a bounce, squash, twist, splat and wiggle dance. The same check across all Pals lowered the arms of Cog Critter, Puddle Imp and Fluffel Golem, kept Rune Turtle's face whole while it spins, swapped Mist Kitty's flip for a twirl and kept bursts off faces. Rule: Slime Bun arms stay low, Puddle Imp and Fluffel Golem arms stay below shoulder height.
 - **Open:** Child playtest of the length. Chromebook check of the confetti.
 
+### 2026-12-24 — New specials and cinematic ultimates
+
+- **Choice:** Cam watched K specials now and new, and U ultimates as they were, quick and cinematic. He picked the new K moves for every Pal and the cinematic U.
+- **Before:** Specials and ultimates were flat shapes near the rival while the Pal barely moved. Ultimates had a small label box.
+- **Change:** New showstoppers.js. Every Pal has a full-body K move and U finisher whose effect comes from its body: gears, rocks, crystals, wind, fire, water, goo, howls and claws. Rocks and crystals are solid shapes with depth. On U the plaza darkens, the camera moves in, the move name slams in and the Pal charges for .95 seconds.
+- **Rules:** The whole fight holds still during the charge, so the hit in reach when U was pressed always lands. A U that would miss is still refused and keeps its charge. Damage, reach, cooldowns and bonus effects are unchanged. Impact freezes are a little longer: .2 seconds on U, .36 on Overclock and .08 on other K hits.
+- **Kept:** specials.js still draws the calmer versions for reduced motion and the menu demo.
+- **Reduced motion:** U shows its name for .45 seconds. No zoom, dimming, speed lines or flying pieces.
+- **Retest:** verify-showstoppers.cjs covers all Pals, the hold, damage, blocked input, bosses, leaving mid-charge, final hits, reduced motion and the training vault. Reviewed every move in headless Chrome.
+- **Open:** Child playtest of the one-second pause. Chromebook check of funnels and rocks. Listen to the new charge sound.
+
 ### New entry template
 
 - **Date / build:**

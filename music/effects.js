@@ -92,6 +92,8 @@ function gameSound(kind,id,hit=false){
   voice(1250,340,.1,.05,0,'air')
  }else if(kind==='gust'){
   voice(260,1150,.17,.1,0,'air');voice(1150,300,.24,.07,.13,'air')
+ }else if(kind==='charge'){
+  voice(130,780,.9,.07,0,'triangle');voice(220,1500,.92,.09,.02,'air');bells([523,659,784,1047],.2,.035,.1)
  }else if(kind==='beam'){
   voice(240,1250,.62,.075,0,'air');bells([523,784,1047,1568],.075,.05,.06)
  }else if(kind==='special'){

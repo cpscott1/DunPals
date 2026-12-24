@@ -9,14 +9,16 @@ const launchTiers=[null,
 const launchTier=damage=>damage<40?1:damage<75?2:3;
 let hitPause=null,launchBits=[],launchDust=[],launchPaths=[],launchMarks=[];
 const inDuel=()=>playing&&!exploring&&!trialState&&!demo;
-function clearLaunches(){hitPause=null;launchBits=[];launchDust=[];launchPaths=[];launchMarks=[]}
+function clearLaunches(){hitPause=null;launchBits=[];launchDust=[];launchPaths=[];launchMarks=[];clearKnockouts()}
 // Called once a hit has landed and its knockback is set.
 function startLaunch(a,b,damage){
  if(!inDuel()||!damage)return;
  const soft=b.guard||b.shell||b.shieldTime>0||boss&&b.side,tier=soft?1:launchTier(b.hp),t=launchTiers[tier];
  const speed=Math.hypot(b.vx,b.vz)||.001,ux=b.vx/speed,uz=b.vz/speed;
  b.launch=soft?null:{tier,ux,uz,side:a.side,time:0,air:Math.max(.25,Math.min(1.25,b.vy/11)),turns:[0,0,0],lay:0,upright:0,landed:null,righting:false,next:0};
- hitPause={a,b,left:still()?Math.min(.05,t.pause):t.pause,total:t.pause,shake:still()?0:t.shake};
+ // The match-winning hit holds a little longer.
+ const pause=still()?Math.min(.05,t.pause):t.pause+(b.hp>=100&&b.lives===1?.12:0);
+ hitPause={a,b,left:pause,total:pause,shake:still()?0:t.shake};
  const away=distance(a,b)||.001,reach=Math.max(0,away-.75)/away;
  launchMarks.push({x:a.x+(b.x-a.x)*reach,z:a.z+(b.z-a.z)*reach,y:b.y+1.1,at:clock,tier:still()?1:tier})
 }
@@ -79,7 +81,8 @@ function matrixProduct(a,b,out,at=0,from=0){
  return out
 }
 // Combine the shared pose with this Pal's own launch or strike motion.
-function launchPose(p,bones){
+function launchPose(p,bones,height=2){
+ if(knockout?.p===p)return knockoutPose(p,bones,height);
  const g=p.launch,held=hitPause?.b===p?hitPause:null;
  if(!g&&!held)return strikeMotion(p,bones);
  const style=palStyles[p.id],calm=still();

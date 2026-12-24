@@ -88,6 +88,8 @@ function gameSound(kind,id,hit=false){
  }else if(kind==='ultimate'){
   voice(175,940,.23,.085,0,'air');bells([330,494,659],.052,.048);
   if(hit){voice(175,48,.49,.13,.14,'triangle');bells([784,988,1318],.06,.043,.18)}
+ }else if(kind==='beam'){
+  voice(240,1250,.62,.075,0,'air');bells([523,784,1047,1568],.075,.05,.06)
  }else if(kind==='special'){
   const [a,b,n]=({shadowpuff:[420,76,2],bonepup:[290,550,3],cogcritter:[680,340,5],
    runturtle:[392,784,2],flufflelgolem:[154,48,3],gemmuncher:[784,1175,4],

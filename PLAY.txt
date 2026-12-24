@@ -64,7 +64,8 @@ Every Pal flinches, tumbles, lands, gets up and strikes in its own way.
 You can act again mid-tumble, and any action turns your Pal upright.
 
 The percentage is damage taken. Higher damage means greater knockback.
-Reach 100 damage or fall off the edge to lose one life. Zero lives ends the fight.
+Reach 100 damage or fall off the edge to lose one life. A beam of beacon light
+lifts that Pal away, and the fight waits until it returns. Zero lives ends the fight.
 
 The HTML contains the full game. Phase3-World.png is a terrain render.
 The .cjs files are optional automated checks for Node.js 22 or later.

@@ -99,10 +99,12 @@ for(const k of ['KeyW','KeyS']){
  keys.clear();assert(Math.abs(team[0].y-(k==='KeyW'?.36:0))<1e-6)
 }
 console.log('Door, courier loop and two-way ramp walk passed')
+// Let the knockout beam finish before checking the result.
+const settle=()=>{for(let i=0;i<200&&knockout;i++){clock+=1/60;step(1/60)}}
 for(let id in names){
  pick.value=id;reset(true);team[1].x=-2;strike(...team,1);assert(team[1].hp>0);assert(team[0].attack>0)
  reset(true);team[1].x=-2;strike(...team,0);assert.equal(team[1].hp,12)
- for(let j=0;j<3;j++){team[1].y=-5;step(.01)}assert(!playing);
+ for(let j=0;j<3;j++){team[1].y=-5;step(.01);settle()}assert(!playing);
 }
 console.log('11 combat kits, walkways and 18 destinations verified')
 reset(true,true);
@@ -118,9 +120,9 @@ for(let i of outer){
   let level=countLit()/2;pin=1
   go(halls[1]);interact();assert.equal(boss,level)
   warning=.01;step(.02);assert(pulse>0)
-  team[0].lives=1;team[0].y=-5;step(.016);assert(exploring);assert.equal(countLit(),level*2);assert.equal(pin,1)
+  team[0].lives=1;team[0].y=-5;step(.016);settle();assert(exploring);assert.equal(countLit(),level*2);assert.equal(pin,1)
   go(halls[1]);interact();assert.equal(boss,level)
-  for(let j=0;j<level+1;j++){team[1].y=-5;step(.016)}
+  for(let j=0;j<level+1;j++){team[1].y=-5;step(.016);settle()}
   assert(exploring);assert.equal(pin,null);assert(progress.has(level===1?'warden':'crown'))
  }
 }

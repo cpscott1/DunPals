@@ -30,7 +30,9 @@ for(let i=0;i<60*120&&playing;i++){clock+=1/60;step(1/60)}
 assert(!playing&&team[0].lives===0&&$('ko').innerHTML.includes('Defeat'))
 reset(true);assert(!$('ko').innerHTML)
 team[1].hp=99;step(.016);assert.equal(team[1].lives,3)
-team[1].hp=100;step(.016);assert.equal(team[1].lives,2);assert.equal(team[1].hp,0)
+team[1].hp=100;step(.016);assert(knockout&&team[1].lives===3)
+for(let i=0;i<200&&knockout;i++){clock+=1/60;step(1/60)}
+assert.equal(team[1].lives,2);assert.equal(team[1].hp,0)
 assert($('ko').innerHTML.includes('Opponent KO!'))
 console.log('Player defeat, rematch, threshold, life reset and KO banner passed')
 `)

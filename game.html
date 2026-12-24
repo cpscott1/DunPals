@@ -1487,7 +1487,7 @@ function loseLife(p,fall){
  koUntil=playing?clock+(left?.95:1.8):Infinity;hud();
  if(!left&&!p.side)showRetry(rival,level,fall)
 }
-function jump(a){if(a.jumps<2&&!a.hit){a.launchPhase=a.jumps?a.jumpPhase:0;a.jumps++;a.vy=9;a.jumpPhase=0}}
+function jump(a){if(!knockout&&a.jumps<2&&!a.hit){a.launchPhase=a.jumps?a.jumpPhase:0;a.jumps++;a.vy=9;a.jumpPhase=0}}
 const strikeReach=2.5,ultimateReach=6;
 function strikeMiss(a,b,range){
  if(distance(a,b)>range)return 'Out of reach';
@@ -1498,7 +1498,7 @@ function strikeMiss(a,b,range){
  return ''
 }
 function drawCombatTarget(a,b){
- if(!a?.lives||!b?.lives||paused)return;
+ if(!a?.lives||!b?.lives||paused||knockout)return;
  const [x,y,scale]=project(b.x,b.z,b.y+.08);
  if(!scale||!Number.isFinite(x+y))return;
  const d=distance(a,b),reach=abilities[a.id][1],full=a.charge>=100;
@@ -1535,7 +1535,7 @@ function drawStrike(a){
  ctx.restore()
 }
 function strike(a,b,type){
- if(a.hp>=100||a.cd||a.hit||a.dodge||a.guard||(type===2&&a.charge<100))return;
+ if(knockout||a.hp>=100||a.cd||a.hit||a.dodge||a.guard||(type===2&&a.charge<100))return;
  const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz)||.001;
  a.windPose=a.tell;
  a.yaw=Math.atan2(dx,dz);a.cd=[.38,.95,1.2][type];a.attack=.23;a.move=type;
@@ -2710,12 +2710,13 @@ function moveBody(p,dx,dz,steer=false){
 function step(dt){
  if(koUntil&&clock>=koUntil){$('ko').innerHTML='';koUntil=0}
  if(!boss&&until&&clock>=until){retryBoss=0;msg.textContent='';until=0}
+ if(stepKnockout(dt))return;
  if(boss)bossStep(dt);
  const [a,b]=team;
  for(let p of team){
  if(p.shieldTime>0)p.shieldTime=Math.max(0,p.shieldTime-dt);
  if(p.burn>0){takeDamage(p,Math.min(dt,p.burn)*6);p.burn-=dt;hud()}
- if(!exploring&&p.hp>=100){loseLife(p,false);return}
+ if(!exploring&&p.hp>=100){knockOut(p,false);return}
  for(let k of ['cd','hit','dodge','attack','shell','veil'])p[k]=Math.max(0,p[k]-dt);
  let dx=+down('KeyD','ArrowRight')-down('KeyA','ArrowLeft'),dz=+down('KeyS','ArrowDown')-down('KeyW','ArrowUp');
  if(!p.side&&!cam.classic){
@@ -2842,7 +2843,7 @@ function step(dt){
  stepLaunch(p,dt);
  if(p.y< -4||Math.abs(p.x)>34||Math.abs(p.z)>34){
  if(exploring){travel(checkpoint);continue}
- loseLife(p,true);return
+ knockOut(p,true);return
  }
  }
  for(let q of particles){q.x+=q.dx*dt;q.y+=q.dy*dt;q.t-=dt}particles=particles.filter(q=>q.t>0);
@@ -3100,18 +3101,18 @@ function render(){
   ellipse(x,y-pixels,pixels*1.32,pixels*1.32,'#49fff32f','#74fff0');
  }
  if(!a.guest&&!demo&&castTime===null&&(a.guard||(a.attack&&!a.contact)||a.shell||a.veil)){let r=pixels*(!a.attack?1.5:a.range*(1-a.attack*3));ellipse(x,y-pixels*.85,r,r*(a.guard?1:.43),'#ffffff33',colors[a.side])}
- ctx.fillStyle=colors[a.side];ctx.shadowColor='#112341';ctx.shadowBlur=5;ctx.font='bold 14px system-ui';ctx.textAlign='center';if(!(exploring&&promptTarget&&a.npc&&promptTarget.npc===a.npc)&&!conversationFocus&&!a.following&&!trialState&&!a.guest&&$('home').hidden&&(!a.npc||distance(a,team[0])<3.6||routeGoal()?.npc===a.npc))ctx.fillText(a.npc?('◆ '+a.npc):a.side?(boss?'BOSS ▼':'CPU ▼'):'YOU ▼',...project(a.x,a.z,a.y+h+.27+(a.npc&&distance(a,team[0])<2?.95:0)).slice(0,2));
+ ctx.fillStyle=colors[a.side];ctx.shadowColor='#112341';ctx.shadowBlur=5;ctx.font='bold 14px system-ui';ctx.textAlign='center';if(!(exploring&&promptTarget&&a.npc&&promptTarget.npc===a.npc)&&!conversationFocus&&!a.following&&!trialState&&!a.guest&&knockout?.p!==a&&$('home').hidden&&(!a.npc||distance(a,team[0])<3.6||routeGoal()?.npc===a.npc))ctx.fillText(a.npc?('◆ '+a.npc):a.side?(boss?'BOSS ▼':'CPU ▼'):'YOU ▼',...project(a.x,a.z,a.y+h+.27+(a.npc&&distance(a,team[0])<2?.95:0)).slice(0,2));
  ctx.shadowBlur=0;gl.bindVertexArray(m.vao);gl.bindTexture(gl.TEXTURE_2D,m.texture);
  gl.uniform3f(u('origin'),(m.hi[0]+m.lo[0])/2,m.lo[1],(m.hi[2]+m.lo[2])/2);
  gl.uniform3f(u('base'),a.x-cam.x,a.y+.025,a.z-cam.z);
  gl.uniform1f(u('scale'),h);gl.uniform1f(u('modelHeight'),m.hi[1]-m.lo[1]);
- gl.uniformMatrix4fv(u('bones[0]'),false,dummy?identityBones:launchPose(a,pose(a,clock+a.side)));
+ gl.uniformMatrix4fv(u('bones[0]'),false,dummy?identityBones:launchPose(a,pose(a,clock+a.side),h));
 
  gl.uniform1f(u('yaw'),dummy?-.35+(still()?0:.28*S((1-a.hit/.26)*tau)*a.hit/.26):!$('home').hidden&&!demo?-.24+.22*S(clock*.95):a.yaw);
  gl.uniform1f(u('flash'),hitLight(a));
  gl.drawElements(gl.TRIANGLES,m.count,m.indexBytes===2?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT,0)
  }
- drawLaunchTrail();drawLaunchMarks();
+ drawLaunchTrail();drawLaunchMarks();drawKnockouts();
  if(playing&&!exploring&&!demo&&!trialState){
   drawCombatTarget(team[0],team[1]);
   const boost=team[0].boost;

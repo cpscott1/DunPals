@@ -318,6 +318,17 @@ Logged after the fact from commit 54794d9. Added the Waterworks Crew flow test a
 - **Retest:** verify-launch.cjs checks sides, tiers, limits, clearing and reduced motion. Reviewed both attack directions in headless Chrome.
 - **Follow-up, 2026-12-23:** Cam approved removing the older pale yellow hit sparks from battles. The impact star marks the hit. Trials keep the sparks.
 
+### 2026-12-23 — Beacon beam knockouts
+
+- **Choice:** Cam compared a star launch, a beacon beam and a Pal pop in motion, then picked the beacon beam.
+- **Before:** A Pal at 100 damage vanished and reappeared at once, with only a banner.
+- **Change:** New knockout.js. The Pal flies out in its own style, beacon light lifts it away, then a slim beam marks its return. The light is blue-green when the player wins the exchange and pink when the rival does. Ring-outs rise from below the edge. The match-winning hit holds longer and gets a wider beam. New beam sound made in code.
+- **Rules:** The fight waits about 1.1 to 1.9 seconds, and nobody can attack or jump during the beam. Damage, lives, rewards and boss rules are unchanged. loseLife still runs once per KO.
+- **View:** Height is visual only, so the battle camera does not chase the Pal into the sky.
+- **Reduced motion:** The Pal stays upright, with no flight, spin, bits or rings.
+- **Retest:** verify-knockout.cjs covers timing at 30, 60 and 120 updates a second, both fighters, ring-outs, open ground for the beam, the last life, double KOs, all Pals, bosses, reduced motion and leaving mid-beam. verify-ko.cjs and verify-adventure.cjs now wait for the beam. Reviewed four KO types in headless Chrome.
+- **Open:** Child playtest of whether the wait feels too long. Listen to the new sound on real speakers. Victory poses are still to come.
+
 ### New entry template
 
 - **Date / build:**

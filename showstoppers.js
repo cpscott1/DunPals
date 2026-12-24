@@ -51,14 +51,17 @@ const finishMoves={
  slimebun:t=>{const j=hopAt(t,0,.42,.62),land=t>.42?Math.exp(-(t-.42)*6)*C((t-.42)*19):0;return {hop:j,tall:1+.3*Math.min(1,j*2)-.34*land,wide:1-.14*Math.min(1,j*2)+.22*land,spin:[0,0,smooth(t,.02,.42)],step:held(t,.1,.5,.85)}},
  cuddlecrown:t=>{const w=held(t,.06,.5,.9);return {limbs:[[2,-1.4*w,0,0,1+.5*w]],hop:.25*(1-smooth(t,.2,.7)),step:.4*w}}
 };
+// Pals that work from a distance do not step in.
+const specialStep={shadowpuff:0,bonepup:.15,lanternwhisp:.3,puddleimp:0,cuddlecrown:.4};
 const showing=p=>!still()&&(charging?.a===p||p.show&&!p.hit&&!p.launch&&showAge(p)<(p.show.big?1.05:.9));
 const showFree=p=>showing(p)?{...p,attack:0,cast:null,tell:0,windPose:0,motion:0}:posedAlone(p);
 function showPose(p,bones,height){
  const q=charging?.a===p?chargeMoves[p.id](charging.time):(p.show.big?finishMoves:specialMoves)[p.id](showAge(p));
  for(const [i,rx,ry,rz,size=1] of q.limbs||[])swingLimb(p.id,bones,i,rx,ry,rz,size);
  if(q.tuck)for(let i=1;i<6;i++)swingLimb(p.id,bones,i,0,0,0,1-q.tuck);
- const c=p.show?.contact,gap=c?Math.hypot(c.ex-c.x,c.ez-c.z):1.6;
- return bodyMotion(bones,0,1,q.spin||[0,0,0],{...q,shift:(q.shift||0)+Math.max(.08,Math.min(.45,(gap-1.25)/height))*(q.step||0)})
+ const t=p.show?showAge(p):0,on=p.show&&!charging?smooth(t,0,.05)*(1-smooth(t,.45,.85)):0;
+ const step=on?contactShift(p,height,moveReach[p.show.big?'finish':'special'][p.id],.42*Math.min(1,p.show.big?1:(specialStep[p.id]??1)))*on:0;
+ return bodyMotion(bones,0,1,q.spin||[0,0,0],{...q,shift:(q.shift||0)+step})
 }
 // Remember the hit for drawing. Mist Step has already moved the Pal by now.
 function startShow(a,b,type){
@@ -161,7 +164,7 @@ function drawFlame(x,y,r,turn,t){
 }
 function drawDrops(x,y,s,t,n,speed,colors,point=0){
  for(let i=0;i<n;i++){
-  const h=chance(i),g=chance(i,78.233),a=-Math.PI*(.08+.84*(i+.5)/n),v=s*speed*(.55+.6*h),X=x+v*C(a)*t,Y=y+v*S(a)*t*1.15+s*4.6*t*t,r=s*(.07+.08*g)*(1-smooth(t,.5,.95));if(r<=0)continue;
+  const h=chance(i),g=chance(i,78.233),a=-Math.PI*(.08+.84*(i+.5)/n),v=s*speed*(.55+.6*h),X=x+v*C(a)*t,Y=y+v*S(a)*t*1.15+s*4.6*t*t,r=s*(.07+.08*g)*smooth(t,.03,.12)*(1-smooth(t,.5,.95));if(r<=0)continue;
   ctx.fillStyle=colors[i%colors.length];ctx.strokeStyle='#1b1f4544';ctx.lineWidth=1.5;ctx.beginPath();
   if(point)for(let j=0;j<8;j++){const w=j*Math.PI/4+t*6+i,q=j%2?r*.5:r*1.5;ctx.lineTo(X+q*C(w),Y+q*S(w))}else ctx.arc(X,Y,r,0,tau);
   ctx.closePath();ctx.fill();ctx.stroke()

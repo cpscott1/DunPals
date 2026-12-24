@@ -26,10 +26,41 @@ const strikeMoves={
  bonepup:[{fx:'jab',at:.55,move:w=>({limbs:[[5,.45*w,0,0,1+.2*w]],spin:[.05*w,0,0],hop:.07*w})},{fx:'claw',at:.5,move:w=>({limbs:[[1,-.3*w,0,0,1],[2,-.3*w,0,0,1],[5,-.3*w,0,0,1+.2*w]],spin:[-.10*w,0,-.05*w],hop:.2*w})},{fx:'arc',at:.55,move:w=>({limbs:[[5,.2*w,-.9*w,.3*w,1+.2*w]],spin:[.02*w,.03*w,.08*w],hop:.09*w})}],
  runturtle:[swipe(1,1.9),swipe(0,1.9),{fx:'arc',at:.4,move:(w,k)=>({tuck:.3*w,tall:1-.12*w,spin:[0,0,2*smooth(k,0,.8)],hop:.06*w})}],
  // The tail comes round to the front at the moment of contact.
- mistkitty:[{fx:'arc',at:.42,move:(w,k)=>({limbs:[[5,-1.2*w,0,0,1+.4*w]],spin:[-.03*w,0,.5*smooth(k,0,.24)+.5*smooth(k,.55,1)],hop:.04*w})},{fx:'claw',at:.5,move:w=>({spin:[-.09*w,.02*w,-.05*w],hop:.16*w,tall:1+.1*w,wide:1-.04*w,shift:.06*w})}],
+ mistkitty:[{fx:'arc',at:.42,move:(w,k)=>({limbs:[[5,-1.05*w,0,0,1+.05*w]],spin:[-.03*w,0,.5*smooth(k,0,.24)+.5*smooth(k,.55,1)],hop:.04*w})},{fx:'claw',at:.5,move:w=>({spin:[-.09*w,.02*w,-.05*w],hop:.16*w,tall:1+.1*w,wide:1-.04*w,shift:.06*w})}],
  gemmuncher:[{fx:'jab',at:.55,move:w=>({limbs:[[1,.3*w,0,0,1]],spin:[.13*w,0,-.06*w],hop:.08*w})},{fx:'arc',at:.4,move:(w,k)=>({spin:[-.03*w,0,.5*smooth(k,0,.24)+.5*smooth(k,.55,1)],hop:.06*w})},{fx:'slam',at:.45,move:w=>({spin:[.10*w,0,0],hop:.24*w,tall:1-.1*w,wide:1+.1*w})}],
  lanternwhisp:[{fx:'arc',at:.3,flame:true,move:w=>({limbs:[[5,-1.15*w,0,0,1+.8*w]],spin:[-.13*w,0,0],hop:.1*w})},{fx:'arc',at:.5,flame:true,move:(w,k)=>({limbs:[[5,-.8*w,0,0,1+.7*w]],spin:[.09*w,0,smooth(k,0,.6)],hop:.08*w})}],
  shadowpuff:[flap([1]),flap([0]),flap([0,1])]
+};
+// How far each Pal's body reaches in front of its middle, in world units. Fighters keep
+// this much room, and a hit stops at the rival's surface instead of passing through it.
+const bodyFront={shadowpuff:.78,bonepup:.88,cogcritter:.45,cuddlecrown:.62,runturtle:.88,flufflelgolem:.72,gemmuncher:.9,lanternwhisp:.5,mistkitty:.78,puddleimp:.52,slimebun:.48};
+const frontOf=p=>trialState&&p.side&&!trialState.spar?.45:bodyFront[p.id]*(boss&&p.side?1.4:1);
+// Always less than the distance where a rival stops walking and attacks.
+const bodyGap=(a,b)=>Math.min(1.8,frontOf(a)+frontOf(b));
+// Ease overlapping fighters apart. The player gives way more than the rival, and nobody is
+// pushed off an edge or into a wall. On a narrow bridge they can still slip past.
+function keepApart(dt){
+ if(!inDuel()||team.length<2)return;
+ const [a,b]=team;if(!a.lives||!b.lives||Math.abs(a.y-b.y)>1.9)return;
+ let dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);const need=bodyGap(a,b)-d;if(need<=0)return;
+ if(d<.01){dx=S(a.yaw);dz=C(a.yaw);d=1}
+ const push=need*(1-Math.exp(-dt*48));
+ for(const [p,share,way] of [[a,.65,-1],[b,.35,1]]){
+  const pad=boss&&p.side?.52:bodyRadius,x=p.x+dx/d*push*share*way,z=p.z+dz/d*push*share*way;
+  if(ground(x,z)&&clearPath(x,z,pad)&&openLine(p,{x,z},.1)){p.x=x;p.z=z}
+ }
+}
+// Body shift, in model heights, that brings the far end of a move to the rival's surface.
+function contactShift(p,height,reach,most){
+ const c=p.contact,b=team[1-p.side];let d=c?Math.hypot(c.ex-c.x,c.ez-c.z):1.8;
+ if(c?.connected&&b?.lives===c.lives)d=Math.min(d,distance(p,b));
+ return Math.max(-.34,Math.min(most,(d-(b?frontOf(b):.5)*.9)/height-reach))
+}
+// Measured from the posed models: how far each move reaches forward, in model heights.
+const moveReach={
+ strike:{shadowpuff:[0.49,0.52,0.49],bonepup:[0.7,0.51,0.65],cogcritter:[0.55,0.55,0.46],cuddlecrown:[0.4,0.48,0.39],runturtle:[0.57,0.56,0.52],flufflelgolem:[0.47,0.47,0.48],gemmuncher:[0.53,0.51,0.52],lanternwhisp:[0.49,0.53],mistkitty:[0.75,0.6],puddleimp:[0.5,0.5,0.39],slimebun:[0.45,0.37,0.35]},
+ special:{shadowpuff:0.66,bonepup:0.51,cogcritter:0.62,cuddlecrown:0.4,runturtle:0.52,flufflelgolem:0.52,gemmuncher:0.53,lanternwhisp:0.45,mistkitty:0.54,puddleimp:0.23,slimebun:0.48},
+ finish:{shadowpuff:0.52,bonepup:0.72,cogcritter:0.77,cuddlecrown:0.38,runturtle:0.52,flufflelgolem:0.41,gemmuncher:0.56,lanternwhisp:0.6,mistkitty:0.56,puddleimp:0.23,slimebun:0.29}
 };
 let gusts=[];
 const strikeMove=p=>strikeMoves[p.id][(p.combo||0)%strikeMoves[p.id].length];
@@ -50,8 +81,7 @@ function strikeMotion(p,bones,height=2.2){
  for(const [i,rx,ry,rz,size] of q.limbs||[])swingLimb(p.id,bones,i,rx,ry,rz,size);
  if(q.tuck)for(let i=1;i<6;i++)swingLimb(p.id,bones,i,0,0,0,1-q.tuck);
  // Step in far enough for the hit to reach the rival.
- const c=p.contact,gap=c?Math.hypot(c.ex-c.x,c.ez-c.z):1.6;
- const step=q.near??Math.max(.1,Math.min(.42,(gap-1.25)/height));
+ const step=contactShift(p,height,moveReach.strike[p.id][(p.combo||0)%strikeMoves[p.id].length],q.near??.42);
  return bodyMotion(bones,0,1,q.spin||[0,0,0],{...q,shift:(q.shift||0)+step*w})
 }
 // Tapered shape along a list of [x, y, half width] points.

@@ -374,6 +374,15 @@ Logged after the fact from commit 54794d9. Added the Waterworks Crew flow test a
 - **Retest:** verify-showstoppers.cjs covers all Pals, the hold, damage, blocked input, bosses, leaving mid-charge, final hits, reduced motion and the training vault. Reviewed every move in headless Chrome.
 - **Open:** Child playtest of the one-second pause. Chromebook check of funnels and rocks. Listen to the new charge sound.
 
+### 2026-12-24 — Pals no longer merge in close fights
+
+- **Report:** Cam saw Pals sink into each other during attacks.
+- **Cause:** Every fighter used the same .32 body radius, so two Pals could stand .64 apart while Bone Pup, Rune Turtle and Gem Muncher reach about 1 unit in front of their middle. Each strike then stepped in by a fixed amount.
+- **Change:** strikes.js has a front size for every Pal. keepApart eases overlapping fighters apart, with the player giving way more. moveReach holds the measured reach of every strike, special and ultimate, and contactShift moves the body in or back so the hit ends at the rival's surface. Mist Step lands far enough behind the rival. The trainer leaves room for longer Pals in the high five.
+- **Rules:** Damage, reach, cooldown and rival behavior are unchanged. Room between two Pals is never more than 1.8, less than the distance where a rival attacks. Nobody is pushed off an edge or into a wall, and fighters can still slip past each other on a bridge.
+- **If a model or move changes:** Measure its front and reach again and update bodyFront and moveReach.
+- **Retest:** verify-contact.cjs covers every pairing, every move, edges, bridges, Mist Step, Undertow and bosses. Reviewed each move with fighters pressed together.
+
 ### New entry template
 
 - **Date / build:**

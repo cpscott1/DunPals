@@ -94,7 +94,7 @@ function winYaw(p){
  return v.turn+Math.atan2(S(face-v.turn),C(face-v.turn))*e+near
 }
 function drawWinTrainer(){
- const v=victory,t=still()?9:victoryTime(),p=v.p,run=Math.max(0,Math.min(1,(t-.1)/1.05)),off=-4.6+3.15*(1-(1-run)**1.4);
+ const v=victory,t=still()?9:victoryTime(),p=v.p,run=Math.max(0,Math.min(1,(t-.1)/1.05)),room=Math.max(1.45,bodyFront[p.id]+.65),off=-4.6+(4.6-room)*(1-(1-run)**1.4);
  const x=p.x+off*cam.c+.12*cam.s,z=p.z-off*cam.s+.12*cam.c,y=ground(x,z)?marketHeight(x,z):p.y,face=cam.angle;
  if(run<1&&readyModel(studioAssets[trainer+'Stride']))return lab.showHuman(trainer+'Stride',x,z,1.9,clock,face+Math.PI/2,y,t*11,1,1);
  const calm=still(),turn=smooth(t,1.65,1.95),cheer=!calm&&t>1.95?Math.max(0,S((t-1.95)*8.5))*.3:0;

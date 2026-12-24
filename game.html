@@ -1303,8 +1303,9 @@ function playSpecial(a,b,dx,dz,d){
   case 'gemmuncher':a.charge=Math.min(100,a.charge+25);break;
   case 'lanternwhisp':b.burn=2;break;
   case 'mistkitty':{
-   const x=b.x+dx/d,z=b.z+dz/d;
-   if(ground(x,z)&&openLine(a,{x,z},bodyRadius)){a.x=x;a.z=z;a.yaw+=Math.PI}break}
+   // Land just behind the rival, with room for both bodies.
+   const spot=[bodyGap(a,b)+.1,1.2,1].map(far=>({x:b.x+dx/d*far,z:b.z+dz/d*far})).find(({x,z})=>ground(x,z)&&openLine(a,{x,z},bodyRadius));
+   if(spot){a.x=spot.x;a.z=spot.z;a.yaw+=Math.PI}break}
   case 'puddleimp':b.vx=-dx/d*6;b.vz=-dz/d*6;b.vy=2;break;
   case 'runturtle':a.shell=2;break;
   case 'slimebun':b.vy=12;break
@@ -2687,6 +2688,7 @@ function step(dt){
  if(koUntil&&clock>=koUntil){$('ko').innerHTML='';koUntil=0}
  if(!boss&&until&&clock>=until){retryBoss=0;msg.textContent='';until=0}
  if(stepVictory()||stepCharge(dt)||stepKnockout(dt))return;
+ keepApart(dt);
  if(boss)bossStep(dt);
  const [a,b]=team;
  for(let p of team){

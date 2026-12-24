@@ -36,7 +36,7 @@ const strikeMoves={
 const bodyFront={shadowpuff:.78,bonepup:.88,cogcritter:.45,cuddlecrown:.62,runturtle:.88,flufflelgolem:.72,gemmuncher:.9,lanternwhisp:.5,mistkitty:.78,puddleimp:.52,slimebun:.48};
 const frontOf=p=>trialState&&p.side&&!trialState.spar?.45:bodyFront[p.id]*(boss&&p.side?1.4:1);
 // Always less than the distance where a rival stops walking and attacks.
-const bodyGap=(a,b)=>Math.min(1.8,frontOf(a)+frontOf(b));
+const bodyGap=(a,b)=>Math.min(1.8,frontOf(a)+frontOf(b)+.14);
 // Ease overlapping fighters apart. The player gives way more than the rival, and nobody is
 // pushed off an edge or into a wall. On a narrow bridge they can still slip past.
 function keepApart(dt){

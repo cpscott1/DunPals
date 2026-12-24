@@ -52,7 +52,7 @@ const finishMoves={
  cuddlecrown:t=>{const w=held(t,.06,.5,.9);return {limbs:[[2,-1.4*w,0,0,1+.5*w]],hop:.25*(1-smooth(t,.2,.7)),step:.4*w}}
 };
 // Pals that work from a distance do not step in.
-const specialStep={shadowpuff:0,bonepup:.15,lanternwhisp:.3,puddleimp:0,cuddlecrown:.4};
+const specialStep={shadowpuff:0,mistkitty:.1,bonepup:.15,lanternwhisp:.3,puddleimp:0,cuddlecrown:.4};
 const showing=p=>!still()&&(charging?.a===p||p.show&&!p.hit&&!p.launch&&showAge(p)<(p.show.big?1.05:.9));
 const showFree=p=>showing(p)?{...p,attack:0,cast:null,tell:0,windPose:0,motion:0}:posedAlone(p);
 function showPose(p,bones,height){
@@ -293,7 +293,7 @@ function drawShow(p){
   if(!big){
    // Vanish in one place, strike from the other side.
    drawPuffs(ox,oy,os,t,.6,Math.round(10*few),1.2,'205,190,255');for(let i=0;i<5;i++){const a=t/.5;if(a<1){ctx.globalAlpha=1-a;drawStar(ox+os*(.4+1.1*a)*C(i*2.4),oy+os*(.3+.8*a)*S(i*2.4),os*.16,4,'#ffffff','#8f7fd8',.35,a*3)}}
-   ctx.globalAlpha=1;if(c.connected){drawSlashes(cx,cy,cs,t-.02,1,.8,3,'#8f7fd8');drawSlashes(cx,cy,cs,t-.14,-1,.8,3,'#8f7fd8')}
+   ctx.globalAlpha=1;if(c.connected){drawSlashes(tx,ty,ts,t-.02,1,.8,3,'#8f7fd8');drawSlashes(tx,ty,ts,t-.14,-1,.8,3,'#8f7fd8')}
   }else{
    drawPuffs(ox,oy,os,t,.55,Math.round(8*few),1.2,'205,215,255');for(let k=0;k<5;k++)drawSlashes(tx+S(k*4)*cs*.25,ty+C(k*3)*cs*.2,cs,t-.02-k*.09,k%2?-1:1,k===4?1.75:1.15,k===4?5:3,k%2?'#7a86e8':'#8f7fd8');
    drawDrops(cx,cy,cs,t,Math.round(16*few),4,['#d6e2ff','#ffffff','#c9b5ff'],1)

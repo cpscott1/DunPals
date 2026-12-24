@@ -340,6 +340,18 @@ Logged after the fact from commit 54794d9. Added the Waterworks Crew flow test a
 - **Retest:** verify-windup.cjs covers all 11 Pals, timing, bosses, reduced motion, used-up guard, cancelled attacks, the automatic turn-off and the saved choice. Reviewed every Pal, both bosses and Settings in headless Chrome.
 - **Open:** Child playtest of whether .32 seconds is enough time to react with hints off.
 
+### 2026-12-24 — Real strikes and a closer battle view
+
+- **Request:** Cam said battles did not look good yet, and asked for actual punches or kicks, with wind gusts from the Pal with wings.
+- **Before:** A J strike leaned the whole body and drew a thin line. The camera sat far back, resting Pals faced the camera, and large panels covered the view.
+- **Change:** New strikes.js. Each Pal has two or three moves that play in turn when J is pressed again within 1.1 seconds. Cog Critter, Puddle Imp, Fluffel Golem, Slime Bun and Cuddle Crown punch and kick or slam. Bone Pup headbutts and pounces. Rune Turtle swipes and shell spins. Mist Kitty whips her tail and claws. Gem Muncher bashes with crystals. Lantern Whisp lashes its flame. Shadow Puff claps its wings and sends curling gusts.
+- **Contact:** Limbs reach full stretch on the impact freeze, and the Pal steps in so the hit reaches the rival. This is drawn only and does not move the fighter.
+- **View:** Battle camera distance is 8.3 (was 13.6), bosses 11, with a lower angle. It still pulls back to keep both fighters on screen. A resting Pal looks at its rival. Damage pops up as a large number. Battle panels are smaller.
+- **Rules:** Damage, reach, cooldown, contact time and combos in the rules are unchanged. The move order is visual.
+- **Reduced motion:** Keeps the calm shared strike with a still mark.
+- **Retest:** verify-strikes.cjs covers every move, move order, gusts, damage, reduced motion and facing. verify-launch.cjs still checks that no two first strikes look alike. Reviewed all moves in headless Chrome.
+- **Open:** Listen to the new swing and gust sounds. Play a match on a Chromebook with the closer camera.
+
 ### New entry template
 
 - **Date / build:**

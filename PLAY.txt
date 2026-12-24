@@ -64,6 +64,9 @@ Every Pal flinches, tumbles, lands, gets up and strikes in its own way.
 You can act again mid-tumble, and any action turns your Pal upright.
 
 The percentage is damage taken. Higher damage means greater knockback.
+Strikes are real moves now. Press J again quickly to go through each Pal's set of
+punches, kicks, paw swipes or tail whips. Shadow Puff claps out gusts of wind.
+
 Rivals wind up before they attack. A gold flash means guard with L. A pink flash
 means dodge with Shift. Battle hints add ground rings and a key label. They turn
 off after 3 finished battles. Change them in Settings.

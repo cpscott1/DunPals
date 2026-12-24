@@ -44,7 +44,7 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
  // Streaks carry the attacker's side, and medium hits leave a smaller trail.
  duel(45);run('tickDuel(.3)');assert(run('launchPaths[0].side===0&&launchPaths[0].streak[1]<.3&&launchPaths[0].points.length>5'))
  // Every Pal has a full style, and no two share a flinch, tumble, landing, get-up or strike.
- assert(run("Object.keys(names).every(id=>['flinch','hit','spin','rest','limbs','land','rise','bit','strike'].every(k=>palStyles[id][k]))&&Object.keys(palStyles).length===11"))
+ assert(run("Object.keys(names).every(id=>['flinch','hit','spin','rest','limbs','land','rise','bit'].every(k=>palStyles[id][k])&&strikeMoves[id].length>1)&&Object.keys(palStyles).length===11"))
  const pals=run("JSON.stringify(Object.keys(names))").match(/[a-z]+/g),marks={}
  // Subtract the shared pose so the comparison covers the style, not the body shape.
  const sample=(who,frames)=>JSON.parse(run(`JSON.stringify([${frames}].map(n=>{tickDuel(n);const p=team[${who}],rest=new Float32Array(96);for(let i=0;i<6;i++)rest.set([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1],i*16);return Array.from(launchPose(p,rest))}))`))

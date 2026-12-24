@@ -88,6 +88,10 @@ function gameSound(kind,id,hit=false){
  }else if(kind==='ultimate'){
   voice(175,940,.23,.085,0,'air');bells([330,494,659],.052,.048);
   if(hit){voice(175,48,.49,.13,.14,'triangle');bells([784,988,1318],.06,.043,.18)}
+ }else if(kind==='swing'){
+  voice(1250,340,.1,.05,0,'air')
+ }else if(kind==='gust'){
+  voice(260,1150,.17,.1,0,'air');voice(1150,300,.24,.07,.13,'air')
  }else if(kind==='beam'){
   voice(240,1250,.62,.075,0,'air');bells([523,784,1047,1568],.075,.05,.06)
  }else if(kind==='special'){

@@ -9,7 +9,7 @@ const launchTiers=[null,
 const launchTier=damage=>damage<40?1:damage<75?2:3;
 let hitPause=null,launchBits=[],launchDust=[],launchPaths=[],launchMarks=[];
 const inDuel=()=>playing&&!exploring&&!trialState&&!demo;
-function clearLaunches(){hitPause=null;launchBits=[];launchDust=[];launchPaths=[];launchMarks=[];clearKnockouts()}
+function clearLaunches(){hitPause=null;launchBits=[];launchDust=[];launchPaths=[];launchMarks=[];gusts=[];clearKnockouts()}
 // Called once a hit has landed and its knockback is set.
 function startLaunch(a,b,damage){
  if(!inDuel()||!damage)return;
@@ -19,7 +19,7 @@ function startLaunch(a,b,damage){
  // The match-winning hit holds a little longer.
  const pause=still()?Math.min(.05,t.pause):t.pause+(b.hp>=100&&b.lives===1?.12:0);
  hitPause={a,b,left:pause,total:pause,shake:still()?0:t.shake};
- const away=distance(a,b)||.001,reach=Math.max(0,away-.75)/away;
+ const away=distance(a,b)||.001,reach=Math.max(0,away-.45)/away;
  launchMarks.push({x:a.x+(b.x-a.x)*reach,z:a.z+(b.z-a.z)*reach,y:b.y+1.1,at:clock,tier:still()?1:tier})
 }
 // Hold both fighters on the frame that connected. Returns true while time is stopped.
@@ -84,7 +84,7 @@ function matrixProduct(a,b,out,at=0,from=0){
 function launchPose(p,bones,height=2){
  if(knockout?.p===p)return knockoutPose(p,bones,height);
  const g=p.launch,held=hitPause?.b===p?hitPause:null;
- if(!g&&!held)return strikeMotion(p,windMotion(p,bones));
+ if(!g&&!held)return strikeMotion(p,windMotion(p,bones),height);
  const style=palStyles[p.id],calm=still();
  let ux=0,uz=1;if(g){ux=g.ux;uz=g.uz}else{const d=distance(held.a,p)||1;ux=(p.x-held.a.x)/d;uz=(p.z-held.a.z)/d}
  const c=C(p.yaw),s=S(p.yaw),lx=ux*c-uz*s,lz=ux*s+uz*c;

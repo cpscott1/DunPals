@@ -5706,7 +5706,8 @@ function strike(a,b,type){
  b.vx=dx/d*power;b.vz=dz/d*power;b.vy=power*.48;b.hit=b.guard?.04:.26;
  if(type===1)playSpecial(a,b,dx,dz,d);
  startLaunch(a,b,damage);
- for(let i=0;i<18;i++)particles.push({x:b.x,y:b.y+1,z:b.z,dx:Math.random()*12-6,dy:Math.random()*10,t:.38})
+ // Battles use the impact star instead. Trials and the menu demo keep the older sparks.
+ if(!inDuel())for(let i=0;i<18;i++)particles.push({x:b.x,y:b.y+1,z:b.z,dx:Math.random()*12-6,dy:Math.random()*10,t:.38})
  }hud()
 }
 const holdShiftMs=180;

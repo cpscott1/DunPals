@@ -23,6 +23,7 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
   run('tickDuel(.1)');assert(run('!hitPause&&team[1].y>0'))
  }
  assert(last<=.17,'freeze too long')
+ duel(75);assert.equal(run('particles.length'),0);assert.equal(run('launchMarks.length'),1)
  // Knockback, damage and stun match the original formula.
  for(const hp of [0,40,75]){
   duel(hp);const power=6+(hp+12)*.133

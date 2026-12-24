@@ -1394,7 +1394,7 @@ function reset(run,free=false){
  showMode(!run);
  if(free){team.length=1;team[0].x=0}
  msg.textContent='';
- if(run&&!free)say('100 damage or a ring-out costs a life. Last fighter standing wins.',3)
+ if(run&&!free)say(battleIntro(),battlesDone===hintBattles&&!hintChoice?6:3)
 
  if(free){msg.textContent='';guidePlayer(team[0],1,null)}
  hud()
@@ -1480,7 +1480,7 @@ function loseLife(p,fall){
   if(!p.side)retryBoss=level;
   say(p.side?(level===1?'Warden defeated • Extra life unlocked. Restore the remaining beacons.':'Crown Regent defeated • You earned the Skykeeper title!'):'Enter to retry the boss · Move to keep exploring.',5)
  }else{
-  p.lives=0;playing=false;pick.disabled=false;$('restart').hidden=false;setLabel('hints','Enter · Rematch   /   Menu · Choose another DunPal');if(p.side)round++;
+  p.lives=0;playing=false;pick.disabled=false;countBattle();$('restart').hidden=false;setLabel('hints','Enter · Rematch   /   Menu · Choose another DunPal');if(p.side)round++;
   notice(p.side?'Rift secured · Enter to play again':'Rival wins · Enter to retry')
  }
  $('ko').innerHTML=title+'<small>'+detail+'</small>';
@@ -1496,29 +1496,6 @@ function strikeMiss(a,b,range){
  if(b.dodge)return 'Dodged';
  if(b.veil)return 'Veiled';
  return ''
-}
-function drawCombatTarget(a,b){
- if(!a?.lives||!b?.lives||paused||knockout)return;
- const [x,y,scale]=project(b.x,b.z,b.y+.08);
- if(!scale||!Number.isFinite(x+y))return;
- const d=distance(a,b),reach=abilities[a.id][1],full=a.charge>=100;
- const miss=strikeMiss(a,b,full?ultimateReach:reach);
- const ready=!a.cd&&!a.hit&&!a.guard&&!a.dodge&&!miss;
- const result=a.contact;
- const recent=result&&result.lives===b.lives&&clock-result.at<.38;
- const hint=miss==='Out of reach'?'Move closer':miss==='Dodged'?'Evading':miss;
- const label=recent?result.label:a.guard?'Release guard':a.cd>0?'Ready in '+a.cd.toFixed(1)+'s':
-  a.hit||a.dodge?'Recovering':hint||(full?'U · Ultimate':d<=strikeReach?'J · K':'K · Special');
- const tint=recent?result.tint:ready?'#83ffe0':'#ffdf86';
- ctx.save();ctx.shadowBlur=0;
- ellipse(x,y,scale*.83,scale*.31,'#11234155',tint);
- if(recent||!b.windup){
-  ctx.font='bold 12px system-ui';ctx.textAlign='center';
-  const w=Math.max(108,(ctx.measureText(label)?.width||100)+18);
-  const tx=Math.max(w/2,Math.min(width-w/2,x)),ty=Math.min(height-64,y+scale*.34+15);
-  ctx.fillStyle='#091c32ed';ctx.fillRect(tx-w/2,ty-13,w,19);ctx.fillStyle=tint;ctx.fillText(label,tx,ty)
- }
- ctx.restore()
 }
 // A short stroke points along the original swing, including on a miss.
 function drawStrike(a){
@@ -3100,21 +3077,20 @@ function render(){
  if(a.shieldTime>0||a.absorb){
   ellipse(x,y-pixels,pixels*1.32,pixels*1.32,'#49fff32f','#74fff0');
  }
- if(!a.guest&&!demo&&castTime===null&&(a.guard||(a.attack&&!a.contact)||a.shell||a.veil)){let r=pixels*(!a.attack?1.5:a.range*(1-a.attack*3));ellipse(x,y-pixels*.85,r,r*(a.guard?1:.43),'#ffffff33',colors[a.side])}
+ if(!a.guest&&!demo&&castTime===null&&(a.guard||(a.shell||a.veil)&&!a.attack)){let r=pixels*1.5;ellipse(x,y-pixels*.85,r,r,a.guard?'#ffffff33':'#ffffff1c',colors[a.side])}
  ctx.fillStyle=colors[a.side];ctx.shadowColor='#112341';ctx.shadowBlur=5;ctx.font='bold 14px system-ui';ctx.textAlign='center';if(!(exploring&&promptTarget&&a.npc&&promptTarget.npc===a.npc)&&!conversationFocus&&!a.following&&!trialState&&!a.guest&&knockout?.p!==a&&$('home').hidden&&(!a.npc||distance(a,team[0])<3.6||routeGoal()?.npc===a.npc))ctx.fillText(a.npc?('◆ '+a.npc):a.side?(boss?'BOSS ▼':'CPU ▼'):'YOU ▼',...project(a.x,a.z,a.y+h+.27+(a.npc&&distance(a,team[0])<2?.95:0)).slice(0,2));
  ctx.shadowBlur=0;gl.bindVertexArray(m.vao);gl.bindTexture(gl.TEXTURE_2D,m.texture);
  gl.uniform3f(u('origin'),(m.hi[0]+m.lo[0])/2,m.lo[1],(m.hi[2]+m.lo[2])/2);
  gl.uniform3f(u('base'),a.x-cam.x,a.y+.025,a.z-cam.z);
  gl.uniform1f(u('scale'),h);gl.uniform1f(u('modelHeight'),m.hi[1]-m.lo[1]);
- gl.uniformMatrix4fv(u('bones[0]'),false,dummy?identityBones:launchPose(a,pose(a,clock+a.side),h));
+ gl.uniformMatrix4fv(u('bones[0]'),false,dummy?identityBones:launchPose(a,pose(windFree(a),clock+a.side),h));
 
  gl.uniform1f(u('yaw'),dummy?-.35+(still()?0:.28*S((1-a.hit/.26)*tau)*a.hit/.26):!$('home').hidden&&!demo?-.24+.22*S(clock*.95):a.yaw);
  gl.uniform1f(u('flash'),hitLight(a));
  gl.drawElements(gl.TRIANGLES,m.count,m.indexBytes===2?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT,0)
  }
- drawLaunchTrail();drawLaunchMarks();drawKnockouts();
+ drawHintRings();drawLaunchTrail();drawLaunchMarks();drawKnockouts();drawWindFlash();
  if(playing&&!exploring&&!demo&&!trialState){
-  drawCombatTarget(team[0],team[1]);
   const boost=team[0].boost;
   if(boost){
    const [x,y,scale]=project(boost.x,boost.z,.08);
@@ -3131,7 +3107,7 @@ function render(){
   let previousTag;
   for(const a of team){
    const recent=a.impact&&clock-a.impact.at<.82;
-   const cue=a.windup>0?(a.practiceStrike?'Practice · Hold L':a.queuedMove?'Special · Shift to dodge':team[0].exhausted?'Strike · Shift to dodge':'Strike · L to guard'):'';
+   const cue=windCue(a);
    const hit=recent?a.impact:null;
    if(!hit&&!cue&&!(a.shieldTime>0))continue;
    const [px,py]=project(a.x,a.z,a.y+(boss&&a.side?3.15:a.id==='shadowpuff'?1.7:2.2)+.27);

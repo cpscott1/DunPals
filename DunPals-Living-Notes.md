@@ -329,6 +329,17 @@ Logged after the fact from commit 54794d9. Added the Waterworks Crew flow test a
 - **Retest:** verify-knockout.cjs covers timing at 30, 60 and 120 updates a second, both fighters, ring-outs, open ground for the beam, the last life, double KOs, all Pals, bosses, reduced motion and leaving mid-beam. verify-ko.cjs and verify-adventure.cjs now wait for the beam. Reviewed four KO types in headless Chrome.
 - **Open:** Child playtest of whether the wait feels too long. Listen to the new sound on real speakers. Victory poses are still to come.
 
+### 2026-12-24 — Attack wind-ups and battle hints
+
+- **Choice:** Cam asked about the oval under the rival. After a filmed comparison he picked the Smash-style version, with cleaner hints as a setting.
+- **Before:** A flat oval with a dark fill covered the rival's feet, with a label such as Move closer or Ready in 0.3s. Every Pal shared nearly the same raise before attacking.
+- **Change:** New windup.js. Each Pal winds up in its own way. A gold four-point flash means guard and a pink six-point flash means dodge. The oval, its labels and drawCombatTarget are gone. Emergency protection after a lost life, shells and veils now use a faint round bubble.
+- **Battle hints:** A thin ring lies on the ground under the rival, blue-green when a special can reach and yellow when it cannot. A pink ring shows the real reach of the coming attack and fills before it lands. One label says L Guard or Shift Dodge. Hints are on for the first 3 finished battles, then off. The Settings button overrides that. Saved in this browser only as dunpals-hints and dunpals-battles.
+- **Rules:** Wind-ups still last .32 seconds for a strike and .48 for a special. Damage, reach, cooldowns and boss warnings are unchanged. The first practice strike always says Practice Hold L.
+- **Reduced motion:** Keeps the calm shared pose, with a still flash and a full ring.
+- **Retest:** verify-windup.cjs covers all 11 Pals, timing, bosses, reduced motion, used-up guard, cancelled attacks, the automatic turn-off and the saved choice. Reviewed every Pal, both bosses and Settings in headless Chrome.
+- **Open:** Child playtest of whether .32 seconds is enough time to react with hints off.
+
 ### New entry template
 
 - **Date / build:**

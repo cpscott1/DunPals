@@ -64,6 +64,10 @@ Every Pal flinches, tumbles, lands, gets up and strikes in its own way.
 You can act again mid-tumble, and any action turns your Pal upright.
 
 The percentage is damage taken. Higher damage means greater knockback.
+Rivals wind up before they attack. A gold flash means guard with L. A pink flash
+means dodge with Shift. Battle hints add ground rings and a key label. They turn
+off after 3 finished battles. Change them in Settings.
+
 Reach 100 damage or fall off the edge to lose one life. A beam of beacon light
 lifts that Pal away, and the fight waits until it returns. Zero lives ends the fight.
 

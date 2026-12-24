@@ -84,7 +84,7 @@ function matrixProduct(a,b,out,at=0,from=0){
 function launchPose(p,bones,height=2){
  if(knockout?.p===p)return knockoutPose(p,bones,height);
  const g=p.launch,held=hitPause?.b===p?hitPause:null;
- if(!g&&!held)return strikeMotion(p,bones);
+ if(!g&&!held)return strikeMotion(p,windMotion(p,bones));
  const style=palStyles[p.id],calm=still();
  let ux=0,uz=1;if(g){ux=g.ux;uz=g.uz}else{const d=distance(held.a,p)||1;ux=(p.x-held.a.x)/d;uz=(p.z-held.a.z)/d}
  const c=C(p.yaw),s=S(p.yaw),lx=ux*c-uz*s,lz=ux*s+uz*c;

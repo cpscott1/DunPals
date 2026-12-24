@@ -209,7 +209,7 @@ function menu(open){
  if(exploring&&team[0].id==='shadowpuff')rows.push(['P','Say hi to Shadow Puff']);
  if(!exploring)rows.push(['Shift','Dodge'],['J','Strike'],['K','Special'],['L','Hold to guard'],['U','Ultimate at 100%']);
  $('controlList').innerHTML=rows.map(([key,action])=>'<div><kbd>'+key+'</kbd>'+action+'</div>').join('')+
-  (exploring?'':'<p>Release L to recharge guard. Collect ◆ for a full refill.</p>');
+  (exploring?'':'<p>Release L to recharge guard. Collect ◆ for a full refill.</p><p>Gold flash: guard. Pink flash: dodge.</p>');
  $('resume').focus?.()
 }
 

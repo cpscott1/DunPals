@@ -32,6 +32,8 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
  assert(run(`(()=>{reset(true);for(const [x,z] of [[0,0],[5.6,0],[-5.6,1],[0,5.8],[3,-5],[12,0],[0,-23]])for(let i=0;i<24;i++){if(!ground(x,z)||!clearPath(x,z,bodyRadius))continue;const q=beamSpot({x,z},Math.sin(i*tau/24),Math.cos(i*tau/24));if(!ground(q.x,q.z)||!clearPath(q.x,q.z,bodyRadius))return false}return true})()`))
  // The last life gets a longer hold and freeze, then the match ends once.
  duel(92,'team[1].lives=1');assert(run('hitPause.total')>.25);run('tickDuel(.4)');assert(run('knockout.final'));const last=finish();assert(last>1.1&&last<1.9);assert(run('!playing&&team[1].lives===0'));assert(banner().includes('Victory!'))
+ // The live game loop stops stepping once the match ends, so lives never go below zero.
+ tick(1e6);tick(1e6+16);tick(1e6+32);assert.equal(run('team[1].lives'),0)
  run("reset(true);Object.assign(team[0],{hp:100,lives:1});tickDuel(.05)");finish();assert(run('!playing&&team[0].lives===0')&&banner().includes('Defeat'))
  // Both fighters at the limit settle one after the other.
  run('reset(true);team[0].hp=team[1].hp=100;tickDuel(.05)');finish();finish();assert.equal(run('JSON.stringify(team.map(p=>p.lives))'),'[2,2]')

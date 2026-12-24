@@ -54,7 +54,7 @@ function stepKnockout(dt){
  knockout=null;
  const {fall}=k;loseLife(p,fall);
  // Mark the return with a slim beam in the Pal's own color.
- if(inDuel()&&p.lives)arrivals.push({x:p.x,z:p.z,side:p.side,at:clock});
+ if(inDuel()&&p.lives)arrivals.push({p,at:clock});
  return true
 }
 // The body rises, spins in its own style and thins into the light. Height stays out of
@@ -90,7 +90,7 @@ function drawBeam(x,z,y,side,age,length,width,rings){
 function drawKnockouts(){
  arrivals=arrivals.filter(q=>clock-q.at<.5);
  if(!inDuel())return;
- for(const q of arrivals)drawBeam(q.x,q.z,marketHeight(q.x,q.z),q.side,clock-q.at,.5,.6,1);
+ for(const {p,at} of arrivals)drawBeam(p.x,p.z,marketHeight(p.x,p.z),p.side,clock-at,.5,.6,1);
  const k=knockout;
  if(k&&k.beam>=0)drawBeam(k.p.x,k.p.z,k.fall?-4:Math.max(0,marketHeight(k.p.x,k.p.z)),1-k.p.side,clock-k.beam,koLift+.3+(k.final?.2:0),k.final?1.9:1.25,k.final?5:3)
 }

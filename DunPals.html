@@ -571,13 +571,19 @@ body:has(#endingCard:not([hidden])) :is(#guide,#hints,#map,#waypoint,#quest,#msg
  #home .menuKeys{display:none}
  #home #workshop em{translate:0 -.35em}
  #home:has(.launch:not([hidden])) .roster{right:auto;left:50%;transform:translateX(-50%);bottom:calc(396*var(--u))}
- #playbar{left:0;right:0;top:12px}
+ body:has(#home:not([hidden])) #playbar{left:0;right:0;top:12px}
 }
 @media(max-height:560px){
  #home:has(.launch:not([hidden])) .roster{padding:.2em 1.2em}
 }
 @media(pointer:coarse){#home .menuKeys{display:none}}
 @media(prefers-reduced-motion:reduce){#home .launch>button,#home .launch>button *,#home .launch>button:before{transition:none}}
+
+/* Battle display. On narrow screens the buttons get their own row above both fighter cards. */
+@media(max-width:760px){#playbar.duel{top:10px}#hud{top:54px}}
+/* On short screens the tip sits above the controls line. */
+@media(max-height:560px){#playbar.duel~#hints{bottom:3%}#msg{bottom:calc(3% + 42px)}}
+@media(max-height:560px) and (max-width:760px){#playbar.duel~#hints{bottom:11%}#msg{bottom:calc(11% + 52px)}}
 
 #saveNote{position:fixed;z-index:70;top:12px;left:50%;transform:translateX(-50%);box-sizing:border-box;width:min(560px,94vw);display:flex;align-items:center;gap:14px;padding:12px 16px;background:#0c233d;color:white;border:2px solid #ffda76;border-radius:16px;font:600 15px/1.4 system-ui}
 #saveNote[hidden]{display:none}

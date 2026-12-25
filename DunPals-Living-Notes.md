@@ -468,6 +468,13 @@ Cam asked for a character who loads the Courier and a building that explains the
 - Touch: the first tap shows a mode, the second starts it.
 - Not tested yet on a real Chromebook or tablet.
 
+### 2026-12-25 Battle display on narrow screens
+
+- Under 760 pixels wide, Sound and Menu have their own row above the fighter cards, so they no longer cover the lives.
+- On short screens the tip sits above the controls line.
+- On upright tablets the walking buttons are back on the right, clear of the quest card. The title screen change had centered them.
+- Checked at nine sizes from 390 by 844 to 1366 by 650, in battle and walking. Not checked on a real tablet.
+
 ### New entry template
 
 - **Date / build:**

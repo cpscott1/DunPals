@@ -18,7 +18,7 @@ const winMoves={
   return {spin:[0,0,t<1.45?(n+q)/8:1],hop:hopAt(t,1.5,.5,.38),limbs:[[1,bent,0,-1.75*up,1+.25*up],[2,bent,0,(1.75+.3*S(t*11))*up,1+.25*up]]}},
  // Chases its tail, then lifts its head for a happy howl.
  bonepup:t=>{const run=smooth(t,.3,.5)*(1-smooth(t,1.35,1.5)),up=smooth(t,1.6,1.85);
-  return {spin:[-.07*up,.03*run,3*smooth(t,.3,1.5)],hop:.09*Math.abs(S(t*13))*run+hopAt(t,1.5,.35,.2),limbs:[[1,.5*S(t*26)*run,0,0,1],[2,-.5*S(t*26)*run,0,0,1],[5,-.26*up+.06*S(t*14)*up,0,.12*S(t*7)*up,1]]}},
+  return {spin:[-.07*up,.03*run,3*smooth(t,.3,1.5)],hop:.09*Math.abs(S(t*13))*run+hopAt(t,1.5,.35,.2),limbs:[[1,.5*S(t*26)*run,0,0,1],[2,-.5*S(t*26)*run,0,0,1],[3,-.35*S(t*26)*run,0,0,1],[4,.35*S(t*26)*run,0,0,1],[5,-.26*up+.06*S(t*14)*up,0,.12*S(t*7)*up,1]]}},
  // Two light hops from side to side, a twirl with the tail out, then a proud swish.
  mistkitty:t=>{const a=hopAt(t,.3,.32,.17)+hopAt(t,.66,.32,.17),side=S(Math.PI*smooth(t,.3,.98)*2),turn=smooth(t,1.05,1.6),leap=hopAt(t,1.05,.55,.34),land=t>1.6?Math.exp(-(t-1.6)*8)*C((t-1.6)*16):0,up=smooth(t,1.65,1.95);
   return {spin:[-.03*up,.05*side,turn+.05*side],hop:a+leap,tall:1-.16*land+.05*S(t*3.2)*up,wide:1+.1*land,limbs:[[5,-.5*S(Math.PI*turn),.5*S(t*4)*up,.25*S(t*4)*up,1+.15*up+.2*S(Math.PI*turn)]]}},

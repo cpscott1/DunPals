@@ -4,6 +4,20 @@ const game=fs.readFileSync(__dirname+'/DunPals.html','utf8').split('<script>')[1
 new Function(game);
 const data=JSON.parse(game.split('const data=')[1].split(';\n')[0]);
 const {pose,bindRig,rigs}=new Function(game.slice(game.indexOf('const rigs='),game.indexOf('async function load'))+';return {pose,bindRig,rigs}')();
+// Loose pieces, such as Bone Pup's back legs, must stay seated in the body through a full stride.
+function loosest(id,m,p){
+ const I=new Uint32Array(Uint8Array.from(Buffer.from(m.mesh[3],'base64')).buffer),N=p.length/3;
+ const {joints,weights,center,h}=bindRig(id,m,p),seen=new Map(),up=[],groups=new Map();
+ for(let a=0;a<N;a++){const key=p.subarray(a*3,a*3+3).join();if(!seen.has(key))seen.set(key,a);up.push(seen.get(key))}
+ const root=a=>{while(a!==up[a]){up[a]=up[up[a]];a=up[a]}return a};
+ for(let a=0;a<I.length;a+=3){const r=root(I[a]);up[root(I[a+1])]=r;up[root(I[a+2])]=r}
+ for(let a=0;a<N;a++){const r=root(a);if(!groups.has(r))groups.set(r,[]);groups.get(r).push(a)}
+ const [body,...loose]=[...groups.values()].sort((a,b)=>b.length-a.length);
+ const at=(B,a)=>{const v=[0,1,2].map(c=>(p[a*3+c]-center[c])/h),o=[0,0,0];for(let q=0;q<4;q++){const w=weights[a*4+q],b=joints[a*4+q]*16;if(w)for(let c=0;c<3;c++)o[c]+=w*(B[b+c]*v[0]+B[b+4+c]*v[1]+B[b+8+c]*v[2]+B[b+12+c])}return o};
+ const seat=(g,B)=>{const O=body.filter((_,q)=>q%4===0).map(a=>at(B,a));return g.filter((_,q)=>q%Math.ceil(g.length/80)===0).map(a=>{const v=at(B,a);return Math.min(...O.map(b=>Math.hypot(v[0]-b[0],v[1]-b[1],v[2]-b[2])))}).sort((a,b)=>a-b)[12]};
+ const step=(phase,motion)=>pose({id,phase,motion,y:0,onFoot:true,guard:false,hit:0,dodge:0,attack:0,range:2.5},phase/8);
+ return Math.max(0,...loose.filter(g=>g.length>200).map(g=>Math.max(...[1,2,3,4,5,6,7].map(k=>seat(g,step(k*Math.PI/4,1))))-seat(g,step(0,0))))
+}
 assert.deepEqual(Object.keys(rigs).sort(),Object.keys(data).sort());
 for(let [id,m] of Object.entries(data)){
  const points=new Float32Array(Uint8Array.from(Buffer.from(m.mesh[0],'base64')).buffer);
@@ -33,5 +47,6 @@ for(let [id,m] of Object.entries(data)){
   assert(bones.every(Number.isFinite),id+' invalid follower hop')
  }
  assert(pose({...follower,landing:.11},1).every(Number.isFinite))
+ const gap=loosest(id,m,points);assert(gap<.02,id+' has a piece that leaves its body by '+gap.toFixed(3))
  console.log(id,points.length/3,'vertices verified, combat and follower poses passed')
 }

@@ -421,6 +421,12 @@ Cam asked for a character who loads the Courier and a building that explains the
 - The laurel behind the market made room for the dock. If the Courier meets the trainer nose to nose he waits a moment, then squeezes past.
 - verify-post.cjs covers the round, hand-overs, clear roads and conversation.
 
+### Bone Pup's back legs
+
+- **Date / build:** December 25, 2026, `feature/living-world`
+- **Change:** His two back legs are loose pieces in the model, and the rig hung them from the front shoulder joints. They now hang from the hips, his belly no longer stretches with the stride, and his back paws scamper in the win dance. This covers every Bone Pup, not only the Courier.
+- **Evidence:** `verify-motion.cjs` now measures loose pieces on every Pal through a stride.
+
 ### New entry template
 
 - **Date / build:**

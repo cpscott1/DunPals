@@ -46,6 +46,9 @@ function withFar(id,m,bytes,points){
 }
 // Close-ups always use the full model. Distance is measured from the player.
 const farAway=(x,z)=>exploring&&!ending&&!conversationFocus&&Math.hypot(x-team[0].x,z-team[0].z)>(env.low?4.5:7);
+// Only models within reach need their sharp textures, and small ones need to be nearer to show it.
+// Talks, endings, battles and the workshop always do.
+const closeBy=(x,z,h=9)=>!exploring||!!ending||!!conversationFocus||lab.active||Math.hypot(x-team[0].x,z-team[0].z)<Math.min(18,5+2.6*h);
 function drawModel(m,far=false){
  const size=m.indexBytes===2?2:4,light=far&&m.far;
  gl.drawElements(gl.TRIANGLES,light?m.far:m.count,size===2?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT,light?m.count*size:0)

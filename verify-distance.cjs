@@ -19,3 +19,20 @@ for(const [id,[points,triangles,list]] of Object.entries(farShapes)){
  before+=triangles;after+=far.length/3
 }
 console.log(Object.keys(farShapes).length,'far shapes match their models,',before,'triangles drawn as',after)
+{
+ // Sharp textures follow the player, and rest again when a model is out of reach.
+ const run=(on,x,z,h)=>new Function('exploring','ending','conversationFocus','lab','team','env','unpack','x','z','h',src+';return closeBy(x,z,h)')(on,null,null,{active:false},[{x:0,z:0}],{low:false},unpack,x,z,h);
+ assert(run(true,8,0,1.6)&&!run(true,11,0,1.6),'people sharpen within about 9 steps');
+ assert(run(true,17,0,7.5)&&!run(true,19,0,7.5),'buildings sharpen within 18 steps');
+ assert(run(false,60,0,1.6),'battles and menus always use sharp textures');
+ const line=page.slice(page.indexOf('function restDetails()'),page.indexOf('const pendingModels'));
+ const make=(seen,extra={})=>({fine:true,sharp:true,preview:'small',seen,...extra}),now=50000;
+ const rest=async(models,exploring=true)=>{const filled=[];await new Function('bundle','exploring','detailQueue','detailWorkers','performance','fillTexture','detailRest','let restingDetail=false;'+line+';restDetails();')(models.map((m,i)=>[String(i),m]),exploring,[],0,{now:()=>now},(m,s)=>{filled.push([m,s]);return Promise.resolve()},20000);await new Promise(r=>setImmediate(r));return filled};
+ (async()=>{
+  const near=make(now-1000),far=make(now-30000),plain=make(now-30000,{preview:undefined});
+  const done=await rest([near,plain,far]);
+  assert.equal(done.length,1);assert.equal(done[0][0],far);assert.equal(done[0][1],'small');assert(!far.sharp&&!far.fine&&near.sharp&&plain.sharp);
+  assert.equal((await rest([make(now-30000)],false)).length,0,'nothing rests during a battle');
+  console.log('Sharp textures rest out of reach and return when close')
+ })().catch(e=>{console.error(e);process.exit(1)})
+}

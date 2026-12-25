@@ -480,7 +480,7 @@ const lab=(()=>{
   return cache.get(room)
  }
  function draw(m,x,y,z,h,yaw=0,bones=identityBones){
-  if(!readyModel(m))return;
+  if(!readyModel(m,closeBy(x,z,h)))return;
   const H=m.hi[1]-m.lo[1];
   gl.bindVertexArray(m.vao);gl.bindTexture(gl.TEXTURE_2D,m.texture);
   gl.uniform3f(u('origin'),(m.hi[0]+m.lo[0])/2,m.lo[1],(m.hi[2]+m.lo[2])/2);
@@ -616,7 +616,7 @@ const lab=(()=>{
  }
  function showHuman(id,x,z,h,t,yaw,y=0,phase=0,walk=0,run=0,gesture=null){
   const m=studioAssets[id];
-  if(!readyModel(m))return;
+  if(!readyModel(m,closeBy(x,z,h)))return;
   if(id==='mentor')mentorExpression(t,gesture?.age??-1);
   draw(m,x,y+.008,z,h,yaw,m.clips?(gesture?.arms?armPose(m,t,gesture):stridePose(m,t,phase,walk,run,gesture)):residentPose(m,t,gesture?.wave??-1,phase,walk,run,gesture))
  }

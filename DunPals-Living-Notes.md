@@ -452,6 +452,13 @@ Cam asked for a character who loads the Courier and a building that explains the
 - **Change:** The menu logo now includes The Four Beacons in white with a thin navy edge, set below the title with clear space all around. The DunPals lettering is the original art, which stays in `art/Dunpals-text-logo.webp`. The new file is `art/Dunpals-four-beacons-logo.webp`.
 - **Evidence:** Viewed at seven window sizes, and on narrow phones the logo sits below the top buttons.
 
+### Texture memory
+
+- **Date / build:** December 25, 2026, `feature/living-world`
+- **Change:** In the web version, a model asks for its sharp texture only when the player is close enough to see it. After 20 seconds out of reach it returns to its small preview. Low quality caps the largest textures at 1024. The title subtitle now lines up with the yellow letters and leans less.
+- **Evidence:** After visiting the islands and returning to the Court, texture memory was 374 MB before and 242 MB after. At Frostveil it was 357 MB before and 178 MB after. Side by side pictures match. `verify-distance.cjs` covers the rules.
+- **Open issue or idea:** The single-file version still loads every texture at full size. All 11 Pals stay loaded, about 60 MB.
+
 ### New entry template
 
 - **Date / build:**

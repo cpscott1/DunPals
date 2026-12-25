@@ -909,7 +909,7 @@ async function load([id,m]){
  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);gl.generateMipmap(gl.TEXTURE_2D);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
  // The graphics card has its own copy now. Streamed text can go; inline text stays in the page anyway.
- if(m.pack)m.mesh=m.tex=m.rig=null
+ if(m.pack){if(m.detail)m.preview=m.tex;m.mesh=m.tex=m.rig=null}
 }
 // Independent controls let the same route be compared under repeatable conditions.
 const env={time:0,weather:0,low:false};
@@ -3386,7 +3386,7 @@ function render(){
    const dx=x-cam.x,dz=z-cam.z;
    if(dx*cam.s+dz*cam.c>1.4&&Math.abs(dx*cam.c-dz*cam.s)<(m===guild?2.7:3.05))continue;
   }
-  if(!readyModel(m))continue;
+  if(!readyModel(m,closeBy(x,z,h)))continue;
   gl.uniform1i(u('plazaMesh'),m===studioAssets.ClockWorkshop?1:m===fountain?2:model==='StarPillar'?3:0);
   gl.uniform1i(u('hallMesh'),m===guild?1:0);const H=m.hi[1]-m.lo[1];
   gl.bindVertexArray(m.vao);gl.bindTexture(gl.TEXTURE_2D,m.texture);
@@ -3434,7 +3434,7 @@ function render(){
  }
  const dummy=trialState&&!trialState.spar&&a.side;
  const [x,y,pixels]=project(a.x,a.z,a.y),m=dummy?studioAssets.VaultDummy:data[a.id],h=dummy?1.85:a.tall?a.tall:a.guest?.78:demo?(a.side?1.48*demo.rivalScale:1.74*demo.frame+(a.id==='shadowpuff'?1.7:2.2)*(1-demo.frame)):exploring?adventurePalHeight:boss&&a.side?3.15:a.id==='shadowpuff'?1.7:2.2;
- if(!pixels||!readyModel(m))continue;
+ if(!pixels||!readyModel(m,closeBy(a.x,a.z,h)))continue;
  const castTime=signatureTime(a);
  if(castTime!==null){if(!a.show)(a.cast.ultimate?drawUltimate:drawSignature)(a,{...a.cast,t:castTime},h)}
  else if(a.attack&&a.move===0)drawSwoosh(a);
@@ -3572,23 +3572,40 @@ function streamDetails(){
  while(detailWorkers<2&&detailQueue.length){
   const m=detailQueue.pop();
   detailWorkers++;
-  upgradeTexture(m).catch(error=>console.warn('Keeping preview',m.detail,error))
-   .finally(()=>{detailWorkers--;streamDetails()})
+  upgradeTexture(m).catch(error=>{console.warn('Keeping preview',m.detail,error);m.sharp=false;m.detailAt=performance.now()+30000})
+   .catch(()=>{}).finally(()=>{detailWorkers--;streamDetails()})
  }
 }
 async function upgradeTexture(m){
- const image=new Image();
- image.src=m.detail;
+ // The player may have walked on while this waited in line.
+ if(m.seen+detailRest<performance.now()){m.sharp=false;return}
+ await fillTexture(m,m.detail);m.fine=true
+}
+async function fillTexture(m,source){
+ let image=new Image();
+ image.src=source;
  await image.decode();
+ // Low quality keeps the largest textures at a size that suits its smaller picture.
+ if(env.low&&image.width>1024){const c=document.createElement('canvas');c.width=c.height=1024;c.getContext('2d').drawImage(image,0,0,1024,1024);image=c}
  gl.bindTexture(gl.TEXTURE_2D,m.texture);
  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
  gl.generateMipmap(gl.TEXTURE_2D)
 }
+// Sharp textures are heavy. Once a model has been out of reach for a while, it goes back to
+// its small preview, which looks the same from far away and frees most of its memory.
+const detailRest=20000;let restingDetail=false;
+function restDetails(){
+ if(restingDetail||!exploring||detailQueue.length||detailWorkers)return;
+ const now=performance.now(),entry=bundle.find(([,m])=>m.fine&&m.preview&&m.seen+detailRest<now);
+ if(!entry)return;
+ const m=entry[1];restingDetail=true;
+ fillTexture(m,m.preview).then(()=>{m.fine=m.sharp=false},error=>{m.seen=performance.now();console.warn('Keeping sharp texture',error)}).finally(()=>{restingDetail=false})
+}
 const pendingModels=new Set();
-function readyModel(m){
+function readyModel(m,close=true){
  if(!m.pack||m.texture){
-  // Ask for the sharper texture only once a model is really on screen.
-  if(m.detail&&!m.sharp){m.sharp=true;detailQueue.push(m)}
+  // Ask for the sharper texture only once a model is on screen and close enough to show it.
+  if(m.detail&&close){m.seen=performance.now();if(!m.sharp&&!(m.detailAt>m.seen)){m.sharp=true;detailQueue.push(m)}}
   return true
  }
  // Skipped scenery stays out of the picture until a quiet retry brings it back.
@@ -3651,7 +3668,7 @@ function prepareScene(afterLoad){
   if(!streaming)return;
   if(playing||trialState||lab.active)detailEnabled=true;
   if(skipNote&&playing&&!paused){skipNote=false;say('Some scenery could not load. You can keep playing while the game tries again.',6)}
-  loadAhead();
+  loadAhead();restDetails();
   return
  }
  loadingScene=true;

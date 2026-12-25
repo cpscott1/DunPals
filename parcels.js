@@ -163,7 +163,7 @@ function ottoNow(){
  return {g,yaw,q,holding:q>=ottoTakes&&q<ottoGives}
 }
 function drawOtto(){
- const m=studioAssets.Otto;if(!readyModel(m))return;
+ const m=studioAssets.Otto;if(!readyModel(m,closeBy(otto.x,otto.z,otto.h)))return;
  const {g,yaw}=ottoNow();
  lab.showHuman('Otto',otto.x,otto.z,otto.h,clock,yaw,0,0,0,0,g);
  if(!conversationFocus&&promptTarget!==otto&&distance(team[0],otto)<3.1)lab.badge('Otto',otto.x,otto.z,otto.h+.2)
@@ -173,7 +173,7 @@ function heldParcel(){
  const m=studioAssets.Otto,q=routeTime%courierLap;
  const belt={x:otto.x,z:otto.z-.52,y:.43,yaw:0};
  if(q>=ottoGives)return q>postTimes.load+1.2?belt:null;
- if(q<ottoTakes||!readyModel(m))return belt;
+ if(q<ottoTakes||!readyModel(m,closeBy(otto.x,otto.z,otto.h)))return belt;
  const {g,yaw}=ottoNow(),bones=armPose(m,clock,g),[l,r]=[palmAt(m,bones,0),palmAt(m,bones,1)],mid=l.map((v,i)=>(v+r[i])/2*otto.h),ahead=mid[2]+.165;
  const hand={x:otto.x+mid[0]*C(yaw)+ahead*S(yaw),z:otto.z-mid[0]*S(yaw)+ahead*C(yaw),y:mid[1]-.18,yaw},pip=delivery(routeTime);
  const mix=(p,o,k)=>({x:p.x+(o.x-p.x)*k,z:p.z+(o.z-p.z)*k,y:p.y+(o.y-p.y)*k,yaw});

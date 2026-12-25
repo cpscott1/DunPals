@@ -401,6 +401,9 @@ Cam picked A1, B3 and C2, and kept the striped boss ring and the Bloomfall homec
 - seethrough.js: a house or tree between the camera and the player turns to glass. Built-in stalls cannot fade, so a teal outline shows there, and only when something is in the way.
 - Reduced motion shows the finished ending and changes buildings at once.
 
+### 2026-12-24 · The courier delivers
+Cam noticed the Courier Bone Pup never put his case down. delivery() now has a stop at each end: he sets the case beside him, turns to check on it, lifts it back up and carries it to the other end. A lap takes about 20 seconds. The loop reads the same backward, so turning around on the road never makes the case jump.
+
 ### New entry template
 
 - **Date / build:**

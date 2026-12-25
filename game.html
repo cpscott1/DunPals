@@ -1902,10 +1902,22 @@ function marketHeight(x,z){
  }
  return .36*Math.max(0,Math.min(1,(x-3.3)/.55,(6.85-x)/.55,(-z-.35)/1.15,(z+4.55)/.55))
 }
+// The courier carries a case between the workshop and the market. At each end he sets it
+// down, turns to check on it, then lifts it back up for the next trip. The loop reads the
+// same forward and backward, so he can turn around on the road without the case jumping.
+const courierWalk=Math.PI/.65,courierStop=5.2,courierLap=2*(courierWalk+courierStop);
 function delivery(t){
- const f=(1-C(t*.65))/2,x=4.97+.46*f,z=1.48-3.57*f;
- return {...fighter('bonepup',0),npc:'Courier',x,z,y:marketHeight(x,z),yaw:Math.atan2(.46,-3.57)+(S(t*.65)<0?Math.PI:0),motion:Math.abs(S(t*.65)),phase:t*9}
+ const q=((t+courierStop/2)%courierLap+courierLap)%courierLap,half=courierLap/2,back=q>=half,at=q%half,stop=at<courierStop?at/courierStop:null;
+ const walk=Math.max(0,at-courierStop)/courierWalk,way=(1-C(Math.PI*walk))/2,f=back?1-way:way;
+ const x=4.97+.46*f,z=1.48-3.57*f,h=stop===null?1:.5*smooth(stop,.24,.34)+.5*smooth(stop,.66,.76);
+ // down is 0 on his back and 1 on the ground. Up over the shoulder, then beside him.
+ const down=stop===null?0:smooth(stop,.07,.2)*(1-smooth(stop,.8,.93)),bow=stop===null?0:Math.max(S(Math.PI*smooth(stop,.02,.24)),S(Math.PI*smooth(stop,.76,.98)));
+ const dir=Math.atan2(.46,-3.57),look=stop===null?0:smooth(stop,.34,.42)*(1-smooth(stop,.58,.66));
+ return {...fighter('bonepup',0),npc:'Courier',x,z,y:marketHeight(x,z),yaw:back?dir-Math.PI*h:dir-Math.PI*(1-h),motion:stop===null?S(Math.PI*walk):0,phase:t*9,pose:courierPose,bow,look,
+  case:{x:x+.74*down,z,down,drop:.16*S(Math.PI*down)-.6*down}}
 }
+// He dips his front to set the case down or slide under it, and gives it a sniff in between.
+const courierPose=(p,bones)=>bodyMotion(bones,0,1,[.035*p.bow+.03*p.look+(still()?0:.006*S(clock*9)*p.look),0,0],{tall:1-.1*p.bow});
 const spring={water:'#32bfd0',x:-4.58,z:4.58,h:1.51,low:.785,high:1.532,lip:.58,bowl:1.09};
 // The valve pedestal stands r units from the fountain's center, toward Beacon Hall.
 const valvePost={r:1.415,x:spring.x,z:spring.z-1.415,stand:2.2};
@@ -2929,7 +2941,8 @@ function unstick(p,target,dt,walking){
 function moveBody(p,dx,dz,steer=false){
  // Subdivide even knockback, resolve one axis at a time, and slide on tangential input.
  const steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.055));
- const neighbors=exploring?[...keepers,camGuide,helperCog,...people,meadowGuard,delivery(routeTime),...returningPals()]:team;
+ const pip=exploring&&delivery(routeTime);
+ const neighbors=exploring?[...keepers,camGuide,helperCog,...people,meadowGuard,pip,...(pip.case.down>.5?[{...pip.case,guest:true}]:[]),...returningPals()]:team;
  const companion=exploring&&trainer&&p===team[0]?escort:null;
  const pad=boss&&p.side?.52:bodyRadius;
  const dry=exploring&&!p.side&&!hopping?.held&&!onWater(p.x,p.z);
@@ -3119,11 +3132,10 @@ function step(dt){
  cx+=(a.x-cx)*dt*5;cz+=(a.z-cz)*dt*5;
  if(exploring){
   const next=delivery(routeTime+dt);
-  if(distance(a,next)>.77||distance(a,next)>distance(a,delivery(routeTime))){routeTime+=dt;routeWait=0}
+  if(distance(a,next)>.77||distance(a,next)>=distance(a,delivery(routeTime))){routeTime+=dt;routeWait=0}
   else if((routeWait+=dt)>.4){
    // Nose to nose with the trainer. Turn around and trot back the other way.
-   const lap=tau/.65;
-   routeTime=lap-routeTime%lap;routeWait=0
+   routeTime=courierLap-routeTime%courierLap;routeWait=0
   }
   stepCourt(dt);stepPacking(a);stepCrane(dt);stepScope(dt);stepIce(dt);exploreStep(a);icePal(a,dt)||followPal(a,dt)
  }
@@ -3205,9 +3217,9 @@ const crowdSpots=new Float32Array(28);let crowdCount=0;
 function crowdShadows(){
  crowdSpots.fill(999);crowdCount=0;
  if(!exploring)return crowdSpots;
- const a=team[0],p=conversationFocus?.p;
+ const a=team[0],p=conversationFocus?.p,pip=delivery(routeTime);
  const cast=ending?[ending.lead,...ending.pals,...ending.cast].slice(0,14):conversationFocus?[...(p.npc&&p!==keepers[0]?[p]:[]),...(p.id==='Nia'?[nearCog()?talkMark(p):helperCog]:[])]:
-  [...people,camGuide,helperCog,...keepers.slice(1),...returningPals(),...meadowVisitor(a),delivery(routeTime)].filter(q=>distance(q,a)<12)
+  [...people,camGuide,helperCog,...keepers.slice(1),...returningPals(),...meadowVisitor(a),pip,...(pip.case.down>.5?[pip.case]:[])].filter(q=>distance(q,a)<12)
    .sort((q,r)=>distance(q,a)-distance(r,a)).slice(0,6);
  cast.forEach((q,i)=>{crowdSpots[2*i]=q.x;crowdSpots[2*i+1]=q.z});crowdCount=Math.ceil(cast.length/2);
  return crowdSpots
@@ -3345,7 +3357,7 @@ function render(){
   gl.uniform1f(u('ringFade'),exploring&&!cam.classic?smooth(dx*cam.s+dz*cam.c,.5,1.7)*(1-smooth(Math.abs(dx*cam.c-dz*cam.s),3.6,4.8)):0)
  }
  gl.uniform4f(u('feet'),team[0].x,team[0].z,victory?999:other.x,other.z);
- gl.uniform3f(u('courier'),pip.x,exploring&&!ending&&!conversationFocus&&distance(pip,team[0])<13?pip.y:-50,pip.z);
+ gl.uniform3f(u('courier'),pip.case.x,exploring&&!ending&&!conversationFocus&&distance(pip,team[0])<13?marketHeight(pip.case.x,pip.case.z)+pip.case.drop:-50,pip.case.z);
  gl.uniform1i(u('land'),1);gl.uniform1f(u('time'),clock);gl.uniform3f(u('base'),-cam.x,0,-cam.z);
  const halfW=(width/2+3)/unit,halfH=(height/2+3)/unit;
  gl.bindVertexArray(landVAO);drawLand(halfW,halfH);

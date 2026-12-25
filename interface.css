@@ -4,10 +4,8 @@
 #home button,#home select{pointer-events:auto}
 #home .launch{width:min(380px,39vw)}
 /* Fit the visible lettering inside the transparent WebP canvas. */
-#home .logo{position:relative;width:min(100%,60vh);aspect-ratio:2.6;margin:0 0 8px;pointer-events:none}
-#home .logo img{position:absolute;width:126%;max-width:none;height:auto;left:-14%;top:50%;transform:translateY(-50%);filter:drop-shadow(0 4px 3px #071b3155)}
-#home .subtitle{font-size:clamp(12px,1.2vw,19px);text-transform:uppercase;letter-spacing:.23em;color:var(--mint);font-weight:900;display:flex;align-items:center;gap:10px}
-#home .subtitle:after{content:'';height:1px;flex:1;background:linear-gradient(90deg,#adfff4,transparent)}
+#home .logo{position:relative;width:min(100%,60vh);aspect-ratio:2.147;margin:0 0 14px;pointer-events:none}
+#home .logo img{display:block;width:100%;height:auto;filter:drop-shadow(0 4px 3px #071b3155)}
 #home .launch button{display:flex;width:100%;align-items:center;text-align:left;gap:15px;border-radius:17px;background:linear-gradient(110deg,#214768,#142f50);border:1px solid #a5e4ed54;color:#fff9e8;padding:clamp(8px,1.8vh,18px) 17px;font-size:clamp(15px,1.55vw,23px);margin-top:11px;box-shadow:0 4px #071b31aa;transition:transform .15s}
 #home .launch button:hover{transform:translateX(5px)}
 #home .launch #tour{margin-top:clamp(18px,5vh,54px);background:linear-gradient(105deg,#ffe08b,#ffbd4a);color:#142743;border-color:#fff0aa;box-shadow:0 4px #ac5c25}
@@ -462,3 +460,5 @@ body:has(#endingCard:not([hidden])) :is(#guide,#hints,#map,#waypoint,#quest,#msg
 #endingCard footer div span{padding:6px 14px;border-radius:12px;background:#0d243ce8;color:var(--t);font-weight:800;border:1px solid var(--t)}
 #endingCard footer .skip{display:inline-block;padding:4px 12px;border-radius:10px;background:#0d243ce0}
 #endingCard .skip{color:#e6f6ff;font:600 13px system-ui;letter-spacing:.04em;text-transform:none;text-shadow:0 1px 4px #0b1730}
+/* On a narrow phone the full logo sits below the top buttons. */
+@media(max-width:480px) and (orientation:portrait){#home .logo{margin-top:58px}}

@@ -446,6 +446,12 @@ Cam asked for a character who loads the Courier and a building that explains the
 - **Evidence:** About 30 percent fewer triangles at every island. Before and after screenshots match. `verify-distance.cjs` checks every far shape against its model.
 - **Open issue or idea:** Compressed textures, freeing distant islands, timed battle hits, height haze and beacon light. No frame rate has been measured on a school Chromebook.
 
+### Title logo
+
+- **Date / build:** December 25, 2026, `feature/living-world`
+- **Change:** The menu logo now includes The Four Beacons in white with a thin navy edge, set below the title with clear space all around. The DunPals lettering is the original art, which stays in `art/Dunpals-text-logo.webp`. The new file is `art/Dunpals-four-beacons-logo.webp`.
+- **Evidence:** Viewed at seven window sizes, and on narrow phones the logo sits below the top buttons.
+
 ### New entry template
 
 - **Date / build:**

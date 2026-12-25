@@ -55,7 +55,7 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
  // All three parcels get a turn, and the platform carries them down out of sight.
  {const looks=new Set();Object.assign(cam,{x:postAt.x,z:postAt.z});
   for(let k=0;k<3;k++){routeTime=k*courierLap+3;const list=postScenery();check(list.every(p=>p[0]&&p.slice(1).every(Number.isFinite)),'post scenery');for(const p of list)looks.add(p[0])}
-  for(const k of postProps)check(looks.has(studioAssets[k]),k+' never appears')
+  for(const k of [...postProps,'PostStock'])check(looks.has(studioAssets[k]),k+' never appears')
  }
  // Talking to Otto works at any point in the round.
  for(const q of [0,1.6,3.2,8]){reset(true,true);Object.assign(team[0],{x:otto.x-.5,z:otto.z+1.05,y:0});routeTime=q;check(interaction(team[0]).verb==='Talk to Otto');interact();check(speaking);answer(0);check(speaking);closeTalk();check(!speaking&&progress.has('metOtto'))}

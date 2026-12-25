@@ -433,6 +433,12 @@ Cam asked for a character who loads the Courier and a building that explains the
 - **Change:** Otto explains the delivery loop in everyday words. His chat camera always films from the front of the post office, so the roof no longer fills the shot.
 - **Evidence:** Viewed from nine sides of Otto at two window shapes. `verify-post.cjs` checks the camera angle.
 
+### Post office shelf
+
+- **Date / build:** December 25, 2026, `feature/living-world`
+- **Change:** The lumpy parcels that came fused into the building are gone. `PostStock` fills the eight cubbies with lighter copies of the approved seal and ribbon parcels, drawn as one model. No new generation.
+- **Evidence:** Viewed close up and from nine chat angles.
+
 ### New entry template
 
 - **Date / build:**

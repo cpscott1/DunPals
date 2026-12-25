@@ -194,7 +194,7 @@ function drawPost(){
 function postScenery(){
  if(!postIsNear())return [];
  const A=studioAssets,size=.98/(A.LiftFrame.hi[0]-A.LiftFrame.lo[0]),pip=exploring&&!ending?delivery(routeTime):null;
- const list=[[A.PostBox,postBoxAt.x,0,postBoxAt.z,.92,postBoxAt.yaw],
+ const list=[[A.PostStock,9.700,0.008,-5.760,1.239,0],[A.PostBox,postBoxAt.x,0,postBoxAt.z,.92,postBoxAt.yaw],
   [A.LiftFrame,parcelLift.x,0,parcelLift.z,size*(A.LiftFrame.hi[1]-A.LiftFrame.lo[1]),0],
   [A.LiftPlate,parcelLift.x,(pip?.plate||0)+.024,parcelLift.z,size*(A.LiftPlate.hi[1]-A.LiftPlate.lo[1]),0]];
  if(!pip)return list;

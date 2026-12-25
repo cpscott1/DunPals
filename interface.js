@@ -109,6 +109,7 @@ function showWin(bossWin){
 }
 $('winAgain').onclick=()=>enterArena();
 $('winContinue').onclick=()=>endVictory();
+$('endingCard').onclick=()=>endEnding();
 $('winSunspire').onclick=()=>enterJourney(savedPal());
 $('winHome').onclick=()=>{reset(false);tour.focus?.()};
 // Tapping the prompt does the same as pressing E.

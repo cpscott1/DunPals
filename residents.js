@@ -134,21 +134,6 @@ function stepCourt(dt){
  if(courtBeat===0)courtPlan=day;
  else if(day!==courtPlan){courtPlan=day;courtBeat=0}
 }
-// Characters render over scenery. Skip one whose view the workshop really blocks.
-function behindWorkshop(p){
- if(cam.classic||conversationFocus||distance(p,workshopSite)>8)return false;
- const wx=workshopSite.x-cam.x,wz=workshopSite.z-cam.z;
- // render() already removes the building when it stands in front of the player.
- if(wx*cam.s+wz*cam.c>1.4&&Math.abs(wx*cam.c-wz*cam.s)<3.05)return false;
- const ex=cam.x+cam.s*cam.up*cam.dist-p.x,ez=cam.z+cam.c*cam.up*cam.dist-p.z;
- const flat=Math.hypot(ex,ez)||1,rise=(cam.focus+cam.down*cam.dist-1)/flat;
- for(let d=.45;d<Math.min(flat,9);d+=.12){
-  const q={x:p.x+ex/flat*d,z:p.z+ez/flat*d};
-  if(1+rise*d>3)break;
-  if(distance(q,workshopSite)<2.9&&distance(q,sunChest)>.75&&!clearPath(q.x,q.z))return true
- }
- return false
-}
 function nearCog(){return distance(people[0],helperCog)<2.6}
 // Sample the GLB clips by distance travelled. Blend local rotations before
 // composing the hierarchy so limbs stay the same length when changing speed.

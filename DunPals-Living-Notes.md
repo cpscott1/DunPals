@@ -395,6 +395,12 @@ Eight reviews (story, battle, districts, learning, menus, speed, code, visuals) 
 - Awaiting the owner's choice: ending, boss win, walking behind buildings, 1024 texture cap, rocks and Petal House wall.
 - Untested: real Chromebook, touch, screen reader, students.
 
+### 2026-12-24 · Ending, close boss win and see-through buildings
+Cam picked A1, B3 and C2, and kept the striped boss ring and the Bloomfall homecoming camera.
+- finale.js: after a boss win one cut moves close while the trainer and Pal nuzzle and hop. After the Crown Regent, four beacons rise and friends cheer for ten seconds. Enter, Space, Esc or a click skips, battle keys do not, and the win is saved first.
+- seethrough.js: a house or tree between the camera and the player turns to glass. Built-in stalls cannot fade, so a teal outline shows there, and only when something is in the way.
+- Reduced motion shows the finished ending and changes buildings at once.
+
 ### New entry template
 
 - **Date / build:**

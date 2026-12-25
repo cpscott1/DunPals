@@ -78,7 +78,7 @@ const fountain=/*FOUNTAIN*/;
 const merchant=/*MARKET*/;
 const guild=/*HALL*/;
 const names={shadowpuff:'Shadow Puff',bonepup:'Bone Pup',cogcritter:'Cog Critter',cuddlecrown:'Cuddle Crown',runturtle:'Rune Turtle',flufflelgolem:'Fluffel Golem',gemmuncher:'Gem Muncher',lanternwhisp:'Lantern Wisp',mistkitty:'Mist Kitty',puddleimp:'Puddle Imp',slimebun:'Slime Bun'};
-const $=id=>document.getElementById(id),pick=$('pick'),start=$('start'),msg=$('msg'),sky=$('sky'),world=$('world'),bg=sky.getContext('2d'),ctx=$('effects').getContext('2d'),gl=world.getContext('webgl2',{antialias:true});
+const $=id=>document.getElementById(id),pick=$('pick'),start=$('start'),msg=$('msg'),sky=$('sky'),world=$('world'),bg=sky.getContext('2d'),ctx=$('effects').getContext('2d'),gl=world.getContext('webgl2',{antialias:true,stencil:true});
 if(!gl){$('boot').className='blocked';$('bootMeter').hidden=true;$('home').hidden=true;$('bootStage').textContent='This computer has 3D graphics turned off, and DunPals needs them. Ask your teacher for help, or try another computer.';$('bootRetry').hidden=false;throw Error('WebGL 2 unavailable')}
 const program=gl.createProgram();
 function shader(type,src){
@@ -105,7 +105,7 @@ vec4 projectWorld(vec3 q){
 layout(location=3) in vec4 joints;
 layout(location=4) in vec4 weights;
 uniform mat4 bones[30];
-uniform float scale,yaw,modelHeight;
+uniform float scale,yaw,modelHeight;uniform vec2 outlineShape;
 uniform bool branded;
 uniform vec2 expression;
 out vec3 restPoint;out vec2 tex;out float light;out vec3 tint;
@@ -184,12 +184,14 @@ void main(){
   posed.y-=jaw*.007*expression.y;
  }
  vec3 v=R*(skin*vec4(posed,1.)).xyz*scale;
- pos=v;vec3 q=v+base;
+ pos=v;vec3 q=v+base;if(outlineShape.x>0.)q+=R*normalize(mat3(skin)*n)*outlineShape.x;
  gl_Position=projectWorld(q);
+ if(outlineShape.y>0.&&lens.y>0.){float w=gl_Position.w;gl_Position.z=w*(1.002-.21/max(.3,lens.y*w-outlineShape.y));}
  tex=uv;light=.74+.42*max(0.,dot(normalize(R*mat3(skin)*n),normalize(sunDir)));
 }`);
 shader(gl.FRAGMENT_SHADER,`
 precision highp float;
+uniform vec4 outline;uniform int crowdCount;
 uniform bool land;in vec3 tint;in vec2 tex;in float light;uniform sampler2D art;uniform float flash;out vec4 color;
 in float materialId;
 in vec3 restPoint;
@@ -209,7 +211,7 @@ vec3 litColor(vec3 c,float depth){
  float mist=smoothstep(4.,32.,-depth)*(.17+haze*.73);
  return mix(c*(actor?mix(illumination,vec3(1.),.65):illumination),hazeColor,actor?mist*.22:mist);
 }
-in vec3 eye;in vec3 pos;uniform bool hallMesh;uniform int plazaMesh;uniform vec4 feet;uniform vec4 crowd[3];uniform vec4 alarm;uniform vec3 alarmTint;uniform float ringFade;uniform sampler2D groundShade;
+in vec3 eye;in vec3 pos;uniform bool hallMesh;uniform int plazaMesh;uniform vec4 feet;uniform vec4 crowd[7];uniform vec4 alarm;uniform vec3 alarmTint;uniform float ringFade;uniform sampler2D groundShade;
 float hashWater(vec2 p){
  vec3 v=fract(p.xyx*vec3(.1031,.11369,.13787));
  v+=dot(v,v.yzx+19.19);
@@ -342,6 +344,7 @@ vec3 oakFloor(vec2 p){
  return c;
 }
 void main(){
+ if(outline.a>0.){color=vec4(outline.rgb,1.);return;}
  if(land){
   // The Astrarium's standing rings dissolve while they block the camera.
   if(ringFade>0.&&!interior&&pos.y>.3&&length(pos.xz-vec2(.6,-27.2))<2.6&&hashWater(floor(gl_FragCoord.xy))<ringFade)discard;
@@ -383,7 +386,7 @@ void main(){
     c*=1.-ao*vec3(.36,.32,.28);
    }
    float shade=max(shadow(pos.xz-feet.xy),shadow(pos.xz-feet.zw));
-   if(crowd[0].x<900.)for(int k=0;k<3;k++)shade=max(shade,max(shadow(pos.xz-crowd[k].xy),shadow(pos.xz-crowd[k].zw)));
+   for(int k=0;k<crowdCount;k++)shade=max(shade,max(shadow(pos.xz-crowd[k].xy),shadow(pos.xz-crowd[k].zw)));
    // Soft contact remains readable on low quality and bright snow.
    c*=mix(vec3(1.),vec3(.53,.54,.65),shade);
   }
@@ -908,13 +911,13 @@ async function load([id,m]){
 const env={time:0,weather:0,low:false};
 const hours=['Cycle','Day','Dusk','Night','Dawn'],skies=['Auto','Clear','Rain','Snow','Fog'];
 function climate(t,zone,mist){
- const phase=env.time?[0,0,.25,.5,.75][env.time]:(t%360)/360;
+ const phase=ending?endingPhase():env.time?[0,0,.25,.5,.75][env.time]:(t%360)/360;
  const sun=C(phase*tau),day=Math.min(1,Math.max(0,.5+sun*1.6));
  const gold=Math.max(0,1-Math.abs(sun)*3),warm=phase<.5?gold:gold*.66;
  const auto=[2,2,3,2,5,2,2,3][Math.floor(t/45)%8];
- const weather=env.weather?env.weather+1:zone===4?4:zone===2?2:auto;
+ const weather=ending?2:env.weather?env.weather+1:zone===4?4:zone===2?2:auto;
  const fog=mist??(weather===5?1:weather===3?.42:weather===4?.25:0);
- const light=[.49+.51*day+.27*warm,.58+.42*day-.085*warm,.87+.13*day-.16*warm].map(v=>v*(1-.13*fog));
+ const light=[.49+.51*day+.27*warm,.58+.42*day-.085*warm,.87+.13*day-.16*warm].map(v=>v*(1-.13*fog)).map(v=>ending?v+(1.08-v)*.5:v);
  const rgb=(noon,night,sunset)=>noon.map((v,i)=>{
   const base=night[i]+day*(v-night[i]);
   return Math.round((base+(sunset[i]-base)*gold)*(1-.55*fog)+[137,157,179][i]*(.45+.55*day)*.55*fog)
@@ -1102,6 +1105,7 @@ function centerView(){
  cam.angle=0;cam.pitch=.48;cam.zoom=1;cam.drag=null
 }
 function view(dt){
+ if(ending)return endingView();
  if(conversationFocus&&exploring){
   const {p,angle}=conversationFocus,a=team[0],pitch=.65;
   if(p.shot){
@@ -1677,6 +1681,7 @@ function loseLife(p,fall){
   if(p.side)mark(level===1?'warden':'crown');
   const leave=()=>{
    reset(true,true);
+   if(p.side&&level===2&&startEnding())return;
    if(!p.side)retryBoss=level;
    say(p.side?(level===1?'Warden defeated • Extra life unlocked. '+(countLit()===4?'The Crown Regent awaits at Beacon Hall.':'Restore the remaining beacons.'):'Crown Regent defeated • You earned the Skykeeper title!'):'Enter to retry the boss · Move to keep exploring.',5)
   };
@@ -1773,6 +1778,8 @@ onkeydown=e=>{
   return
  }
  if(loadingScene)return;
+ // Battle keys still being pressed must not skip the ending.
+ if(ending){if(!e.repeat&&endingTime()>.6&&['Enter','Space','Escape'].includes(e.code)){e.preventDefault?.();endEnding()}return}
  if(victory?.leave&&e.code==='Enter'&&!e.repeat&&!paused){e.preventDefault?.();endVictory();return}
  if(e.metaKey||e.ctrlKey||e.altKey)return;
  if(!$('tools').hidden){if(e.code==='Escape'&&!e.repeat)menu(false);return}
@@ -2968,6 +2975,7 @@ function moveBody(p,dx,dz,steer=false){
  }
 }
 function step(dt){
+ if(stepEnding())return;
  if(koUntil&&clock>=koUntil){$('ko').innerHTML='';koUntil=0}
  if(!boss&&until&&clock>=until){retryBoss=0;msg.textContent='';until=0}
  if(stepVictory()||stepCharge(dt)||stepKnockout(dt))return;
@@ -3193,15 +3201,15 @@ function talkMark(p){
  return {x:p.x+sign*.84*cam.c-.25*cam.s,z:p.z-sign*.84*cam.s-.25*cam.c}
 }
 // Contact shadows for the six nearest people and Pals. Pip's is baked into the lawn.
-const crowdSpots=new Float32Array(12);
+const crowdSpots=new Float32Array(28);let crowdCount=0;
 function crowdShadows(){
- crowdSpots.fill(999);
+ crowdSpots.fill(999);crowdCount=0;
  if(!exploring)return crowdSpots;
  const a=team[0],p=conversationFocus?.p;
- const cast=conversationFocus?[...(p.npc&&p!==keepers[0]?[p]:[]),...(p.id==='Nia'?[nearCog()?talkMark(p):helperCog]:[])]:
-  [...people,camGuide,helperCog,...keepers.slice(1),...returningPals(),...meadowVisitor(a),delivery(routeTime)].filter(q=>distance(q,a)<12&&!behindWorkshop(q))
+ const cast=ending?[ending.lead,...ending.pals,...ending.cast].slice(0,14):conversationFocus?[...(p.npc&&p!==keepers[0]?[p]:[]),...(p.id==='Nia'?[nearCog()?talkMark(p):helperCog]:[])]:
+  [...people,camGuide,helperCog,...keepers.slice(1),...returningPals(),...meadowVisitor(a),delivery(routeTime)].filter(q=>distance(q,a)<12)
    .sort((q,r)=>distance(q,a)-distance(r,a)).slice(0,6);
- cast.forEach((q,i)=>{crowdSpots[2*i]=q.x;crowdSpots[2*i+1]=q.z});
+ cast.forEach((q,i)=>{crowdSpots[2*i]=q.x;crowdSpots[2*i+1]=q.z});crowdCount=Math.ceil(cast.length/2);
  return crowdSpots
 }
 // Characters are drawn after a depth clear. Put the low fountain back into depth,
@@ -3244,7 +3252,7 @@ function render(){
   const k=pixelScale;bg.setTransform(k*unit,0,0,k*unit,k*x,k*y);bg.fill(cloudPath(i))
  }
  bg.setTransform(pixelScale,0,0,pixelScale,0,0);
- if(exploring){
+ if(exploring&&!ending){
   if(distance(team[0],workshopSite)<5){
    const [wx,wy]=project(workshopSite.x,workshopSite.z,studioAssets.ClockWorkshop.worldHeight+.25);
    ctx.fillStyle='#1b283cef';ctx.fillRect(wx-63,wy-17,126,24);ctx.fillStyle='#ffdb80';ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.fillText('⚙ Workshop · M',wx,wy)
@@ -3325,19 +3333,19 @@ function render(){
   let x=((clock*wind+i*97-cx*15+12*S(i+clock))%width+width)%width,y=((clock*fall+i*271+S(clock+i)*18-cz*9)%height+height)%height;
   ellipse(x,y,zone===0?4:1.9,zone===0?1.8:1.9,['#ffc4dfce','#fff8d5ac','#ffa12bc9','#eacbffc8','#ffffffdf'][zone])
  }
- gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform2f(u('size'),2*unit/width,2*unit/height);
+ gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT|gl.STENCIL_BUFFER_BIT);gl.uniform2f(u('size'),2*unit/width,2*unit/height);
  gl.uniform4f(u('axes'),cam.c,cam.s,cam.up,cam.down);gl.uniform2f(u('lens'),cam.focus,cam.dist);
  const pip=delivery(routeTime);
  const mark=conversationFocus&&escort?talkMark(team[0]):null;
  const other=exploring?(mark||escort||pip):team[1];
- gl.uniform4fv(u('crowd[0]'),crowdShadows());
+ gl.uniform4fv(u('crowd[0]'),crowdShadows());gl.uniform1i(u('crowdCount'),crowdCount);
  {
   // Fade the standing rings by how squarely they sit between the camera and the player.
   const dx=.6-cam.x,dz=-27.2-cam.z;
   gl.uniform1f(u('ringFade'),exploring&&!cam.classic?smooth(dx*cam.s+dz*cam.c,.5,1.7)*(1-smooth(Math.abs(dx*cam.c-dz*cam.s),3.6,4.8)):0)
  }
  gl.uniform4f(u('feet'),team[0].x,team[0].z,victory?999:other.x,other.z);
- gl.uniform3f(u('courier'),pip.x,exploring&&!conversationFocus&&distance(pip,team[0])<13&&!behindWorkshop(pip)?pip.y:-50,pip.z);
+ gl.uniform3f(u('courier'),pip.x,exploring&&!ending&&!conversationFocus&&distance(pip,team[0])<13?pip.y:-50,pip.z);
  gl.uniform1i(u('land'),1);gl.uniform1f(u('time'),clock);gl.uniform3f(u('base'),-cam.x,0,-cam.z);
  const halfW=(width/2+3)/unit,halfH=(height/2+3)/unit;
  gl.bindVertexArray(landVAO);drawLand(halfW,halfH);
@@ -3361,7 +3369,9 @@ function render(){
    if(front>.9&&Math.abs(dx*cam.c-dz*cam.s)<1.18+h*.18&&y+h>front*cam.down/cam.up)continue;
   }
   // Hide the near roof when the camera looks through it toward the plaza.
-  if(exploring&&!cam.classic&&(m===guild||m===studioAssets.ClockWorkshop)){
+  if(seeThrough()&&veilScenery(m,x,y,z,h,yaw))continue;
+  if(ending&&endingHides(m,x,y,z,h))continue;
+  if(exploring&&!seeThrough()&&!ending&&!cam.classic&&(m===guild||m===studioAssets.ClockWorkshop)){
    const dx=x-cam.x,dz=z-cam.z;
    if(dx*cam.s+dz*cam.c>1.4&&Math.abs(dx*cam.c-dz*cam.s)<(m===guild?2.7:3.05))continue;
   }
@@ -3377,22 +3387,25 @@ function render(){
   gl.uniform1f(u('yaw'),yaw);gl.uniform1f(u('flash'),0);
   gl.drawElements(gl.TRIANGLES,m.count,m.indexBytes===2?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT,0)
  }
- gl.uniform1i(u('plazaMesh'),0);gl.uniform1i(u('actor'),1);gl.uniform1i(u('hallMesh'),0);gl.clear(gl.DEPTH_BUFFER_BIT);
- fountainDepth();
+ gl.uniform1i(u('plazaMesh'),0);gl.uniform1i(u('actor'),1);gl.uniform1i(u('hallMesh'),0);
+ if(seeThrough())beginActors();else if(!ending){gl.clear(gl.DEPTH_BUFFER_BIT);fountainDepth()}
  const preview=!$('home').hidden&&openingStep==='request';
  if(preview)lab.showHuman('mentor',0,0,2.85,still()?0:clock,still()?0:.24*S(clock));
  if(victory?.team)drawWinTrainer();else if((playing||victory)&&!exploring&&!trialState&&trainer)lab.showHuman(trainer,-3,-3,1.58,clock,.55);
- if(exploring&&trainer){
+ if(ending)drawEndingCast();
+ if(exploring&&trainer&&!ending){
   const lead=team[0];
+  outlineNext=true;
   lab.showHuman(trainer+'Stride',lead.x,lead.z,1.58,clock,conversationFocus?Math.atan2(conversationFocus.p.x-lead.x,conversationFocus.p.z-lead.z):lead.yaw,lead.y,lead.gait||0,lead.blend||0,lead.runMix||0,lead);
+  outlineNext=false;
   ctx.fillStyle=colors[0];ctx.font='bold 14px system-ui';ctx.textAlign='center';
   const [lx,ly]=project(lead.x,lead.z,lead.y+1.86);
   if(!conversationFocus){ctx.save();ctx.fillStyle='#0d2339eb';ctx.fillRect(lx-29,ly-15,58,21);
   ctx.fillStyle='#8affef';ctx.fillText('YOU ▼',lx,ly);ctx.restore()}
  }
- if(exploring&&(!conversationFocus||conversationFocus.p===camGuide)&&distance(team[0],camGuide)<11&&!behindWorkshop(camGuide))lab.guide(clock);
- if(exploring)for(const p of people)if((!conversationFocus||conversationFocus.p===p)&&distance(p,team[0])<12&&!behindWorkshop(p))lab.resident(p,clock);
- for(let a of exploring?[...meadowVisitor(team[0]),...returningPals(),...(distance(pip,team[0])<13&&!behindWorkshop(pip)?[pip]:[]),...keepers.filter(k=>distance(k,team[0])<13),...team]:team){
+ if(exploring&&!ending&&(!conversationFocus||conversationFocus.p===camGuide)&&distance(team[0],camGuide)<11)lab.guide(clock);
+ if(exploring&&!ending)for(const p of people)if((!conversationFocus||conversationFocus.p===p)&&distance(p,team[0])<12)lab.resident(p,clock);
+ for(let a of ending?endingPals():exploring?[...meadowVisitor(team[0]),...returningPals(),...(distance(pip,team[0])<13?[pip]:[]),...keepers.filter(k=>distance(k,team[0])<13),...team]:team){
  if(conversationFocus&&a!==team[0]&&a!==conversationFocus.p)continue;
  if(preview||openingStep==='warning'||!a.lives||(!$('home').hidden&&a.side&&!demo))continue;
  if(exploring&&trainer&&a===team[0]){
@@ -3408,7 +3421,7 @@ function render(){
   }
  }
  const dummy=trialState&&!trialState.spar&&a.side;
- const [x,y,pixels]=project(a.x,a.z,a.y),m=dummy?studioAssets.VaultDummy:data[a.id],h=dummy?1.85:a.guest?.78:demo?(a.side?1.48*demo.rivalScale:1.74*demo.frame+(a.id==='shadowpuff'?1.7:2.2)*(1-demo.frame)):exploring?adventurePalHeight:boss&&a.side?3.15:a.id==='shadowpuff'?1.7:2.2;
+ const [x,y,pixels]=project(a.x,a.z,a.y),m=dummy?studioAssets.VaultDummy:data[a.id],h=dummy?1.85:a.tall?a.tall:a.guest?.78:demo?(a.side?1.48*demo.rivalScale:1.74*demo.frame+(a.id==='shadowpuff'?1.7:2.2)*(1-demo.frame)):exploring?adventurePalHeight:boss&&a.side?3.15:a.id==='shadowpuff'?1.7:2.2;
  if(!pixels||!readyModel(m))continue;
  const castTime=signatureTime(a);
  if(castTime!==null){if(!a.show)(a.cast.ultimate?drawUltimate:drawSignature)(a,{...a.cast,t:castTime},h)}
@@ -3432,12 +3445,14 @@ function render(){
  gl.uniform3f(u('origin'),(m.hi[0]+m.lo[0])/2,m.lo[1],(m.hi[2]+m.lo[2])/2);
  gl.uniform3f(u('base'),a.x-cam.x,a.y+.025,a.z-cam.z);
  gl.uniform1f(u('scale'),h);gl.uniform1f(u('modelHeight'),m.hi[1]-m.lo[1]);
- gl.uniformMatrix4fv(u('bones[0]'),false,dummy?identityBones:launchPose(a,turnTail(a,pose(showFree(a),clock+a.side)),h));
+ gl.uniformMatrix4fv(u('bones[0]'),false,dummy?identityBones:a.pose?a.pose(a,pose(a,clock+(a.beat||0)),h):launchPose(a,turnTail(a,pose(showFree(a),clock+a.side)),h));
 
  gl.uniform1f(u('yaw'),dummy?-.35+(still()?0:.28*S((1-a.hit/.26)*tau)*a.hit/.26):!$('home').hidden&&!demo?-.24+.22*S(clock*.95):duelYaw(a));
  gl.uniform1f(u('flash'),hitLight(a));
- gl.drawElements(gl.TRIANGLES,m.count,m.indexBytes===2?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT,0)
+ gl.drawElements(gl.TRIANGLES,m.count,m.indexBytes===2?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT,0);
+ if(a.following)drawOutline(m)
  }
+ if(ending||seeThrough())endActors();
  drawHintRings();drawSpikes();drawLaunchTrail();drawLaunchMarks();drawKnockouts();drawGusts();drawWindFlash();drawShowstoppers();drawVictory();
  if(playing&&!exploring&&!demo&&!trialState){
   const boost=team[0].boost;

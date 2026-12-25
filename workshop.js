@@ -491,6 +491,7 @@ const lab=(()=>{
   gl.uniform1f(u('yaw'),yaw);gl.uniform1f(u('flash'),0);
   if(m===studioAssets.mentor)gl.uniform1i(u('branded'),1);
   gl.drawElements(gl.TRIANGLES,m.count,m.indexBytes===2?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT,0);
+  if(outlineNext)drawOutline(m);
   if(m===studioAssets.mentor)gl.uniform1i(u('branded'),0)
  }
  function badge(text,x,z,y,color='#ffe3a1'){
@@ -617,7 +618,7 @@ const lab=(()=>{
   const m=studioAssets[id];
   if(!readyModel(m))return;
   if(id==='mentor')mentorExpression(t,gesture?.age??-1);
-  draw(m,x,y+.008,z,h,yaw,m.clips?stridePose(m,t,phase,walk,run,gesture):residentPose(m,t,-1,phase,walk,run,gesture))
+  draw(m,x,y+.008,z,h,yaw,m.clips?(gesture?.arms?armPose(m,t,gesture):stridePose(m,t,phase,walk,run,gesture)):residentPose(m,t,gesture?.wave??-1,phase,walk,run,gesture))
  }
  // Use the existing Pal mesh and idle pose without swapping the live team.
  function portrait(canvas,id){

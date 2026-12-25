@@ -47,11 +47,11 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
  // Cog does not speak for Nia while she is away.
  run("for(let i=0;i<12000&&people[0].stop!=='market';i++)step(1/60)")
  assert(!run('interaction({x:helperCog.x+.5,z:helperCog.z+.5})?.person'))
- // The workshop hides Mr. Cam from the Frostveil bridge, not from the plaza.
+ // The workshop fades when it stands between the camera and the player, and stays solid otherwise.
  run("Object.assign(camGuide,courtStops.crate)")
- for(const [x,z,hidden] of [[.6,9,true],[2.6,2.4,false],[0,0,false]]){
+ for(const [x,z,hidden] of [[.6,9,false],[2.6,2.4,true],[0,0,false]]){
   run(`Object.assign(team[0],{x:${x},z:${z}});cx=${x};cz=${z};cam.angle=0;cam.dist=0;for(let i=0;i<40;i++)view(1/60)`)
-  assert.equal(run('behindWorkshop(camGuide)'),hidden,x+','+z)
+  assert.equal(run('hidesFriend(studioAssets.ClockWorkshop,workshopSite.x,.08,workshopSite.z,studioAssets.ClockWorkshop.worldHeight,workshopSite.yaw)'),hidden,x+','+z)
  }
  // Reduced motion keeps them where they are.
  run('reduceMotion=true');const still=day(40);assert.equal(still.jump,0)

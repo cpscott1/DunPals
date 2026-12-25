@@ -19,8 +19,8 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
   const shape=[];for(let i=0;i<24;i++){run('tickDuel(.1)');const q=run('Array.from(launchPose(team[0],pose(posedAlone(team[0]),clock),2.2))');assert(q.every(Number.isFinite),id);run('drawVictory()');if(i<18)shape.push(...q.slice(0,16).map(v=>v.toFixed(1)))}
   seen.add(shape.join());const end=run(`winMoves['${id}'](2.6)`);const flip=(end.spin||[0])[0];assert(Math.abs(flip-Math.round(flip))<.12,id+' ends tipped over');assert((end.hop||0)<.3,id+' ends in the air')
   assert(run('cam.dist<8&&Number.isFinite(unit)&&Number.isFinite(cam.x)'))
-  // Both Pals with and without hands can high five.
-  assert(run(`Array.from({length:40},(_,i)=>teamMove('${id}',i/10)).every(q=>q.limbs.flat().every(Number.isFinite))`))
+  // The close shot after a boss win has a place and a finite pose for every Pal.
+  assert(run(`cheekRoom['${id}']>.5&&Array.from({length:40},(_,i)=>nuzzlePose('${id}',i/10)).every(q=>[...q.limbs.flat(),...q.spin,q.hop,q.tall].every(Number.isFinite))`))
  }
  assert.equal(seen.size,11)
  // The winner never leaves its spot, and nothing can be pressed in.
@@ -33,6 +33,15 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
   run('drawWinTrainer();drawVictory()')
   if(skip)context.onkeydown({code:'Enter',preventDefault(){}});else{run('tickDuel(4)');assert(run('!!victory'));run('drawWinTrainer();drawVictory();tickDuel(.6)')}
   assert(run('exploring&&!victory&&boss===0'));assert(!banner())
+  // The Crown Regent win plays the ending once. Battle keys cannot skip it, Enter can, and it ends by itself.
+  assert.equal(run('!!ending'),level===2)
+  if(level===2){
+   run('tickDuel(.3)');context.onkeydown({code:'Enter',preventDefault(){}});assert(run('!!ending'),'a held Enter must not skip');
+   run('tickDuel(2)');context.onkeydown({code:'KeyJ',preventDefault(){}});assert(run('!!ending&&ending.pals.length===7&&ending.cast.length>=6'));assert(run('Array.from(ending.pals[1].pose(ending.pals[1],pose(ending.pals[1],1))).every(Number.isFinite)'))
+   run('render()');assert.equal(run('crowdCount'),7)
+   if(skip)context.onkeydown({code:'Enter',preventDefault(){}});else run('tickDuel(8)')
+   assert(run('!ending&&exploring&&playing'))
+  }
  }
  // Losing has no celebration. Leaving early keeps the reward.
  run("reset(true);Object.assign(team[0],{hp:100,lives:1});tickDuel(3)");assert(run('!victory&&!playing'));assert(banner().includes('Defeat'))
@@ -42,5 +51,5 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
  // Reduced motion holds the camera and the Pal still.
  get('motion').onclick();run("win('cogcritter')");const at=run('[cam.x,cam.dist,cam.up].join()'),q=run('launchPose(team[0],pose(posedAlone(team[0]),0),2.2).join()');run('tickDuel(1)')
  assert(Math.abs(run('cam.dist')-at.split(',')[1])<1.5);assert.equal(run('launchPose(team[0],pose(posedAlone(team[0]),0),2.2).join()'),q);assert(banner().includes('calm'));get('motion').onclick()
- console.log('Victory moves, high five, saved rewards, skip, rematch, defeat and reduced motion passed')
+ console.log('Victory moves, close shot, ending, saved rewards, skip, rematch, defeat and reduced motion passed')
 })().catch(e=>{console.error(e);process.exit(1)})

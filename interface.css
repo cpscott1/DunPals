@@ -447,3 +447,18 @@ body:has(#winActions:not([hidden])) :is(#playbar,#hints,#msg){display:none!impor
 }
 #preferences>button{margin:3px 0}
 @media(max-width:860px){#playbar.duel #musicToggle{display:none}}
+/* Ending card */
+body:has(#endingCard:not([hidden])) :is(#guide,#hints,#map,#waypoint,#quest,#msg,#playbar,#compass,#interactPrompt,#petalAlert,#hud,#ko,footer:not(#endingCard footer)){display:none!important}
+#endingCard{position:absolute;inset:0;z-index:35;color:#fff;font:600 18px/1.4 system-ui;cursor:pointer}
+#endingCard[hidden]{display:none}
+#endingCard small{display:block;color:var(--mint);font:800 14px system-ui;letter-spacing:.16em;text-transform:uppercase}
+#endingCard h2{margin:6px 0 0;color:var(--gold);font:italic 900 clamp(26px,4.4vw,58px)/1.06 system-ui;letter-spacing:-.01em;text-shadow:0 3px 0 #1b1f45,0 6px 24px #0b173088}
+#endingCard header{position:absolute;inset:4.5% 0 auto;text-align:center;font:inherit;display:block}
+#endingCard header small{text-shadow:0 1px 4px #0b1730}
+#endingCard footer{display:block!important;position:absolute;inset:auto 0 3%;text-align:center;font:inherit;color:#fff;background:none;padding:0;width:auto;transform:none}
+#endingCard footer p{display:inline-block;margin:0 0 10px;padding:10px 22px;border-radius:16px;background:#0d243cf2;border:1px solid #8af7df80;font-size:20px}
+#endingCard footer p b{font:inherit;font-weight:900;-webkit-text-fill-color:currentColor;color:var(--gold);margin-right:8px}
+#endingCard footer div{display:flex;justify-content:center;gap:10px;margin-bottom:8px}
+#endingCard footer div span{padding:6px 14px;border-radius:12px;background:#0d243ce8;color:var(--t);font-weight:800;border:1px solid var(--t)}
+#endingCard footer .skip{display:inline-block;padding:4px 12px;border-radius:10px;background:#0d243ce0}
+#endingCard .skip{color:#e6f6ff;font:600 13px system-ui;letter-spacing:.04em;text-transform:none;text-shadow:0 1px 4px #0b1730}

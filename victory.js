@@ -1,5 +1,5 @@
 // Victory. The winning Pal shows off its own move. After a boss, the trainer runs in
-// for a high five. Rewards are saved before any of this plays, and Enter skips it.
+// for a close moment. Rewards are saved before any of this plays, and Enter skips it.
 let victory=null;
 const victoryTime=()=>victory?Math.max(0,clock-victory.at):null;
 const hopAt=(t,start,length,high)=>t>start&&t<start+length?high*S(Math.PI*(t-start)/length):0;
@@ -43,22 +43,10 @@ const winMoves={
    limbs:[[1,-.55*up-(.45+.4*beat)*dance,0,-.25*flat,1],[2,-.55*up-(.45-.4*beat)*dance,0,.25*flat,1],[5,.10*S(t*15)*dance,0,-.10*beat*dance,1]]}},
  cuddlecrown:t=>{const bow=smooth(t,1.55,1.85);return {spin:[.05*bow,0,2*smooth(t,.3,1.5)],hop:hopAt(t,.3,1.1,.2),limbs:[[2,-.2,0,1.2*smooth(t,.3,.6),1.1]]}}
 };
-// High five at 1.4 seconds, then a cheer together.
-function teamMove(id,t){
- const five=smooth(t,1.25,1.45)*(1-smooth(t,1.62,1.8)),ch=smooth(t,1.85,2.05),hop=hopAt(t,1.25,.45,.34)+(t>1.95?Math.max(0,S((t-1.95)*8.5))*.16:0),kind=rigs[id][0];
- if(kind==='wing'){const b=S(t*24)*smooth(t,1.2,1.5);return {hop:hop+.08,limbs:[[1,0,.2*b,-.35*b,1.25],[2,0,-.2*b,.35*b,1.25]]}}
- if(id==='slimebun'){const b=S(t*8.5)*ch;return {hop,tall:1+.16*S(t*17)*ch,wide:1-.09*S(t*17)*ch,spin:[0,.04*b,0],limbs:[[1,-1.45*five-.4*ch,0,0,1+.3*five],[2,-1.45*five-.4*ch,0,0,1+.3*five]]}}
- if(kind==='walk'){
-  // How high each Pal can raise its arms before the shoulders stretch.
-  const [reach,high,size]={cogcritter:[2.2,1.75,.25],puddleimp:[1.55,.85,.12],flufflelgolem:[1.5,.5,.15]}[id]||[1.6,.9,.15];
-  return {hop,limbs:[1,2].map(i=>[i,-reach*five-.3*ch,0,(i===1?-1:1)*(high+.25*S(t*17))*ch,1+size*Math.max(five,ch)])}
- }
- // Pals without hands nudge the trainer's palm with a nose, tail or flame.
- return {hop:hop*1.15,spin:[-.07*five-.04*ch,.03*S(t*8.5)*ch,0],limbs:[[5,-.2*five,0,.15*S(t*9)*ch,1+.1*five]]}
-}
 function winPose(p,bones,height){
  const t=victoryTime(),calm=still();
- const q=calm?{limbs:rigs[p.id][0]==='walk'&&p.id!=='slimebun'?both(-.3,.6):[]}:victory.team?teamMove(p.id,t):winMoves[p.id](t);
+ if(victory.team&&!calm)return closePose(p,bones);
+ const q=calm?{limbs:rigs[p.id][0]==='walk'&&p.id!=='slimebun'?both(-.3,.6):[]}:victory.team?{}:winMoves[p.id](t);
  for(const [i,rx,ry,rz,size=1] of q.limbs||[])swingLimb(p.id,bones,i,rx,ry,rz,size);
  if(q.tuck)for(let i=1;i<6;i++)swingLimb(p.id,bones,i,0,0,0,1-q.tuck);
  return bodyMotion(bones,0,1,q.spin||[0,0,0],q)
@@ -87,20 +75,19 @@ function victoryView(focal){
  const v=victory,t=victoryTime(),e=smooth(t,0,.75),mix=(a,b)=>a+(b-a)*e,narrow=Math.max(1,1.15/(width/height)),side=v.team?-.8:0;
  const pitch=mix(v.from.pitch,.2);cam.up=C(pitch);cam.down=S(pitch);
  cam.x=mix(v.from.x,v.p.x+side*cam.c);cam.z=mix(v.from.z,v.p.z-side*cam.s);
- cam.dist=mix(v.from.dist||8,(v.team?5.6:6)*narrow);cam.focus=mix(v.from.focus,(v.team?1.6:1.75)+v.p.y);
+ if(v.team)return closeCut(focal,narrow);
+ cam.dist=mix(v.from.dist||8,6*narrow);cam.focus=mix(v.from.focus,1.75+v.p.y);
  unit=focal/cam.dist
 }
 function winYaw(p){
- const v=victory,t=victoryTime(),e=still()?1:smooth(t,0,.35),face=cam.angle+.12,near=v.team&&!still()?-Math.PI/2*smooth(t,.4,.7)*(1-smooth(t,1.62,1.9)):0;
+ const v=victory,t=victoryTime(),e=still()?1:smooth(t,0,.35),face=cam.angle+.12,near=v.team&&!still()?-nuzzleTurn*smooth(t,.5,.9)*(1-smooth(t,2.3,2.6)*.7):0;
  return v.turn+Math.atan2(S(face-v.turn),C(face-v.turn))*e+near
 }
 function drawWinTrainer(){
- const v=victory,t=still()?9:victoryTime(),p=v.p,run=Math.max(0,Math.min(1,(t-.1)/1.05)),room=Math.max(1.45,bodyFront[p.id]+.65),off=-4.6+(4.6-room)*(1-(1-run)**1.4);
- const x=p.x+off*cam.c+.12*cam.s,z=p.z-off*cam.s+.12*cam.c,y=ground(x,z)?marketHeight(x,z):p.y,face=cam.angle;
- if(run<1&&readyModel(studioAssets[trainer+'Stride']))return lab.showHuman(trainer+'Stride',x,z,1.9,clock,face+Math.PI/2,y,t*11,1,1);
- const calm=still(),turn=smooth(t,1.65,1.95),cheer=!calm&&t>1.95?Math.max(0,S((t-1.95)*8.5))*.3:0;
- lab.showHuman(trainer,x,z,1.9,clock,face+(calm?.18:Math.PI/2*(1-turn)+.18*turn),y+(calm?0:hopAt(t,1.25,.45,.42)+cheer),0,0,0,
-  {id:trainer,age:.58*smooth(t,1.15,1.4),beat:calm?.8:t<1.7?smooth(t,1.15,1.4):.75+.25*S(t*8.5),tilt:calm?0:.4*S(t*8.5)})
+ if(!still())return closeTrainer();
+ // Reduced motion: both stand side by side, arms up.
+ const p=victory.p,room=Math.max(1.45,bodyFront[p.id]+.65),x=p.x-room*cam.c+.12*cam.s,z=p.z+room*cam.s+.12*cam.c,y=ground(x,z)?marketHeight(x,z):p.y;
+ lab.showHuman(trainer,x,z,1.9,clock,cam.angle+.18,y,0,0,0,{id:trainer,age:.58,beat:.8,tilt:0})
 }
 const winBurst={cogcritter:1.52,bonepup:1.62,mistkitty:1.6,gemmuncher:1.62,lanternwhisp:.8,puddleimp:1.02,flufflelgolem:1,slimebun:1.78,cuddlecrown:1.5};
 function drawVictory(){
@@ -120,9 +107,9 @@ function drawVictory(){
  const pop=victory.team?1.42:winBurst[p.id];
  if(pop&&t>pop&&t<pop+.75){
   // The Pal's own bits burst out: gems, droplets, cogs, dust or sparks.
-  const [x,y,s]=project(p.x-(victory.team?.75*cam.c:0),p.z+(victory.team?.75*cam.s:0),p.y+(victory.team?2.1:p.id==='flufflelgolem'||p.id==='slimebun'?.2:1.2)),a=t-pop,f=a/.75,{points,inner}=palStyles[p.id].bit,n=points*2;
-  if(s>0)for(let i=0,m=low?9:18;i<m;i++){
-   const h=Math.abs(S(i*12.99+3)*43.7)%1,low=p.id==='flufflelgolem'||p.id==='slimebun',w=p.id==='mistkitty'&&!victory.team?Math.PI*(1+(i+.5)/m):i*tau/m+h*.4,d=s*((victory.team?0:.95)+(.55+1.3*h)*(1-(1-f)**2)),r=s*(.09+.09*h)*(1-f*f),cx=x+d*C(w),cy=y+d*S(w)*(low&&!victory.team?.28:.8)+s*1.5*a*a;
+  const spot=victory.team?burstSpot():null,[x,y,s]=spot?project(...spot):project(p.x-(victory.team?.75*cam.c:0),p.z+(victory.team?.75*cam.s:0),p.y+(victory.team?2.1:p.id==='flufflelgolem'||p.id==='slimebun'?.2:1.2)),a=t-pop,f=a/.75,{points,inner}=palStyles[p.id].bit,n=points*2;
+  if(s>0)for(let i=0,m=low?9:spot?12:18;i<m;i++){
+   const h=Math.abs(S(i*12.99+3)*43.7)%1,low=p.id==='flufflelgolem'||p.id==='slimebun',w=p.id==='mistkitty'&&!victory.team?Math.PI*(1+(i+.5)/m):spot?-Math.PI*(i+.5)/m:i*tau/m+h*.4,d=s*((spot?.5:victory.team?0:.95)+(.55+1.3*h)*(1-(1-f)**2)),r=s*(.09+.09*h)*(1-f*f),cx=x+d*C(w),cy=y+d*S(w)*(low&&!victory.team?.28:.8)+s*1.5*a*a;
    ctx.globalAlpha=1-f*f;ctx.fillStyle=i%3?tint:'#ffffff';ctx.strokeStyle='#1b1f4555';ctx.lineWidth=1.5;ctx.beginPath();
    for(let j=0;j<n;j++){const g=j*tau/n+h*6+a*5*(h-.5),l=j%2?r*inner:r;ctx.lineTo(cx+l*C(g),cy+l*S(g))}
    ctx.closePath();ctx.fill();ctx.stroke()

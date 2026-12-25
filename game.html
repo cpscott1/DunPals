@@ -891,7 +891,9 @@ async function load([id,m]){
  if(m.pack)await fetchModel(id,m);
  m.vao=gl.createVertexArray();gl.bindVertexArray(m.vao);
  m.mesh.forEach((str,i)=>{
- let target=i===3?gl.ELEMENT_ARRAY_BUFFER:gl.ARRAY_BUFFER,bytes=unpack(str);
+ let target=i===3?gl.ELEMENT_ARRAY_BUFFER:gl.ARRAY_BUFFER,bytes=unpack(str);const full=bytes.length;
+ if(i===0)m.points=full/12;
+ if(i===3)bytes=withFar(id,m,bytes,m.points);
  const buffer=gl.createBuffer();gl.bindBuffer(target,buffer);gl.bufferData(target,bytes,gl.STATIC_DRAW);
  if(i===0&&(m.rig||Object.hasOwn(data,id))){
   let rig=m.rig?{joints:unpack(m.rig[0]),weights:new Float32Array(unpack(m.rig[1]).buffer)}:bindRig(id,m,new Float32Array(bytes.buffer));
@@ -901,7 +903,7 @@ async function load([id,m]){
   });
   gl.bindBuffer(target,buffer)
  }
- if(i<3){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,i===2?2:3,gl.FLOAT,false,0,0)}else m.count=bytes.length/(m.indexBytes||4)
+ if(i<3){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,i===2?2:3,gl.FLOAT,false,0,0)}else m.count=full/(m.indexBytes||4)
  });
  let img=new Image();img.src=m.tex;await img.decode();m.texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,m.texture);
  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);gl.generateMipmap(gl.TEXTURE_2D);
@@ -3126,7 +3128,7 @@ function step(dt){
  knockOut(p,true);return
  }
  }
- for(let q of particles){q.x+=q.dx*dt;q.y+=q.dy*dt;q.t-=dt}particles=particles.filter(q=>q.t>0);
+ for(let q of particles){q.x+=q.dx*dt;q.y+=q.dy*dt;q.t-=dt}if(particles.length)particles=particles.filter(q=>q.t>0);
  cx+=(a.x-cx)*dt*5;cz+=(a.z-cz)*dt*5;
  if(exploring){
   const next=delivery(routeTime+dt);
@@ -3394,7 +3396,7 @@ function render(){
   gl.uniformMatrix4fv(u('bones[0]'),false,identityBones);
   gl.vertexAttrib4f(3,0,0,0,0);gl.vertexAttrib4f(4,1,0,0,0);
   gl.uniform1f(u('yaw'),yaw);gl.uniform1f(u('flash'),0);
-  gl.drawElements(gl.TRIANGLES,m.count,m.indexBytes===2?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT,0)
+  drawModel(m,farAway(x,z))
  }
  gl.uniform1i(u('plazaMesh'),0);gl.uniform1i(u('actor'),1);gl.uniform1i(u('hallMesh'),0);
  if(seeThrough())beginActors();else if(!ending){gl.clear(gl.DEPTH_BUFFER_BIT);fountainDepth()}
@@ -3459,7 +3461,7 @@ function render(){
 
  gl.uniform1f(u('yaw'),dummy?-.35+(still()?0:.28*S((1-a.hit/.26)*tau)*a.hit/.26):!$('home').hidden&&!demo?-.24+.22*S(clock*.95):duelYaw(a));
  gl.uniform1f(u('flash'),hitLight(a));
- gl.drawElements(gl.TRIANGLES,m.count,m.indexBytes===2?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT,0);
+ drawModel(m,a!==team[0]&&farAway(a.x,a.z));
  if(a.following)drawOutline(m)
  }
  if(ending||seeThrough())endActors();

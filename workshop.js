@@ -490,7 +490,7 @@ const lab=(()=>{
   gl.vertexAttrib4f(3,0,0,0,0);gl.vertexAttrib4f(4,1,0,0,0);
   gl.uniform1f(u('yaw'),yaw);gl.uniform1f(u('flash'),0);
   if(m===studioAssets.mentor)gl.uniform1i(u('branded'),1);
-  gl.drawElements(gl.TRIANGLES,m.count,m.indexBytes===2?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT,0);
+  drawModel(m,farAway(x,z));
   if(outlineNext)drawOutline(m);
   if(m===studioAssets.mentor)gl.uniform1i(u('branded'),0)
  }

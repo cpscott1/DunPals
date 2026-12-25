@@ -439,6 +439,13 @@ Cam asked for a character who loads the Courier and a building that explains the
 - **Change:** The lumpy parcels that came fused into the building are gone. `PostStock` fills the eight cubbies with lighter copies of the approved seal and ribbon parcels, drawn as one model. No new generation.
 - **Evidence:** Viewed close up and from nine chat angles.
 
+### Volume 12 audit, first pass
+
+- **Date / build:** December 25, 2026, `feature/living-world`
+- **Change:** Models more than 7 units from the player (4.5 in Low) draw a lighter triangle list over the same points and paint (`distance.js`). The post office shelf dropped from 12,194 to 5,960 triangles, with shading baked into the wood and two recolored ribbons.
+- **Evidence:** About 30 percent fewer triangles at every island. Before and after screenshots match. `verify-distance.cjs` checks every far shape against its model.
+- **Open issue or idea:** Compressed textures, freeing distant islands, timed battle hits, height haze and beacon light. No frame rate has been measured on a school Chromebook.
+
 ### New entry template
 
 - **Date / build:**

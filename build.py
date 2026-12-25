@@ -216,7 +216,7 @@ hall=assets.pop('beacon')
 from hall_roof import repair_roof
 repair_roof(hall)
 assert template.count('/*HALL*/')==1
-template=template.replace('/*RESIDENTS*/',(here/'residents.js').read_text()+(here/'orchard.js').read_text()+(here/'ore.js').read_text()+(here/'stargaze.js').read_text()+(here/'icehop.js').read_text()+(here/'launch.js').read_text()+(here/'palstyles.js').read_text()+(here/'knockout.js').read_text()+(here/'windup.js').read_text()+(here/'strikes.js').read_text()+(here/'victory.js').read_text()+(here/'showstoppers.js').read_text()+(here/'seethrough.js').read_text()+(here/'finale.js').read_text()+(here/'parcels.js').read_text())
+template=template.replace('/*RESIDENTS*/',(here/'residents.js').read_text()+(here/'orchard.js').read_text()+(here/'ore.js').read_text()+(here/'stargaze.js').read_text()+(here/'icehop.js').read_text()+(here/'launch.js').read_text()+(here/'palstyles.js').read_text()+(here/'knockout.js').read_text()+(here/'windup.js').read_text()+(here/'strikes.js').read_text()+(here/'victory.js').read_text()+(here/'showstoppers.js').read_text()+(here/'seethrough.js').read_text()+(here/'finale.js').read_text()+(here/'parcels.js').read_text()+(here/'distance.js').read_text())
 for portrait in (here/'art/portraits').glob('*.jpg'):
     template=template.replace('/*portrait-'+portrait.stem+'*/',encode(portrait.read_bytes()))
 assert '/*portrait-' not in template,'Missing resident portrait'

@@ -943,7 +943,7 @@ function stepTrial(dt){
  t.seconds=Math.max(0,t.seconds-dt);
  for(const p of team)for(const key of ['attack','hit','veil','shell','burn','cd'])p[key]=Math.max(0,(p[key]||0)-dt);
  for(const q of particles){q.x+=q.dx*dt;q.y+=q.dy*dt;q.t-=dt}
- particles=particles.filter(q=>q.t>0);
+ if(particles.length)particles=particles.filter(q=>q.t>0);
  if(t.sky&&t.passed&&(t.celebrate-=dt)<=0)return endTrial();
  if(t.spar)return stepSpar(t,a,b,dt);
  if(a.ultimateQueued&&!a.cd)practiceHit(2);

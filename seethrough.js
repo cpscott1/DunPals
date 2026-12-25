@@ -36,7 +36,7 @@ function veilScenery(m,x,y,z,h,yaw){
   gl.uniform3f(u('origin'),(m.hi[0]+m.lo[0])/2,m.lo[1],(m.hi[2]+m.lo[2])/2);gl.uniform3f(u('base'),x-cam.x,y,z-cam.z);
   gl.uniform1f(u('scale'),h);gl.uniform1f(u('modelHeight'),H);gl.uniformMatrix4fv(u('bones[0]'),false,identityBones);
   gl.vertexAttrib4f(3,0,0,0,0);gl.vertexAttrib4f(4,1,0,0,0);gl.uniform1f(u('yaw'),yaw);gl.uniform1f(u('flash'),0);
-  gl.drawElements(gl.TRIANGLES,m.count,m.indexBytes===2?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT,0)
+  drawModel(m,farAway(x,z))
  };
  veilQueue.push([show,1-.76*ease]);
  return true
@@ -56,7 +56,7 @@ function beginActors(){
 function drawOutline(m){
  // The flag can be left on from the last frame before a chat or the ending begins.
  if(!outlineOn||!seeThrough())return;
- const paint=()=>gl.drawElements(gl.TRIANGLES,m.count,m.indexBytes===2?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT,0);
+ const paint=()=>drawModel(m,true);
  gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.CONSTANT_ALPHA,gl.ONE_MINUS_CONSTANT_ALPHA,gl.CONSTANT_ALPHA,gl.ONE_MINUS_CONSTANT_ALPHA);
  gl.depthFunc(gl.GREATER);gl.depthMask(false);gl.stencilFunc(gl.EQUAL,0,255);gl.stencilOp(gl.KEEP,gl.KEEP,gl.INCR);
  gl.blendColor(0,0,0,.62);gl.uniform4f(u('outline'),.10,.52,.56,1);gl.uniform2f(u('outlineShape'),0,.22);paint();

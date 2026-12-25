@@ -76,7 +76,7 @@ const lab=(()=>{
  }
  function shieldPanel(row){
   const code='<pre class="program">'+('if damage '+(op||'?')+' '+(limit||'?')+':').replace('<','&lt;')+'<br>    activate_shield()</pre>';
-  if(result==='passed')return '<p class="note">✓ All four tests passed · Emergency Shield equipped</p>'+code+'<p>This is a conditional. The shield runs only when the test is true. In battle, a hit that would bring your Pal to 75 or more turns it on. It absorbs up to 15 damage, once per battle.</p><p class="note">Try in Battle leaves the workshop and opens the Battle Arena.</p>'+row(button('fight','Try in Battle','primary')+button('inside','Back to workshop'));
+  if(result==='passed')return '<p class="note">✓ All four tests passed · Emergency Shield equipped</p>'+code+'<p>This is a conditional. The shield runs only when the test is true. In battle, a hit that would bring your Pal to 75 or more turns it on. It absorbs up to 15 damage, once per battle.</p><p class="note">Try in Battle leaves the workshop and opens the Rift Rumble.</p>'+row(button('fight','Try in Battle','primary')+button('inside','Back to workshop'));
   const choice=(id,label,selected)=>button(id,(selected?'✓ ':'')+label,selected?'chosen':'',testing);
   return '<p class="labPrompt"><strong>Mr. Cam</strong> Cog loses a life at 100 damage. Turn on his shield at 75 or higher. Once the rule works, your own Pal gets it too.</p>'+
    code+
@@ -272,7 +272,6 @@ const lab=(()=>{
   if(room===-1&&Math.hypot((e.clientX-x)/r,(e.clientY-y)/(r*.55))<1.7)act('hatch');
   else if(room===-2&&Math.abs(e.clientX-width/2)<unit*2.5)act('inside')
  };
- $('workshop').onclick=enter;
  function key(e){
   if(e.repeat){if(e.code==='Enter')e.preventDefault();return}
   if(e.code==='Tab')tabbed=true;

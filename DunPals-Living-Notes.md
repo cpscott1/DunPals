@@ -459,6 +459,15 @@ Cam asked for a character who loads the Courier and a building that explains the
 - **Evidence:** After visiting the islands and returning to the Court, texture memory was 374 MB before and 242 MB after. At Frostveil it was 357 MB before and 178 MB after. Side by side pictures match. `verify-distance.cjs` covers the rules.
 - **Open issue or idea:** The single-file version still loads every texture at full size. All 11 Pals stay loaded, about 60 MB.
 
+### 2026-12-25 Title screen with live scenes
+
+- Cam picked the mix of designs A and C. The highlighted button chooses a live scene drawn from the real game world.
+- Buttons: Start Adventure (Continue Adventure with a save), Rift Rumble (was Battle Arena), Workshop with Coming Soon. The title button for the workshop is closed. Mr. Cam's Workshop inside the adventure stays open, because the demo ending needs the shield.
+- Code: `titlescreen.js`, the title section at the end of `interface.css`, and `verify-title.cjs`. Lettering: small copies of Kanit in `art/fonts` (SIL Open Font License).
+- Low quality, reduced motion and slow computers hold one still picture of the scene.
+- Touch: the first tap shows a mode, the second starts it.
+- Not tested yet on a real Chromebook or tablet.
+
 ### New entry template
 
 - **Date / build:**

@@ -1,4 +1,5 @@
-<main id="home">
+<canvas id="titleFade" width="1" height="1" hidden aria-hidden="true"></canvas>
+<main id="home" data-scene="adventure">
  <section id="trainers" hidden aria-label="Trainer selection">
   <small>DUNPALS  /  THE FOUR BEACONS</small>
   <h2>Choose your trainer</h2>
@@ -10,10 +11,11 @@
  <div id="trainerCaption" hidden><button id="priorTrainer" aria-label="Previous trainer">‹</button><strong id="trainerLabel" aria-live="polite"></strong><button id="nextTrainer" aria-label="Next trainer">›</button></div>
  <div class="launch" id="launchMenu">
   <div class="title"><h1 class="logo"><img src="data:image/webp;base64,/*WORDMARK*/" alt="DunPals: The Four Beacons"></h1></div>
-  <div class="playerRow"><button id="switchTrainer"></button><button id="newPlayer">New player</button></div>
-  <button disabled id="tour"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13"/><path d="M23 8l-4 11-11 5 5-11zM13 13l6 6"/></svg><span><span id="tourLabel">Start Adventure</span><small id="previewGoal">Meet Lyra in Sunspire Court</small></span></button>
-  <button disabled id="workshop"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="5" width="28" height="20" rx="4"/><path d="M11 10l-5 5 5 5m10-10 5 5-5 5M18 10l-4 10M11 29h10"/></svg><span>Workshop<small id="learn">Code a shield with Mr. Cam</small></span></button>
-  <button disabled id="start"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2l12 5v8q0 9-12 15Q4 24 4 15V7zM16 8l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/></svg><span>Battle Arena<small>Quick match against a rival</small></span></button>
+  <button disabled id="tour"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 2 36 17 24 46 12 17Z" fill="#fff"/><path d="M24 2 12 17 24 21Z" fill="#c9fff0"/><path d="M24 2 36 17 24 21Z" fill="#7ff0d6"/><path d="M12 17 24 21V46Z" fill="#48d3b8"/><path d="M36 17 24 21V46Z" fill="#1fa892"/><path d="M4 12l4 3M44 12l-4 3M3 25h5M45 25h-5" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg><span><span id="tourLabel">Start Adventure</span><small id="previewGoal">Find your first Pal with Mr. Cam</small></span></button>
+  <button disabled id="start"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 0l4.500 12L39 4l-3 13 12-1-10 8 10 8-12-1 3 13-10.500-8L24 48l-4.500-12L9 44l3-13-12 1 10-8L0 16l12 1L9 4l10.500 8z" fill="#ff6b4a"/><path d="M24 9l3 8 8-4-3 8 8 3-8 3 3 8-8-4-3 8-3-8-8 4 3-8-8-3 8-3-3-8 8 4z" fill="#ffd23f"/><path d="M27 12 16 26h7l-3 11 12-15h-7z" fill="#fff"/></svg><span>Rift Rumble<small>Quick match against a rival</small></span></button>
+  <button id="workshop" aria-disabled="true"><svg viewBox="0 0 48 48" aria-hidden="true"><path class="gear" d="M20 3h8l1.400 5.400 4.600 1.900 4.800-2.800 5.700 5.700-2.800 4.800 1.900 4.600L48 24l-4.400 1.400-1.900 4.600 2.800 4.800-5.700 5.700-4.800-2.800-4.600 1.900L28 45h-8l-1.400-5.400-4.600-1.900-4.800 2.800-5.700-5.700 2.800-4.800L4.400 25.400 0 24l4.400-1.400 1.900-4.600-2.800-4.800 5.700-5.700 4.800 2.800 4.600-1.900z"/><rect x="15" y="22" width="18" height="14" rx="3" fill="#22344f"/><path d="M18.500 22v-4a5.500 5.500 0 0 1 11 0v4" fill="none" stroke="#22344f" stroke-width="3.400"/></svg><span>Workshop<small id="learn">Still being built. Check back soon!</small></span><em>Coming Soon</em></button>
+  <div class="playerRow"><img id="whoFace" alt=""><button id="switchTrainer"></button><button id="changePal" hidden>Change Pal</button><button id="newPlayer">New player</button></div>
+  <p class="menuKeys" aria-hidden="true"><span class="swap"><kbd>← →</kbd>Switch Pal</span><span><kbd>↑ ↓</kbd>Choose</span><span><kbd>Enter</kbd>Select</span></p>
  </div>
  <section id="opening" hidden aria-live="polite">
   <small id="chapter"></small>
@@ -26,7 +28,7 @@
   <button id="advance"></button>
   <button id="skipStory">Skip story</button><button id="leaveStory">Back to menu</button>
  </section>
- <section class="roster" id="palRoster"><small id="palIndex">Choose your DunPal</small><div><button id="prevPal" aria-label="Previous DunPal">‹</button><select aria-label="Fighter" id="pick"></select><button id="nextPal" aria-label="Next DunPal">›</button></div><div id="trait"></div><button id="changePal" hidden>Change companion</button></section>
+ <section class="roster" id="palRoster"><small id="palIndex">Choose your DunPal</small><div><button id="prevPal" aria-label="Previous DunPal">‹</button><select aria-label="Fighter" id="pick"></select><button id="nextPal" aria-label="Next DunPal">›</button></div><div id="trait"></div></section>
  <p id="touchNote">DunPals needs a keyboard. On a touch screen, connect one to play.</p>
 </main>
 <nav id="playbar"><span id="coins" hidden></span><button id="quests" hidden>Quests · Q</button><button id="musicToggle" aria-pressed="false">♫ Music off</button><button id="soundToggle" aria-pressed="true">Sound on</button><button id="prefs">Settings</button></nav>

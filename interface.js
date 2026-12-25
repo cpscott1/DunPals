@@ -197,7 +197,10 @@ function trainerMenu(open){
  $('launchMenu').hidden=$('palRoster').hidden=$('prefs').hidden=open;
  $('cancelTrainer').hidden=!trainer;
  if(open)previewChoice(trainer||previewTrainer);
- else setLabel('switchTrainer',trainerName(trainer)+'  ·  Change trainer');
+ else{
+  setLabel('switchTrainer',trainerName(trainer)+'  ·  Change trainer');
+  $('whoFace').src=$('trainer-'+trainer).querySelector?.('img')?.src||''
+ }
 }
 for(const n of trainers)$('trainer-'+n).onclick=()=>previewChoice(n);
 $('switchTrainer').onclick=()=>trainerMenu(true);
@@ -222,7 +225,6 @@ function showMode(home){
   if(!openingStep)trainerMenu(!trainer);
   setLabel('tourLabel',hasJourney()?'Continue Adventure':'Start Adventure');
   setLabel('previewGoal',hasJourney()?(savedPal()?names[savedPal()]+' · ':'')+countLit()+' of 4 beacons restored':'Find your first Pal with Mr. Cam');
-  setLabel('learn',progress.has('shield-v1')?'Shield equipped · Train Cog':'Code a shield with Mr. Cam');
   $('changePal').hidden=!hasJourney()||!!openingStep;
   setLabel('palIndex',(hasJourney()?'Arena fighter':'Your DunPal')+'  ·  '+(ids.indexOf(pick.value)+1)+' / '+ids.length);
   setLabel('trait',abilities[pick.value][0]);

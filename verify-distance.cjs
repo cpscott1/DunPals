@@ -21,7 +21,7 @@ for(const [id,[points,triangles,list]] of Object.entries(farShapes)){
 console.log(Object.keys(farShapes).length,'far shapes match their models,',before,'triangles drawn as',after)
 {
  // Sharp textures follow the player, and rest again when a model is out of reach.
- const run=(on,x,z,h)=>new Function('exploring','ending','conversationFocus','lab','team','env','unpack','x','z','h',src+';return closeBy(x,z,h)')(on,null,null,{active:false},[{x:0,z:0}],{low:false},unpack,x,z,h);
+ const run=(on,x,z,h)=>new Function('titleOn','exploring','ending','conversationFocus','lab','team','env','unpack','x','z','h',src+';return closeBy(x,z,h)')(()=>false,on,null,null,{active:false},[{x:0,z:0}],{low:false},unpack,x,z,h);
  assert(run(true,8,0,1.6)&&!run(true,11,0,1.6),'people sharpen within about 9 steps');
  assert(run(true,17,0,7.5)&&!run(true,19,0,7.5),'buildings sharpen within 18 steps');
  assert(run(false,60,0,1.6),'battles and menus always use sharp textures');

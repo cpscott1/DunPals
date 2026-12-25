@@ -748,7 +748,7 @@ function pose(a,t){
  const [kind,hip,sh,arm,neck,stride]=rigs[a.id],phase=a.phase||0,run=a.motion||0;
  const cycle=Math.sin(phase)*run,beat=Math.abs(Math.cos(phase))*run;
  // Deck height is terrain, not a jump. Only the companion's own lift tucks its feet.
- const air=a.following?Math.min(1,(a.lift||0)/1.5):Math.min(1,Math.max(0,a.y*4)),duck=a.brace??(a.guard?1:0);
+ const onFoot=a.following||a.onFoot,air=onFoot?Math.min(1,(a.lift||0)/1.5):Math.min(1,Math.max(0,a.y*4)),duck=a.brace??(a.guard?1:0);
  // Stun length and recoil amplitude are independent, including Echo Howl.
  const hit=ramp(a.hit,0,.26);
  const quiet=typeof still==='function'&&still();
@@ -761,7 +761,7 @@ function pose(a,t){
  let rise=float?.11+.043*Math.sin(t*4):beat*(hop?.095:.035);
  const time=signatureTime(a);
  let bow=0,spin=0,lean=0,lift=0,arms=0,headTilt=0,kick=0;
- if(a.following){
+ if(onFoot){
   const bank=a.bank||0,drive=run*(1-air);
   const landing=Math.sin(Math.PI*(a.landing||0)/.22)**2;
   const bound=hop||a.id==='slimebun';
@@ -2492,10 +2492,13 @@ function makeLand(stage){
    fx=3;sceneryMesh('MarketSilks',0,0);fx=0;
    regionalProps.push(['OrchardBench',4.36,.36,-2.25,.71,.04]);
    solid(4.36,-2.25,.02,.44,.29);
-   crate(sunChest.x,sunChest.z);
+   // The Sunspire chest is a trunk from the post office. It keeps the old crate's footprint.
+   crateBases.push([sunChest.x,sunChest.z]);solid(sunChest.x,sunChest.z,.015,.345,.32);
    // Sunspire Post, and the low wall round the open side of its terrace.
    solid(postAt.x,postAt.z-.2,.04,1.13,1.12);
    for(let k=0;k<=30;k++){const q=postPlot.from+(postPlot.to-postPlot.from)*k/30;solid(postPlot.x+postPlot.wall*C(q),postPlot.z+postPlot.wall*S(q),.13)}
+   solid(postBoxAt.x,postBoxAt.z,.27);
+   // The lift is not solid: players pass over it on the way to the workshop door.
    // The lantern at its end stands close to the bridge. Nobody squeezes between them.
    for(const [x,z] of [[11.45,-2.5],[11.6,-2.25],[11.7,-2]])solid(x,z,.12);
    for(const s of [-1,1]){
@@ -3355,7 +3358,7 @@ function render(){
  drawValve();drawOrchard();drawOre();drawScope();drawIce();drawPost();
  gl.uniform1i(u('land'),0);
  const fighting=(playing||victory)&&!exploring&&!demo&&!trialState;
- for(const [model,x,y,z,h,yaw] of [[studioAssets.ClockWorkshop,workshopSite.x,.08,workshopSite.z,studioAssets.ClockWorkshop.worldHeight,workshopSite.yaw],[guild,-3.99,.08,-4.17,4.09,0],[merchant,5.08,.36,-3.27,2.2,0],[studioAssets.PostOffice,postAt.x,-.07,postAt.z,postAt.h,0],[fountain,spring.x,.055,spring.z,spring.h,0],...roads.map(({u,v})=>[bridge,11*u,bridge.lo[1],11*v,bridge.hi[1]-bridge.lo[1],v?Math.PI/2:0]),...outer.map(i=>{const m=buildings[houses[i]],p=halls[i];return [m,p.x,.064,p.z-.39,m.hi[1]-m.lo[1],rotations[i]]}),...plantings,...regionalProps,...landDetails,...bloomModels()]){
+ for(const [model,x,y,z,h,yaw] of [[studioAssets.ClockWorkshop,workshopSite.x,.08,workshopSite.z,studioAssets.ClockWorkshop.worldHeight,workshopSite.yaw],[guild,-3.99,.08,-4.17,4.09,0],[merchant,5.08,.36,-3.27,2.2,0],[studioAssets.PostOffice,postAt.x,-.07,postAt.z,postAt.h,0],[studioAssets.PostTrunk,sunChest.x,.02,sunChest.z,.55,-1.3],[fountain,spring.x,.055,spring.z,spring.h,0],...roads.map(({u,v})=>[bridge,11*u,bridge.lo[1],11*v,bridge.hi[1]-bridge.lo[1],v?Math.PI/2:0]),...outer.map(i=>{const m=buildings[houses[i]],p=halls[i];return [m,p.x,.064,p.z-.39,m.hi[1]-m.lo[1],rotations[i]]}),...plantings,...postScenery(),...regionalProps,...landDetails,...bloomModels()]){
   if(model!==fountain&&(openingStep==='selection'||!$('launchMenu').hidden)&&!$('home').hidden&&z>1&&Math.abs(x)<8)continue;
   const m=typeof model==='string'?grove[model]:model;
   if(typeof model==='string'&&Math.hypot(cam.x-x,cam.z-z)>(env.low?15:36))continue;
@@ -3372,7 +3375,7 @@ function render(){
    if(front>.9&&Math.abs(dx*cam.c-dz*cam.s)<1.18+h*.18&&y+h>front*cam.down/cam.up)continue;
   }
   // Hide the near roof when the camera looks through it toward the plaza.
-  if(seeThrough()&&veilScenery(m,x,y,z,h,yaw))continue;
+  if(seeThrough()&&!isPostProp(m)&&veilScenery(m,x,y,z,h,yaw))continue;
   if(ending&&endingHides(m,x,y,z,h))continue;
   if(exploring&&!seeThrough()&&!ending&&!cam.classic&&(m===guild||m===studioAssets.ClockWorkshop)){
    const dx=x-cam.x,dz=z-cam.z;
@@ -3585,6 +3588,8 @@ function readyModel(m){
  }
  // Skipped scenery stays out of the picture until a quiet retry brings it back.
  if(m.missing)return false;
+ // Scenery seen across the sky on another island appears when it arrives. It never pauses the game.
+ if(playing&&exploring&&packRegions.includes(packArea(m))&&packArea(m)!==packRegions[district(team[0].x,team[0].z)]){m.early=true;return false}
  pendingModels.add(m);
  return false
 }

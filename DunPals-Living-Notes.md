@@ -412,6 +412,10 @@ Cam asked for a character who loads the Courier and a building that explains the
 - Otto lifts each parcel with both hands (two-bone reach to the parcel) and sets it on the Courier. The brass lift beside the workshop lowers it out of sight.
 - Otto explains the route as a loop that runs while there are parcels on the shelf.
 - The first parcel dock was made of plain shapes and stood too close to the market. It is now a proper post office on its own paved shoulder of the island, past the market. The building was made in Meshy from art/post/post-office-concept.png (approved by Cam, task in art/post/PostOffice-job.json). Its hanging sign was turned to face the plaza on an added crossbar, and the scan was reduced to 14,000 triangles with its painting rebaked.
+- The trunk, two parcels, post box and workshop lift are Meshy models too, cut from one approved sheet (art/post/props-concept.jpg, tasks in art/post/props-jobs.json). The lift is split into a frame and a platform so the platform can sink. postScenery() lists them for the scenery pass, and the three parcels take turns.
+- The Sunspire chest beside the lift was a plain crate. It is now the same trunk, a little larger, with the same spot, reward and collision.
+- The Courier walks like a Bone Pup that follows a trainer: onFoot stops raised ground from reading as a jump, steps match distance, he speeds up and slows down, steps through his turns, and the parcel rides on his moving back (onHisBack). A parcel still downloading is replaced by the trunk, so the game never pauses for one.
+- Scenery on another island never opens the loading screen (readyModel). It appears when it has downloaded.
 - postPlot and postRim in parcels.js give the shape of the new ground. ground() includes it only while exploring, so the battle court is unchanged.
 - drawOutline() now checks seeThrough(). Before, the teal outline could stay on during a chat.
 - The laurel behind the market made room for the dock. If the Courier meets the trainer nose to nose he waits a moment, then squeezes past.

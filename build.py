@@ -231,7 +231,9 @@ for n,t,b,v in cast_report:
           len(json.dumps(model).encode()),'bytes', 'OVER 10k' if t>10000 else '')
 # Otto is a finished in-game model: his own mesh, rig and painting, made from npc/otto-postmaster.png.
 workshopModels['Otto']=json.loads((here/'npc'/'Otto.json').read_text())
-workshopModels['PostOffice']=json.loads((here/'art'/'post'/'PostOffice.json').read_text())
+# The post office and its props. Concept pictures and Meshy task ids sit beside them.
+for name in 'PostOffice PostTrunk PostSeal PostRibbon PostBox LiftFrame LiftPlate'.split():
+    workshopModels[name]=json.loads((here/'art'/'post'/(name+'.json')).read_text())
 template=template.replace('/*STUDIO*/',(here/'workshop.js').read_text()).replace('/*STUDIO_CSS*/',(here/'workshop.css').read_text()).replace('/*MODELS*/',json.dumps(workshopModels))
 grove.update({n:assets.pop(n) for n in props})
 template=template.replace('/*ISLAND_DATA*/',pack(sites,'landmark keeper pal item hint relics'))

@@ -17,6 +17,7 @@ function onPlot(x,z){
 const onPostPlot=(x,z)=>exploring&&onPlot(x,z);
 // Flower beds and saplings stay off the lift and the terrace.
 function postLawn(x,z){return Math.hypot(x-parcelLift.x,z-parcelLift.z)>.8&&!(x>6.5&&z<-1.9&&z>-7.6)}
+const postBoxAt={x:11.5,z:-4.1,yaw:-.3};
 let postMeshes=null;
 function buildPost(){
  const plaster=[.95,.89,.76],timber=[.36,.21,.13],tealD=[.09,.26,.27],brass=[.95,.71,.27],red=[.80,.24,.18],cream=[.98,.94,.84],strap=[.93,.82,.58],navy=[.10,.17,.28],dark=[.16,.12,.11];
@@ -59,23 +60,13 @@ function buildPost(){
   const N=20,{from:a0,to:a1,wall:R}=postPlot;for(let i=0;i<N;i++){const q=a0+(a1-a0)*(i+.5)/N,L=R*(a1-a0)/N;bx(v,cx+R*Math.cos(q),.17,cz+R*Math.sin(q),.17,.32,L*1.03,pale.map(k=>k*(.88+.1*J(i+90))),0,-q,.02);bx(v,cx+R*Math.cos(q),.35,cz+R*Math.sin(q),.23,.05,L*1.05,gold,0,-q,.01)}
   for(const q of [a0,a1]){const x=cx+R*Math.cos(q),z=cz+R*Math.sin(q);cyl(v,x,0,z,.23,.19,.16,navy,8);cyl(v,x,.16,z,.17,.12,.42,tealL,8);cyl(v,x,.58,z,.18,.18,.05,gold,8);cyl(v,x,.63,z,.11,.13,.22,[.62,.97,.88],8);cyl(v,x,.85,z,.21,.05,.16,tealD,8);cyl(v,x,1.01,z,.045,.01,.10,gold,8)}
  });
- // A square brass collar with a dark shaft, and the plate that rides in it.
- parts.collar=propMesh((_,v)=>{for(const s of [-1,1]){bx(v,s*.33,.03,0,.08,.07,.74,brass);bx(v,0,.03,s*.33,.74,.07,.08,brass);for(const q of [-1,1])bx(v,s*.33,.06,q*.33,.12,.08,.12,timber)}quad(v,[-.3,.014,-.3],[.3,.014,-.3],[.3,.014,.3],[-.3,.014,.3],dark,[0,1,0]);
-  bx(v,.33,.42,-.33,.06,.8,.06,timber);bx(v,.33,.86,-.33,.34,.24,.05,plaster,0,.35);envelope(v,.342,.86,-.29,.24)});
- parts.plate=propMesh((_,v)=>{bx(v,0,-.03,0,.56,.05,.56,timber);for(let i=0;i<4;i++)bx(v,-.2+i*.133,.0,0,.11,.025,.54,[.55,.36,.22])});
- // The travelling parcel. One turned copy per small step of angle, made when first needed.
- const looks=[[.58,.34,.19],[.74,.50,.29],[.47,.26,.20]],turned=new Map();
- parts.box=(look,yaw)=>{
-  const step=((Math.round(yaw/tau*2*40)%40)+40)%40,key=look*40+step;
-  if(!turned.has(key))turned.set(key,propMesh((_,v)=>{const w=[];bx(w,0,.185,0,.44,.37,.40,looks[look],0,0,.03);bx(w,0,.255,0,.455,.02,.415,timber);for(const s of [-1,1]){bx(w,s*.12,.185,0,.05,.385,.42,strap,0,0,.008);bx(w,s*.12,.25,.212,.045,.06,.02,brass)}
-   const a=step*Math.PI/40,c=C(a),s=S(a);for(let i=0;i<w.length;i+=7)v.push(w[i]*c+w[i+2]*s,w[i+1],-w[i]*s+w[i+2]*c,w[i+3],w[i+4],w[i+5],w[i+6])}));
-  return turned.get(key)
- };
+ // The dark shaft the lift platform sinks into.
+ parts.shaft=propMesh((_,v)=>quad(v,[-.36,.04,-.36],[.36,.04,-.36],[.36,.04,.36],[-.36,.04,.36],dark,[0,1,0]));
  return parts
 }
-// The road between the dock and the lift, as evenly spaced points.
+// The road from the post office to the lift. It hugs the low edge of the market ramp, clear of the bridge wall.
 const courierRoad=(()=>{
- let p=[[9.82,-3.88],[9.8,-2.7],[7.6,-2.75],[6.3,-1],[4.6,-.3],[4.7,.75],[5.46,1.5]];
+ let p=[[9.82,-3.88],[9.8,-2.7],[7.5,-2.85],[6.68,-2.3],[6.72,-.6],[6.3,.15],[4.75,-.05],[4.65,.8],[5.46,1.5]];
  for(let k=0;k<4;k++){const q=[p[0]];for(let i=0;i+1<p.length;i++){const [a,b]=[p[i],p[i+1]];q.push([a[0]*.75+b[0]*.25,a[1]*.75+b[1]*.25],[a[0]*.25+b[0]*.75,a[1]*.25+b[1]*.75])}q.push(p.at(-1));p=q}
  const d=[0];for(let i=1;i<p.length;i++)d.push(d[i-1]+Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]));
  return {length:d.at(-1),at(f){const s=Math.max(0,Math.min(1,f))*d.at(-1);let i=1;while(i<d.length-1&&d[i]<s)i++;const k=(s-d[i-1])/(d[i]-d[i-1]);return [p[i-1][0]+(p[i][0]-p[i-1][0])*k,p[i-1][1]+(p[i][1]-p[i-1][1])*k]}}
@@ -84,26 +75,50 @@ const courierRoad=(()=>{
 const postTimes={load:4,road:courierRoad.length/1.25,drop:2.6},courierLap=postTimes.load+2*postTimes.road+postTimes.drop;
 const roadYaw=f=>{const a=courierRoad.at(f-.02),b=courierRoad.at(f+.02);return Math.atan2(b[0]-a[0],b[1]-a[1])};
 const backHeight=.605;
+// He builds up to his trot, holds it, and slows down again. Returns distance covered and speed, both 0 to 1.
+const trotEase=.1;
+function trot(k){
+ k=Math.max(0,Math.min(1,k));const e=trotEase,f=k<e?k*k/(2*e):k>1-e?1-e-(1-k)*(1-k)/(2*e):k-e/2;
+ return [f/(1-e),Math.min(1,k/e,(1-k)/e)]
+}
+// Steps match the ground he covers, using the same stride as a Bone Pup that follows a trainer.
+const stepsFor=metres=>metres*2*Math.PI/1.08,turnSteps=2*Math.PI*1.5;
+// Height under his front and back feet. The difference tips him on the ramps.
+const footing=(x,z,yaw)=>{const s=Math.sin(yaw)*.2,c=Math.cos(yaw)*.2;return [marketHeight(x+s,z+c),marketHeight(x-s,z-c)]};
+// Where the parcel rides, carried by his moving body so the two never drift apart.
+function onHisBack(p){
+ const m=p.pose(p,pose(p,clock)),h=adventurePalHeight,b=backHeight/h,ahead=h*(m[6]*b+m[14]);
+ return {x:p.x+ahead*S(p.yaw),z:p.z+ahead*C(p.yaw),y:p.y+h*(m[5]*b+m[13]),yaw:p.yaw}
+}
 function delivery(t){
- const lap=Math.floor(t/courierLap),q=t-lap*courierLap,{load,road,drop}=postTimes,look=((lap%3)+3)%3;
- const out=q-load,down=out-road,home=down-drop,ease=k=>k*k*(3-2*k)*.35+k*.65;
- let f=0,yaw,motion=0,bow=0,sniff=0,box=null;
+ const lap=Math.floor(t/courierLap),q=t-lap*courierLap,{load,road,drop}=postTimes,look=((lap%3)+3)%3,L=courierRoad.length;
+ const out=q-load,down=out-road,home=down-drop;
+ let f=0,yaw,motion=0,bow=0,sniff=0,box=null,phase=0,bend=0;
+ // Turning on the spot takes small steps too.
+ const turning=(k,a,b)=>{phase+=turnSteps*smooth(k,a,b);motion=Math.max(motion,.5*S(Math.PI*Math.max(0,Math.min(1,(k-a)/(b-a)))))};
+ const along=(k,back)=>{const [d,v]=trot(k),g=back?1-d:d,a=roadYaw(g-.015),b=roadYaw(g+.015);f=g;motion=Math.max(motion,.85*v);yaw=roadYaw(g)+(back?Math.PI:0);bend=(back?-1:1)*Math.atan2(S(b-a),C(b-a))*v;phase+=stepsFor(L*d)};
  if(out<0){
   // He turns past Otto, waits while the parcel goes on, then heads out.
-  yaw=Math.PI+Math.PI*smooth(q,.1,1.1);bow=.55*S(Math.PI*smooth(q,2.35,3));
- }else if(down<0){f=ease(out/road);yaw=roadYaw(f);motion=Math.min(1,8*Math.min(out,road-out)/road)}
- else if(home<0){f=1;yaw=roadYaw(1)+Math.PI*(.32*smooth(down,.75,1.15)+.68*smooth(down,1.75,2.45));bow=S(Math.PI*smooth(down,.05,.75));sniff=smooth(down,1.1,1.3)*(1-smooth(down,1.6,1.8))}
- else{f=1-ease(home/road);yaw=roadYaw(f)+Math.PI;motion=Math.min(1,8*Math.min(home,road-home)/road)}
- const [x,z]=courierRoad.at(f),y=marketHeight(x,z);
+  yaw=Math.PI+Math.PI*smooth(q,.1,1.1);turning(q,.1,1.1);bow=.55*S(Math.PI*smooth(q,2.35,3))
+ }else if(down<0){phase=turnSteps;along(out/road,false)}
+ else if(home<0){
+  phase=turnSteps+stepsFor(L);f=1;yaw=roadYaw(1)+Math.PI*smooth(down,1.55,2.5);turning(down,1.55,2.5);
+  bow=S(Math.PI*smooth(down,.05,.75));sniff=smooth(down,.85,1.05)*(1-smooth(down,1.35,1.55))
+ }else{phase=2*turnSteps+stepsFor(L);along(home/road,true)}
+ const [x,z]=courierRoad.at(f),[front,rear]=footing(x,z,yaw),y=(front+rear)/2,calm=still();
+ // If a trainer blocks him he stands and waits instead of freezing mid-step.
+ const wait=smooth(routeWait,.02,.14)*(1-smooth(routeWait,.33,.36));
+ const pup={...fighter('bonepup',0),npc:'Courier',x,z,y,yaw,motion:motion*(1-wait),phase,onFoot:true,pose:courierPose,bow,sniff,
+  bank:calm?0:Math.max(-1,Math.min(1,bend*1.6)),pitch:-Math.atan2(front-rear,.4)*(calm?.5:.85),grounded:down>=.72&&home<1,load:q};
  // Where this round's parcel is. Otto carries it himself until it rests on the Courier.
- if(out<0){if(q>=ottoGives)box={x,z,y:y+backHeight-.035*bow,yaw}}
- else if(down<0)box={x,z,y:y+backHeight+.012*Math.abs(S(t*9)),yaw};
+ if(out<0){if(q>=ottoGives)box=onHisBack(pup)}
+ else if(down<0)box=onHisBack(pup);
  else{
-  const s=home<0?smooth(down,.2,.72):1,sink=home<0?0:smooth(home,1,2.2);
-  box=sink>=1?null:{x:x+(parcelLift.x-x)*s,z:z+(parcelLift.z-z)*s,y:y+(backHeight-.045*bow)*(1-s)+.03*s+.16*S(Math.PI*s)-.5*sink,yaw:roadYaw(1)*(1-s)};
+  const s=home<0?smooth(down,.2,.72):1,sink=home<0?0:smooth(home,1,2.2),from=s<1?onHisBack(pup):{x,z,y};
+  box=sink>=1?null:{x:from.x+(parcelLift.x-from.x)*s,z:from.z+(parcelLift.z-from.z)*s,y:from.y*(1-s)+.1*s+.2*S(Math.PI*s)-.62*sink,yaw:roadYaw(1)*(1-s)};
  }
- const plate=home<0?0:-.5*smooth(home,1,2.2)*(1-smooth(home,2.7,3.6));
- return {...fighter('bonepup',0),npc:'Courier',x,z,y,yaw,motion,phase:t*9,pose:courierPose,bow,sniff,box:box&&{...box,look},plate,grounded:down>=.72&&home<1,load:q}
+ const plate=home<0?0:-.62*smooth(home,1,2.2)*(1-smooth(home,2.7,3.6));
+ return {...pup,box:box&&{...box,look},plate}
 }
 // He dips his front to take the weight or set it down, and gives the parcel a sniff.
 const courierPose=(p,bones)=>bodyMotion(bones,0,1,[.035*p.bow+.03*p.sniff+(still()?0:.006*S(clock*9)*p.sniff),0,0],{tall:1-.1*p.bow});
@@ -162,21 +177,32 @@ function heldParcel(){
  const {g,yaw}=ottoNow(),bones=armPose(m,clock,g),[l,r]=[palmAt(m,bones,0),palmAt(m,bones,1)],mid=l.map((v,i)=>(v+r[i])/2*otto.h),ahead=mid[2]+.165;
  const hand={x:otto.x+mid[0]*C(yaw)+ahead*S(yaw),z:otto.z-mid[0]*S(yaw)+ahead*C(yaw),y:mid[1]-.18,yaw},pip=delivery(routeTime);
  const mix=(p,o,k)=>({x:p.x+(o.x-p.x)*k,z:p.z+(o.z-p.z)*k,y:p.y+(o.y-p.y)*k,yaw});
- return q<1.2?mix(belt,hand,smooth(q,ottoTakes,1.2)):mix(hand,{x:pip.x,z:pip.z,y:pip.y+backHeight},smooth(q,2.2,ottoGives))
+ return q<1.2?mix(belt,hand,smooth(q,ottoTakes,1.2)):mix(hand,onHisBack(pip),smooth(q,2.2,ottoGives))
 }
+// The three parcels take turns. If one is still downloading, the trunk goes instead, so the game never waits for it.
+const parcelLooks=[['PostTrunk',.325],['PostSeal',.38],['PostRibbon',.47]];
+const postProps=new Set(['PostTrunk','PostSeal','PostRibbon','PostBox','LiftFrame','LiftPlate']);
+const isPostProp=m=>{for(const k of postProps)if(studioAssets[k]===m)return true;return false};
+const postIsNear=()=>!lab.active&&Math.hypot(cam.x-postAt.x,cam.z-postAt.z)<24;
 // Drawn with the ground, so characters stand in front of it and shadows fall on it.
 function drawPost(){
- if(lab.active)return;
- const near=Math.hypot(cam.x-postAt.x,cam.z-postAt.z)<24;if(!near)return;
+ if(!postIsNear())return;
  postMeshes??=buildPost();
- putProp(postMeshes.terrace,0,0,0);putProp(postMeshes.collar,parcelLift.x,.01,parcelLift.z);
- if(!exploring||ending){putProp(postMeshes.plate,parcelLift.x,.03,parcelLift.z);return}
- const pip=delivery(routeTime);
- putProp(postMeshes.plate,parcelLift.x,.03+pip.plate,parcelLift.z);
+ putProp(postMeshes.terrace,0,0,0);putProp(postMeshes.shaft,parcelLift.x,0,parcelLift.z)
+}
+// The lift, the post box and every parcel in this round, for the scenery pass.
+function postScenery(){
+ if(!postIsNear())return [];
+ const A=studioAssets,size=.98/(A.LiftFrame.hi[0]-A.LiftFrame.lo[0]),pip=exploring&&!ending?delivery(routeTime):null;
+ const list=[[A.PostBox,postBoxAt.x,0,postBoxAt.z,.92,postBoxAt.yaw],
+  [A.LiftFrame,parcelLift.x,0,parcelLift.z,size*(A.LiftFrame.hi[1]-A.LiftFrame.lo[1]),0],
+  [A.LiftPlate,parcelLift.x,(pip?.plate||0)+.024,parcelLift.z,size*(A.LiftPlate.hi[1]-A.LiftPlate.lo[1]),0]];
+ if(!pip)return list;
  // The next parcel rolls to the end of the belt while the Courier is away.
- const lap=Math.floor(routeTime/courierLap),q=routeTime-lap*courierLap,held=heldParcel(),show=(b,look)=>putProp(postMeshes.box(look,b.yaw),b.x,b.y,b.z);
+ const lap=Math.floor(routeTime/courierLap),q=routeTime-lap*courierLap,held=heldParcel(),show=(b,look)=>{const m=A[parcelLooks[look][0]],[k,h]=parcelLooks[m.pack&&!m.texture?0:look];list.push([A[k],b.x,b.y,b.z,h,b.yaw])};
  if(held){const next=q>=ottoGives,roll=next?1-smooth(q,postTimes.load+1.2,postTimes.load+2.4):0;show({...held,z:held.z-.5*roll},((next?lap+1:lap)%3+3)%3)}
- if(pip.box&&(!conversationFocus||pip.grounded))show(pip.box,pip.box.look)
+ if(pip.box&&(!conversationFocus||pip.grounded))show(pip.box,pip.box.look);
+ return list
 }
 function meetOtto(){
  const first=!progress.has('metOtto');mark('metOtto');

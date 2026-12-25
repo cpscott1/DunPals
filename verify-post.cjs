@@ -46,6 +46,17 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
   prior=q<ottoGives?held:null
  }
  routeTime=ottoGives-.01;const last=heldParcel();routeTime=ottoGives;const first=delivery(routeTime).box;check(Math.hypot(last.x-first.x,last.y-first.y,last.z-first.z)<.06,'the parcel lands on his back');
+ // His walk: flat ground, no leg tuck, steps that keep pace, and a parcel that stays on his back.
+ for(let f=0;f<=1;f+=.01){const [x,z]=courierRoad.at(f);check(marketHeight(x,z)<.15,'the road climbs too high at '+x.toFixed(2)+', '+z.toFixed(2));check(clearPath(x,z,.2),'the road is blocked at '+x.toFixed(2)+', '+z.toFixed(2))}
+ {let old=delivery(0);for(let j=1;j<=courierLap*60;j++){const p=delivery(j/60),go=Math.hypot(p.x-old.x,p.z-old.z);
+  check(p.onFoot&&!p.lift);check(p.phase>=old.phase-1e-6||j>=courierLap*60-1,'steps never run backward');
+  check(Math.abs(go-Math.hypot(old.x-(old.px??old.x),old.z-(old.pz??old.z)))<.03||!old.px,'no sudden start or stop');
+  if(go>.004)check(p.phase>old.phase,'feet move whenever he does');p.px=old.x;p.pz=old.z;old=p}}
+ // All three parcels get a turn, and the platform carries them down out of sight.
+ {const looks=new Set();Object.assign(cam,{x:postAt.x,z:postAt.z});
+  for(let k=0;k<3;k++){routeTime=k*courierLap+3;const list=postScenery();check(list.every(p=>p[0]&&p.slice(1).every(Number.isFinite)),'post scenery');for(const p of list)looks.add(p[0])}
+  for(const k of postProps)check(looks.has(studioAssets[k]),k+' never appears')
+ }
  // Talking to Otto works at any point in the round.
  for(const q of [0,1.6,3.2,8]){reset(true,true);Object.assign(team[0],{x:otto.x-.5,z:otto.z+1.05,y:0});routeTime=q;check(interaction(team[0]).verb==='Talk to Otto');interact();check(speaking);answer(0);check(speaking);closeTalk();check(!speaking&&progress.has('metOtto'))}
 }

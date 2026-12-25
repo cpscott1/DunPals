@@ -383,6 +383,18 @@ Logged after the fact from commit 54794d9. Added the Waterworks Crew flow test a
 - **If a model or move changes:** Measure its front and reach again and update bodyFront and moveReach.
 - **Retest:** verify-contact.cjs covers every pairing, every move, edges, bridges, Mist Step, Undertow and bosses. Reviewed each move with fighters pressed together.
 
+### 2026-12-24 · Demo readiness pass
+Eight reviews (story, battle, districts, learning, menus, speed, code, visuals) were followed by eight parallel builds, merged and retested.
+- Menus: New player reset, `?demo=1` table mode, one sound switch, win buttons, readable name plates, safe first Arena loss.
+- Story: courier turns back, keepers and bosses introduce themselves, jobs survive menus and bosses, demo finish works after January 6.
+- Lessons: a correct command is never blamed, hints match the mistake, quizzes use A, B, C, teacher card in PLAY.txt.
+- Battles: fights stay on the court, a rival guards after three J hits, wind-ups are .45 and .55 seconds, weaker Pals tuned up, Mist Kitty paw swipe, Puddle Imp leaping punch, Slime Bun body bump.
+- Visuals: grounded shadows in talks, staged keeper talks, striped boss warning ring, Bloomfall homecoming camera. The ring and camera await the owner's yes.
+- Speed: automatic drawing resolution, download retries, reload card, fewer draw state calls.
+- Saves: second tab pauses, damaged saves are backed up. GitHub Pages now runs production.py and every check before deploying.
+- Awaiting the owner's choice: ending, boss win, walking behind buildings, 1024 texture cap, rocks and Petal House wall.
+- Untested: real Chromebook, touch, screen reader, students.
+
 ### New entry template
 
 - **Date / build:**

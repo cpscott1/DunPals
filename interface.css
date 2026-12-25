@@ -6,12 +6,12 @@
 /* Fit the visible lettering inside the transparent WebP canvas. */
 #home .logo{position:relative;width:min(100%,60vh);aspect-ratio:2.6;margin:0 0 8px;pointer-events:none}
 #home .logo img{position:absolute;width:126%;max-width:none;height:auto;left:-14%;top:50%;transform:translateY(-50%);filter:drop-shadow(0 4px 3px #071b3155)}
-#home .subtitle{font-size:clamp(11px,1.2vw,19px);text-transform:uppercase;letter-spacing:.23em;color:var(--mint);font-weight:900;display:flex;align-items:center;gap:10px}
+#home .subtitle{font-size:clamp(12px,1.2vw,19px);text-transform:uppercase;letter-spacing:.23em;color:var(--mint);font-weight:900;display:flex;align-items:center;gap:10px}
 #home .subtitle:after{content:'';height:1px;flex:1;background:linear-gradient(90deg,#adfff4,transparent)}
 #home .launch button{display:flex;width:100%;align-items:center;text-align:left;gap:15px;border-radius:17px;background:linear-gradient(110deg,#214768,#142f50);border:1px solid #a5e4ed54;color:#fff9e8;padding:clamp(8px,1.8vh,18px) 17px;font-size:clamp(15px,1.55vw,23px);margin-top:11px;box-shadow:0 4px #071b31aa;transition:transform .15s}
 #home .launch button:hover{transform:translateX(5px)}
 #home .launch #tour{margin-top:clamp(18px,5vh,54px);background:linear-gradient(105deg,#ffe08b,#ffbd4a);color:#142743;border-color:#fff0aa;box-shadow:0 4px #ac5c25}
-#home .launch small{display:block;font-size:clamp(11px,1vw,14px);font-weight:600;opacity:.88;margin-top:2px}
+#home .launch small{display:block;font-size:clamp(12px,1vw,14px);font-weight:600;opacity:.88;margin-top:2px}
 #home .launch button:after{content:'›';font-size:25px;margin-left:auto}
 #home svg{width:30px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
 #home .roster{position:absolute;left:73%;transform:translateX(-50%);bottom:9%;text-align:center;background:var(--glass);border:1px solid #8af7df80;border-radius:22px;padding:10px 12px;box-shadow:0 8px 28px #071b3144;min-width:260px}
@@ -19,7 +19,7 @@
 #home select{appearance:none;text-align:center;text-align-last:center;font-size:18px;font-weight:850;background:transparent;border:none;box-shadow:none;padding:5px}
 #home option{background:var(--navy)}
 #home .roster button{font-size:22px;padding:1px 10px;background:#25516b;color:white;border-radius:50%}
-#home .roster small,#guide small,#tools small{color:var(--mint);letter-spacing:.14em;font-size:10px;font-weight:900;text-transform:uppercase}
+#home .roster small,#guide small,#tools small{color:var(--mint);letter-spacing:.06em;font-size:12px;font-weight:900;text-transform:uppercase}
 #home #trait{font-size:12px;color:var(--gold)}
 #playbar{position:absolute;right:2.5%;top:3%;z-index:4}
 #playbar button,#tools button,#tools summary{color:white;background:var(--glass);border:1px solid #b3f4ff55;box-shadow:0 3px 7px #06132133;font-size:13px;padding:10px 15px}
@@ -32,20 +32,21 @@
 #tools .row{margin-top:16px;flex-wrap:wrap}
 #guide{position:absolute;top:3%;left:2.5%;pointer-events:none;max-width:min(340px,54%);padding:12px 18px;background:var(--glass);border-left:4px solid var(--gold);border-radius:6px 18px 18px 6px;box-shadow:0 4px 12px #10244533}
 #guide div{font-size:clamp(14px,1.45vw,21px);font-weight:850;margin:3px 0}
-#guide span{font-size:12px;color:#ffe193}
+#guide span{font-size:13px;color:#ffe193}
 #quest{bottom:3%;right:2.5%;font-size:12px;padding:9px 13px}
 #map{bottom:3%;left:2.5%;width:clamp(90px,10vw,130px);height:auto;outline:3px solid #142b46}
 #msg{top:auto;bottom:13%;left:21%;width:58%;font-size:14px}
 #msg:empty{display:none}
 #hints{position:absolute;bottom:3%;left:50%;transform:translateX(-50%);pointer-events:none;white-space:nowrap;font-size:13px;color:#fff;background:#0d243ce8;border-radius:14px;padding:9px 15px}
 #waypoint{position:absolute;pointer-events:none;transform:translate(-50%,-50%);color:#ffcf48;font-size:27px;text-shadow:0 2px 2px #482317;-webkit-text-stroke:1.5px #fff2b5}
+#waypoint.arrow{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:#102440e6;border:2px solid #ffcf48;text-shadow:none;-webkit-text-stroke:0}
 #ko.won{top:7%;background:none;border:0;box-shadow:none;padding:0;color:#ffe06b}#ko .win{display:block;animation:winPop .32s 1.75s both}#ko.won b.win{color:#ffe06b;-webkit-text-fill-color:#ffe06b}#ko b.win{font:italic 900 clamp(44px,7.6vw,96px)/1.05 system-ui;letter-spacing:-.02em;text-transform:uppercase;-webkit-text-stroke:clamp(8px,1.3vw,16px) #1b1f45;paint-order:stroke fill}#ko small.win{margin-top:4px;white-space:nowrap;font:900 clamp(12px,2vw,26px) system-ui;color:#fff;-webkit-text-stroke:7px #1b1f45;paint-order:stroke fill}#ko .calm{animation:none}@keyframes winPop{0%{opacity:0;transform:scale(1.6)}60%{opacity:1;transform:scale(.95)}100%{opacity:1;transform:none}}
 #hud{top:3%;bottom:auto;left:2.5%;right:2.5%;align-items:start}
-#hud article{background:var(--glass);border-radius:14px;width:min(30vw,268px);min-width:0;padding:7px 13px;font-size:12px;line-height:1.3}#hud .meter{height:5px;margin:3px 0}#hud b{font-size:19px}#hud small{font-size:10.5px}
+#hud article{background:var(--glass);border-radius:14px;width:min(30vw,268px);min-width:0;padding:7px 13px;font-size:13px;line-height:1.3}#hud .meter{height:5px;margin:3px 0}#hud b{font-size:19px}#hud small{font-size:12px}
 #playbar.duel{right:50%;transform:translateX(50%)}
 #journal{z-index:12}#journal strong{font:800 16px system-ui;letter-spacing:0;text-shadow:none}
 body:has(#journal:not([hidden])) #playbar,body:has(#journal:not([hidden])) #guide,body:has(#journal:not([hidden])) #waypoint{display:none}
-button:focus-visible,select:focus-visible{outline:3px solid #fff;outline-offset:4px}
+button:focus-visible,select:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:4px}
 @media(max-width:760px),(max-aspect-ratio:1/1){
  #home{background:linear-gradient(#0d253feb,transparent 32%,transparent 42%,#0c203bf5 76%);padding:0;justify-content:center}
  #home .launch{width:min(92%,420px);position:absolute;bottom:3%}
@@ -54,12 +55,12 @@ button:focus-visible,select:focus-visible{outline:3px solid #fff;outline-offset:
  #home .roster{left:50%;bottom:calc(3% + 215px);padding:6px 10px}
  #home .launch button{padding:8px 14px;margin-top:8px;height:58px}
  #home .launch #tour{margin-top:0}
- #playbar{gap:4px}#playbar button{font-size:11px;padding:8px}
- #guide{padding:8px 9px;max-width:53%}#guide span{font-size:10px}
- #quest{bottom:3%;font-size:10px;max-width:65%}
+ #playbar{gap:4px}#playbar button{font-size:12px;padding:8px}
+ #guide{padding:8px 9px;max-width:53%}#guide span{font-size:12px}
+ #quest{bottom:3%;font-size:12px;max-width:65%}
  #msg{bottom:21%;left:6%;width:88%;font-size:12px}
- #hints{bottom:11%;font-size:11px;left:auto;right:2.5%;transform:none;padding:6px;white-space:normal;max-width:64%}
- #hud article{width:39vw;font-size:10px;padding:7px}#hud b{margin:0}
+ #hints{bottom:11%;font-size:12px;left:auto;right:2.5%;transform:none;padding:6px;white-space:normal;max-width:64%}
+ #hud article{width:39vw;font-size:12px;padding:7px}#hud b{margin:0}
 }
 @media(max-height:560px){
  #home{justify-content:start;background:linear-gradient(90deg,#081d36ef,transparent);padding:3vw}
@@ -148,7 +149,7 @@ body:has(#talk:not([hidden])) :is(#guide,#hints,#map,#waypoint,#quest,#msg,#play
 #prize p,#trial p{font-size:15px;line-height:1.45;margin:10px 0 15px}
 #prize button,#trial button{margin:4px 2px;font-size:14px;background:#254768;color:white;box-shadow:0 3px #051a30}
 #prize button{display:block;width:100%;margin:10px 0}
-#prize #practiceStart,#trial #trialK,#trial #trialU:enabled{background:var(--gold);color:var(--navy)}
+#prize #skyStart,#prize #skyStart[hidden]~#practiceStart,#trial #trialK,#trial #trialU:enabled{background:var(--gold);color:var(--navy)}
 #trial button:disabled{opacity:.55}
 #trial>div{width:min(96vw,520px);padding:12px}
 #trial p{margin:5px 0}
@@ -199,7 +200,7 @@ body:has(#trial:not([hidden])) :is(#playbar,#hud,#guide,#hints,#quest,#msg,#map,
  #trainers{max-height:62vh;bottom:1%;padding:12px}
  #trainers img{height:clamp(42px,8vh,95px)}
  #trainers #confirmTrainer{margin:9px 0 0;padding:10px}
- #trainers small{font-size:10px}
+ #trainers small{font-size:12px}
  #trainers p{font-size:13px}
 }
 
@@ -221,7 +222,7 @@ body:has(#trial:not([hidden])) :is(#playbar,#hud,#guide,#hints,#quest,#msg,#map,
 #boot progress{width:min(70vw,340px);height:12px;accent-color:#ffcd66}
 #bootRetry,#tools #motion{background:#ffda80;color:#10243c}
 #hud .danger{display:inline-block;margin-left:8px;padding:2px 7px;font:bold 12px system-ui;color:#ffe599;background:#602c32;border-radius:6px}
-@media(max-width:760px){#hud .danger{display:block;width:max-content;margin:2px 0;font-size:10px}}
+@media(max-width:760px){#hud .danger{display:block;width:max-content;margin:2px 0;font-size:12px}}
 
 #petalAlert.below{transform:translateX(-50%)}
 #petalAlert.below:after{top:-8px;bottom:auto;border-top:none;border-bottom:7px solid #ffd3dc}
@@ -240,7 +241,7 @@ body:has(#trial:not([hidden])) :is(#playbar,#hud,#guide,#hints,#quest,#msg,#map,
 #goalMeter::-webkit-progress-bar{background:#06182d}
 #goalMeter::-webkit-progress-value{background:var(--mint);border-radius:8px}
 #goalMeter::-moz-progress-bar{background:var(--mint)}
-#interactPrompt{position:absolute;transform:translate(-50%,-100%);pointer-events:none;z-index:3}
+#interactPrompt{position:absolute;transform:translate(-50%,-100%);cursor:pointer;z-index:3}
 #interactPrompt kbd,#controlList kbd{background:var(--gold);color:var(--navy);padding:4px 7px;border-radius:6px;font:800 13px system-ui}
 body.inWorkshop #interactPrompt,body:has(:is(#talk,#trial,#journal,#tools,#prize,#retrySheet):not([hidden])) #interactPrompt,body:has(#retrySheet:not([hidden])) :is(#ko,#msg,#guide,#waypoint,#hints,#playbar,#map,#quest,#compass){display:none!important}
 #tools .sheet,#retrySheet>div{background:var(--glass);border:1.5px solid var(--mint);border-radius:22px;padding:24px;width:min(480px,94vw);max-height:94vh;overflow:auto;text-align:center;box-shadow:0 15px 42px #00153155}
@@ -257,15 +258,15 @@ body.inWorkshop #interactPrompt,body:has(:is(#talk,#trial,#journal,#tools,#prize
 #retrySheet button{background:transparent;border:1px solid var(--mint);color:white}
 #retrySheet #retryFight{color:var(--navy);background:var(--gold);border-color:var(--gold)}
 @media(max-width:760px){
- #coins{font-size:11px;padding:7px;gap:4px}
+ #coins{font-size:12px;padding:7px;gap:4px}
  #guide{top:calc(3% + 39px);max-width:95%}
  #playbar.explore{max-width:96%;gap:3px}
- #playbar.explore button{font-size:11px;padding:7px}
+ #playbar.explore button{font-size:12px;padding:7px}
 }
 @media(max-width:450px){
  #tools .sheet{padding:14px}
  #controlList{font-size:12px;gap:8px}
- #controlList kbd{font-size:11px;padding:4px}
+ #controlList kbd{font-size:12px;padding:4px}
  #playbar.explore #musicToggle{font-size:0}
  #playbar.explore #musicToggle:before{content:'♫';font-size:12px}
 }
@@ -316,7 +317,7 @@ body:has(:is(#tools,#retrySheet,#trial,#home,#boot):not([hidden])) #ultimateActi
 #winterCard canvas{position:static;display:block;margin:auto;border-radius:14px;width:100%;height:auto;max-width:12vh;border:1px solid #ffffff52}
 .winterHome #home,.winterHome #playbar{visibility:hidden}
 .winterHome #home .logo{visibility:visible;position:fixed;left:auto;right:4vw;top:2vh;width:min(20vw,280px);margin:0}
-@media(max-width:700px){.winterHome #home .logo{visibility:hidden}#winterCard figure{font-size:11px}}
+@media(max-width:700px){.winterHome #home .logo{visibility:hidden}#winterCard figure{font-size:12px}}
 
 #journal #winterReview{float:none;display:block;margin:10px 0 0}
 #journal .demoHint{display:block;margin-top:6px;color:var(--mint);line-height:1.4}
@@ -392,7 +393,7 @@ body:has(#winterCard.festivalAward[open]) #map{width:clamp(68px,10vw,120px);heig
  #winterCard.festivalAward[open]{gap:10px;padding:10px 12px;width:82vw;margin-right:2vw}
  #winterCard .festivalCopy{flex-direction:column;align-items:flex-start;gap:5px}
  #winterCard.festivalAward h2{font-size:20px}
- #winterCard.festivalAward small{font-size:11px}
+ #winterCard.festivalAward small{font-size:12px}
  #winterCard .festivalLoot{font-size:13px;gap:4px 10px}
  #winterCard.festivalAward .festivalLoot svg{width:17px}
 }
@@ -402,3 +403,47 @@ body:has(#winterCard.festivalAward[open]) #map{width:clamp(68px,10vw,120px);heig
  #winterCard.festivalAward .iceMedal{width:clamp(46px,13vw,70px)}
  #winterCard.festivalAward button{grid-column:1/-1;padding:8px}
 }
+
+/* New player, win choices, sound and settings order */
+#home .launch .playerRow{display:flex;gap:8px}
+#home .launch .playerRow button{white-space:nowrap}
+#home .launch #newPlayer{margin-top:12px;font-size:14px;padding:8px 14px;color:var(--mint);width:auto}
+#home .launch #newPlayer:after{content:none}
+#freshCard{color:white;background:var(--glass);border:1.5px solid var(--mint);border-radius:22px;padding:24px;width:min(440px,92vw);text-align:center;box-shadow:0 15px 42px #00153155;font:500 15px/1.45 system-ui}
+#freshCard::backdrop{background:#061731a6}
+#freshCard small{color:var(--mint);font-weight:900;letter-spacing:.13em;text-transform:uppercase}
+#freshCard h2{margin:8px 0;font-size:clamp(21px,3vw,28px)}
+#freshCard button{display:block;width:100%;padding:13px;margin:12px 0 0;font-size:15px}
+#freshCard #freshStart{background:transparent;border:1px solid var(--mint);color:white}
+#winActions{position:absolute;bottom:4%;left:50%;transform:translateX(-50%);display:flex;gap:10px;z-index:4;animation:winButtons .3s 1.75s both}
+#winActions.calm{animation:none}
+@keyframes winButtons{from{opacity:0}to{opacity:1}}
+#winActions button{background:var(--glass);border:1px solid var(--mint);color:white;padding:12px 20px;font-size:15px;white-space:nowrap}
+#winActions #winAgain,#winActions #winContinue{background:var(--gold);color:var(--navy);border-color:var(--gold)}
+body:has(#winActions:not([hidden])) :is(#playbar,#hints,#msg){display:none!important}
+@media(max-width:560px){#winActions{flex-direction:column;width:min(80vw,300px)}}
+@media(max-width:1000px){#playbar{gap:4px}#playbar button,#coins{font-size:12px;padding:8px}}
+#preferences .levels{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px;margin-bottom:12px;text-align:left}
+#preferences .levels label{display:block}
+#preferences .levels input{width:100%;height:24px;margin:0}
+/* On the title the options come first and Back stays in view. */
+#tools.home .sheet{display:flex;flex-direction:column}
+#tools.home .sheet>*{flex-shrink:0}
+#tools.home #resume{position:sticky;top:0;z-index:1;margin:0 0 6px}
+#tools.home #controlList{order:1;margin-top:14px}
+#tools.home .row{order:2}
+#boot.blocked>div{width:min(560px,88vw)}
+#boot.blocked h2{line-height:1.4}
+/* Only where touch is the only pointer. Chromebooks with a trackpad never see it. */
+#touchNote{display:none}
+@media(any-pointer:coarse){@media not all and (any-pointer:fine){
+ #home #touchNote{display:block;position:absolute;left:0;right:0;bottom:0;margin:0;padding:6px 12px;text-align:center;background:var(--navy);color:var(--gold);font-size:14px;z-index:2}
+}}
+@media(max-height:560px) and (min-width:700px){
+ #prize>div{width:min(94vw,640px);padding:12px 18px;display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+ #prize>div>:not(button){grid-column:1/-1;margin:3px 0}
+ #prize button{margin:4px 0}
+ #winterCard.finish .portraits{display:none}
+}
+#preferences>button{margin:3px 0}
+@media(max-width:860px){#playbar.duel #musicToggle{display:none}}

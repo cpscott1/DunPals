@@ -26,6 +26,23 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      # Checks run before anything is staged. One failure stops the deploy and the live site stays as it is.
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check content, Pal art and the committed build
+        run: python3 production.py
+
+      # The tests use Node alone. No npm install is needed.
+      - name: Run the regression checks
+        run: |
+          for test in smoke.cjs verify-*.cjs check-wing-fit.cjs; do
+            echo "== $test"
+            node "$test" || exit 1
+          done
+
       - name: Stage static game bundle (runtime assets only)
         run: |
           rm -rf _site

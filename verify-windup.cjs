@@ -18,9 +18,9 @@ async function start(store={}){
  const seen=new Set()
  for(const id of ids)for(const special of [0,1]){
   run(`face('${id}',${special})`);assert.equal(run('team[1].queuedMove'),special)
-  // Damage lands at the original time.
+  // Damage lands at a readable time.
   const s=run('(()=>{let n=1;while(team[1].windup>0&&n<60){clock+=1/60;step(1/60);n++;const p=team[1],q=launchPose(p,pose(windFree(p),clock));if(!q.every(Number.isFinite))throw Error("bad pose");drawHintRings();drawWindFlash()}return n/60})()')
-  assert(Math.abs(s-(special?.48:.32))<.03,id+' '+s)
+  assert(Math.abs(s-(special?.55:.45))<.03,id+' '+s)
   if(!special)seen.add(JSON.stringify(run(`windStyles['${id}'](1,.02)`)))
   // It eases out after the strike begins and leaves nothing behind.
   run('for(let i=0;i<12;i++){clock+=1/60;launchPose(team[1],pose(windFree(team[1]),clock))}');assert(run('!!team[1].show||!(team[1].wound?.w>0)||team[1].windup>0'))

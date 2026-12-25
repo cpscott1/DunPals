@@ -10,7 +10,7 @@ const basketSize=3,armful=3;
 let packing=null;
 function startPacking(){
  packing={left:orchard.peaches.map(()=>true),filled:orchard.baskets.map(()=>0),carry:0,moving:null};
- pin='Seller';closeTalk();
+ pin='Seller';closeTalk();mark('job:Seller');
  say('Carry up to three peaches at a time. Walk over them to pick them up.',5)
 }
 const packedCount=()=>packing.filled.reduce((a,b)=>a+b,0);

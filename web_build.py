@@ -13,6 +13,8 @@ REGIONS = {
 }
 AREA = {key: area for area, keys in REGIONS.items() for key in keys.split()}
 CORE = 'Laurel ClockWorkshop guild merchant fountain bridge shadowpuff'.split()
+# Cold adventure path, including the festival. The game loads these quietly at the title.
+OPENING = CORE + 'Astral OrchardBench StarPillar RockShelf PetalPatch StarDome Blossom FruitBooth PetalShed bonepup cogcritter lanternwhisp mentor Nia Noelle Nick'.split()
 LIMIT = 20_000_000
 
 def preview(texture, out):
@@ -61,7 +63,7 @@ def split_game(source, out):
             if gzip.decompress(file.read_bytes()) != raw:
                 raise ValueError(path)
             sizes[key] = len(blob)
-            model.update(pack=path,preload=key in CORE)
+            model.update(pack=path,preload=key in CORE,early=key in OPENING)
         return f'const {name}='+json.dumps(models,separators=(',',':'))+';'
     html, count = re.subn(r'^const (studioAssets|data|buildings|grove|bridge|fountain|merchant|guild)=(\{.*\});$',separate,source.read_text(),flags=re.M)
     if count != 8 or 'function readyModel(' not in html:
@@ -69,11 +71,9 @@ def split_game(source, out):
     shell = html.encode()
     initial = len(shell)+sum(sizes[k] for k in CORE)
     print(f'Web shell {len(shell):,} bytes, boot {initial:,}, {len(sizes)} packs')
-    # Cold adventure path, including the festival and a trainer selection.
-    opening = CORE + 'Astral OrchardBench StarPillar RockShelf PetalPatch StarDome Blossom FruitBooth PetalShed bonepup cogcritter lanternwhisp mentor Nia Noelle Nick'.split()
     trainer = max(sizes[k]+sizes[k+'Stride'] for k in sizes if k+'Stride' in sizes)
-    partner = max(sizes[k] for k in pals if k not in opening)
-    estimate = len(shell)+sum(sizes[k] for k in opening)+trainer+partner
+    partner = max(sizes[k] for k in pals if k not in OPENING)
+    estimate = len(shell)+sum(sizes[k] for k in OPENING)+trainer+partner
     print(f'Opening route budget estimate {estimate:,} bytes')
     if max(initial,estimate) > LIMIT:
         raise ValueError('Startup exceeds 20 MB')

@@ -49,7 +49,7 @@ if(score){
 }
 function gameSound(kind,id,hit=false){
  fieldMoment(kind);
- if(!fxBus||!musicFocus||!score.prefs.sfx)return;
+ if(soundOff||!fxBus||!musicFocus||!score.prefs.sfx)return;
  const {ac,noise,out}=fxBus,now=ac.currentTime+.004;
  function voice(start,end,len,vol,delay=0,type='sine'){
   const t=now+delay,g=ac.createGain(),air=type==='air';

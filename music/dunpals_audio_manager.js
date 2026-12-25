@@ -3,14 +3,14 @@
  * - Classroom-friendly "Sound on?" prompt (defaults to 35% volume)
  * - Separate sliders for Music, SFX, and Mr. Cam's Blips + always-visible Mute
  * - Opus-first with automatic MP3 fallback
- * - Lazy-loading + LRU cap of 3 decoded tracks (safe for 4 GB Chromebooks)
+ * - Lazy-loading + LRU cap of 2 decoded tracks (safe for 4 GB Chromebooks)
  * - Auto-ducking in quiet zones (Vaults, Classroom)
  * - Built-in Web Audio 6-note motif stingers (works even before audio files exist)
  */
 (function (global) {
   if (!global.document?.createElement) return;
   const STORAGE_KEY = 'dunpals_audio_prefs_v1';
-  const MAX_CACHED_TRACKS = 3;
+  const MAX_CACHED_TRACKS = 2;
   const QUIET_CUES = new Set(['vaults_coding', 'classroom']);
 
   // Scale individual tracks before crossfading so the outgoing music

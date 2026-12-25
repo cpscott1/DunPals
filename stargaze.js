@@ -24,7 +24,7 @@ const quarterWord=n=>n+' quarter turn'+(n===1?'':'s');
 function startGazing(){
  closeTalk();
  gazing={trip:0,turn:0,goal:skyTrips[0].quarters,clicks:0,held:false,lock:0,grabAt:-9,done:false};
- pin='Astronomer';say('Head to the long arm on the telescope.',4)
+ pin='Astronomer';mark('job:Astronomer');say('Head to the long arm on the telescope.',4)
 }
 // Stand just behind the arm, on its counterclockwise side.
 function armSpot(turn=gazing.turn){const t=turn*tau/4-.2;return {x:scopeSpot.x+armReach*S(t),z:scopeSpot.z-armReach*C(t)}}
@@ -86,10 +86,10 @@ function meetAstronomer(p){
   return talk(p.npc,'My telescope clicks once every quarter turn, always clockwise. Can you and '+adventureName(team[0].id)+' walk it around the sky?',[['Let’s stargaze',startGazing]])
  }
  const ask=()=>talk(p.npc,'You went from the Moon all the way back to the Moon! How many quarter turns make a full circle?',['Two','Three','Four'].map((word,i)=>[word,()=>{
-  if(i!==2)return talk(p.npc,'Almost. Count each sign you reached: Planet, Comet, Star, Moon.',[['Try again',ask]]);
+  if(i!==2)return talk(p.npc,'Not yet. Start at the Moon and count one click for each sign: Planet, Comet, Star, Moon.',[['Try again',ask]]);
   mark(flag);if(pin===p.id)pin=null;gazing=null;
   talk(p.npc,'You got it! Four quarter turns make a full circle. '+residentHint(p),[])
- }]));
+ }]),'letters');
  ask()
 }
 function stepScope(dt){

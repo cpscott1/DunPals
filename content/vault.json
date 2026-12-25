@@ -5,7 +5,7 @@
     "tiles": 4,
     "dummies": [],
     "limit": 3,
-    "lesson": "Reach the glowing fourth tile. Step moves Cog one tile right."
+    "lesson": "Get Cog to the gold tile at the end. Each Step moves him one tile to the right."
   },
   {
     "id": "clunk",
@@ -15,7 +15,7 @@
       3
     ],
     "limit": 3,
-    "lesson": "Stop beside the dummy. Bump hits the next tile without moving."
+    "lesson": "Stop on the gold tile, beside the dummy. Bump clears the next tile while Cog stays put."
   },
   {
     "id": "too-close",
@@ -25,7 +25,7 @@
       2
     ],
     "limit": 3,
-    "lesson": "The dummy moved closer. Fix the old plan. Empty slots are fine."
+    "lesson": "The dummy moved closer. Fix the old plan so Cog stops on the gold tile. Empty slots are fine."
   },
   {
     "id": "gate",
@@ -36,7 +36,7 @@
       5
     ],
     "limit": 6,
-    "lesson": "Clear both dummies in six commands. Finish on brass tile 5. Bump hits the next tile without moving Cog."
+    "lesson": "Clear both dummies in six commands and stop on the gold tile. Bump clears the next tile while Cog stays put."
   },
   {
     "id": "first-gate",
@@ -46,6 +46,6 @@
       2
     ],
     "limit": 4,
-    "lesson": "Get Cog to the gold finish. Step moves him one tile to the right."
+    "lesson": "Get Cog to the gold finish. Step moves him one tile. Bump clears a dummy on the next tile."
   }
 ]

@@ -7,7 +7,7 @@ function clearKnockouts(){knockout=null;arrivals=[]}
 function beamSpot(p,ux,uz){
  for(const reach of [3.2,2.4,1.6,.8]){
   const x=p.x+ux*reach,z=p.z+uz*reach;
-  if(ground(x,z)&&clearPath(x,z,bodyRadius)&&openLine(p,{x,z},.1))return {x,z}
+  if(onCourt(x,z,bodyRadius)&&openLine(p,{x,z},.1))return {x,z}
  }
  return {x:p.x,z:p.z}
 }

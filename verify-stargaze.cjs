@@ -43,7 +43,7 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
  while(run('!gazing.done')&&seconds<60){hold('KeyW',.1);seconds+=.1}
  assert(run("gazing.done&&!gazing.held&&gazing.turn===9&&destination().label==='Tell the Astronomer'"))
  assert.equal(run("progress.has('metAstronomer')"),false)
- run('meet('+who+')');assert(text().includes('full circle?'));run('answer(1)');assert(text().includes('Almost'))
+ run('meet('+who+')');assert(text().includes('full circle?'));run('answer(1)');assert(text().includes('Not yet'))
  run('answer(0);answer(2)');assert(text().includes('Four quarter turns')&&text().includes('New friend!')&&text().includes('portraitCard'))
  run('closeTalk()');assert(run("progress.has('metAstronomer')&&gazing===null&&pin===null"));assert(JSON.parse(saved).flags.includes('metAstronomer'))
  run('for(let i=0;i<300;i++)step(1/60)');near(run('((scopeTurn%4)+4)%4'),1)
@@ -54,7 +54,7 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
  }
  // Travel and a fresh adventure both release the arm.
  run('travel(1)');assert.equal(run('gazing.held'),false);assert.equal(run('scopeStatus(team[0])'),null)
- run('reset(true,true)');assert.equal(run('gazing'),null)
+ run('reset(true,true)');assert(run('gazing&&!gazing.held'))
  const parts=run('Object.values(buildScope()).flat().map(m=>m.count/3)');assert(parts.every(n=>n>0&&n<2500),String(parts))
  assert(run('Object.values(buildScope()).flat().every(m=>[...m.P,...m.N].every(Number.isFinite))'))
  console.log('Telescope walk, clicks, exits, fixed camera and replay passed · '+seconds.toFixed(0)+' s of pushing · triangles',String(parts))

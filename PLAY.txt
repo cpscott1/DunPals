@@ -5,6 +5,16 @@ Extract the ZIP and open DunPals.html in Chrome with WebGL 2 enabled.
 Keep the file in the same location and use the same browser profile for saved progress.
 Local file storage varies by browser. Session only means progress ends when the tab closes.
 
+START, CONTINUE OR START OVER
+Pick a trainer, choose Start Adventure and follow Mr. Cam to your first Pal.
+Continue Adventure picks up your last save. The game saves by itself.
+New player on the main menu asks first, then clears the save for the next player.
+Play in one tab. If you open DunPals twice, the older tab pauses when the other one
+saves. Choose Continue here to reload it with the newest save.
+If a save cannot be read, the game says so and keeps a copy in the same browser.
+Demo tables: add ?demo=1 to the end of the address. Every load starts new, nothing
+is saved and any save already in that browser is left alone.
+
 ADVENTURE TRACKING
 Press Q and choose Track beside a region, Beacon Hall, or Mr. Cam’s Workshop.
 The gold ring marks your target on the north-up map. Distance is straight-line.
@@ -42,8 +52,7 @@ in the optional rooms. Saving replaces your previous plan. Load it in
 the room it came from.
 Adventure-Scale.png shows offline model views without the interface.
 
-Choose a fighter. Adventure starts in Sunspire Court. Walk northwest to Lyra
-and press E. Open Q for your journal. Press Q or Escape to close it.
+Adventure starts in Sunspire Court. Walk northwest to Lyra and press E. Open Q for your journal. Press Q or Escape to close it.
 Follow a bridge west, east, north or south and talk to the island keeper.
 Approach a glowing relic to collect it. Find two per island, then press E at
 the building door to restore the beacon. Press E again to travel home.
@@ -52,7 +61,9 @@ Two beacons unlock the Moss Warden at Beacon Hall. Defeat the Warden and
 restore all four beacons to face the Crown Regent at the same door.
 Each beacon starts you with 10% more ultimate charge in these encounters.
 Winning the first encounter earns an extra life against the Regent.
-Use Battle for an independent 3-life duel. Reset restarts the current fight.
+Boss warnings are a striped ring on the ground. Move out, jump or dodge in time.
+Use Battle Arena for an independent 3-life duel. To start a fight over, press Escape
+and choose Restart battle. Reset, or R, only turns the camera to face north.
 
 MOVE   WASD or arrows • Hold C to walk • Space twice to double jump
 ACT    E interact • Q journal • Escape pause
@@ -74,7 +85,8 @@ Strikes are real moves now. Press J again quickly to go through each Pal's set o
 punches, kicks, paw swipes or tail whips. Shadow Puff claps out gusts of wind.
 
 Rivals wind up before they attack. A gold flash means guard with L. A pink flash
-means dodge with Shift. Battle hints add ground rings and a key label. They turn
+means dodge with Shift. Pink attacks do half damage through a guard. After three J hits
+in a row a rival guards, so try K or wait for an opening. Battles stay on the court. Battle hints add ground rings and a key label. They turn
 off after 3 finished battles. Change them in Settings.
 
 Reach 100 damage or fall off the edge to lose one life. A beam of beacon light
@@ -97,11 +109,16 @@ W for the Astrarium or S for Frostveil. Approach the front steps and press E.
 Each bridge guides you past its entrance posts. Railings block lateral hits.
 DunPals-Crossings.png shows offline previews of the four landmarks and bridges.
 
-Open Environment under the camera controls. Click a setting to cycle it.
-Time — Cycle (6 minutes), Day, Dusk, Night, Dawn
-Weather — Auto, Clear, Rain, Snow, Fog
-Effects — Full or Low (lower resolution, fewer particles and distant trees)
-Sound — Off by default. Enable for wind, rain, water and district ambience.
+SETTINGS AND SOUND
+Open Settings, then Sound, motion, hints & camera. Environment is at the bottom.
+Click a setting to cycle it.
+Time: Cycle (6 minutes), Day, Dusk, Night, Dawn
+Weather: Auto, Clear, Rain, Snow, Fog
+Effects: Auto, Low or Full. Low uses a lower resolution and fewer particles.
+Sound starts on and music starts off. One Sound on/off switch silences everything,
+in the workshop too. The Music button turns music on. Sliders set music, effects,
+footsteps and nature sounds. Footsteps start at zero.
+Recorded music plays in the web version. The offline file uses a simple built-in tune.
 Escape pauses the world and sound.
 DunPals-Weather.png is an offline lighting comparison with approximate shading.
 
@@ -134,7 +151,7 @@ Press E to stop. Tell the Pier Attendant which number would come next.
 HUMAN RESIDENTS • SUNSPIRE REPAIR
 Open Adventure and press Q. Select Track beside Nia, then follow the gold ring
 southwest to the fountain. Press E beside Nia or Cog. Choose an answer with
-the mouse or number keys. Escape exits the conversation. If you need a demo,
+the mouse or keyboard. Quizzes use A, B, C and valves use 1 to 4. Escape leaves. If you need a demo,
 visit Mr. Cam outside the workshop and press E. Choose Enter workshop
 to go inside, or press E on the glowing ring.
 Step moves Cog one valve in his current direction. Turn reverses him in place.
@@ -147,3 +164,15 @@ Astronomer in the Astrarium and Pier Attendant in Frostveil for hands-on jobs.
 December 1 through January 6 (local date), visit Noelle at the Sunspire market,
 Nick outside the workshop and Holly in Frostveil. Solve all three for the
 Winter Festival badge. The four DunPal keepers still handle beacon quests.
+
+FOR TEACHERS
+Ages 10 to 18. No accounts needed. Mistakes cost nothing, and plans stay in place to fix.
+COG'S FIRST GATE: put commands in order, trace them, fix mistakes.
+EMERGENCY SHIELD: write an if rule and test it at 40, 74, 75 and 88 damage.
+NIA'S VALVES: read a program and predict where Cog stops.
+OPTIONAL VAULTS: predict the result before running a plan.
+WINTER FESTIVAL (December 1 to January 6): three short loop questions.
+SEE IT WORK: look for the Workshop Pin, Shield equipped and the Valve Master badge.
+ASK: Why did > 75 fail when damage was exactly 75? Which command stopped Cog, and how
+do you know? When does Holly's loop stop?
+NOT COVERED: writing loops, variables or functions.

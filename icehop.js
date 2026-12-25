@@ -19,7 +19,7 @@ function hopSpot(){const g=hopping;return g.step?floes[floeAt(g.trip,g.step-1,go
 function startHopping(){
  closeTalk();
  hopping={trip:0,step:0,held:false,aim:null,move:null,next:null,sunk:null,grabAt:-9,done:false};
- pin='Attendant';say('Head to the snowy bank beside the first two floes.',4)
+ pin='Attendant';mark('job:Attendant');say('Head to the snowy bank beside the first two floes.',4)
 }
 function hopGoal(){
  if(hopping.done)return {...attendant(),label:'Tell the Pier Attendant'};
@@ -144,6 +144,19 @@ function floeFloor(x,z){
  const i=floes.findIndex(f=>Math.hypot(x-f.x,(z-f.z)/.86)<floeReach*.94);
  return i<0?null:floeTop-.17*floeSink(i)
 }
+// Open water in the Frostveil pond. The pier and the shore stay walkable.
+function onWater(x,z){
+ return ((x-2.25)/3.4)**2+((z-25)/2.2)**2<1&&!(z>=24.16&&z<=25.64&&x>=-1.8735&&x<=2.5135)
+}
+// Follow the shoreline instead of stopping dead against it.
+function slipWater(p,dx,dz){
+ const r=q=>Math.sqrt(((q.x-2.25)/3.4)**2+((q.z-25)/2.2)**2);
+ if(r(p)<1)return null;
+ const nx=(p.x-2.25)/3.4**2,nz=(p.z-25)/2.2**2,n=Math.hypot(nx,nz)||1;
+ const go=.8*Math.hypot(dx,dz)*(dx*nz-dz*nx>=0?1:-1);
+ const q={x:p.x+go*nz/n,z:p.z-go*nx/n},out=Math.max(1,1.001/r(q));
+ return {x:2.25+(q.x-2.25)*out,z:25+(q.z-25)*out}
+}
 function meetAttendant(p){
  const flag='met'+p.id;
  if(hopping&&!hopping.done)return talk(p.npc,'Trip '+(hopping.trip+1)+' counts by '+hopTrips[hopping.trip].by+'s. Any other floe will dip you in the pond!',[['Track the ice hop',()=>follow(p.id)],['Start over',startHopping]]);
@@ -152,10 +165,10 @@ function meetAttendant(p){
   return talk(p.npc,'I number the floes, but only some can hold you. Count by 2s going across, then by 3s coming back. Can you and '+adventureName(team[0].id)+' do it?',[['Let’s hop',startHopping]])
  }
  const ask=()=>talk(p.npc,'Coming back you landed on 3, 6, 9, 12 and 15. If I add one more floe, what number should it be?',[17,18,20].map(n=>[String(n),()=>{
-  if(n!==18)return talk(p.npc,'Almost. Start at 15 and count up by 3.',[['Try again',ask]]);
+  if(n!==18)return talk(p.npc,'Not yet. Start at 15 and count up by 3.',[['Try again',ask]]);
   mark(flag);if(pin===p.id)pin=null;hopping=null;
   talk(p.npc,'You got it! 15 + 3 = 18. '+residentHint(p),[])
- }]));
+ }]),'letters');
  ask()
 }
 let iceParts=null;

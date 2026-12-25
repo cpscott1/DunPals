@@ -73,7 +73,7 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
  run('beginBoss(1);Object.assign(team[0],{x:-1});Object.assign(team[1],{x:1,hp:80});strike(...team,0)');assert.equal(run('team[1].launch'),null);assert.equal(run('hitPause.total'),.05)
  run('reduceMotion=true');duel(75);run('tickDuel(.3)')
  assert.deepEqual(run('Array.from(launchPose(team[1],pose(team[1],clock)))').map(n=>+n.toFixed(4)),run('Array.from(pose(team[1],clock))').map(n=>+n.toFixed(4)));assert(run('launchMarks.every(m=>m.tier===1)&&!launchBits.length&&!launchDust.length'))
- run('reduceMotion=false');duel(75,'bonepup','team[1].x=.2');run('Object.assign(team[1],{x:33,vx:20});tickDuel(1.5)');assert.equal(run('team[1].lives'),2);assert(!run('team[1].launch'))
+ run('reduceMotion=false');duel(75,'bonepup','team[1].x=.2');run('Object.assign(team[1],{x:15,z:15,vx:20,vz:20});tickDuel(5)');assert.equal(run('team[1].lives'),2);assert(!run('team[1].launch'))
  duel(75);run('reset(true,true)');assert(run('!hitPause&&!launchBits.length&&!launchPaths.length&&!launchDust.length&&!launchMarks.length'))
  console.log('Three launch tiers, freeze, balance, landings, control, bosses and reduced motion passed · peak bits',trail)
 })().catch(e=>{console.error(e);process.exitCode=1})

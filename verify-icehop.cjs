@@ -52,7 +52,7 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
  // The way back works at classroom frame rates.
  for(let i=0;i<5;i++)hop(good(),1,30);wait(1.2);assert(run("hopping.done&&!hopping.held&&destination().label==='Tell the Pier Attendant'"))
  assert.equal(run("progress.has('metAttendant')"),false)
- run('meet('+who+')');assert(text().includes('what number'));run('answer(0)');assert(text().includes('Almost'))
+ run('meet('+who+')');assert(text().includes('what number'));run('answer(0)');assert(text().includes('Not yet'))
  run('answer(0);answer(1)');assert(text().includes('15 + 3 = 18')&&text().includes('New friend!')&&text().includes('portraitCard'))
  run('closeTalk()');assert(run("progress.has('metAttendant')&&hopping===null&&pin===null"));assert(JSON.parse(saved).flags.includes('metAttendant'))
  wait(3);assert(Math.abs(run('cam.pitch')-.48)<.01,'camera tilt should return')
@@ -62,7 +62,7 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
   run(mode+';startHopping();Object.assign(team[0],hopShores[0]);interact()');wait(.3);hop(good());assert.equal(run('hopping.step'),1);run('dropHop()')
  }
  run('reduceMotion=false;interact()');run('travel(1)');assert(run('!hopping.held&&hopStatus(team[0])===null'))
- run('reset(true,true)');assert.equal(run('hopping'),null)
+ run('reset(true,true)');assert(run('hopping&&!hopping.held&&!hopping.step'))
  const parts=run('Object.values(buildIce()).flat().map(m=>m.count/3)');assert(parts.every(n=>n>0&&n<1000),String(parts))
  assert(run('Object.values(buildIce()).flat().every(m=>[...m.P,...m.N].every(Number.isFinite))'))
  console.log('Ice hop, wrong floes, exits, both trips and replay passed · triangles',String(parts))

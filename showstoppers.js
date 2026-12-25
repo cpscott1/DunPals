@@ -9,9 +9,9 @@ const showAge=p=>clock-p.show.at;
 const held=(t,rise,from,to)=>smooth(t,0,rise)*(1-smooth(t,from,to));
 const specialMoves={
  cogcritter:t=>{const n=Math.min(4,Math.floor(t/.1)),f=(t-n*.1)/.1,w=t<.5?S(Math.PI*Math.min(1,f*.9+.12)):0,s=n%2,o=1-smooth(t,.5,.75);
-  return {limbs:[[1+s,-1.5*w,lead(s)*.2*w,0,1+.95*w],[2-s,-.5*o,0,0,1]],spin:[.05*o,0,lead(s)*.09*w],hop:.03*S(t*60)*o,step:o}},
+  return {limbs:[[1+s,-1.65*w,lead(s)*.2*w,0,1+.6*w],[2-s,-.5*o,0,0,1]],spin:[.05*o,0,lead(s)*.09*w],hop:.03*S(t*60)*o,step:o}},
  flufflelgolem:t=>{const w=smooth(t,0,.055),o=1-smooth(t,.45,.75),up=1-w,b=w*Math.exp(-t*7);
-  return {limbs:[1,2].map(i=>[i,(-2.2*up-.75*w)*o,0,0,1+.45*o]),spin:[(-.05*up+.15*w)*o,0,0],hop:.35*up,tall:1-.18*b,wide:1+.1*b,step:o}},
+  return {limbs:[1,2].map(i=>[i,(-1.35*up-.75*w)*o,0,0,1+.45*o]),spin:[(-.05*up+.15*w)*o,0,0],hop:.35*up,tall:1-.18*b,wide:1+.1*b,step:o}},
  shadowpuff:t=>{const w=held(t,.06,.42,.8),u=smooth(t,0,.5);
   return {limbs:[[1,.2*w,1.35*w,0,1+.6*w],[2,.2*w,-1.35*w,0,1+.6*w]],spin:[0,0,u],hop:.1*w+.1*S(Math.PI*u),step:0}},
  bonepup:t=>{const w=held(t,.06,.5,.8);return {limbs:[[5,-.36*w+.05*S(t*38)*w,0,0,1+.12*w]],spin:[-.075*w,0,0],hop:.05*w,tall:1+.05*S(t*38)*w,step:.2*w}},
@@ -20,7 +20,7 @@ const specialMoves={
  lanternwhisp:t=>{const w=held(t,.06,.5,.85);return {limbs:[[5,-1*w,0,0,1+.6*w]],spin:[-.09*w,0,smooth(t,0,.65)],hop:.16*w,step:.4*w}},
  mistkitty:t=>{const w=held(t,.05,.35,.65);return {spin:[-.09*w,.02*w,-.05*w],hop:.18*w,tall:1+.1*w,wide:1-.04*w,step:w}},
  puddleimp:t=>{const w=held(t,.06,.45,.8);return {limbs:[1,2].map(i=>[i,-1.3*w,0,0,1+.2*w]),spin:[-.05*w,0,0],tall:1-.1*w,wide:1+.05*w,step:.1}},
- slimebun:t=>{const w=held(t,.05,.35,.7),b=Math.exp(-t*5)*S(t*26);return {limbs:[3,4].map(i=>[i,-1.45*w,0,0,1+.8*w]),spin:[-.12*w,0,0],hop:.14*w,tall:1+.12*w+.08*b,wide:1-.05*w-.04*b,step:w}},
+ slimebun:t=>{const w=held(t,.05,.35,.7),b=Math.exp(-t*5)*S(t*26);return {limbs:[3,4].map(i=>[i,-.4*w,0,0,1+.15*w]),spin:[-.02*w,0,0],hop:.26*w,tall:1+.12*w+.08*b,wide:1-.05*w-.04*b,step:w}},
  cuddlecrown:t=>{const w=held(t,.06,.45,.8);return {limbs:[[2,-1.4*w,0,.2*w,1+.35*w]],spin:[-.03*w,0,-.06*w],hop:.08*w,step:.5*w}}
 };
 // t is seconds since U was pressed.
@@ -314,9 +314,11 @@ function drawShow(p){
    for(let i=0;i<5;i++){const h=chance(i),X=gx+(i-2)*gs*.34,rise=smooth(t,.02,.35),top=gy-gs*(1.2+2.4*rise+h*.5),low=gy-gs*(.2+2*smooth(t,.12,.5));ctx.globalAlpha=.9*(1-smooth(t,.35,.6));taper([[X,low,0],[X,(low+top)/2,gs*.055],[X,top,0]],i%2?'#ffffff':'#d9ff9c','#3f7d23')}
    ctx.globalAlpha=1;drawDrops(gx,gy,gs,t,Math.round(12*few),3.6,['#b8f26a','#ffffff','#9be04a'])
   }else{
-   // Goo blossoms open in rings.
-   for(const [n,delay,size,tone] of [[8,.04,1.8,'#ff9bcd'],[8,.1,1.3,'#ffd0e6'],[6,.16,.82,'#b8f26a']]){const g=smooth(t,delay,delay+.16),on=1-smooth(t,.6,1);if(g<=0||on<=0)continue;ctx.globalAlpha=on;for(let i=0;i<n;i++){const a=i*tau/n+delay*9+t*.5,L=cs*size*g,pts=[];for(let j=0;j<=10;j++){const k=j/10;pts.push([cx+L*k*C(a),cy+L*k*S(a),L*.24*S(Math.PI*k**.8)])}taper(pts,tone,'#a33d74')}}
-   const g=smooth(t,.05,.2),on=1-smooth(t,.6,1);ctx.globalAlpha=on;drawStar(cx,cy,cs*.5*g,10,'#ffe06b','#c98a1f',.75,t*2);ctx.globalAlpha=1;drawDrops(cx,cy,cs,t,Math.round(26*few),4.8,['#b8f26a','#ff9bcd','#ffffff']);ripple(.5,3.4,'#d9ff9c')
+   // Goo blossoms open in rings on the rival's side. A cut-out keeps Slime Bun in front.
+   const bx=(live?tx:cx)+ux*cs*.35,by=live?ty:cy;
+   ctx.save();ctx.beginPath();ctx.rect(0,0,width,height);ctx.ellipse(px,py,ps*.8,ps*1.35,0,0,tau);ctx.clip('evenodd');
+   for(const [n,delay,size,tone] of [[8,.04,1.35,'#ff9bcd'],[8,.1,.98,'#ffd0e6'],[6,.16,.62,'#b8f26a']]){const g=smooth(t,delay,delay+.16),on=1-smooth(t,.6,1);if(g<=0||on<=0)continue;ctx.globalAlpha=on;for(let i=0;i<n;i++){const a=i*tau/n+delay*9+t*.5,L=cs*size*g,pts=[];for(let j=0;j<=10;j++){const k=j/10;pts.push([bx+L*k*C(a),by+L*k*S(a),L*.24*S(Math.PI*k**.8)])}taper(pts,tone,'#a33d74')}}
+   const g=smooth(t,.05,.2),on=1-smooth(t,.6,1);ctx.globalAlpha=on;drawStar(bx,by,cs*.38*g,10,'#ffe06b','#c98a1f',.75,t*2);ctx.restore();ctx.globalAlpha=1;drawDrops(cx,cy,cs,t,Math.round(26*few),4.8,['#b8f26a','#ff9bcd','#ffffff']);ripple(.5,3.4,'#d9ff9c')
   }break;
  case 'cuddlecrown':
   // Hearts of light drain from the rival to the crown.

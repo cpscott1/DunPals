@@ -42,6 +42,23 @@ function scoreCue(){
 }
 const score=globalThis.DunPalsAudio;
 let musicEnabled=false, musicFocus=true, wantedCue=null;
+// One switch for music, effects, nature and workshop blips. The choice is remembered.
+let soundOff=false;
+try{soundOff=localStorage.getItem('dunpals-sound')==='off'}catch{}
+function soundLabel(){
+ if(score)score.off=soundOff;
+ $('soundToggle').textContent=soundOff?'Sound off':'Sound on';
+ $('soundMenu').textContent='All sound · '+(soundOff?'Off':'On');
+ for(const id of ['soundToggle','soundMenu'])$(id).setAttribute?.('aria-pressed',String(!soundOff))
+}
+function toggleSound(off=!soundOff){
+ soundOff=off;soundLabel();
+ try{localStorage.setItem('dunpals-sound',off?'off':'on')}catch{}
+ updateScore();soundLevel();
+ if(fxBus)fxBus.out.gain.setTargetAtTime(off?0:score.prefs.sfx,fxBus.ac.currentTime,.02)
+}
+$('soundToggle').onclick=$('soundMenu').onclick=()=>toggleSound();
+soundLabel();
 // Audio time keeps the phrase length independent of rendering speed.
 const fieldScore={zone:null,candidate:null,until:0,ready:0,event:0,theme:null};
 function fieldMoment(kind){
@@ -71,7 +88,7 @@ function updateScore(){
  const adaptive=mode===1;
  if(!adaptive)Object.assign(fieldScore,{zone:null,candidate:null,event:0,until:0,ready:0});
  const cue=mode===2?scoreCue():adaptive?fieldTheme():field?null:scoreCue();
- const quiet=!musicFocus||(paused&&playing&&!speaking);
+ const quiet=!!score.off||!musicFocus||(paused&&playing&&!speaking);
  const dialogue=!!speaking;
  if(score.quiet!==quiet||score.dialogue!==dialogue){
   score.quiet=quiet;score.dialogue=dialogue;score.applyVolumes()
@@ -92,6 +109,7 @@ if(score){
    score.setMuted(!musicEnabled);
    toggle.textContent=musicEnabled?'♫ Music on':'♫ Music off';
    toggle.setAttribute('aria-pressed',String(musicEnabled));
+   if(musicEnabled&&soundOff)toggleSound(false);
    if(musicEnabled)updateScore();
    else {fieldScore.zone=null;fieldScore.event=0;wantedCue=null;score.stopMusic(.12)}
   }catch{toggle.textContent='Music unavailable'}

@@ -68,7 +68,8 @@ function startVictory(leave=null){
  const p=team[0];if(!p||!p.lives||!ground(p.x,p.z))return false;
  Object.assign(p,{attack:0,hit:0,guard:false,dodge:0,tell:0,windPose:0,windup:0,motion:0,cast:null,launch:null,wound:null,shieldTime:0,absorb:0,veil:0,shell:0,vx:0,vz:0,vy:0,jumps:0,y:Math.max(0,marketHeight(p.x,p.z))});
  victory={p,at:clock,leave,team:!!leave&&!!trainer,from:{x:cam.x,z:cam.z,dist:cam.dist,focus:cam.focus,pitch:Math.asin(Math.max(-1,Math.min(1,cam.down)))},turn:duelYaw(p)};
- warning=9;pulse=0;return true
+ // Clear battle messages. A boss win also puts away the control bar until reset() brings it back.
+ warning=9;pulse=0;msg.textContent='';if(leave)$('hints').hidden=true;return true
 }
 function endVictory(){const leave=victory?.leave;victory=null;leave?.()}
 function stepVictory(){
@@ -78,7 +79,7 @@ function stepVictory(){
 }
 function winBanner(){
  const p=victory.p,who=victory.team?trainerName(trainer)+' and '+names[p.id]+' win':names[p.id]+' wins';
- return '<b class="'+(still()?'win calm':'win')+'">Victory!</b><small class="'+(still()?'win calm':'win')+'">'+who+(victory.leave?' · Enter to continue':'')+'</small>'
+ return '<b class="'+(still()?'win calm':'win')+'">Victory!</b><small class="'+(still()?'win calm':'win')+'">'+who+' · Enter to '+(victory.leave?'continue':'play again')+'</small>'
 }
 // Glide in on the winner from wherever the battle camera was. Reduced motion stays put.
 function victoryView(focal){

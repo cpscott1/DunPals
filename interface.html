@@ -10,7 +10,7 @@
  <div id="trainerCaption" hidden><button id="priorTrainer" aria-label="Previous trainer">‹</button><strong id="trainerLabel" aria-live="polite"></strong><button id="nextTrainer" aria-label="Next trainer">›</button></div>
  <div class="launch" id="launchMenu">
   <div class="title"><h1 class="logo"><img src="data:image/webp;base64,/*WORDMARK*/" alt="DunPals"></h1><div class="subtitle">The Four Beacons</div></div>
-  <button id="switchTrainer"></button>
+  <div class="playerRow"><button id="switchTrainer"></button><button id="newPlayer">New player</button></div>
   <button disabled id="tour"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13"/><path d="M23 8l-4 11-11 5 5-11zM13 13l6 6"/></svg><span><span id="tourLabel">Start Adventure</span><small id="previewGoal">Meet Lyra in Sunspire Court</small></span></button>
   <button disabled id="workshop"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="5" width="28" height="20" rx="4"/><path d="M11 10l-5 5 5 5m10-10 5 5-5 5M18 10l-4 10M11 29h10"/></svg><span>Workshop<small id="learn">Code a shield with Mr. Cam</small></span></button>
   <button disabled id="start"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2l12 5v8q0 9-12 15Q4 24 4 15V7zM16 8l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/></svg><span>Battle Arena<small>Quick match against a rival</small></span></button>
@@ -27,28 +27,30 @@
   <button id="skipStory">Skip story</button><button id="leaveStory">Back to menu</button>
  </section>
  <section class="roster" id="palRoster"><small id="palIndex">Choose your DunPal</small><div><button id="prevPal" aria-label="Previous DunPal">‹</button><select aria-label="Fighter" id="pick"></select><button id="nextPal" aria-label="Next DunPal">›</button></div><div id="trait"></div><button id="changePal" hidden>Change companion</button></section>
+ <p id="touchNote">DunPals needs a keyboard. On a touch screen, connect one to play.</p>
 </main>
-<nav id="playbar"><span id="coins" hidden></span><button id="quests" hidden>Quests · Q</button><button id="musicToggle" aria-pressed="false">♫ Music off</button><button id="prefs">Settings</button></nav>
+<nav id="playbar"><span id="coins" hidden></span><button id="quests" hidden>Quests · Q</button><button id="musicToggle" aria-pressed="false">♫ Music off</button><button id="soundToggle" aria-pressed="true">Sound on</button><button id="prefs">Settings</button></nav>
 <div id="petalAlert" hidden role="status"><b>✿ Petal nearby</b><small>Walk into it to collect</small></div>
 <section id="guide" hidden><small id="region"></small><div class="goalLine"><b id="task"></b><b id="goalCount"></b></div><span id="reward"></span><progress id="goalMeter" max="4" value="0"></progress><div id="winterStrip" hidden></div><button id="showPetal" hidden>H · Show me</button></section>
 <div id="interactPrompt" hidden><kbd>E</kbd><span id="promptVerb"></span></div>
 <section id="retrySheet" role="dialog" aria-modal="true" aria-labelledby="retryTitle" hidden><div>
-<small>Keep going</small><h2 id="retryTitle">Knockout — Try Again!</h2>
+<small>Keep going</small><h2 id="retryTitle">Knockout! Try again</h2>
 <p id="retryTip"></p><button id="retryFight">Retry battle</button><button id="retryLeave">Return to Sunspire</button>
 </div></section>
+<div id="winActions" hidden role="group" aria-label="What next?"><button id="winAgain">Play again</button><button id="winContinue">Continue</button><button id="winSunspire">Return to Sunspire</button><button id="winHome">Main menu</button></div>
 <button id="ultimateAction" hidden>U · Ultimate</button>
 <div id="waypoint" hidden>◆</div><div id="hints" hidden></div>
-<section id="tools" hidden role="dialog" aria-label="Game menu"><div class="sheet"><h2 id="toolTitle">Settings</h2>
+<section id="tools" hidden role="dialog" aria-modal="true" aria-label="Game menu"><div class="sheet"><h2 id="toolTitle">Settings</h2>
 <div id="controlList"></div>
 <button id="resume">Back</button>
 <details id="preferences"><summary>Sound, motion, hints &amp; camera</summary>
-<label for="musicVol">Music volume</label> <input id="musicVol" type="range" min="0" max="100" value="35"><div><label for="effectVol">Sound effects</label> <input id="effectVol" type="range" min="0" max="100" value="55"></div><div><label for="footstepVol">Footsteps</label> <input id="footstepVol" type="range" min="0" max="100" value="0"></div><div><label for="natureVol">Nature sounds</label> <input id="natureVol" type="range" min="0" max="100" value="28"></div>
-<button id="motion">Motion · System</button> <button id="battleHints">Battle hints · On</button> <button id="sound">Exploration music · On</button>
+<div class="levels"><div><label for="musicVol">Music volume</label> <input id="musicVol" type="range" min="0" max="100" value="35"></div><div><label for="effectVol">Sound effects</label> <input id="effectVol" type="range" min="0" max="100" value="55"></div><div><label for="footstepVol">Footsteps</label> <input id="footstepVol" type="range" min="0" max="100" value="0"></div><div><label for="natureVol">Nature sounds</label> <input id="natureVol" type="range" min="0" max="100" value="28"></div></div>
+<button id="soundMenu" aria-pressed="true">All sound · On</button> <button id="motion">Motion · System</button> <button id="battleHints">Battle hints · On</button> <button id="sound">Exploration music · On</button>
 <div id="cameraBar"><button id="mode">Orbit · V</button><button id="recenter">Reset · R</button><span id="cameraHelp">Drag to orbit · Scroll to zoom</span><details open id="environment"><summary>Environment</summary><section><button id="skyMode">Time · Cycle</button><button id="weatherMode">Weather · Auto</button><button id="quality">Effects · Full</button></section></details></div>
 
 </details><div class="row"><button id="resetPetals">Restart Bloomfall</button><button id="restart">Restart battle</button><button id="returnHome">Main menu</button></div>
 </div></section>
-<section id="prize" hidden role="dialog" aria-labelledby="prizeTitle">
+<section id="prize" hidden role="dialog" aria-modal="true" aria-labelledby="prizeTitle">
  <div><small id="prizeCount"></small><h2 id="prizeTitle">Bloomfall restored!</h2>
  <p id="prizeNote"></p><strong id="prizePoints"></strong>
  <p id="prizeHelp"></p>
@@ -67,6 +69,8 @@
  <button id="trialExit">Exit · Esc</button></div>
 </section>
 
+<dialog id="freshCard" aria-labelledby="freshTitle"><small>New player</small><h2 id="freshTitle">Start a new adventure?</h2>
+ <p id="freshNote"></p><button id="freshCancel" autofocus>Keep this adventure</button><button id="freshStart">Clear it and start over</button></dialog>
 <dialog id="winterCard" aria-labelledby="winterTitle"></dialog>
 <dialog id="palBook" aria-labelledby="bookTitle">
  <div class="bookHeading"><button id="bookBack" autofocus>← Quests</button>

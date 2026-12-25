@@ -7,14 +7,14 @@ const windStyles={
  bonepup:(w,t)=>({tall:1-.16*w,shift:-.42*w,spin:[-.064*w,.02*S(t*50)*w,0],head:[.5*w,0]}),
  mistkitty:(w,t)=>({tall:1-.26*w,wide:1+.1*w,shift:-.3*w,spin:[.032*w,.05*S(t*34)*w,0]}),
  slimebun:w=>({tall:1-.42*w,wide:1+.3*w}),
- flufflelgolem:w=>({spin:[-.125*w,0,0],arm:[-2.7*w,.35*w],leg:[-.5*w,.1*w],tall:1+.12*w,shift:-.2*w,hop:.1*w}),
+ flufflelgolem:w=>({spin:[-.125*w,0,0],arm:[-1.35*w,.3*w],leg:[-.5*w,.1*w],tall:1+.12*w,shift:-.2*w,hop:.1*w}),
  gemmuncher:w=>({spin:[-.12*w,0,0],head:[-.7*w,0],shift:-.18*w,arm:[.8*w,.3*w]}),
  runturtle:w=>({spin:[0,0,-.25*w],tuck:1-.5*w,shift:-.15*w}),
  lanternwhisp:w=>({hop:.28*w,tall:1+.14*w,wide:1-.12*w,spin:[-.08*w,0,0]}),
- puddleimp:w=>({tall:1+.28*w,wide:1-.15*w,arm:[-1.6*w,.3*w],shift:-.15*w}),
+ puddleimp:w=>({tall:1+.28*w,wide:1-.15*w,arm:[-1.3*w,.3*w],shift:-.15*w}),
  cuddlecrown:w=>({spin:[0,.03*w,-.14*w],arm:[-.3*w,.9*w],tall:1-.07*w})
 };
-const windLength=p=>p.practiceStrike?1.1:p.queuedMove?.48:.32;
+const windLength=p=>p.practiceStrike?1.1:p.queuedMove?.55:.45;
 const windProgress=p=>Math.max(0,Math.min(1,1-p.windup/windLength(p)));
 const mustDodge=p=>!p.practiceStrike&&!!(p.queuedMove||team[0].exhausted);
 // The shared raise is skipped while a Pal uses its own wind-up. Reduced motion keeps it.
@@ -49,7 +49,7 @@ function drawWindFlash(){
 // off unless the player turns them on. Only this browser remembers the choice.
 const hintBattles=3;
 let hintChoice=null,battlesDone=0;
-try{
+if(!demoMode)try{
  const kept=localStorage.getItem('dunpals-hints');if(kept==='on'||kept==='off')hintChoice=kept;
  battlesDone=Math.max(0,Math.floor(Number(localStorage.getItem('dunpals-battles'))||0))
 }catch{}
@@ -58,33 +58,44 @@ function hintLabel(){setLabel('battleHints','Battle hints · '+(hintsOn()?'On':'
 hintLabel();
 $('battleHints').onclick=()=>{
  hintChoice=hintsOn()?'off':'on';hintLabel();
- try{localStorage.setItem('dunpals-hints',hintChoice)}catch{}
+ if(!demoMode)try{localStorage.setItem('dunpals-hints',hintChoice)}catch{}
 };
 function countBattle(){
  if(battlesDone>hintBattles)return;
  battlesDone++;hintLabel();
- try{localStorage.setItem('dunpals-battles',String(battlesDone))}catch{}
+ if(!demoMode)try{localStorage.setItem('dunpals-battles',String(battlesDone))}catch{}
+}
+// A new player gets the first battle hints again.
+function resetHints(){
+ hintChoice=null;battlesDone=0;hintLabel();
+ if(!demoMode)try{localStorage.removeItem('dunpals-hints');localStorage.removeItem('dunpals-battles')}catch{}
 }
 const battleIntro=()=>!hintChoice&&battlesDone===hintBattles?
  'Gold flash: guard with L · Pink flash: dodge with Shift. Battle hints are now off. Settings can turn them back on.':
  '100 damage or a ring-out costs a life. Last fighter standing wins.';
 const windCue=p=>!(p.windup>0)?'':p.practiceStrike?'Practice · Hold L':!hintsOn()?'':mustDodge(p)?'Shift · Dodge':'L · Guard';
 let hintMesh=null;
+// One buffer serves every frame: three rings, 64 parts each, six corners, seven numbers.
+const hintPoints=new Float32Array(3*64*6*7);
 // Rings lie on the ground and use depth, so they stay behind a Pal's feet.
 function drawHintRings(){
  if(!inDuel()||!hintsOn()||knockout||paused)return;
  const [a,b]=team;if(!a?.lives||!b?.lives)return;
- const v=[];
+ const v=hintPoints;let count=0;
+ const put=(p,q)=>{v[count++]=p[0];v[count++]=p[1];v[count++]=p[2];v[count++]=q[0];v[count++]=q[1];v[count++]=q[2];v[count++]=.2};
  const ring=(p,r,width,tint,part=1)=>{
   const n=64,mid=marketHeight(p.x,p.z);if(!Number.isFinite(mid)||!ground(p.x,p.z))return;
   const at=(i,q)=>{
    const w=i/n*tau-Math.PI/2,x=p.x+q*C(w),z=p.z+q*S(w),y=marketHeight(x,z);
    return [x,(Number.isFinite(y)?Math.max(mid-.6,Math.min(mid+.6,y)):mid)+.07,z]
   };
+  let last=-1,outerEnd,innerEnd;
   for(let i=0;i<Math.floor(n*part);i++){
    if(!ground(p.x+r*C((i+.5)/n*tau-Math.PI/2),p.z+r*S((i+.5)/n*tau-Math.PI/2)))continue;
-   const [A,B,D,E]=[at(i,r),at(i+1,r),at(i,r-width),at(i+1,r-width)];
-   for(const q of [A,B,E,A,E,D])v.push(...q,...tint,.2)
+   // Neighbors share an edge, so carry it over.
+   const A=last===i-1&&outerEnd||at(i,r),D=last===i-1&&innerEnd||at(i,r-width),B=at(i+1,r),E=at(i+1,r-width);
+   last=i;outerEnd=B;innerEnd=E;
+   put(A,tint);put(B,tint);put(E,tint);put(A,tint);put(E,tint);put(D,tint)
   }
  };
  const reach=a.charge>=100?ultimateReach:abilities[a.id][1],ready=!a.cd&&!a.hit&&!a.guard&&!a.dodge&&!strikeMiss(a,b,reach);
@@ -93,10 +104,10 @@ function drawHintRings(){
   const far=b.queuedMove?abilities[b.id][1]:strikeReach;
   ring(b,far,.05,[1,.72,.78]);ring(b,far,.17,[1,.36,.52],still()?1:windProgress(b))
  }
- if(!v.length)return;
+ if(!count)return;
  if(!hintMesh){hintMesh={vao:gl.createVertexArray(),buffer:gl.createBuffer()};gl.bindVertexArray(hintMesh.vao);gl.bindBuffer(gl.ARRAY_BUFFER,hintMesh.buffer);propAttributes()}
  gl.uniform1i(u('land'),1);
- gl.bindVertexArray(hintMesh.vao);gl.bindBuffer(gl.ARRAY_BUFFER,hintMesh.buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.DYNAMIC_DRAW);
- gl.uniform3f(u('base'),-cam.x,0,-cam.z);gl.drawArrays(gl.TRIANGLES,0,v.length/7);
+ gl.bindVertexArray(hintMesh.vao);gl.bindBuffer(gl.ARRAY_BUFFER,hintMesh.buffer);gl.bufferData(gl.ARRAY_BUFFER,v.subarray(0,count),gl.DYNAMIC_DRAW);
+ gl.uniform3f(u('base'),-cam.x,0,-cam.z);gl.drawArrays(gl.TRIANGLES,0,count/7);
  gl.uniform1i(u('land'),0)
 }

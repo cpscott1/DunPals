@@ -56,13 +56,26 @@ function storyJournal(track){
  }).join('')+'</details>'
 }
 function inspectStory(s){
- mark(s.clueKey);pin=s.key;gameSound('near');
+ mark(s.clueKey);gameSound('near');
+ // Keep the guide on a beacon quest or job that is already under way.
+ if(pin===null&&!outer.some(i=>!lit(i)&&(found(i)||progress.has('talk'+i))))pin=s.key;
  say(s.find+' Ask '+s.resident.npc+'.',6)
 }
 function tellStory(s){
  speaker=s.resident;if(pin===s.key)pin=null;
  if(!progress.has(s.key)){mark(s.key);gameSound('quest')}
  talk(s.resident.npc+' / '+s.title,s.lore+'<br><br>Quests · Island stories'+(winterReplay?' · Temporary replay':durable?' · Saved':' · Session only'),[])
+}
+// Jobs live in memory. After a reload, say what happened and point back to the resident.
+const jobNames={Seller:'peach packing',Apprentice:'ore loading',Astronomer:'telescope walk',Attendant:'ice hop'};
+function jobReminder(){
+ const live={Seller:packing,Apprentice:loading,Astronomer:gazing,Attendant:hopping};
+ const id=Object.keys(jobNames).find(k=>progress.has('job:'+k)&&!live[k]);
+ if(!id)return;
+ for(const k of Object.keys(jobNames))if(!live[k])progress.delete('job:'+k);
+ mark('partner:'+savedPal());
+ pin=id;
+ say('Your '+jobNames[id]+' reset when the game closed. Talk to the '+people.find(p=>p.id===id).npc+' to start again, or press Q to change goals.',7)
 }
 const helperCog={x:-2.63,z:4.96,npc:'Cog Critter'};
 // Nia and Mr. Cam share one timetable, so their routes never cross mid-walk.
@@ -81,7 +94,10 @@ const crewDay=[['fountain','workshop',12],['market','crate',12],['lawn','crate',
 const courtWalk=.82;
 let courtBeat=0,courtHold=0,courtPlan=repairDay;
 function resetCourt(){
- packing=loading=gazing=hopping=null;
+ // A job in progress waits through menus and battles. A new save starts clean.
+ if(!hasJourney())packing=loading=gazing=hopping=null;
+ if(packing)packing.moving=null;
+ settleLoading();letGo();dropHop();
  courtBeat=courtHold=0;courtPlan=progress.has('crew-friend')?crewDay:repairDay;
  for(const [p,name] of [[people[0],'fountain'],[camGuide,'workshop']]){
   const {x,z,look}=courtStops[name];
@@ -345,12 +361,12 @@ function wheelView(a){
  return from+(from<Math.PI-.001?.75:-.75)
 }
 function frameConversation(who){
- const a=team[0],p=speaker||(who==='Pip'?keepers[0]:who==='Mr. Cam'?camGuide:who===oreTitle?{id:'crane',x:cartSpot.x,z:cartSpot.z,shot:{x:20.8,z:1.4,angle:2.15,pitch:.86,span:3.9,focus:.05}}:who==='Sunspire fountain'?{id:'fountain',x:spring.x,z:spring.z}:null);
+ const a=team[0],p=speaker||(keepers.find(k=>k.npc===who)||(who==='Mr. Cam'?camGuide:who===oreTitle?{id:'crane',x:cartSpot.x,z:cartSpot.z,shot:{x:20.8,z:1.4,angle:2.15,pitch:.86,span:3.9,focus:.05}}:who==='Sunspire fountain'?{id:'fountain',x:spring.x,z:spring.z}:null));
  if(!conversationFocus&&exploring&&p&&distance(a,p)<4){
   const angle=Math.atan2(p.z-a.z,a.x-p.x);
   // Of the two side views, keep the stall, fountain or orbital rings behind the cast.
   const backdrop=p.id==='Noelle'?{x:5.08,z:-3.27}:p.id==='Nia'&&nearCog()?spring:
-   p.id==='Astronomer'?{x:islands[3][0]+.6,z:islands[3][1]-4.2}:null;
+   p.id==='Astronomer'?{x:islands[3][0]+.6,z:islands[3][1]-4.2}:p===keepers[1]?{x:-3.99,z:-4.17}:keepers.indexOf(p)>1?halls[keepers.indexOf(p)]:null;
   const facing=p.shot?p.shot.angle:p.id==='fountain'?wheelView(a):backdrop?((backdrop.x-p.x)*S(angle)+(backdrop.z-p.z)*C(angle)>0?angle+Math.PI:angle):
    p===keepers[0]?Math.max(-.18,Math.min(.36,Math.atan2(S(angle)*Math.sign(C(angle)),Math.abs(C(angle))))):
    C(angle-cam.angle)<0?angle+Math.PI:angle;
@@ -369,6 +385,8 @@ function closeTalk(){
  $('talk').hidden=true;paused=false;keys.clear();speaking=false;choices=[];bondShown=null;flowTest=null;settleLoading();
  if(speaker){speaker.wave=clock;speaker=null}
 }
+// Each choice carries its own key. Quizzes use letters, or the answer's own number, so no key contradicts an answer.
+function answerKey(code){const i=choices.findIndex(c=>c[2]===code);if(i>=0)answer(i)}
 function answer(i){const choice=choices[i];if(choice)choice[1]()}
 // Portraits are captures of the approved in-game models. build.py embeds them.
 const portraitArt={Nia:'/*portrait-Nia*/',
@@ -398,14 +416,16 @@ function bondMarkup(id){
   bondNames.map((_,i)=>'<i'+(i<=level?' class="on"':'')+'></i>').join('')+
   '<span>'+(raised?['','New friend!','Crew member!'][level]:bondNames[level])+'</span></div>'
 }
-function talk(who,line,actions){
- speaking=true;paused=true;keys.clear();choices=[...actions,['Leave',closeTalk]]
+function talk(who,line,actions,quiz=''){
+ speaking=true;paused=true;keys.clear();
+ choices=[...actions.map(([s,act],i)=>[s,act,quiz==='letters'?'Key'+'ABCDEFGH'[i]:'Digit'+(i+1)]),['Leave',closeTalk,quiz?'Escape':'Digit'+(actions.length+1)]]
  frameConversation(who);
  const el=$('talk');el.hidden=false;
  const face=who.startsWith('Mr. Cam')?'mentor':speaker&&portraitArt[speaker.id]?speaker.id:null;
  el.innerHTML='<section'+(face?' class="portraitCard"><span class="portrait" style="background-image:url(data:image/jpeg;base64,'+portraitArt[face]+')"></span><div class="talkBody">':'><div>')+
   (face?(durable?'':'<small>SESSION ONLY</small>')+'<header><h2>'+who+'</h2>'+bondMarkup(face)+'</header>':
-   '<small>DUNPALS　 /　 '+(durable?'ADVENTURE':'SESSION ONLY')+'</small><h2>'+who+'</h2>')+'<p>'+line+'</p>'+choices.map(([s],i)=>'<button data-answer="'+i+'">'+(i+1)+' · '+s+'</button>').join('')+'</div></section>'
+   '<small>DUNPALS　 /　 '+(durable?'ADVENTURE':'SESSION ONLY')+'</small><h2>'+who+'</h2>')+'<p>'+line+'</p>'+choices.map(([s,,key],i)=>'<button data-answer="'+i+'"'+(quiz?' class="quiz"':'')+'>'+(key==='Escape'?'Esc':key.slice(-1))+' · '+s+'</button>').join('')+'</div></section>'
+ el.querySelector?.('button')?.focus?.({preventScroll:true});
  el.scrollTop=0;el.onclick=e=>{if(e.target.dataset.answer!==undefined)answer(+e.target.dataset.answer)}
 }
 function follow(id){pin=id;closeTalk();say('◆ '+destination().label+' • Follow the gold ring',2)}
@@ -513,7 +533,7 @@ function checkFlow(){
  let level=0,open=false,history=[];
  function panel(note=''){
   flowTest={level,open};
-  talk(title,'Fill to 2, then close the valve. Each pump adds one level.\n\nWater level '+level+'/2　Valve '+(open?'open':'closed')+
+  talk(title,'Let’s test it from empty. Open the valve, pump to level 2, then close it.\n\nWater level '+level+'/2　Valve '+(open?'open':'closed')+
    (history.length?'\n'+history.join(' → '):'')+(note?'\n'+note:''),
    [[open?'Close valve':'Open valve',()=>{
     open=!open;history.push(open?'Open':'Close');
@@ -522,7 +542,7 @@ function checkFlow(){
      if(pin==='waterworks')pin=null;
      return talk(title,pal+' watches all four streams. The valve holds! Tell Mr. Cam outside the workshop.',[['Track Mr. Cam',()=>follow('waterworks')]])
     }
-    panel(open?'':'The water stays in the bowl. Open the valve to keep filling.')
+    panel(open?'Valve open. Pump to add one level.':level?'The water stays in the bowl. Open the valve to keep filling.':'Nothing to hold yet. Open the valve, then pump.')
    }],['Pump',()=>{
     if(!open)return panel('Open the valve first so water can flow.');
     if(level===2)return panel('All four streams are running. Close the valve to finish.');
@@ -547,26 +567,30 @@ function meetCam(){
  talk('Mr. Cam',progress.has('pump-start')?'Nia is by the fountain. Need another look at the commands?':'Hear that uneven splash? Nia needs help steering Cog to the right valve.',[['Show me',()=>talk('Mr. Cam','Step moves Cog one valve. Turn reverses him in place. Step, Turn, Step brings him right back.',[['Find Nia',send]])],['I’ll try it',send],workshop])
 }
 function pumpTrial(hard=false){
- const goal=hard?1:2,start=hard?3:0;
+ const goal=hard?2:3,start=hard?4:1;
  const plan=hard?['Turn','Step','Step','Turn','Step','Turn','Step']:['Step','Turn','Turn','Step'];
  let tile=start,dir=1;
- const trace=plan.map(a=>{if(a==='Turn')dir*=-1;else tile+=dir;return tile});
+ const trace=plan.map(a=>{if(a==='Turn')dir*=-1;else tile+=dir;return 'valve '+tile+', facing '+(dir>0?'right':'left')});
  if(tile!==goal)throw Error('Invalid valve route')
- const ask=()=>talk('Nia  /  Valve test','Cog starts at valve '+start+' facing right. Step moves one space. Turn reverses him in place.\n\n'+plan.join('  →  ')+'\n\nWhich valve will he reach? Select a valve below.', [0,1,2,3].map(n=>['Valve '+n,()=>{
-  if(n!==tile)return talk('Nia','Cog reached valve '+tile+'. Here’s where he stood after each command.\n\n'+plan.map((a,j)=>a+' → '+trace[j]).join('    ')+'\n\nRemember, a turn changes direction only.',[['Retry',ask]])
+ const setup='Cog starts at valve '+start+', facing right.';
+ // Show every command but the last, so the trace explains without answering.
+ const lines=plan.map((a,j)=>'<span>'+(j+1)+'. '+a+': '+(j<plan.length-1?trace[j]:'?')+'</span>').join('');
+ const ask=()=>talk('Nia  /  Valve test','Four valves sit in a row, 1 to 4 from left to right. '+setup+' Step moves him one valve the way he faces. Turn flips him in place.\n\n'+plan.map((a,j)=>(j+1)+'. '+a).join('　')+'\n\nWhich valve will he reach?', [1,2,3,4].map(n=>['Valve '+n,()=>{
+  if(n!==tile)return talk('Nia','Not yet. Follow Cog one command at a time. '+setup+'<span class="trace'+(hard?' long':'')+'">'+lines+'</span>Which way does he face before that last Step?',[['Try again',ask]])
   mark(hard?'pump-master':'pump');if(pin==='Nia'||pin==='waterworks')pin=null;
-  talk('Nia',hard?'Perfect reverse sequence. You earned the Valve Master badge.':'That’s the one! Cog tightened the valve. No more sputtering! Two streams are back. You earned the Sunspire Pump badge. Turn the brass wheel to bring back the rest.',[['See the fountain',closeTalk],...crewAction() ])
- }]))
+  talk('Nia',hard?'Perfect reverse sequence. You earned the Valve Master badge.':'That’s the one! Cog tightened the valve. No more sputtering! Two streams are back. You earned the Sunspire Pump badge. Next, test the brass valve at the fountain to bring back all four.',[['See the fountain',closeTalk],...crewAction() ])
+ }]),'numbers')
  ask()
 }
+// Question, choices, answer, praise, next hint, and a nudge that never gives the answer.
 const favors={
- Seller:['Every basket is full! Four baskets, with three peaches in each. How many did we pack?', ['Seven','Twelve'],1,'Four groups of three make twelve.','The next petal hunt starts near the west grove.'],
+ Seller:['Every basket is full! Four times, you ran one step: put three peaches in a basket. How many did we pack?', ['Seven','Twelve','Nine'],1,'Twelve peaches. Repeating a step like that is called a loop.','The next petal hunt starts near the west grove.','Go one basket at a time. After basket one there are three peaches. After basket two there are six. Keep going.'],
  Apprentice:['', [],0,'','Tock needs two cogs. Check the northeast lookout.'],
  Astronomer:['', [],0,'','One star rests on the west rim. The other is by the northeast pillars.'],
  Attendant:['', [],0,'','Reef last saw a shard by the southeast ice.'],
- Noelle:['Two mugs per tray. I have three trays. How many mugs?', ['Six','Five'],0,'Three pairs make six.','Find Nick near the workshop for the next festival stamp.'],
- Nick:['My toy flashes red, gold, red, gold. Which color comes next?', ['Gold','Red'],1,'The pair repeats from red.','Visit Holly in Frostveil for a winter stamp.'],
- Holly:['I need one bell per guest. Nine guests, seven bells. How many more?', ['Two','Three'],0,'Seven plus two makes nine.','Noelle is at the Sunspire market.']
+ Noelle:['For each tray, I add two mugs. I have three trays. How many mugs?', ['Six','Five','Eight'],0,'Six mugs. You repeated one step for each tray. Coders call that a loop.','Find Nick near the workshop for the next festival stamp.','Go one tray at a time. After tray one there are two mugs. After tray two there are four. Keep going.'],
+ Nick:['My toy loops through red, gold, blue. It just flashed red, gold, blue, red. What comes next?', ['Blue','Gold','Red'],1,'Gold. The loop started over.','Visit Holly in Frostveil for a winter stamp.','Say the loop out loud from the start. Which color follows red?'],
+ Holly:['While I have fewer bells than guests, I add one more bell. I have seven bells and nine guests. How many will I add?', ['Two','Three','Nine'],0,'Two bells. At nine bells the rule stops, so the loop ends.','Noelle is at the Sunspire market.','Start at seven. Add one bell, then check the rule again. When do you stop?']
 }
 // What a resident says next depends on the beacon, not only on their own question.
 const islandNews={
@@ -595,14 +619,16 @@ function meet(p,skipStory=false){
  if(p.id==='Apprentice')return meetApprentice(p);
  if(p.id==='Astronomer')return meetAstronomer(p);
  if(p.id==='Attendant')return meetAttendant(p);
- const [q,opts,correct,why]=favors[p.id],flag='met'+p.id;
+ const [q,opts,correct,why,,nudge]=favors[p.id],flag='met'+p.id;
  const greet=()=>talk(p.npc,q,opts.map((s,i)=>[s,()=>{
-  if(i!==correct)return talk(p.npc,'Almost. '+why,[['Try again',greet]])
+  if(i!==correct)return talk(p.npc,'Not yet. '+nudge,[['Try again',greet]])
   mark(flag);if(pin===p.id)pin=null;
+  // Point to the next festival host unless the player is tracking something else.
+  if(pin===null&&p.id!=='Seller')pin=['Noelle','Nick','Holly'].find(n=>!progress.has('met'+n))||null;
   if(p.id==='Seller')packing=null;
   if(['Nick','Holly','Noelle'].every(n=>progress.has('met'+n)))mark('festival')
   talk(p.npc,'You got it! '+why+' '+residentHint(p)+(progress.has('festival')&&p.i!==0&&['Nick','Holly','Noelle'].includes(p.id)?' Winter badge earned!':''),[])
- }]))
+ }]),'letters')
  if(progress.has(flag)&&p.id!=='Seller')talk(p.npc,'Welcome back! '+residentHint(p),[['Play again',greet]])
  else greet()
 }

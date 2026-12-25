@@ -58,7 +58,7 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
  assert(run('packStatus(team[0])').includes('All 12'))
  // Finish with the count. A miss explains the groups and allows a retry.
  run('meet('+seller+')');assert(text().includes('How many did we pack'))
- run('answer(0)');assert(text().includes('Four groups of three')&&!run("progress.has('metSeller')"))
+ run('answer(0)');assert(text().includes('Go one basket at a time')&&!run("progress.has('metSeller')"))
  run('answer(0);answer(1)');assert(text().includes('New friend!'));run('closeTalk()')
  assert(run("progress.has('metSeller')&&packing===null&&pin===null"));assert(JSON.parse(saved).flags.includes('metSeller'))
  // Replay, partial packing, start over and leaving the island.
@@ -71,7 +71,7 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
  run('meet('+seller+')');assert(text().includes('3 of 12'));run('answer(0)');assert.equal(run('packedCount()+packing.carry'),0)
  run('travel(1)');assert.equal(run('packStatus(team[0])'),null)
  // Older quiz clears stay friends. A fresh adventure drops the unfinished job.
- run('reset(true,true)');assert.equal(run('packing'),null);assert.equal(run("bondLevel('Seller')"),1)
+ run('reset(true,true)');assert(run('packing&&!packing.moving'));assert.equal(run("bondLevel('Seller')"),1)
  const parts=run('Object.values(buildOrchard()).map(p=>p.count/3)');assert(parts.every(n=>n>0&&n<1600),String(parts))
  console.log('Peach job, replay, partial baskets and count passed · triangles',String(parts))
 })().catch(e=>{console.error(e);process.exitCode=1})

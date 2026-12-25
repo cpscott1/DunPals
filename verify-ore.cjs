@@ -48,7 +48,7 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
  // Replay, a lone wrong finish, reduced motion and a fresh adventure.
  run('meet('+who+')');assert(text().includes('Load again'));run('answer(0);reduceMotion=true;Object.assign(team[0],craneStand);interact()')
  for(const n of [3,6,2]){run('answer('+(n-1)+')');wait(.2)}
- assert(run('loading===null'));run('closeTalk();reduceMotion=false;startLoading();reset(true,true)');assert.equal(run('loading'),null)
+ assert(run('loading===null'));run('closeTalk();reduceMotion=false;startLoading();reset(true,true)');assert(run('loading&&!loading.anim'))
  run("progress.delete('metApprentice')");assert.equal(run("bondLevel('Apprentice')"),0)
  const parts=run('(()=>{const p=buildOre();return Object.values(p).flat().map(m=>m.count/3)})()');assert(parts.every(n=>n>0&&n<1500),String(parts))
  console.log('Crane loads, spills, shortfalls, shipping, exits and replay passed · triangles',String(parts))

@@ -11,7 +11,7 @@ const apprentice=()=>people.find(p=>p.id==='Apprentice');
 function startLoading(){
  closeTalk();
  loading={round:0,aboard:cartPlan[0],base:cartPlan[0],spilled:0,anim:null};
- pin='Apprentice';say('Head to the crane lever beside the ore cart.',4)
+ pin='Apprentice';mark('job:Apprentice');say('Head to the crane lever beside the ore cart.',4)
 }
 function craneGoal(){return {...craneStand,i:2,label:'Work the crane'}}
 function craneNear(a){return loading&&distance(a,craneStand)<1.15?{i:2,crane:true,verb:'Work the crane'}:null}
@@ -22,7 +22,7 @@ const oreTitle='Crane loader',countWords=['One','Two','Three','Four','Five','Six
 // Key N always lowers N rocks.
 function cranePanel(note=''){
  talk(oreTitle,(note?note+'\n\n':'')+'Cart '+(loading.round+1)+' of '+cartPlan.length+' holds '+cartHolds+' rocks. '+loading.aboard+' are aboard.\nHow many more will fit?',
-  countWords.map((word,i)=>[word,()=>lowerRocks(i+1)]))
+  countWords.map((word,i)=>[word,()=>lowerRocks(i+1)]),'numbers')
 }
 function lowerRocks(n){
  loading.base=loading.aboard;
@@ -50,7 +50,7 @@ function stepLoading(){
  loading.aboard=cartHolds;
  if(gap<0){
   loading.spilled=-gap;
-  return talk(oreTitle,'Too many! '+(gap===-1?'One rolled':countWords[-gap-1]+' rolled')+' off the side.\nThis cart started with '+from+'. Count the empty slots and try again.',[['Try again',()=>{resetCart();cranePanel()}]])
+  return talk(oreTitle,'Too many! '+(gap===-1?'One rolled':countWords[-gap-1]+' rolled')+' off the side.\nThis cart had '+from+' aboard before that. Count the empty slots and try again.',[['Try again',()=>{resetCart();cranePanel()}]])
  }
  gameSound('quest');
  if(loading.round<cartPlan.length-1){

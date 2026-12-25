@@ -8,7 +8,9 @@ function routeGoal(){
  const here=district(team[0].x,team[0].z);
  if(here===0&&lit(0))return {...bloomGoal(team[0]),label:'Return to Sunspire'};
  if(here!==1&&lit(here))return {...halls[here],label:'Return to Sunspire'};
- if(hallChallenge())return hallGoal();
+ // Finish an island the player has started before sending them back to a boss.
+ const started=here!==1&&(found(here)||progress.has('talk'+here));
+ if(hallChallenge()&&!started)return hallGoal();
  const i=here!==1?here:outer.find(j=>!lit(j)&&(found(j)||progress.has("talk"+j)))??outer.find(j=>!lit(j));
  if(i==null)return null;
  if(i===0)return bloomGoal(team[0]);
@@ -31,9 +33,14 @@ function coinBalance(){
 }
 function objectiveMeter(target){
  const i=target?.i;
- const collecting=!target?.story&&outer.includes(i)&&!lit(i)&&(target.petal||target.key||found(i)===2);
+ const collecting=!target?.story&&!target?.task&&outer.includes(i)&&!lit(i)&&(target.petal||target.key||found(i)===2);
  let n=countLit(),max=4,label='Beacons';
- if(collecting){
+ // A job in progress shows its own count.
+ if(packing&&pin==='Seller'){n=packedCount();max=12;label='Peaches packed'}
+ else if(loading&&pin==='Apprentice'){n=loading.round;max=cartPlan.length;label='Carts filled'}
+ else if(gazing&&pin==='Astronomer'){n=gazing.done?skyTrips.length:gazing.trip;max=skyTrips.length;label='Sky signs'}
+ else if(hopping&&pin==='Attendant'){n=hopping.done?5:hopping.step;max=5;label='Hops'}
+ else if(collecting){
   n=found(i);max=2;label=i===0?'Bloomfall Petals':sites[i][3];
   if(n<2)setLabel('task',i===0?label:'Collect '+label);
   if(i!==0)setLabel('reward',n===2?'Both found · Light the beacon':'Follow the gold marker')
@@ -62,14 +69,14 @@ function positionPrompt(near){
  box.style.top=Math.max(130,Math.min(height-92,y))+'px'
 }
 const retryHints={
- bonepup:'Hold L before Bone Pup howls.',
- cogcritter:'Guard Overclock, then counter with J.',
+ bonepup:'Echo Howl flashes pink. Dodge with Shift, then counter with J.',
+ cogcritter:'Overclock flashes pink. Dodge with Shift, then counter with J.',
  shadowpuff:'Wait out Dusk Veil, then strike with J.',
  flufflelgolem:'Dodge Boulder Break, then counter with J.',
- gemmuncher:'Guard Crystal Surge with L.',
+ gemmuncher:'Crystal Surge flashes pink. Dodge with Shift, then counter with J.',
  lanternwhisp:'Dodge the flames with Shift.',
  mistkitty:'Turn after Mist Step and counter with J.',
- puddleimp:'Guard with L before Undertow pulls you in.',
+ puddleimp:'Undertow flashes pink. Dodge with Shift, then counter with J.',
  runturtle:'Wait for Shell Wall to fade before striking.',
  slimebun:'Dodge Spring Kick, then strike with J.',
  cuddlecrown:'Dodge Royal Drain to stop the heal.'
@@ -79,6 +86,8 @@ function showRetry(rival,level,fall){
  $('retrySheet').hidden=false;
  setLabel('retryTip',fall?'Jump twice toward the center to recover.':level===1?'Jump over the ground wave with Space.':level===2?'Dodge the royal pulse with Shift.':retryHints[rival]||'Hold L to guard, then counter with J.');
  setLabel('retryFight',level?'Retry boss':'Retry battle');
+ setLabel('retryLeave',level||savedPal()?'Return to Sunspire':'Main menu');
+ behind(true);
  $('retryFight').focus?.()
 }
 $('retryFight').onclick=()=>{
@@ -86,9 +95,34 @@ $('retryFight').onclick=()=>{
  else enterArena()
 };
 $('retryLeave').onclick=()=>{
+ // Without a partner there is no Adventure to return to yet, so keep the opening story.
+ if(!retryBoss&&!savedPal()){reset(false);tour.focus?.();return}
  pick.value=savedPal()||pick.value;
  reset(true,true)
 };
+// After a win. Bosses keep their short celebration, so they only need Continue.
+function showWin(bossWin){
+ const show=(id,on)=>{$(id).hidden=!on};
+ show('winAgain',!bossWin);show('winHome',!bossWin);show('winContinue',bossWin);show('winSunspire',!bossWin&&!!savedPal());
+ $('winActions').className=still()?'calm':'';
+ $('winActions').hidden=false;$(bossWin?'winContinue':'winAgain').focus?.()
+}
+$('winAgain').onclick=()=>enterArena();
+$('winContinue').onclick=()=>endVictory();
+$('winSunspire').onclick=()=>enterJourney(savedPal());
+$('winHome').onclick=()=>{reset(false);tour.focus?.()};
+// Tapping the prompt does the same as pressing E.
+$('interactPrompt').onclick=()=>{if(playing&&exploring&&!paused&&!speaking&&clock>=doorAt)interact()};
+// Keep Tab and screen readers inside an open panel.
+function behind(open){
+ for(const id of ['home','playbar','guide','winActions','ultimateAction'])$(id).inert=open
+}
+// Give focus back after a panel closes, but only to someone moving with Tab.
+let tabbing=false,openedFrom=null;
+globalThis.addEventListener?.('keydown',e=>{if(e.code==='Tab')tabbing=true},true);
+globalThis.addEventListener?.('pointerdown',()=>{tabbing=false},true);
+const rememberFocus=()=>{openedFrom=globalThis.document?.activeElement};
+function returnFocus(){if(tabbing)openedFrom?.focus?.();openedFrom=null}
 function guidePlayer(a,i,near){
  const target=routeGoal(),marker=$('waypoint');
  setLabel('region',trainerName(trainer)+' + '+adventureName(a.id)+'  /  '+districts[i]);
@@ -105,6 +139,7 @@ function guidePlayer(a,i,near){
  const nearby=petalIndicator(a,target);
  // Pip already has a name tag in talking range.
  const pipTagged=target?.npc===keepers[0].npc&&target.x===keepers[0].x&&distance(a,target)<3.6;
+ marker.className='';
  marker.hidden=!!promptTarget||pipTagged||nearby||!target||distance(a,target)<(target.petal&&revealPetal?.7:1.3);
  if(!marker.hidden){
   const [px,py]=project(target.x,target.z,1.96);
@@ -118,7 +153,8 @@ function guidePlayer(a,i,near){
   marker.style.left=(off?width/2+radius*C(angle):crowded?tx+(px<tx?-54:54):px)+'px';
   marker.style.top=(off?height/2+radius*S(angle):py+(still()?0:3*S(clock*3)))+'px';
   marker.style.transform='translate(-50%,-50%) rotate('+(off?angle:0)+'rad)';
-  setLabel('waypoint',off?'➤':'◆')
+  setLabel('waypoint',off?'➤':'◆');
+  marker.className=off?'arrow':''
  }
  // Only offer a first-session nudge after a stationary pause.
  if(!countLit()&&!progress.has('talk0')&&pin===null&&!speaking&&!paused){
@@ -126,7 +162,7 @@ function guidePlayer(a,i,near){
    a.anchor={x:a.x,z:a.z,verb:near?.verb,at:clock};
   if(clock-a.anchor.at>5&&!a.anchor.prompted&&clock>=until&&!retryBoss&&a.motion<.02){
    a.anchor.prompted=true;
-   if(!near)say('W A S D to move · Follow the gold marker',3)
+   if(!near)say('W A S D to move · Follow the gold arrow',3)
   }
  }
  if(near?.guarded&&!target?.sky)setLabel('reward',progress.has('meadow-friend')?'Friendly · Rematch available':'Guarded · Optional friendly duel');
@@ -175,7 +211,7 @@ $('confirmTrainer').onclick=()=>{
 function showMode(home){
  $('home').hidden=!home;
  $('prefs').textContent=home?'Settings':'Menu';
- $('retrySheet').hidden=$('interactPrompt').hidden=true;promptTarget=null;
+ $('retrySheet').hidden=$('interactPrompt').hidden=$('winActions').hidden=true;promptTarget=null;behind(false);
  $('coins').hidden=$('quests').hidden=$('guide').hidden=!exploring;
  $('waypoint').hidden=$('petalAlert').hidden=true;
  $('hints').hidden=home;
@@ -192,26 +228,64 @@ function showMode(home){
  }else if(!exploring)setLabel('hints','J  Strike   ·   K  Special   ·   L  Guard   ·   U  Ultimate   ·   Shift  Dodge')
 }
 function menu(open){
- $('tools').hidden=!open;paused=open;keys.clear();cam.drag=null;
+ if(open&&$('tools').hidden)rememberFocus();
+ $('tools').hidden=!open;behind(open);paused=open;keys.clear();cam.drag=null;
  if(team[0]){team[0].strikeBuffer=0;team[0].shiftPress=null;team[0].ultimateQueued=false;ultimateControl()}
- if(!open)return;
+ if(!open){returnFocus();return}
  $('tools').querySelector?.('.sheet')?.scrollTo?.(0,0);
  $('resetPetals').hidden=!exploring||district(team[0].x,team[0].z)!==0;
  setLabel('resetPetals','Restart Bloomfall');
  $('restart').hidden=exploring||!$('home').hidden;
  $('returnHome').hidden=!$('home').hidden;
  const home=!$('home').hidden;
+ $('tools').className=home?'home':'';
  $('preferences').open=home;
  setLabel('toolTitle',home?'Settings':playing?'Paused · Controls':'Match over');
  setLabel('resume',playing?(exploring?'Resume adventure':'Resume battle'):'Back');
  const rows=[['WASD','Move'],['Space','Double jump'],['C','Quiet walk']];
  if(exploring||home)rows.push(['Shift + move','Run'],['Tap Shift','Dodge'],['E','Interact'],['Q','Quests'],['M','Face workshop']);
  if(exploring&&team[0].id==='shadowpuff')rows.push(['P','Say hi to Shadow Puff']);
- if(!exploring)rows.push(['Shift','Dodge'],['J','Strike'],['K','Special'],['L','Hold to guard'],['U','Ultimate at 100%']);
+ if(!exploring&&!home)rows.push(['Shift','Dodge']);
+ if(!exploring)rows.push(['J','Strike'],['K','Special'],['L','Hold to guard'],['U','Ultimate at 100%']);
  $('controlList').innerHTML=rows.map(([key,action])=>'<div><kbd>'+key+'</kbd>'+action+'</div>').join('')+
   (exploring?'':'<p>Release L to recharge guard. Collect ◆ for a full refill.</p><p>Gold flash: guard. Pink flash: dodge.</p>');
  $('resume').focus?.()
 }
+
+// Save messages. The note never pauses play. The card stops this tab while another one is in use.
+const saveNotes={
+ unsaved:'This browser is not saving your progress. You can keep playing, but it will be gone when you close this tab.',
+ damaged:'We could not read your saved game, so this is a new start. We kept a copy of the old save in this browser. Ask an adult if you want help with it.',
+ partial:'Part of your saved game could not be read. The rest is here, and we kept a copy of the old save in this browser.',
+ locked:'We could not read your saved game or make a copy of it. We left it alone, so new progress will not be saved.'
+};
+function saveNote(kind){
+ saveNews=kind;
+ const note=$('saveNote');
+ note.innerHTML='<span>'+saveNotes[kind]+'</span><button id="saveNoteOk">OK</button>';
+ note.hidden=false;
+ $('saveNoteOk').onclick=()=>{note.hidden=true}
+}
+if(saveNews)saveNote(saveNews);
+function holdTab(){
+ if(!keepsSaves())return;
+ tabHeld=true;keys.clear();cam.drag=null;
+ globalThis.DunPalsAudio?.ctx?.suspend?.();
+ const card=$('tabCard');
+ card.innerHTML='<h2 id="tabTitle">DunPals is open in another tab</h2><p>This tab is paused so the two games do not erase each other. Your newest save is safe.</p><p>Close this tab, or continue here from the newest save.</p><button id="tabContinue">Continue here</button>';
+ card.oncancel=e=>e.preventDefault();
+ card.onclose=()=>card.showModal?.();
+ $('tabContinue').onclick=()=>{$('tabContinue').disabled=true;location.reload()};
+ card.showModal?.()
+}
+globalThis.addEventListener?.('storage',e=>{
+ if(e.key===null&&savedText!==null||e.key===saveKey&&e.newValue!==savedText)holdTab()
+});
+// Runs before the game's own key handler. Tab and Enter still reach the button.
+globalThis.addEventListener?.('keydown',e=>{
+ if(!tabHeld)return;
+ e.stopImmediatePropagation();if(e.code==='Escape')e.preventDefault()
+},true);
 
 // Keep adventure choices in the existing save, independent of Arena picks.
 let openingStep=null,previousPick,arenaPick,demo,storyStart=0;
@@ -245,7 +319,7 @@ function startJourney(){
  tour.blur();
  previousPick=pick.value;
  if(hasJourney()){
-  if(savedPal())enterJourney(savedPal());else choosePartner();
+  if(savedPal()){enterJourney(savedPal());jobReminder()}else choosePartner();
   return
  }
  openingStep='warning';storyStart=clock;chime();
@@ -260,6 +334,25 @@ const palReactions={
  lanternwhisp:'glows brighter',mistkitty:'pounces softly',puddleimp:'splashes with delight',
  slimebun:'bounces twice',cuddlecrown:'gives a happy wiggle'
 };
+// A clean start for the next student. Sound, motion and graphics settings stay as they are.
+function startFresh(){
+ clearSave();
+ progress.clear();winterReplay=false;
+ trainer=undefined;previewTrainer=trainers[0];
+ pin=arenaPick=demo=openingStep=null;round=0;pick.value=ids[0];
+ searchKey=null;restoredAt=-Infinity;reviewWinter=false;
+ resetHints();
+ if(cam.classic)toggleCamera();
+ reset(false);$('trainer-'+previewTrainer).focus?.()
+}
+$('newPlayer').onclick=()=>{
+ const card=$('freshCard');
+ setLabel('freshNote','This clears '+trainerName(trainer)+'’s trainer, Pals, beacons, badges and coins on this computer. It can’t be undone. Sound and graphics settings stay the same.');
+ card.onkeydown=e=>e.stopPropagation();
+ card.showModal();$('freshCancel').focus?.()
+};
+$('freshCancel').onclick=()=>$('freshCard').close();
+$('freshStart').onclick=()=>{$('freshCard').close();startFresh()};
 // The journal previews a name decoration. Closing it discards the preview.
 const puffTags={plain:'',star:'★ ',moon:'☾ '};
 const puffKey='tag:shadowpuff:';
@@ -359,7 +452,7 @@ $('advance').onclick=()=>{
  mark('partner:'+selected);
  if(musicEnabled)score.playStinger('newpal');
  leaveOpening();enterJourney(selected);
- palCue=clock;say(names[selected]+' joined you! '+(progress.has('talk0')||found(0)?'Check your guide for the next step.':'Follow the diamond west to Pip.'),4);
+ palCue=clock;say(names[selected]+' joined you! '+(progress.has('talk0')||found(0)?'Check your guide for the next step.':'Press A and follow the gold arrow west to Pip.'),4);
  if(!still())$('guide').animate?.([{opacity:0,translate:'0 -12px'},{opacity:1,translate:'0 0'}],{duration:360,easing:'ease-out'})
 };
 $('changePal').onclick=()=>{
@@ -486,7 +579,7 @@ function askPip(entry){
   say('Pip · '+path.hint+'!',4)
  }
  const routes=n?[nextPetal()]:[0,1];
- talk('Pip',entry+'<br>'+(n?'You found one! Let’s bring the other one home.':'Two little Pals are waiting for our light. The wind scattered both beacon petals. Which way should we look first?'),
+ talk('Pip',(n?'You found one! Let’s bring the other one home.':'Two little Pals are waiting for our light. The wind scattered both beacon petals. Which way should we look first?')+'<br><br>'+entry,
  routes.map(k=>[petalPaths[k].name,()=>choose(k)]))
 }
 function showPetal(){
@@ -715,19 +808,19 @@ function offerCharge(result=null,skyResult=false){
  setLabel('sparStart','Friendly duel · First to 3');
  $('skyStart').hidden=passed;
  setLabel('skyStart',progress.has('sky-shy')?'Skykeeper 3/3 · Land a special':progress.has('sky-calm')?'Skykeeper 2/3 · Meet Mist Kitty':'Skykeeper Trial · Meet the Pals');
- rewardAt=null;prizeOpen=paused=true;keys.clear();cam.drag=null;
+ rewardAt=null;prizeOpen=paused=true;keys.clear();cam.drag=null;behind(true);
  $('prize').hidden=false;
  setLabel('prizeCount','PETAL HOUSE   /   '+countLit()+' OF 4 BEACONS');
  setLabel('prizeTitle',result?(skyResult?(passed?'Skykeeper Trial passed!':'One step left'):'Practice complete'):'Bloomfall restored!');
  setLabel('prizeNote',result?result:'Pip and the little Pals are home. This beacon adds 10 points to your ultimate meter in boss battles.');
  setLabel('prizePoints',(passed?'Skykeeper ◆ ':'')+beaconCharge()+' starting charge');
- setLabel('prizeHelp',skyResult&&!passed?'Choose Skykeeper 3/3 to try again.':result?objective():'Try a special on the training dummy. No lives or shields at risk.');
+ setLabel('prizeHelp',skyResult&&!passed?'Choose Skykeeper 3/3 to try again.':result?objective():passed?'Try a special on the training dummy. No lives or shields at risk.':'Next: meet Pip’s little Pals in the Skykeeper Trial.');
  setLabel('practiceStart',skyResult?'Free practice · 20s':result?'Try again · 20s':'Try my charge · 20s');
  $('practiceClass').hidden=progress.has('shield-v1');
- $(skyResult&&!passed?'skyStart':'practiceStart').focus?.()
+ $(passed?'practiceStart':'skyStart').focus?.()
 }
 function closePrize(){
- $('prize').hidden=true;prizeOpen=paused=false;keys.clear();msg.textContent='';
+ $('prize').hidden=true;prizeOpen=paused=false;keys.clear();msg.textContent='';behind(false);
 }
 $('practiceBack').onclick=()=>{closePrize();say('Use the Petal House door to return to Sunspire.',3)};
 $('practiceClass').onclick=()=>{closePrize();pin='class';say('Mr. Cam · Follow the marker to code your Emergency Shield.',4)};
@@ -758,9 +851,9 @@ function trialHUD(){
   const b=team[1],counter=t.roundTime>=2.4;
   $('trialU').disabled=charge<100||!counter||!!t.feedback||a.guard;
   setLabel('trialU',charge>=100?'U · Ultimate ready':'U · Ultimate '+charge+'%');
-  setLabel('trialTime','FRIENDLY DUEL   /   FIRST TO 3');
+  setLabel('trialTime','FRIENDLY DUEL   /   FIRST TO 3'+(t.rounds>=5?'   /   ROUND '+(t.rounds+1)+' OF '+duelRounds:''));
   setLabel('trialStats',names[a.id]+'  '+t.score+'  ·  '+t.rival+'  '+names[b.id]);
-  setLabel('trialTip',t.feedback|| (counter?(charge>=100?'Release L and press U for your ultimate!':'Counter with J or K · +50 ultimate charge'):a.guard?'Guard up · Wait for the hit':'Incoming! Hold L or tap Guard'));
+  setLabel('trialTip',t.feedback|| (counter?(a.guard&&charge<100?'Let go of L, then press J or K to counter':charge>=100?'Release L and press U for your ultimate!':'Counter with J or K · +50 ultimate charge'):a.guard?'Guard up · Wait for the hit':'Incoming! Hold L or tap Guard'));
   $('trialBonus').style.width=(counter?0:t.roundTime*100/2.4)+'%';
   $('trialEarned').style.width=(counter&&!t.feedback?(4.6-t.roundTime)*100/2.2:0)+'%';
   $('trialJ').disabled=$('trialK').disabled=!counter||!!t.feedback||a.guard;
@@ -822,6 +915,8 @@ function endTrial(timeout=false){
  if(timeout||t.passed)offerCharge(result,t.sky);else say(result,3)
 }
 $('trialGuard').onclick=()=>{if(trialState?.spar&&trialState.roundTime<2.4)trialState.block=true};
+// A duel ends after this many rounds, even if nobody reaches three points.
+const duelRounds=8;
 function stepSpar(t,a,b,dt){
  const prev=t.roundTime;t.roundTime+=Math.min(dt,.1);
  a.guard=!!(down('KeyL')||t.block);
@@ -834,9 +929,10 @@ function stepSpar(t,a,b,dt){
   if(a.guard){gameSound('block');a.guard=down('KeyL')}
   else {a.hit=.26;t.rival++;t.feedback='Point to '+names[b.id]+' · Guard before the hit';t.roundTime=4.6;gameSound('impact')}
  }
- if(!t.feedback&&t.roundTime>=4.6)t.feedback='Guarded! Counter with J or K next time.';
+ if(!t.feedback&&t.roundTime>=4.6)t.feedback=a.guard?'Good guard! Next time, let go of L and press J or K.':'Guarded! Counter with J or K next time.';
  if(t.roundTime>=5.8){
-  if(t.score>=3||t.rival>=3)return endTrial(true);
+  t.rounds=(t.rounds||0)+1;
+  if(t.score>=3||t.rival>=3||t.rounds>=duelRounds)return endTrial(true);
   t.roundTime=0;t.feedback='';b.hp=0;b.tell=0
  }
  trialHUD()
@@ -1030,12 +1126,15 @@ function winterGuide(i,near){
  el.innerHTML='<header><strong>Winter Festival</strong><output>'+n+'/3</output></header>'+
   '<ul>'+guests+'</ul>'+(n===3?'<footer>'+(claimed?'Badge earned':'Badge ready')+'</footer>':'')
 }
-function demoReady(){return ['scout-pin','winter-claimed','lit0','shield-v1'].every(k=>progress.has(k))}
+// The festival counts toward the demo only while its hosts are in town.
+const festivalOpen=()=>people.some(p=>p.id==='Holly');
+function demoReady(){return ['scout-pin','lit0','shield-v1',...(festivalOpen()?['winter-claimed']:[])].every(k=>progress.has(k))}
 function winterPanel(kind,html){
  const panel=$('winterCard');
  paused=true;keys.clear();cam.drag=null;msg.textContent='';
  panel.className=kind;panel.innerHTML=html;panel.oncancel=e=>e.preventDefault();
- panel.onkeydown=e=>e.stopPropagation();
+ // A key still held from play must not press the button.
+ panel.onkeydown=e=>{e.stopPropagation();if(e.repeat&&/^(Enter|NumpadEnter|Space)$/.test(e.code))e.preventDefault()};
  panel.showModal();panel.querySelector('button').focus()
 }
 function dismissWinter(){
@@ -1152,8 +1251,8 @@ function winterSummary(){
  const preview=[...new Set([partner,...roster])].filter(id=>roster.includes(id)).slice(0,3);
  pin=null;arenaPick=null;demo=null;pick.value=partner;reset(false);trainerMenu(false);
  document.body.classList.add('winterHome');
- winterPanel('finish','<small>The Four Beacons · Christmas Demo</small><h2 id="winterTitle">Demo Complete<br>Scout Rank Earned! <span>★</span></h2>'+
- ['Bloomfall Beacon Restored','Winter Festival 3/3','Workshop Shield Coded'].map(t=>'<div class="tick"><span>✓</span> '+t+'</div>').join('')+
+ winterPanel('finish','<small>The Four Beacons · '+(festivalOpen()?'Christmas ':'')+'Demo</small><h2 id="winterTitle">Demo Complete<br>Scout Rank Earned! <span>★</span></h2>'+
+ ['Bloomfall Beacon Restored',progress.has('winter-claimed')?'Winter Festival 3/3':'Skykeeper Trial Passed','Workshop Shield Coded'].map(t=>'<div class="tick"><span>✓</span> '+t+'</div>').join('')+
  '<small>Pal Book Preview · '+roster.length+' / '+ids.length+'</small><div class="portraits">'+preview.map(palFigure).join('')+
  '</div><button id="winterStay">Keep Exploring Sunspire →</button><button id="winterReplay">Play Again</button><p class="replayNote">Replay is temporary. Reload to return to your adventure.</p>');
  $('winterStay').onclick=()=>{mark('demo-seen');dismissWinter();enterJourney(partner)};
@@ -1175,14 +1274,14 @@ function winterUpdate(){
 }
 
 function winterHint(){
- if(!people.some(p=>p.id==='Holly'))return '';
+ const open=festivalOpen();
  let goal='Restore the Bloomfall beacon with Pip.';
  if(lit(0)){
   const next=['Noelle','Nick','Holly'].find(n=>!progress.has('met'+n));
   if(!progress.has('scout-pin'))goal='Visit Pip in Bloomfall and choose the Skykeeper Trial.';
-  else if(next)goal='Track '+next+' in '+(next==='Holly'?'Frostveil':'Sunspire Court')+' for the Winter Festival ('+winterCount()+'/3).';
-  else if(!progress.has('winter-claimed'))goal='Claim your Winter Festival rewards.';
+  else if(open&&next)goal='Track '+next+' in '+(next==='Holly'?'Frostveil':'Sunspire Court')+' for the Winter Festival ('+winterCount()+'/3).';
+  else if(open&&!progress.has('winter-claimed'))goal='Claim your Winter Festival rewards.';
   else goal='Build the Emergency Shield in Mr. Cam’s Workshop.';
  }
- return '<span class="demoHint">Christmas demo · '+goal+'</span>'
+ return '<span class="demoHint">'+(open?'Christmas demo · ':'Demo · ')+goal+'</span>'
 }

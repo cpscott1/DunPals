@@ -3,7 +3,11 @@ const lab=(()=>{
  const root=$('studio'),rooms=/*VAULT_DATA*/;
  let active=false,room=-2,plan=[],pos=0,targets=[],guess=-1,run=false,demo=false,won=false,
    index=0,elapsed=0,t=0,message='',bubble='',react=0,asked=false,gate=0,
-   savedCam,prevPause,blips=true,tone,stepMode=false,clunk=0,bumped=0,celebrate=0,slide=0;
+   // A failed plan holds Cog in place before he returns. fault marks the blocked command.
+   hold=0,fault=-1,stopLabel='',
+   // Focus survives a redraw. want is the last chosen button, landed is where focus was put.
+   seek=false,want='',landed='',tabbed=false,
+   savedCam,prevPause,tone,stepMode=false,clunk=0,bumped=0,celebrate=0,slide=0;
  const cog=fighter('cogcritter',0),cache=new Map();
  const ticks=()=>3-[1,2,3].filter(i=>progress.has('lookahead'+i)).length;
  function storedPlan(){
@@ -19,7 +23,7 @@ const lab=(()=>{
  const finishTile=()=>rooms[room][1]-(room===0||room===starter?1:2);
  const tile=i=>1.32*(i-(rooms[room][1]-1)/2);
  function chirp(freq=540,length=.09){
-  if(!blips||!tone)return;
+  if(soundOff||!tone)return;
   const o=tone.createOscillator(),g=tone.createGain(),now=tone.currentTime;
   o.type='sine';o.frequency.value=freq;g.gain.value=.045;
   g.gain.exponentialRampToValueAtTime(.0001,now+length);
@@ -37,19 +41,21 @@ const lab=(()=>{
  }
  function enter(inside=false){
   if(active||!team)return;
-  active=true;prevPause=paused;paused=false;keys.clear();savedCam={...cam,drag:null,unit};
+  active=seek=true;want=landed='';tabbed=false;prevPause=paused;paused=false;keys.clear();savedCam={...cam,drag:null,unit};
   if(audioBus)audioBus.master.setTargetAtTime(0,audioBus.ac.currentTime,.04);
   document.body?.classList.add('inWorkshop');root.hidden=false;
   change(inside===true?-1:-2)
  }
  function exit(){
+  // The tracked visit is over once the shield or First Gate is done.
+  if(pin==='class'&&(progress.has('shield-v1')||progress.has('first-gate')))pin=null;
   active=false;root.hidden=true;document.body?.classList.remove('inWorkshop');
   Object.assign(cam,savedCam);unit=savedCam.unit;paused=prevPause;keys.clear();soundLevel();
   if($('home').hidden===false)showMode(true);
   view(0);render()
  }
  function rewind(){
-  bumped=celebrate=clunk=0;
+  bumped=celebrate=clunk=hold=0;fault=-1;
   pos=0;targets=room<0?[]:rooms[room][2].slice();index=0;elapsed=0;gate=0;
   run=won=stepMode=false;clunk=0
  }
@@ -59,19 +65,22 @@ const lab=(()=>{
   const damage=samples[++sample],on=shieldRule(damage,op,limit);
   if(on!==shieldRule(damage)){
    testing=false;clunk=t+.42;chirp(145);
-   result='At '+damage+' damage your shield was '+(on?'on too early. Save it until 75.':'off. '+(damage===75?'Include 75 itself.':'Protect Cog above 75 too.'));
+   result=op==='<'?'At '+damage+' damage the shield was '+(on?'on':'off')+'. Less than is true when damage is low. Cog needs help when damage is high.':
+    on?'At '+damage+' damage the shield was on too early. '+damage+' passes your test. Try a bigger number.':
+    damage===limit?'So close! '+damage+' is not greater than '+limit+'. Which comparison counts '+damage+' too?':
+    'At '+damage+' damage the shield was still off. '+damage+' has not reached '+limit+'. Try a smaller number.';
   }else if(sample===samples.length-1){
    testing=false;result='passed';mark('shield-v1');greet('Cog is protected!');chirp(920,.32)
   }else{wait=.82;chirp(on?780:470)}
   ui()
  }
  function shieldPanel(row){
-  if(result==='passed')return '<p class="note">✓ All four tests passed · Emergency Shield equipped</p><p>When a hit would bring damage to 75 or more, your shield absorbs up to 15 damage across hits. Once per battle. Watch the meter!</p>'+row(button('fight','Try in Battle','primary')+button('inside','Back to workshop'));
-  const choice=(id,label,selected)=>button(id,label,selected?'chosen':'',testing);
-  const code='if damage '+(op||'?')+' '+(limit||'?')+':';
-  return '<p class="labPrompt"><strong>Mr. Cam</strong> Cog loses a life at 100 damage. Turn on his shield at 75 or higher.</p>'+
-   '<pre class="program">'+code.replace('<','&lt;')+'<br>    activate_shield()</pre>'+
-   row(['<','>','>='].map((v,i)=>choice('op'+i,['&lt; less than','&gt; greater than','≥ at least'][i],op===v)).join(''))+
+  const code='<pre class="program">'+('if damage '+(op||'?')+' '+(limit||'?')+':').replace('<','&lt;')+'<br>    activate_shield()</pre>';
+  if(result==='passed')return '<p class="note">✓ All four tests passed · Emergency Shield equipped</p>'+code+'<p>This is a conditional. The shield runs only when the test is true. In battle, a hit that would bring your Pal to 75 or more turns it on. It absorbs up to 15 damage, once per battle.</p><p class="note">Try in Battle leaves the workshop and opens the Battle Arena.</p>'+row(button('fight','Try in Battle','primary')+button('inside','Back to workshop'));
+  const choice=(id,label,selected)=>button(id,(selected?'✓ ':'')+label,selected?'chosen':'',testing);
+  return '<p class="labPrompt"><strong>Mr. Cam</strong> Cog loses a life at 100 damage. Turn on his shield at 75 or higher. Once the rule works, your own Pal gets it too.</p>'+
+   code+
+   row(['<','>','>='].map((v,i)=>choice('op'+i,['&lt; less than','&gt; greater than','&gt;= at least'][i],op===v)).join(''))+
    row([50,75,90].map(v=>choice('limit'+v,v,limit===v)).join('')+button('test',testing?'Testing…':'Test on Cog','primary',testing||!op||!limit))+
    '<p class="note" aria-live="polite">'+(result||(testing?'Damage '+samples[sample]+' · Shield '+(shieldRule(samples[sample],op,limit)?'ON':'OFF'):'Choose a comparison and a number. The indented line runs only when the condition is true.'))+'</p>'
  }
@@ -116,71 +125,92 @@ const lab=(()=>{
     row(button('retry','Replay')+button('room3','Optional · Advanced Gate Trial')+button('next','Back to workshop','primary'))
   }else if(won){
    panel='<p class="note">'+message+'</p><p>'+['You wrote a program! Three Steps took Cog from tile 1 to tile 4. Next, try Bump to clear a dummy.','Bump reached forward while Cog stayed put.','Removing one Step fixed the plan.','Workshop Pin  ·  '+ticks()+' Lookahead Ticks  ·  1 saved plan slot'][room]+'</p>'+
-    row((rewarded()?button('save','Save plan'):'')+button('retry','Replay')+button('next',room===3?'Return to Mr. Cam':'Next room  →','primary'))
+    row((rewarded()&&predicts()?button('save','Save plan'):'')+button('retry','Replay')+button('next',room===3?'Return to Mr. Cam':'Next room  →','primary'))
   }else if(intro){
    panel='<p><strong>Mr. Cam · Quick tutorial</strong></p><p>Let’s wind Cog up! A program is a list of instructions. Cog reads them from left to right. Each Step moves him one tile.</p><p class="note">He starts on tile 1. Can you get him to tile 4?</p>'+row(button('demo','Watch Cog','primary')+button('skip','Skip tutorial'))
   }else{
+   const extras=rewarded()&&predicts();
    const hint=demo?'Watch the gold outline. Cog follows one instruction at a time.':
     coaching&&!run&&!stepMode?(plan.length<3?'Your turn! Choose Step (1) '+['three times','two more times','once more'][plan.length]+'.':'Choose Run to play all three Steps, or Trace to try one at a time.'):
     room===starter&&plan.length?'Bump clears a dummy on the next tile. Cog stays put. Step moves him forward.':
-    room===1&&!done(1)?'Step moves one tile. Bump clears a dummy one tile ahead without moving. Pick the tile where Cog will stop before you run.':r[4];
+    room===1&&!done(1)?'Stop on the gold tile and clear the dummy beside it. Bump reaches one tile ahead without moving Cog. Predict where he will stop, then run.':r[4];
    panel='<p aria-live="polite">'+hint+'</p>';
-   if(predicts())panel+=row('<span class="tag">⚑ Predict Cog’s last tile</span>'+Array.from({length:r[1]},(_,i)=>button('guess'+i,i+1,guess===i?'chosen':'',run||stepMode)).join(''));
+   if(predicts())panel+=row('<span class="tag">⚑ Predict Cog’s last tile</span>'+Array.from({length:r[1]},(_,i)=>button('guess'+i,(guess===i?'⚑ ':'')+'Tile '+(i+1),guess===i?'chosen':'',run||stepMode)).join(''));
    panel+='<div class="row rail">'+Array.from({length:r[3]},(_,i)=>{
-    const v=plan[i];return button('cut'+i,v?(v==='S'?'➜ Step':'✦ Bump'):i+1,'slot '+(v==='S'?'step':v?'bump':'')+((run||stepMode)&&index===i?' current':''),!v||run||stepMode)
+    const v=plan[i];return button('cut'+i,v?(fault===i?'✕ ':'')+(v==='S'?'➜ Step':'✦ Bump'):'Command '+(i+1),'slot '+(v==='S'?'step':v?'bump':'')+(fault===i?' fault':'')+((run||stepMode)&&index===i?' current':''),!v||run||stepMode)
    }).join('')+'</div>';
    panel+=row(run?button('stop',demo?'Skip demo':'Stop'):stepMode?button('stop','Reset')+button('single',room===starter?'Next command':'Next tile','primary'):
     button('S','➜ Step  ·  1','step',plan.length>=r[3])+(room?button('B','✦ Bump  ·  2','bump',plan.length>=r[3]):'')+
     (room===starter?button('hint','Hint'):'')+button('undo','Undo','',!plan.length)+button('clear','Clear','',!plan.length)+button('single','Trace','',!plan.length)+button('go','Run  ▶','primary',!plan.length));
-   if(rewarded()&&room!==starter&&!run&&!stepMode)panel+=row(button('save','Save plan','',!plan.length)+button('recall','Load plan','',!storedPlan())+button('peek','Look ahead · '+ticks(),'',!ticks()||!plan.length));
-   panel+='<p class="note" aria-live="polite">'+(message||(room===starter?'Hint helps with the next move. Undo removes the last command.':coaching?'Undo removes the last Step. Clear lets you start over.':'Select a command to add it. Click a filled slot to remove it.'))+'</p>'
+   if(extras&&!run&&!stepMode)panel+=row(button('save','Save plan','',!plan.length)+button('recall','Load plan','',!storedPlan())+button('peek','Look ahead · '+ticks(),'',!ticks()||!plan.length));
+   panel+='<p class="note" aria-live="polite">'+(message||(room===starter?'Hint helps with the next move. Undo removes the last command.':coaching?'Undo removes the last Step. Clear lets you start over.':extras?'Look ahead checks your plan without running it. '+(ticks()?'Uses left: '+ticks()+'.':'No uses left.'):'Select a command to add it. Click a filled slot to remove it.'))+'</p>'
   }
+  const at=root.contains?.(document.activeElement)?document.activeElement.dataset.act:'';
+  if(at&&at!==landed)want=at;
   root.innerHTML='<div class="strip"><div><small>'+level+'</small><h2>'+title+'</h2></div>'+row(
-   (room>=0||bench?button('inside','Rooms'):'')+button('blips',blips?'Blips on':'Blips off')+
-   button('leave','Exit  ×'))+'</div><div class="panel">'+panel+'</div>'
+   (room>=0||bench?button('inside','Rooms'):'')+button('blips',soundOff?'Sound off':'Sound on')+
+   button('leave','Exit  ×'))+'</div><div class="panel">'+panel+'</div>';
+  if(!at&&!seek)return;
+  // Return to the same button. If it is gone, use the main one. While every button is off, try again on the next redraw.
+  const find=q=>root.querySelector?.(q);
+  const next=(want&&find('[data-act="'+want+'"]:enabled'))||find('.panel .primary:enabled')||find('.panel button:enabled');
+  next?.focus?.({preventScroll:true});landed=next?.dataset?.act||'';seek=!next
  }
  function start(single){
   if(!plan.length||won||run)return;
-  if(predicts()&&guess<0){message='Place your Guess Flag on a number first.';ui();return}
+  if(predicts()&&guess<0){message='Predict first. Pick the tile where Cog will stop.';ui();return}
   if(!stepMode)rewind();run=true;stepMode=single;elapsed=0;message=demo?'Watch the highlighted tile.':'Running command '+(index+1)+' of '+plan.length;ui()
  }
- function fail(reason){
-  const n=Math.min(index+1,plan.length),where=pos+1;
-  rewind();clunk=t+.44;
-  message='Clunk on command '+n+' at tile '+where+'. '+reason+' '+(room===3?'Bump clears the next tile. Cog stays put.':'');
-  greet(reason.includes('dummy blocks')?'Bump before Step.':reason.includes('directly ahead')?'Step closer before Bump.':'Trace each tile in order.');chirp(145,.24);ui()
+ // Hold Cog where he stopped, then frame() sends him back to the start.
+ function fail(reason,tip,label,blocked=true){
+  run=stepMode=false;message=reason;hold=1.2;stopLabel=label;
+  fault=blocked?index:-1;
+  if(blocked)clunk=t+.44;
+  greet(tip);chirp(blocked?145:330,blocked?.24:.14);ui()
+ }
+ // The plan ended early, or walked too far, but no command was blocked.
+ function shortfall(){
+  const end=finishTile(),where=room===starter?'':' on tile '+(pos+1);
+  if(targets.includes(pos+1))return fail('Good start! Every command worked, but the plan ended'+where+'. The dummy is next. What clears it?','What comes next?','Plan ended',false);
+  if(pos>end)return fail('Every command worked, but Cog walked past the gold tile. Which command can you remove?','One too many!','Too far',false);
+  fail(targets.length?'Good start! Every command worked, but the plan ended'+where+'. A dummy is still ahead.':
+   'So far so good! The path is clear. Cog still needs to reach the '+(room===starter?'finish.':'gold tile.'),'What comes next?','Plan ended',false)
+ }
+ function whyTile(){
+  const n=plan.filter(v=>v==='S').length;
+  return 'Only Step changes his tile. '+['Zero','One','Two','Three','Four','Five','Six'][n]+' Step'+(n===1?'':'s')+' from tile 1 is tile '+(pos+1)+'.'
  }
  function advance(){
   const r=rooms[room],action=plan[index],next=pos+1;
   if(action==='S'){
-   if(targets.includes(next))return fail('A dummy blocks that Step.');
-   if(next>=r[1])return fail('That Step leaves the path.');
+   if(targets.includes(next))return fail('Command '+(index+1)+' stopped Cog. A dummy is on the next tile. What could you do before that Step?','Look at the next tile.','Blocked');
+   if(next>=r[1])return fail('Command '+(index+1)+' would take Cog off the path. How many Steps does he need?','Count the tiles.','Path ends');
    pos++;chirp(430+pos*65)
   }else{
-   if(!targets.includes(next))return fail('No dummy directly ahead.');
+   if(!targets.includes(next))return fail('Command '+(index+1)+' was a Bump, but no dummy is on the next tile. '+(targets.length?'Where should Cog stand to bump it?':pos===finishTile()?'Cog is already done. Which command can you remove?':'The path is clear. What moves Cog forward?'),targets.length?'Get beside it first.':'The path is clear.','Nothing to bump');
    targets=targets.filter(k=>k!==next);bumped=t+.32;chirp(810,.22)
   }
   index++;elapsed=0;
   if(index===plan.length){
    if(demo){demo=false;rewind();plan=[];message='Your turn. Build your own plan.';ui();return}
-   if(room===starter&&pos!==finishTile())return fail(targets.length?'Get beside the dummy and Bump.':'Keep stepping to the gold finish.');
-   if(targets.length)return fail('The gate still needs a Bump.');
-   if(pos!==finishTile())return fail('Check where Cog stopped.');
+   if(targets.length||pos!==finishTile())return shortfall();
    run=stepMode=false;won=true;
    newPin=!rewarded();
    mark(room===starter?'first-gate':'vault1-'+room);
    if((room===starter||room===advanced)&&newPin)mark('vault1-rewards');
-   message='Gate open! '+(guess<0?'':guess===pos?'Your prediction matched.':'You guessed '+(guess+1)+'. Cog stopped on '+(pos+1)+'.');
+   message='Gate open! '+(guess<0?'':guess===pos?'Your prediction matched.':'You guessed '+(guess+1)+'. Cog stopped on '+(pos+1)+'. '+whyTile());
    celebrate=t+.65;greet('You cracked the sequence!');chirp(990,.45)
   }else{if(stepMode)run=false;message=(run?'Running command ':'Next command ')+(index+1)+' of '+plan.length}
   ui()
  }
  function act(id){
   if(!active)return;
-  if(blips&&!tone&&globalThis.AudioContext){try{tone=new AudioContext()}catch{}}
+  if(hold){const f=fault;rewind();fault=f}
+  if(!soundOff&&!tone&&globalThis.AudioContext){try{tone=new AudioContext()}catch{}}
   if(id==='leave')return exit();
   if(id==='inside')return change(-1);
-  if(id==='blips'){blips=!blips;return ui()}
+  if(id!=='blips'&&id!=='hint')fault=-1;
+  if(id==='blips'){toggleSound();return ui()}
   if(bench){
    if(id==='fight'&&result==='passed'){exit();reset(true);return}
    if(testing||result==='passed')return;
@@ -230,6 +260,7 @@ const lab=(()=>{
   else if((id==='S'||id==='B'&&room>0)&&plan.length<rooms[room][3]){plan.push(id);chirp(id==='S'?605:389)}
   message='';ui()
  }
+ root.onpointerdown=()=>{tabbed=false};
  root.onclick=e=>{
   if(e.target.dataset.act)return act(e.target.dataset.act);
   if(e.target!==root)return;
@@ -243,11 +274,13 @@ const lab=(()=>{
  };
  $('workshop').onclick=enter;
  function key(e){
-  if(e.repeat)return;
+  if(e.repeat){if(e.code==='Enter')e.preventDefault();return}
+  if(e.code==='Tab')tabbed=true;
   if(e.code==='Escape'&&bench)return change(-1);
   if(e.code==='Escape')return room>=0?change(-1):exit();
   if(e.code==='KeyE'&&room<0)return act(room===-2?'inside':'hatch');
-  if(e.code==='Space'&&e.target?.tagName!=='BUTTON'){e.preventDefault();return act(won?'next':'go')}
+  // Space runs the plan, unless the player tabbed to a button.
+  if(e.code==='Space'&&(e.target?.tagName!=='BUTTON'||!tabbed&&room>=0&&!bench&&!intro)){e.preventDefault();return act(won?'next':'go')}
   if(e.code==='Digit1')act('S');if(e.code==='Digit2')act('B');
   if(e.code==='Backspace'){e.preventDefault();act('undo')}
  }
@@ -522,7 +555,7 @@ const lab=(()=>{
   const f=Math.min(1,elapsed/.56),moving=run&&plan[index]==='S'&&!targets.includes(pos+1)&&pos+1<rooms[room][1];
   const x=vault?tile(pos)+(moving?1.32*f:run?.24*S(f*Math.PI):0):outside?1.95:2.45;
   cog.phase=t*10;cog.motion=moving?1:0;cog.attack=run&&!moving?.23*(1-f):0;
-  const reaction=clunk>t?'Blocked':celebrate>t?'Gate open':bumped>t?'Bump':'';
+  const reaction=hold>0&&(fault>=0||bumped<=t)?stopLabel:celebrate>t?'Gate open':bumped>t?'Bump':'';
   if(vault&&reaction)badge(reaction,x,0,1.28);
   cog.hit=clunk>t&&!still()?.22*(clunk-t)/.44:0;
   if(bumped>t&&!still())cog.attack=.23*(bumped-t)/.32;
@@ -544,6 +577,7 @@ const lab=(()=>{
   if(testing&&(wait-=dt)<=0)testShield();
   if(!demo&&progress.has("vault-demo"))slide=Math.max(0,slide-2.3*dt);
   if(won)gate=Math.min(1,gate+dt*1.65);
+  if(hold>0&&(hold-=dt)<=0){const f=fault;rewind();fault=f}
   if(run){elapsed+=dt;if(elapsed>=.56)advance()}
   paint()
  }

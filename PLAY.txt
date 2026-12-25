@@ -15,6 +15,10 @@ If a save cannot be read, the game says so and keeps a copy in the same browser.
 Demo tables: add ?demo=1 to the end of the address. Every load starts new, nothing
 is saved and any save already in that browser is left alone.
 
+SUNSPIRE POST
+Otto works at the parcel dock beside the market. Watch him load the Courier, who
+carries each parcel to the lift by Mr. Cam’s Workshop. Press E near Otto to talk.
+
 ADVENTURE TRACKING
 Press Q and choose Track beside a region, Beacon Hall, or Mr. Cam’s Workshop.
 The gold ring marks your target on the north-up map. Distance is straight-line.

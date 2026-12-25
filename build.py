@@ -216,7 +216,7 @@ hall=assets.pop('beacon')
 from hall_roof import repair_roof
 repair_roof(hall)
 assert template.count('/*HALL*/')==1
-template=template.replace('/*RESIDENTS*/',(here/'residents.js').read_text()+(here/'orchard.js').read_text()+(here/'ore.js').read_text()+(here/'stargaze.js').read_text()+(here/'icehop.js').read_text()+(here/'launch.js').read_text()+(here/'palstyles.js').read_text()+(here/'knockout.js').read_text()+(here/'windup.js').read_text()+(here/'strikes.js').read_text()+(here/'victory.js').read_text()+(here/'showstoppers.js').read_text()+(here/'seethrough.js').read_text()+(here/'finale.js').read_text())
+template=template.replace('/*RESIDENTS*/',(here/'residents.js').read_text()+(here/'orchard.js').read_text()+(here/'ore.js').read_text()+(here/'stargaze.js').read_text()+(here/'icehop.js').read_text()+(here/'launch.js').read_text()+(here/'palstyles.js').read_text()+(here/'knockout.js').read_text()+(here/'windup.js').read_text()+(here/'strikes.js').read_text()+(here/'victory.js').read_text()+(here/'showstoppers.js').read_text()+(here/'seethrough.js').read_text()+(here/'finale.js').read_text()+(here/'parcels.js').read_text())
 for portrait in (here/'art/portraits').glob('*.jpg'):
     template=template.replace('/*portrait-'+portrait.stem+'*/',encode(portrait.read_bytes()))
 assert '/*portrait-' not in template,'Missing resident portrait'
@@ -229,6 +229,8 @@ for n,t,b,v in cast_report:
     model=workshopModels[n]
     print('Cast',n,t,'triangles',b,'bones',len(model.get('clips',{})),'embedded clips',
           len(json.dumps(model).encode()),'bytes', 'OVER 10k' if t>10000 else '')
+# Otto is a finished in-game model: his own mesh, rig and painting, made from the Leo stride scan.
+workshopModels['Otto']=json.loads((here/'npc'/'Otto.json').read_text())
 template=template.replace('/*STUDIO*/',(here/'workshop.js').read_text()).replace('/*STUDIO_CSS*/',(here/'workshop.css').read_text()).replace('/*MODELS*/',json.dumps(workshopModels))
 grove.update({n:assets.pop(n) for n in props})
 template=template.replace('/*ISLAND_DATA*/',pack(sites,'landmark keeper pal item hint relics'))

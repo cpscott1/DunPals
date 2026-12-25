@@ -172,7 +172,7 @@ console.log('Companion collisions passed for six directions and four movement sp
 escort=null;Object.assign(team[0],{x:0,z:0})
 moveBody(team[0],-4,-3);assert(distance(team[0],keepers[1])>=.759)
 reset(true)
-Object.assign(team[0],{x:3.85,z:-4.4})
+Object.assign(team[0],{x:2.95,z:-3.7})
 Object.assign(team[1],{x:5.1,z:-1.7})
 for(const a of team)assert(clearPath(a.x,a.z,bodyRadius),"start");team[0].charge=100;assert(!openLine(...team));strike(...team,2);assert(!team[1].hp)
 for(let i=0;i<360&&!team[0].hp;i++){clock+=1/60;step(1/60)}

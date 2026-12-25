@@ -346,12 +346,12 @@ function wheelView(a){
  return from+(from<Math.PI-.001?.75:-.75)
 }
 function frameConversation(who){
- const a=team[0],p=speaker||(keepers.find(k=>k.npc===who)||(who==='Mr. Cam'?camGuide:who===oreTitle?{id:'crane',x:cartSpot.x,z:cartSpot.z,shot:{x:20.8,z:1.4,angle:2.15,pitch:.86,span:3.9,focus:.05}}:who==='Sunspire fountain'?{id:'fountain',x:spring.x,z:spring.z}:null));
+ const a=team[0],p=speaker||(keepers.find(k=>k.npc===who)||(who==='Mr. Cam'?camGuide:who==='Otto'?otto:who===oreTitle?{id:'crane',x:cartSpot.x,z:cartSpot.z,shot:{x:20.8,z:1.4,angle:2.15,pitch:.86,span:3.9,focus:.05}}:who==='Sunspire fountain'?{id:'fountain',x:spring.x,z:spring.z}:null));
  if(!conversationFocus&&exploring&&p&&distance(a,p)<4){
   const angle=Math.atan2(p.z-a.z,a.x-p.x);
   // Of the two side views, keep the stall, fountain or orbital rings behind the cast.
   const backdrop=p.id==='Noelle'?{x:5.08,z:-3.27}:p.id==='Nia'&&nearCog()?spring:
-   p.id==='Astronomer'?{x:islands[3][0]+.6,z:islands[3][1]-4.2}:p===keepers[1]?{x:-3.99,z:-4.17}:keepers.indexOf(p)>1?halls[keepers.indexOf(p)]:null;
+   p.id==='Astronomer'?{x:islands[3][0]+.6,z:islands[3][1]-4.2}:p===otto?postAt:p===keepers[1]?{x:-3.99,z:-4.17}:keepers.indexOf(p)>1?halls[keepers.indexOf(p)]:null;
   const facing=p.shot?p.shot.angle:p.id==='fountain'?wheelView(a):backdrop?((backdrop.x-p.x)*S(angle)+(backdrop.z-p.z)*C(angle)>0?angle+Math.PI:angle):
    p===keepers[0]?Math.max(-.18,Math.min(.36,Math.atan2(S(angle)*Math.sign(C(angle)),Math.abs(C(angle))))):
    C(angle-cam.angle)<0?angle+Math.PI:angle;
@@ -382,12 +382,14 @@ const portraitArt={Nia:'/*portrait-Nia*/',
  Noelle:'/*portrait-Noelle*/',
  Nick:'/*portrait-Nick*/',
  Holly:'/*portrait-Holly*/',
- mentor:'/*portrait-mentor*/'};
+ mentor:'/*portrait-mentor*/',
+ Otto:'/*portrait-Otto*/'};
 const bondNames=['Neighbor','Friend','Crew'];
 // Friendship is read from existing progress, so older saves keep what they earned.
 function bondLevel(id){
  const has=k=>progress.has(k);
  if(id==='mentor')return has('crew-friend')?2:has('flow-tested')||has('first-gate')||has('vault1-rewards')?1:0;
+ if(id==='Otto')return has('metOtto')?1:0;
  if(id==='Nia')return has('crew-friend')?2:has('pump')?1:0;
  if(!has('met'+id))return 0;
  const story=islandStories.find(s=>s.person===id);
@@ -406,7 +408,7 @@ function talk(who,line,actions,quiz=''){
  choices=[...actions.map(([s,act],i)=>[s,act,quiz==='letters'?'Key'+'ABCDEFGH'[i]:'Digit'+(i+1)]),['Leave',closeTalk,quiz?'Escape':'Digit'+(actions.length+1)]]
  frameConversation(who);
  const el=$('talk');el.hidden=false;
- const face=who.startsWith('Mr. Cam')?'mentor':speaker&&portraitArt[speaker.id]?speaker.id:null;
+ const face=who.startsWith('Mr. Cam')?'mentor':who==='Otto'?'Otto':speaker&&portraitArt[speaker.id]?speaker.id:null;
  el.innerHTML='<section'+(face?' class="portraitCard"><span class="portrait" style="background-image:url(data:image/jpeg;base64,'+portraitArt[face]+')"></span><div class="talkBody">':'><div>')+
   (face?(durable?'':'<small>SESSION ONLY</small>')+'<header><h2>'+who+'</h2>'+bondMarkup(face)+'</header>':
    '<small>DUNPALS　 /　 '+(durable?'ADVENTURE':'SESSION ONLY')+'</small><h2>'+who+'</h2>')+'<p>'+line+'</p>'+choices.map(([s,,key],i)=>'<button data-answer="'+i+'"'+(quiz?' class="quiz"':'')+'>'+(key==='Escape'?'Esc':key.slice(-1))+' · '+s+'</button>').join('')+'</div></section>'

@@ -1,0 +1,42 @@
+// Sunspire Post: Otto, the courier, the parcels and the lift, without a GPU.
+const fs=require('fs'),vm=require('node:vm'),assert=require('node:assert/strict')
+const js=fs.readFileSync(__dirname+'/DunPals.html','utf8').split('<script>')[1].split('</script>')[0]
+const graphics=new Proxy({},{get:(_,key)=>key==='createLinearGradient'||key==='createRadialGradient'?()=>({addColorStop(){}}):()=>true}),elements={}
+const get=id=>elements[id]??={style:{},hidden:true,getContext:()=>graphics,blur(){},add(){},value:'shadowpuff'}
+let tick,saved={}
+const context=vm.createContext({document:{getElementById:get},innerWidth:1400,innerHeight:800,Image:class{async decode(){}},Option:class{},atob,localStorage:{getItem(){return null},setItem(k,v){saved[k]=v}},requestAnimationFrame:f=>tick=f})
+;(async()=>{
+ await vm.runInContext(js,context)
+ tick(10);get('confirmTrainer').onclick();get('tour').onclick();get('skipStory').onclick();get('advance').onclick();tick(25)
+ const run=code=>vm.runInContext(code,context)
+ run("globalThis.check=(ok,why)=>{if(!ok)throw Error(why||'check failed')}");
+ run(String.raw`// One round: Otto loads a parcel, the courier carries it, sets it on the lift, and comes back empty.
+{
+ check(clearPath(otto.x,otto.z)&&clearPath(parcelLift.x,parcelLift.z,.2));
+ for(const p of people)check(Math.hypot(p.x-otto.x,p.z-otto.z)>1.32,p.npc+' stands too close to Otto');
+ let old=delivery(0),loaded=0,sunk=0,empty=0;
+ for(let j=1;j<=3*courierLap*60;j++){
+  const p=delivery(j/60),b=p.box,o=old.box;
+  check(Math.hypot(p.x-old.x,p.z-old.z)<.05,'no jumps on the road');check(Math.abs(Math.sin((p.yaw-old.yaw)/2))<.12,'no snapping around');
+  if(b&&o&&b.look===o.look)check(Math.hypot(b.x-o.x,b.y-o.y,b.z-o.z)<.12,'the parcel never jumps');
+  if(b&&!o)loaded++;if(!b&&o){sunk++;check(o.y<-.35,'the lift has lowered it below ground')}
+  if(!b&&p.motion>.5)empty++;
+  for(const q of people)check(Math.hypot(p.x-q.x,p.z-q.z)>.62,q.npc+' is in the way');
+  old=p
+ }
+ check(loaded===3,'three parcels in three rounds');check(sunk>=2);check(empty>300);
+ // Otto's hands reach the belt and the courier's back, and every pose is finite.
+ const m=studioAssets.Otto;let prior=null;
+ for(let q=0;q<5;q+=1/30){
+  routeTime=q;const pose=armPose(m,q,ottoPose(m,q));check(pose.every(Number.isFinite));
+  const held=heldParcel();if(held&&prior&&q<ottoGives)check(Math.hypot(held.x-prior.x,held.y-prior.y,held.z-prior.z)<.14,'smooth hand-over at '+q);
+  if(q>1.3&&q<2.1){const [l,r]=[palmAt(m,pose,0),palmAt(m,pose,1)];check(Math.abs((r[0]-l[0])*otto.h-.47)<.06,'hands on both sides')}
+  prior=q<ottoGives?held:null
+ }
+ routeTime=ottoGives-.01;const last=heldParcel();routeTime=ottoGives;const first=delivery(routeTime).box;check(Math.hypot(last.x-first.x,last.y-first.y,last.z-first.z)<.06,'the parcel lands on his back');
+ // Talking to Otto works at any point in the round.
+ for(const q of [0,1.6,3.2,8]){reset(true,true);Object.assign(team[0],{x:otto.x-.5,z:otto.z+1.05,y:0});routeTime=q;check(interaction(team[0]).verb==='Talk to Otto');interact();check(speaking);answer(0);check(speaking);closeTalk();check(!speaking&&progress.has('metOtto'))}
+}
+`);
+ console.log('Otto, the courier round, hand-overs, lift and conversation passed')
+})().catch(e=>{console.error(e);process.exit(1)})

@@ -404,6 +404,15 @@ Cam picked A1, B3 and C2, and kept the striped boss ring and the Bloomfall homec
 ### 2026-12-24 · The courier delivers
 Cam noticed the Courier Bone Pup never put his case down. delivery() now has a stop at each end: he sets the case beside him, turns to check on it, lifts it back up and carries it to the other end. A lap takes about 20 seconds. The loop reads the same backward, so turning around on the road never makes the case jump.
 
+### 2026-12-24 · Sunspire Post and Otto
+Cam asked for a character who loads the Courier and a building that explains the deliveries. He picked the parcel dock (D2) and the silver-haired postmaster (H1), and asked for a cleaner character model.
+- parcels.js holds the dock, the workshop lift, the parcels, Otto and the courier's round. A round is load, carry, set down, come back, about 17 seconds.
+- npc/Otto.json is a finished in-game model built from the Leo stride scan: separate paint for hair, vest, shirt, gloves, trousers and shoes, a modeled postal cap and mustache on the head bone, and slightly older proportions. No paid generation was used.
+- Otto lifts each parcel with both hands (two-bone reach to the parcel) and sets it on the Courier. The brass lift beside the workshop lowers it out of sight.
+- Otto explains the route as a loop that runs while there are parcels on the shelf.
+- The laurel behind the market made room for the dock. If the Courier meets the trainer nose to nose he waits a moment, then squeezes past.
+- verify-post.cjs covers the round, hand-overs, clear roads and conversation.
+
 ### New entry template
 
 - **Date / build:**

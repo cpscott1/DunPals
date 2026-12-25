@@ -632,5 +632,5 @@ const lab=(()=>{
   draw(data[id],cam.x,0,cam.z,2,-.22,pose(fighter(id,0),0));
   canvas.getContext('2d').drawImage(world,0,world.height-size,size,size,0,0,180,180)
  }
- return {enter,exit,key,frame,guide,resident,showHuman,portrait,get active(){return active}}
+ return {enter,exit,key,frame,guide,resident,showHuman,badge,portrait,get active(){return active}}
 })();

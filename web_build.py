@@ -8,13 +8,13 @@ REGIONS = {
     'emberwatch': 'Ember KilnHouse Apprentice OreCart BrassKiln',
     'astral': 'Astral StarDome Astronomer StarPillar',
     'frostveil': 'Frost SnowLodge Attendant Holly IceSpire',
-    'sunspire': 'Laurel ClockWorkshop Nia Noelle Nick mentor guild merchant fountain bridge',
+    'sunspire': 'Laurel ClockWorkshop Nia Noelle Nick Otto mentor guild merchant fountain bridge',
     'workshop': 'VaultHatch VaultDummy VaultGate',
 }
 AREA = {key: area for area, keys in REGIONS.items() for key in keys.split()}
 CORE = 'Laurel ClockWorkshop guild merchant fountain bridge shadowpuff'.split()
 # Cold adventure path, including the festival. The game loads these quietly at the title.
-OPENING = CORE + 'Astral OrchardBench StarPillar RockShelf PetalPatch StarDome Blossom FruitBooth PetalShed bonepup cogcritter lanternwhisp mentor Nia Noelle Nick'.split()
+OPENING = CORE + 'Astral OrchardBench StarPillar RockShelf PetalPatch StarDome Blossom FruitBooth PetalShed bonepup cogcritter lanternwhisp mentor Nia Noelle Nick Otto'.split()
 LIMIT = 20_000_000
 
 def preview(texture, out):

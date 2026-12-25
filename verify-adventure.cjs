@@ -80,7 +80,7 @@ assert.equal(interaction({x:-4.65,z:-2.05}).verb,'Read the beacon map');
 assert(!interaction({x:-5.9,z:-2}));
 assert.equal(interaction(keepers[1]).verb,'Talk to Lyra');
 for(let j=0;j<courierLap*60;j++){
- const p=delivery(j/60);assert(Math.hypot(p.x,p.z)>4.88 && ground(p.x,p.z) && clearPath(p.x,p.z))
+ const p=delivery(j/60);assert(ground(p.x,p.z)&&clearPath(p.x,p.z),'the courier walks on open ground')
 }
 assert(!clearPath(5.08,-3.27));assert(clearPath(5.08,-2.05));
 // At walking pace the courier reaches the center lane on the return trip.
@@ -98,24 +98,11 @@ for(const k of ['KeyW','KeyS']){
  }
  keys.clear();assert(Math.abs(team[0].y-(k==='KeyW'?.36:0))<1e-6)
 }
-// The case rides on his back on the road and rests on clear ground at both ends, without a jump.
-{
- let rests=new Set(),old=delivery(0);
- for(let j=1;j<=courierLap*60;j++){
-  const p=delivery(j/60),c=p.case,m=delivery(courierLap-j/60).case;
-  assert(Math.hypot(c.x-old.case.x,c.z-old.case.z,c.drop-old.case.drop)<.12);assert(Math.abs(Math.sin((p.yaw-old.yaw)/2))<.1);
-  assert(Math.abs(c.down-m.down)<1e-6&&Math.abs(c.x-m.x)<1e-6);
-  if(p.motion>.05)assert.equal(c.down,0);
-  if(c.down===1){assert(Math.abs(c.drop+.6)<1e-6&&clearPath(c.x,c.z,.2));rests.add(p.z>0?'workshop':'market')}
-  old=p
- }
- assert.equal(rests.size,2)
-}
-// Nobody gets stuck behind him or the case, whichever moment they arrive.
-for(let k=0;k<40;k++)for(const [key,x,z] of [['KeyD',3.4,.4],['KeyA',8.2,.4]]){
+// Nobody gets stuck behind the courier, Otto or a parcel, whichever moment they arrive.
+for(let k=0;k<40;k++)for(const [key,x,z] of [['KeyD',3.4,.4],['KeyA',8.2,.4],['KeyD',2.2,.4]]){
  reset(true,true);Object.assign(team[0],{x,z,y:0});routeTime=k*courierLap/40;keys.add(key);let far=0;
  for(let j=0;j<420;j++){step(1/60);far=Math.max(far,Math.abs(team[0].x-x));if(speaking)closeTalk()}
- keys.clear();assert(far>9,[key,z,k,far].join())
+ keys.clear();assert(far>9,[key,x,k,far].join())
 }
 console.log('Door, courier loop and two-way ramp walk passed')
 // Let the knockout beam finish before checking the result.

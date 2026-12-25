@@ -16,7 +16,7 @@ Demo tables: add ?demo=1 to the end of the address. Every load starts new, nothi
 is saved and any save already in that browser is left alone.
 
 SUNSPIRE POST
-Otto works at the parcel dock beside the market. Watch him load the Courier, who
+Otto works at the post office past the market. Watch him load the Courier, who
 carries each parcel to the lift by Mr. Cam’s Workshop. Press E near Otto to talk.
 
 ADVENTURE TRACKING

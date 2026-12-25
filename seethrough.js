@@ -54,7 +54,8 @@ function beginActors(){
 }
 // Second pass over the model that was just drawn: only where scenery stands in front.
 function drawOutline(m){
- if(!outlineOn)return;
+ // The flag can be left on from the last frame before a chat or the ending begins.
+ if(!outlineOn||!seeThrough())return;
  const paint=()=>gl.drawElements(gl.TRIANGLES,m.count,m.indexBytes===2?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT,0);
  gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.CONSTANT_ALPHA,gl.ONE_MINUS_CONSTANT_ALPHA,gl.CONSTANT_ALPHA,gl.ONE_MINUS_CONSTANT_ALPHA);
  gl.depthFunc(gl.GREATER);gl.depthMask(false);gl.stencilFunc(gl.EQUAL,0,255);gl.stencilOp(gl.KEEP,gl.KEEP,gl.INCR);

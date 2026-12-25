@@ -25,6 +25,18 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
   old=p
  }
  check(loaded===3,'three parcels in three rounds');check(sunk>=2);check(empty>300);
+ // The dock keeps clear of the market, and a player can walk from the plaza to Otto and back.
+ check(exploring&&postAt.x-1.52-6.85>1,'the dock crowds the market');
+ {const seen=new Set(['0,0']),q=[[0,0]];let there=false;
+  while(q.length&&!there){const [i,j]=q.shift();if(Math.hypot(i*.2-otto.x,j*.2-otto.z)<1.4)there=true;
+   for(const [u,v] of [[1,0],[-1,0],[0,1],[0,-1]]){const a=i+u,b=j+v,k=a+','+b;if(seen.has(k)||Math.abs(a*.2)>13||Math.abs(b*.2)>9||!ground(a*.2,b*.2)||!clearPath(a*.2,b*.2,bodyRadius))continue;seen.add(k);q.push([a,b])}}
+  check(there,'no way to walk to Otto')}
+ // Nobody can slip off the terrace: flood out from Otto's side without crossing the wall.
+ {const seen=new Set(['0,0']),q=[[0,0]],ox=otto.x-.9,oz=otto.z+.4;
+  while(q.length){const [i,j]=q.shift();
+   for(const [u,v] of [[1,0],[-1,0],[0,1],[0,-1]]){const a=i+u,b=j+v,k=a+','+b,x=ox+a*.08,z=oz+b*.08;if(seen.has(k)||x<7.4||z>-1.5||!clearPath(x,z,bodyRadius))continue;check(ground(x,z),'a gap in the terrace at '+x.toFixed(2)+', '+z.toFixed(2));seen.add(k);q.push([a,b])}}
+  check(seen.size>300,'the terrace needs room to stand')}
+ {const was=exploring;exploring=false;check(!ground(postAt.x,postAt.z+1.6),'the landing must stay out of battles');exploring=was}
  // Otto's hands reach the belt and the courier's back, and every pose is finite.
  const m=studioAssets.Otto;let prior=null;
  for(let q=0;q<5;q+=1/30){

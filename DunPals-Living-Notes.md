@@ -406,11 +406,14 @@ Cam noticed the Courier Bone Pup never put his case down. delivery() now has a s
 
 ### 2026-12-24 · Sunspire Post and Otto
 Cam asked for a character who loads the Courier and a building that explains the deliveries. He picked the parcel dock (D2) and the silver-haired postmaster (H1), and asked for a cleaner character model.
-- parcels.js holds the dock, the workshop lift, the parcels, Otto and the courier's round. A round is load, carry, set down, come back, about 17 seconds.
+- parcels.js holds the dock, the workshop lift, the parcels, Otto and the courier's round. A round is load, carry, set down, come back, about 21 seconds.
 - npc/Otto.json is a finished in-game model. The first version was repainted from the Leo stride scan and did not match the cast, so it was replaced the same day. The current Otto was made like the other residents: concept picture npc/otto-postmaster.png, approved by Cam, then Meshy image to 3D (task in npc/Otto-job.json, 66 credits in total with the concept rounds). The scan was reduced to 18,000 triangles with its painting rebaked, and rigged to 16 joints placed for his short legs. The satchel follows the hips.
 - Before a new character goes in, stand them in a lineup with the in-game cast. Concept pictures alone hid the mismatch.
 - Otto lifts each parcel with both hands (two-bone reach to the parcel) and sets it on the Courier. The brass lift beside the workshop lowers it out of sight.
 - Otto explains the route as a loop that runs while there are parcels on the shelf.
+- The first parcel dock was made of plain shapes and stood too close to the market. It is now a proper post office on its own paved shoulder of the island, past the market. The building was made in Meshy from art/post/post-office-concept.png (approved by Cam, task in art/post/PostOffice-job.json). Its hanging sign was turned to face the plaza on an added crossbar, and the scan was reduced to 14,000 triangles with its painting rebaked.
+- postPlot and postRim in parcels.js give the shape of the new ground. ground() includes it only while exploring, so the battle court is unchanged.
+- drawOutline() now checks seeThrough(). Before, the teal outline could stay on during a chat.
 - The laurel behind the market made room for the dock. If the Courier meets the trainer nose to nose he waits a moment, then squeezes past.
 - verify-post.cjs covers the round, hand-overs, clear roads and conversation.
 

@@ -63,3 +63,10 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
 `);
  console.log('Otto, the courier round, hand-overs, lift and conversation passed')
 })().catch(e=>{console.error(e);process.exit(1)})
+{
+ // From any side, a chat with Otto is filmed from the front of the post office.
+ const src=require('node:fs').readFileSync(__dirname+'/residents.js','utf8'),i=src.indexOf('const postView='),code=src.slice(i,src.indexOf('\n};',i)+3);
+ const postView=new Function('S','C',code+';return postView')(Math.sin,Math.cos);
+ for(let k=0;k<72;k++){const v=postView(k*Math.PI/36-Math.PI);if(!(v>=-.42&&v<=.8))throw new Error('Otto chat camera leaves the front of the post office')}
+ console.log('Otto chat camera stays in front of the post office')
+}

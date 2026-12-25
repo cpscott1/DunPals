@@ -2229,14 +2229,19 @@ function wheelView(a){
  let from=Math.atan2(a.x-spring.x,a.z-spring.z);if(from<0)from+=tau;
  return from+(from<Math.PI-.001?.75:-.75)
 }
+// Otto's counter opens toward the plaza. Stay on that side, so his roof never fills the shot.
+const postView=angle=>{
+ const side=Math.atan2(S(angle)*(Math.sign(C(angle))||1),Math.abs(C(angle)));
+ return side<-1.2?.8:Math.max(-.42,Math.min(.8,side))
+};
 function frameConversation(who){
  const a=team[0],p=speaker||(keepers.find(k=>k.npc===who)||(who==='Mr. Cam'?camGuide:who==='Otto'?otto:who===oreTitle?{id:'crane',x:cartSpot.x,z:cartSpot.z,shot:{x:20.8,z:1.4,angle:2.15,pitch:.86,span:3.9,focus:.05}}:who==='Sunspire fountain'?{id:'fountain',x:spring.x,z:spring.z}:null));
  if(!conversationFocus&&exploring&&p&&distance(a,p)<4){
   const angle=Math.atan2(p.z-a.z,a.x-p.x);
   // Of the two side views, keep the stall, fountain or orbital rings behind the cast.
   const backdrop=p.id==='Noelle'?{x:5.08,z:-3.27}:p.id==='Nia'&&nearCog()?spring:
-   p.id==='Astronomer'?{x:islands[3][0]+.6,z:islands[3][1]-4.2}:p===otto?postAt:p===keepers[1]?{x:-3.99,z:-4.17}:keepers.indexOf(p)>1?halls[keepers.indexOf(p)]:null;
-  const facing=p.shot?p.shot.angle:p.id==='fountain'?wheelView(a):backdrop?((backdrop.x-p.x)*S(angle)+(backdrop.z-p.z)*C(angle)>0?angle+Math.PI:angle):
+   p.id==='Astronomer'?{x:islands[3][0]+.6,z:islands[3][1]-4.2}:p===keepers[1]?{x:-3.99,z:-4.17}:keepers.indexOf(p)>1?halls[keepers.indexOf(p)]:null;
+  const facing=p.shot?p.shot.angle:p.id==='fountain'?wheelView(a):p===otto?postView(angle):backdrop?((backdrop.x-p.x)*S(angle)+(backdrop.z-p.z)*C(angle)>0?angle+Math.PI:angle):
    p===keepers[0]?Math.max(-.18,Math.min(.36,Math.atan2(S(angle)*Math.sign(C(angle)),Math.abs(C(angle))))):
    C(angle-cam.angle)<0?angle+Math.PI:angle;
   conversationFocus={p,angle:facing,cam:{...cam},unit,yaw:p.yaw};
@@ -4945,7 +4950,7 @@ function postScenery(){
 }
 function meetOtto(){
  const first=!progress.has('metOtto');mark('metOtto');
- const route=()=>talk('Otto','It is a loop. Load a parcel, carry it, set it down, come back. We repeat those four steps while there are parcels on the shelf.',[['What if the shelf is empty?',()=>talk('Otto','Then the check fails and the loop stops. That is when we both get a snack.',[['What is in the box?',inside]])]]);
+ const route=()=>talk('Otto','Oh, it’s simple! I load him up, he trots it over, drops it off, and comes right back. Then we go again! As long as there’s a parcel on the shelf, we keep looping!',[['What if the shelf is empty?',()=>talk('Otto','Then we’re done! I check the shelf before every trip. If it’s empty, the loop stops, and we both get a snack.',[['What is in the box?',inside]])]]);
  const inside=()=>talk('Otto','Springs and gears for Mr. Cam, mostly. The lift by his door lowers each parcel into the workshop.',[['How does the route work?',route]]);
  talk('Otto',first?'Welcome to Sunspire Post! I’m Otto. I load the parcels and my Courier runs them to Mr. Cam’s Workshop. Best partner I ever had.':'Another fine day for parcels! Mind the Courier. He never slows down for anybody.',[['How does the route work?',route],['What is in the box?',inside]])
 }

@@ -427,6 +427,12 @@ Cam asked for a character who loads the Courier and a building that explains the
 - **Change:** His two back legs are loose pieces in the model, and the rig hung them from the front shoulder joints. They now hang from the hips, his belly no longer stretches with the stride, and his back paws scamper in the win dance. This covers every Bone Pup, not only the Courier.
 - **Evidence:** `verify-motion.cjs` now measures loose pieces on every Pal through a stride.
 
+### Otto's chat
+
+- **Date / build:** December 25, 2026, `feature/living-world`
+- **Change:** Otto explains the delivery loop in everyday words. His chat camera always films from the front of the post office, so the roof no longer fills the shot.
+- **Evidence:** Viewed from nine sides of Otto at two window shapes. `verify-post.cjs` checks the camera angle.
+
 ### New entry template
 
 - **Date / build:**

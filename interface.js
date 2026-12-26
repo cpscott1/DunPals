@@ -708,6 +708,8 @@ function drawBloomfall(a){
 // Off the walking lane, with a clear approach from the second petal.
 const meadowGuard={x:-20.35,z:4.85,guest:true};
 function meadowVisitor(a){
+ // The dialogue renderer identifies the speaker by object identity.
+ if(conversationFocus?.p.guest&&conversationFocus.p.id==='runturtle')return [conversationFocus.p];
  const d=distance(a,meadowGuard);
  if(d>11)return [];
  const friendly=progress.has('meadow-friend');

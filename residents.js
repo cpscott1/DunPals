@@ -351,8 +351,11 @@ const postView=angle=>{
  return side<-1.2?.8:Math.max(-.42,Math.min(.8,side))
 };
 const regularShot=1,storyShot=2;
+function usesSidePanel(p){
+ return height<=480&&width>height&&(keepers.includes(p)||p.guest&&p.id==='runturtle')
+}
 function frameConversation(who,shotStyle){
- const a=team[0],p=speaker||(keepers.find(k=>k.npc===who)||(who==='Mr. Cam'?camGuide:who==='Otto'?otto:who===oreTitle?{id:'crane',x:cartSpot.x,z:cartSpot.z,shot:{x:20.8,z:1.4,angle:2.15,pitch:.86,span:3.9,focus:.05}}:who==='Sunspire fountain'?{id:'fountain',x:spring.x,z:spring.z}:null));
+ const a=team[0],p=speaker||(keepers.find(k=>k.npc===who)||(who==='Rune Turtle'?meadowVisitor(a)[0]:who==='Mr. Cam'?camGuide:who==='Otto'?otto:who===oreTitle?{id:'crane',x:cartSpot.x,z:cartSpot.z,shot:{x:20.8,z:1.4,angle:2.15,pitch:.86,span:3.9,focus:.05}}:who==='Sunspire fountain'?{id:'fountain',x:spring.x,z:spring.z}:null));
  // Keep the original exploration camera and yaw through multi-page conversations.
  const current=conversationFocus;
  if(exploring&&p&&distance(a,p)<4&&(!current||
@@ -368,6 +371,11 @@ function frameConversation(who,shotStyle){
   const style=p.shot||p===otto||p.id==='fountain'?-1:shotStyle;
   const side=Math.sign((a.x-p.x)*C(facing)-(a.z-p.z)*S(facing));
   let turn=side*(style===2?.96:style===1?.42:0);
+  // Left-shifting the group for a keeper's side panel already turns the
+  // perspective toward a trainer standing on the right. Avoid stacking faces.
+  if(side>0&&style>=0&&!cam.classic&&usesSidePanel(p)){
+   turn=Math.max(0,turn-Math.atan2(.23*width,1.11*height))
+  }
   // Keep landmarks behind the actors even when approached from the far side.
   while(backdrop&&turn&&(backdrop.x-p.x)*S(facing+turn)+(backdrop.z-p.z)*C(facing+turn)>0)
    turn=Math.abs(turn)<.05?0:turn/2;
@@ -429,7 +437,7 @@ function talk(who,line,actions,quiz='',shotStyle=regularShot){
  const face=who.startsWith('Mr. Cam')?'mentor':who==='Otto'?'Otto':speaker&&portraitArt[speaker.id]?speaker.id:null;
  el.innerHTML='<section'+(face?' class="portraitCard"><span class="portrait" style="background-image:url(data:image/jpeg;base64,'+portraitArt[face]+')"></span><div class="talkBody">':'><div>')+
   (face?(durable?'':'<small>SESSION ONLY</small>')+'<header><h2>'+who+'</h2>'+bondMarkup(face)+'</header>':
-   '<small>DUNPALS　 /　 '+(durable?'ADVENTURE':'SESSION ONLY')+'</small><h2>'+who+'</h2>')+'<p>'+line+'</p>'+choices.map(([s,,key],i)=>'<button data-answer="'+i+'"'+(quiz?' class="quiz"':'')+'>'+(key==='Escape'?'Esc':key.slice(-1))+' · '+s+'</button>').join('')+'</div></section>'
+   '<small>DUNPALS　 /　 '+(durable?'ADVENTURE':'SESSION ONLY')+'</small><h2>'+who+'</h2>')+'<p>'+line+'</p><div class="talkActions">'+choices.map(([s,,key],i)=>'<button data-answer="'+i+'"'+(quiz?' class="quiz"':'')+'>'+(key==='Escape'?'Esc':key.slice(-1))+' · '+s+'</button>').join('')+'</div></div></section>'
  el.querySelector?.('button')?.focus?.({preventScroll:true});
  el.scrollTop=0;el.onclick=e=>{if(e.target.dataset.answer!==undefined)answer(+e.target.dataset.answer)}
 }

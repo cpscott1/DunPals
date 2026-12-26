@@ -21,6 +21,16 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
  }
  assert(run('ground(meadowGuard.x,meadowGuard.z)&&clearPath(meadowGuard.x,meadowGuard.z,.34)'),'Rune Turtle needs open ground')
  assert(run('distance(meadowGuard,relics[1])>1'))
+ run('reset(true,true)')
+ go('({x:meadowGuard.x+.72,z:meadowGuard.z-.82})')
+ key('KeyE')
+ assert(run("conversationFocus?.p.id==='runturtle'&&meadowVisitor(team[0])[0]===conversationFocus.p"))
+ key('Digit1')
+ assert(run('trialState?.meadow&&!conversationFocus'))
+ run('trialState.score=3;endTrial(true)')
+ assert(run("conversationFocus?.p.id==='runturtle'&&!conversationFocus.p.guard"))
+ key('Escape')
+ assert(run('!conversationFocus&&!paused'))
  // Keep the market pennants out of the approach and the low stones walkable.
  assert(run('Array.from({length:34},(_,j)=>clearPath(-21.65+j*.1,2.46,bodyRadius)).every(Boolean)'))
  assert(run('clearPath(-23.75,3.3,bodyRadius)'))

@@ -95,6 +95,25 @@ context.Date=class extends Date{constructor(...args){super(...(args.length?args:
  assert.equal(JSON.stringify(run('cam')),JSON.stringify(niaShot.cam))
  assert.equal(run('conversationFocus'),null)
 
+ // A right-side dialogue panel can leave both actors left of the camera center.
+ // The companion must still stand beyond the trainer, away from the keeper.
+ assert(run(`(()=>{
+  const saved={width,height},a=team[0],start={x:a.x,z:a.z};
+  try{
+   width=844;height=390;
+   for(const p of keepers)for(const side of [-1,1])for(const style of [1,2]){
+    a.x=p.x+side*.72;a.z=p.z-side*.82;
+    frameConversation(p.npc,style);
+    const mark=talkMark(a),right=q=>(q.x-a.x)*cam.c-(q.z-a.z)*cam.s;
+    const screenX=(q,h)=>project(q.x,q.z,h)[0];
+    const clear=right(mark)*right(p)<0&&
+     Math.abs(screenX(p,.65)-screenX(a,1.25))>unit*.5;
+    closeTalk();
+    if(!clear)return false
+   }
+   return true
+  }finally{width=saved.width;height=saved.height;Object.assign(a,start)}
+ })()`),'Keep companions outside the conversation on landscape phones')
  for(const [id,x,z] of [['Noelle',5.08,-3.27],['Astronomer',.6,-27.2],['Nia',-4.58,4.58]]){
   for(const mode of ['classic','reduced','orbit'])for(const side of [-1,1]){
    assert(run(`(()=>{

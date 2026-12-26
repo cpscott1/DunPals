@@ -1123,7 +1123,7 @@ function view(dt){
    return
   }
   if(style>=0){
-   const sidePanel=height<=480&&width>height&&keepers.includes(p);
+   const sidePanel=usesSidePanel(p);
    const bias=style===2?.79:style===1?.57:.5;
    unit=Math.min(height*[.18,.20,.23][style],width*(sidePanel?.47:1)/(distance(a,p)+2.8));
    Object.assign(cam,{x:a.x+(p.x-a.x)*bias,z:a.z+(p.z-a.z)*bias,c:C(angle),s:S(angle),
@@ -1396,7 +1396,9 @@ function introduceKeeper(i,entry){
  mark('talk'+i);
  const [house,name,,item,hint]=sites[i],ready=found(i)===2;
  const next=()=>{closeTalk();say(name+' · '+(ready?'Bring both '+item+' to '+house+'.':hint),6)};
- storyTalk(name,keeperIntros[i]+'<br><br>'+(ready?'Wait, you already found both '+item+'! Bring them to '+house+'.':hint)+'<br><br>'+entry,[[ready?'On my way':'I’ll find them',next]])
+ const objectiveText=ready?'Wait, you already found both '+item+'! Bring them to '+house+'.':hint;
+ const intro=[keeperIntros[i],objectiveText,entry].map(text=>'<span class="keeperLine">'+text+'</span>').join('');
+ storyTalk(name,intro,[[ready?'On my way':'I’ll find them',next]])
 }
 function introduceBoss(level){
  mark(level===1?'warden-met':'crown-met');
@@ -3224,7 +3226,10 @@ function signCovers(q,bx,by){
 }
 // The companion's place in a staged talk, beside the trainer on the side away from the listener.
 function talkMark(p){
- const sign=(p.x-cam.x)*cam.c-(p.z-cam.z)*cam.s>=0?1:-1;
+ // The landscape dialogue panel shifts the camera past both actors.
+ // Compare the actors along the camera's right axis, independent of that shift.
+ const other=p===team[0]?conversationFocus.p:team[0];
+ const sign=(p.x-other.x)*cam.c-(p.z-other.z)*cam.s>=0?1:-1;
  return {x:p.x+sign*.84*cam.c-.25*cam.s,z:p.z-sign*.84*cam.s-.25*cam.c}
 }
 // Contact shadows for the six nearest people and Pals. Pip's is baked into the lawn.
@@ -3233,7 +3238,7 @@ function crowdShadows(){
  crowdSpots.fill(999);crowdCount=0;
  if(!exploring)return crowdSpots;
  const a=team[0],p=conversationFocus?.p,pip=delivery(routeTime);
- const cast=ending?[ending.lead,...ending.pals,...ending.cast].slice(0,14):conversationFocus?[...(p.npc&&p!==keepers[0]?[p]:[]),...(p.id==='Nia'?[nearCog()?talkMark(p):helperCog]:[])]:
+ const cast=ending?[ending.lead,...ending.pals,...ending.cast].slice(0,14):conversationFocus?[...((p.npc||p.guest)&&p!==keepers[0]?[p]:[]),...(p.id==='Nia'?[nearCog()?talkMark(p):helperCog]:[])]:
   [...people,camGuide,helperCog,...keepers.slice(1),...returningPals(),...meadowVisitor(a),pip,otto,...(pip.grounded&&pip.box?[pip.box]:[])].filter(q=>distance(q,a)<12)
    .sort((q,r)=>distance(q,a)-distance(r,a)).slice(0,6);
  cast.forEach((q,i)=>{crowdSpots[2*i]=q.x;crowdSpots[2*i+1]=q.z});crowdCount=Math.ceil(cast.length/2);
@@ -3388,6 +3393,10 @@ function render(){
   if(fighting&&blocksFight(m,x,y,z,h,yaw))continue;
   if(conversationFocus){
    const dx=x-cam.x,dz=z-cam.z,front=dx*cam.s+dz*cam.c;
+   // Lyra's low story camera can sit inside the market awning on tall screens.
+   // Clear the stall and its bench only when they are in front of the speakers.
+   if(conversationFocus.p===keepers[1]&&front>.85&&(m===merchant||model==='OrchardBench')&&
+      Math.abs(dx*cam.c-dz*cam.s)<1.2+h*m.radiusPerHeight)continue;
    if(front>.85&&y+h>front*.42&&Math.abs(dx*cam.c-dz*cam.s)<1.2+h*m.radiusPerHeight)continue
   }
   // Keep foreground columns out of the trainer and conversation sight line.

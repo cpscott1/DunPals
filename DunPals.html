@@ -186,7 +186,20 @@ body:has(#talk:not([hidden])) :is(#guide,#hints,#map,#waypoint,#quest,#msg,#play
 #talk.sceneTalk{align-items:end;background:linear-gradient(transparent 40%,#05172cbc)}
 #talk.sceneTalk section{width:min(620px,95vw);max-height:46vh;padding:14px 20px;text-align:left}
 #talk.sceneTalk p{margin:5px 0 10px}
+#talk .keeperLine{display:block;line-height:1.35}
+#talk .keeperLine+.keeperLine{margin-top:8px}
+@media(min-height:481px){
+ #talk.sceneTalk section:has(.keeperLine){max-height:max(46vh,260px)}
+}
 #talk.sceneTalk h2{margin:4px 0}
+#talk .talkActions{display:flex;align-items:stretch;gap:8px;flex-wrap:wrap}
+#talk .talkActions button{margin:0;min-width:0;overflow-wrap:anywhere}
+/* A single selection moves with keyboard focus without enlarging the button. */
+#talk .talkActions:focus-within button:not(:focus){background:#22516a;color:white}
+#talk .talkActions button:focus{background:#ffda76;color:#122744;outline:none}
+@media(forced-colors:active){#talk .talkActions button:focus-visible{outline:2px solid Highlight;outline-offset:-3px}}
+#talk section:not(.portraitCard) .talkActions:has(>button:nth-child(3):last-child) button{flex-grow:1}
+#talk section:not(.portraitCard) .talkActions:has(>button:nth-child(3):last-child){flex-wrap:nowrap}
 /* Resident dialogue: portrait card with a three-step friendship meter. */
 #talk section.portraitCard,#talk.sceneTalk section.portraitCard{position:relative;overflow:visible;max-height:none;width:min(760px,86vw);padding:0;text-align:left}
 #talk .portraitCard .talkBody{overflow:auto;max-height:44vh;min-height:118px;padding:16px 22px 16px 164px}
@@ -199,6 +212,8 @@ body:has(#talk:not([hidden])) :is(#guide,#hints,#map,#waypoint,#quest,#msg,#play
 #talk .bond i.on{background:var(--mint)}
 #talk .bond span{margin-left:4px}
 @media(max-width:700px){
+ #talk.sceneTalk section:not(.portraitCard){padding-inline:11px}
+ #talk section:not(.portraitCard) .talkActions button{font-size:13px;padding:11px 4px}
  #talk section.portraitCard,#talk.sceneTalk section.portraitCard{width:94vw}
  #talk .portrait{left:10px;bottom:auto;top:-46px;width:84px;height:84px;border-width:3px}
  #talk .portraitCard .talkBody{padding:12px 14px}
@@ -206,9 +221,9 @@ body:has(#talk:not([hidden])) :is(#guide,#hints,#map,#waypoint,#quest,#msg,#play
 }
 @media(max-height:480px) and (orientation:landscape){
  #talk.sceneTalk:not(:has(.portraitCard)){place-items:end}
- #talk.sceneTalk section:not(.portraitCard){width:44vw;max-height:94vh;padding:10px 14px}
+ #talk.sceneTalk section:not(.portraitCard){width:47vw;max-height:94vh;padding:10px 14px}
  #talk.sceneTalk section:not(.portraitCard) small{display:none}
- #talk.sceneTalk section:not(.portraitCard) button{padding:8px 11px;margin:2px}
+ #talk.sceneTalk section:not(.portraitCard) button{padding:11px 7px;font-size:13px}
 }
 @media(max-height:480px){#talk .portrait{width:104px;height:104px}#talk .portraitCard .talkBody{padding:10px 16px 10px 108px;max-height:76vh;min-height:92px}}
 #trial #trialGuard{background:#86efda;color:#09273b}
@@ -1740,7 +1755,7 @@ function view(dt){
    return
   }
   if(style>=0){
-   const sidePanel=height<=480&&width>height&&keepers.includes(p);
+   const sidePanel=usesSidePanel(p);
    const bias=style===2?.79:style===1?.57:.5;
    unit=Math.min(height*[.18,.20,.23][style],width*(sidePanel?.47:1)/(distance(a,p)+2.8));
    Object.assign(cam,{x:a.x+(p.x-a.x)*bias,z:a.z+(p.z-a.z)*bias,c:C(angle),s:S(angle),
@@ -2277,8 +2292,11 @@ const postView=angle=>{
  return side<-1.2?.8:Math.max(-.42,Math.min(.8,side))
 };
 const regularShot=1,storyShot=2;
+function usesSidePanel(p){
+ return height<=480&&width>height&&(keepers.includes(p)||p.guest&&p.id==='runturtle')
+}
 function frameConversation(who,shotStyle){
- const a=team[0],p=speaker||(keepers.find(k=>k.npc===who)||(who==='Mr. Cam'?camGuide:who==='Otto'?otto:who===oreTitle?{id:'crane',x:cartSpot.x,z:cartSpot.z,shot:{x:20.8,z:1.4,angle:2.15,pitch:.86,span:3.9,focus:.05}}:who==='Sunspire fountain'?{id:'fountain',x:spring.x,z:spring.z}:null));
+ const a=team[0],p=speaker||(keepers.find(k=>k.npc===who)||(who==='Rune Turtle'?meadowVisitor(a)[0]:who==='Mr. Cam'?camGuide:who==='Otto'?otto:who===oreTitle?{id:'crane',x:cartSpot.x,z:cartSpot.z,shot:{x:20.8,z:1.4,angle:2.15,pitch:.86,span:3.9,focus:.05}}:who==='Sunspire fountain'?{id:'fountain',x:spring.x,z:spring.z}:null));
  // Keep the original exploration camera and yaw through multi-page conversations.
  const current=conversationFocus;
  if(exploring&&p&&distance(a,p)<4&&(!current||
@@ -2294,6 +2312,11 @@ function frameConversation(who,shotStyle){
   const style=p.shot||p===otto||p.id==='fountain'?-1:shotStyle;
   const side=Math.sign((a.x-p.x)*C(facing)-(a.z-p.z)*S(facing));
   let turn=side*(style===2?.96:style===1?.42:0);
+  // Left-shifting the group for a keeper's side panel already turns the
+  // perspective toward a trainer standing on the right. Avoid stacking faces.
+  if(side>0&&style>=0&&!cam.classic&&usesSidePanel(p)){
+   turn=Math.max(0,turn-Math.atan2(.23*width,1.11*height))
+  }
   // Keep landmarks behind the actors even when approached from the far side.
   while(backdrop&&turn&&(backdrop.x-p.x)*S(facing+turn)+(backdrop.z-p.z)*C(facing+turn)>0)
    turn=Math.abs(turn)<.05?0:turn/2;
@@ -2355,7 +2378,7 @@ function talk(who,line,actions,quiz='',shotStyle=regularShot){
  const face=who.startsWith('Mr. Cam')?'mentor':who==='Otto'?'Otto':speaker&&portraitArt[speaker.id]?speaker.id:null;
  el.innerHTML='<section'+(face?' class="portraitCard"><span class="portrait" style="background-image:url(data:image/jpeg;base64,'+portraitArt[face]+')"></span><div class="talkBody">':'><div>')+
   (face?(durable?'':'<small>SESSION ONLY</small>')+'<header><h2>'+who+'</h2>'+bondMarkup(face)+'</header>':
-   '<small>DUNPALS　 /　 '+(durable?'ADVENTURE':'SESSION ONLY')+'</small><h2>'+who+'</h2>')+'<p>'+line+'</p>'+choices.map(([s,,key],i)=>'<button data-answer="'+i+'"'+(quiz?' class="quiz"':'')+'>'+(key==='Escape'?'Esc':key.slice(-1))+' · '+s+'</button>').join('')+'</div></section>'
+   '<small>DUNPALS　 /　 '+(durable?'ADVENTURE':'SESSION ONLY')+'</small><h2>'+who+'</h2>')+'<p>'+line+'</p><div class="talkActions">'+choices.map(([s,,key],i)=>'<button data-answer="'+i+'"'+(quiz?' class="quiz"':'')+'>'+(key==='Escape'?'Esc':key.slice(-1))+' · '+s+'</button>').join('')+'</div></div></section>'
  el.querySelector?.('button')?.focus?.({preventScroll:true});
  el.scrollTop=0;el.onclick=e=>{if(e.target.dataset.answer!==undefined)answer(+e.target.dataset.answer)}
 }
@@ -5897,6 +5920,8 @@ function drawBloomfall(a){
 // Off the walking lane, with a clear approach from the second petal.
 const meadowGuard={x:-20.35,z:4.85,guest:true};
 function meadowVisitor(a){
+ // The dialogue renderer identifies the speaker by object identity.
+ if(conversationFocus?.p.guest&&conversationFocus.p.id==='runturtle')return [conversationFocus.p];
  const d=distance(a,meadowGuard);
  if(d>11)return [];
  const friendly=progress.has('meadow-friend');
@@ -7274,7 +7299,9 @@ function introduceKeeper(i,entry){
  mark('talk'+i);
  const [house,name,,item,hint]=sites[i],ready=found(i)===2;
  const next=()=>{closeTalk();say(name+' · '+(ready?'Bring both '+item+' to '+house+'.':hint),6)};
- storyTalk(name,keeperIntros[i]+'<br><br>'+(ready?'Wait, you already found both '+item+'! Bring them to '+house+'.':hint)+'<br><br>'+entry,[[ready?'On my way':'I’ll find them',next]])
+ const objectiveText=ready?'Wait, you already found both '+item+'! Bring them to '+house+'.':hint;
+ const intro=[keeperIntros[i],objectiveText,entry].map(text=>'<span class="keeperLine">'+text+'</span>').join('');
+ storyTalk(name,intro,[[ready?'On my way':'I’ll find them',next]])
 }
 function introduceBoss(level){
  mark(level===1?'warden-met':'crown-met');
@@ -9429,7 +9456,10 @@ function signCovers(q,bx,by){
 }
 // The companion's place in a staged talk, beside the trainer on the side away from the listener.
 function talkMark(p){
- const sign=(p.x-cam.x)*cam.c-(p.z-cam.z)*cam.s>=0?1:-1;
+ // The landscape dialogue panel shifts the camera past both actors.
+ // Compare the actors along the camera's right axis, independent of that shift.
+ const other=p===team[0]?conversationFocus.p:team[0];
+ const sign=(p.x-other.x)*cam.c-(p.z-other.z)*cam.s>=0?1:-1;
  return {x:p.x+sign*.84*cam.c-.25*cam.s,z:p.z-sign*.84*cam.s-.25*cam.c}
 }
 // Contact shadows for the six nearest people and Pals. Pip's is baked into the lawn.
@@ -9438,7 +9468,7 @@ function crowdShadows(){
  crowdSpots.fill(999);crowdCount=0;
  if(!exploring)return crowdSpots;
  const a=team[0],p=conversationFocus?.p,pip=delivery(routeTime);
- const cast=ending?[ending.lead,...ending.pals,...ending.cast].slice(0,14):conversationFocus?[...(p.npc&&p!==keepers[0]?[p]:[]),...(p.id==='Nia'?[nearCog()?talkMark(p):helperCog]:[])]:
+ const cast=ending?[ending.lead,...ending.pals,...ending.cast].slice(0,14):conversationFocus?[...((p.npc||p.guest)&&p!==keepers[0]?[p]:[]),...(p.id==='Nia'?[nearCog()?talkMark(p):helperCog]:[])]:
   [...people,camGuide,helperCog,...keepers.slice(1),...returningPals(),...meadowVisitor(a),pip,otto,...(pip.grounded&&pip.box?[pip.box]:[])].filter(q=>distance(q,a)<12)
    .sort((q,r)=>distance(q,a)-distance(r,a)).slice(0,6);
  cast.forEach((q,i)=>{crowdSpots[2*i]=q.x;crowdSpots[2*i+1]=q.z});crowdCount=Math.ceil(cast.length/2);
@@ -9593,6 +9623,10 @@ function render(){
   if(fighting&&blocksFight(m,x,y,z,h,yaw))continue;
   if(conversationFocus){
    const dx=x-cam.x,dz=z-cam.z,front=dx*cam.s+dz*cam.c;
+   // Lyra's low story camera can sit inside the market awning on tall screens.
+   // Clear the stall and its bench only when they are in front of the speakers.
+   if(conversationFocus.p===keepers[1]&&front>.85&&(m===merchant||model==='OrchardBench')&&
+      Math.abs(dx*cam.c-dz*cam.s)<1.2+h*m.radiusPerHeight)continue;
    if(front>.85&&y+h>front*.42&&Math.abs(dx*cam.c-dz*cam.s)<1.2+h*m.radiusPerHeight)continue
   }
   // Keep foreground columns out of the trainer and conversation sight line.

@@ -1111,6 +1111,7 @@ function centerView(){
 function view(dt){
  if(ending)return endingView();
  if(conversationFocus&&exploring){
+  if(conversationFocus.p.shop)return shopView(conversationFocus.p);
   const {p,angle,style}=conversationFocus,a=team[0],pitch=style===2?.33:style===1?.48:.65;
   if(p.shot){
    // A fixed close view of a machine, wide enough for the trainer beside it.
@@ -1345,6 +1346,7 @@ function objective(){
 // Save a known landing, never a moving platform, bridge or combat position.
 function reachIsland(i){
  checkpoint=i;
+ if(i===1)marketTip();
  if(resumeIsland===i||winterReplay||demoMode||tabHeld)return;
  resumeIsland=i;
  saveProgress()
@@ -1366,6 +1368,8 @@ function interaction(a){
  if(!progress.has('sun-chest')&&distance(a,sunChest)<1.25&&a.y<1.2)return {i:1,chest:true,verb:'Open Sunspire chest'};
  if(distance(a,meadowGuard)<1.48)return {guarded:true,verb:'Meet Rune Turtle'};
  if(progress.has('pump')&&!progress.has('flow-tested')&&distance(a,{x:spring.x,z:spring.z-valvePost.stand})<1.2)return {i:1,flow:true,verb:'Test fountain flow'};
+ const toShop=distance(a,marketSpot);
+ if(toShop<1.25&&(!person||toShop<distance(a,person)))return {i:1,market:true,verb:'Visit Sunspire Market'};
  if(person){
   const story=islandStories.find(s=>s.resident===person&&pin===s.key&&progress.has(s.clueKey));
   return {person,story,i:person.i,verb:story?'Ask about the clue':'Talk to '+person.npc}
@@ -1423,6 +1427,7 @@ function interact(){
  if(near.person){meet(near.person);return}
  if(near.mentor)return meetCam();
  if(near.otto)return meetOtto();
+ if(near.market)return openMarket();
  if(near.shop){lab.enter(true);return} const {i,npc}=near,site=sites[i];
  const entry=npc?logPal(site[2],true):'';
  if(npc&&keeperIntros[i]&&!lit(i)&&!progress.has('talk'+i))return introduceKeeper(i,entry);
@@ -1828,6 +1833,7 @@ onkeydown=e=>{
   e.preventDefault?.();if(!e.repeat)$(e.code==='ArrowLeft'?'prevPal':'nextPal').onclick();return
  }
  if(openingStep){if(e.code==='Escape')leaveOpening();return}
+ if(shopping){shopKey(e);return}
  if(speaking){if(e.code==='Escape')closeTalk();else if(!e.repeat)answerKey(e.code);return}
  if(lab.active){lab.key(e);return}
  if(!e.repeat&&e.code==='Enter'&&!paused&&$('home').hidden&&$('journal').hidden&&
@@ -1961,7 +1967,8 @@ function makeLand(stage){
   solid(workshopSite.x+offset*C(workshopSite.yaw),workshopSite.z-offset*S(workshopSite.yaw),1.32);
  }
  solid(-3.99,-4.23,.06,1.78,1.65);
- solid(5.08,-3.27,.06,1.19,.64);
+ // Sunspire Market: the counter and its corner posts.
+ solid(5.08,-3.36,.06,.98,.70);
  solid(4.39,-2.24,.04,.36,.22);
  }
  let seed=7142,verts=[],fx=0;
@@ -2512,8 +2519,6 @@ function makeLand(stage){
     solid(post,-3.93,.07)
    }
    fx=3;sceneryMesh('MarketSilks',0,0);fx=0;
-   regionalProps.push(['OrchardBench',4.36,.36,-2.25,.71,.04]);
-   solid(4.36,-2.25,.02,.44,.29);
    // The Sunspire chest is a trunk from the post office. It keeps the old crate's footprint.
    crateBases.push([sunChest.x,sunChest.z]);solid(sunChest.x,sunChest.z,.015,.345,.32);
    // Sunspire Post, and the low wall round the open side of its terrace.
@@ -3384,7 +3389,7 @@ function render(){
  drawValve();drawOrchard();drawOre();drawScope();drawIce();drawPost();
  gl.uniform1i(u('land'),0);
  const fighting=(playing||victory)&&!exploring&&!demo&&!trialState;
- for(const [model,x,y,z,h,yaw] of [[studioAssets.ClockWorkshop,workshopSite.x,.08,workshopSite.z,studioAssets.ClockWorkshop.worldHeight,workshopSite.yaw],[guild,-3.99,.08,-4.17,4.09,0],[merchant,5.08,.36,-3.27,2.2,0],[studioAssets.PostOffice,postAt.x,-.07,postAt.z,postAt.h,0],[studioAssets.PostTrunk,sunChest.x,.02,sunChest.z,.55,-1.3],[fountain,spring.x,.055,spring.z,spring.h,0],...roads.map(({u,v})=>[bridge,11*u,bridge.lo[1],11*v,bridge.hi[1]-bridge.lo[1],v?Math.PI/2:0]),...outer.map(i=>{const m=buildings[houses[i]],p=halls[i];return [m,p.x,.064,p.z-.39,m.hi[1]-m.lo[1],rotations[i]]}),...plantings,...postScenery(),...regionalProps,...landDetails,...bloomModels()]){
+ for(const [model,x,y,z,h,yaw] of [[studioAssets.ClockWorkshop,workshopSite.x,.08,workshopSite.z,studioAssets.ClockWorkshop.worldHeight,workshopSite.yaw],[guild,-3.99,.08,-4.17,4.09,0],...marketStall(),[studioAssets.PostOffice,postAt.x,-.07,postAt.z,postAt.h,0],[studioAssets.PostTrunk,sunChest.x,.02,sunChest.z,.55,-1.3],[fountain,spring.x,.055,spring.z,spring.h,0],...roads.map(({u,v})=>[bridge,11*u,bridge.lo[1],11*v,bridge.hi[1]-bridge.lo[1],v?Math.PI/2:0]),...outer.map(i=>{const m=buildings[houses[i]],p=halls[i];return [m,p.x,.064,p.z-.39,m.hi[1]-m.lo[1],rotations[i]]}),...plantings,...postScenery(),...regionalProps,...landDetails,...bloomModels()]){
   if(model!==fountain&&openingStep==='selection'&&!$('home').hidden&&z>1&&Math.abs(x)<8)continue;
   const m=typeof model==='string'?grove[model]:model;
   if(typeof model==='string'&&Math.hypot(cam.x-x,cam.z-z)>(env.low?15:36))continue;
@@ -3393,6 +3398,7 @@ function render(){
   if(fighting&&blocksFight(m,x,y,z,h,yaw))continue;
   if(conversationFocus){
    const dx=x-cam.x,dz=z-cam.z,front=dx*cam.s+dz*cam.c;
+   if(shopping&&front>.4)continue;
    // Lyra's low story camera can sit inside the market awning on tall screens.
    // Clear the stall and its bench only when they are in front of the speakers.
    if(conversationFocus.p===keepers[1]&&front>.85&&(m===merchant||model==='OrchardBench')&&
@@ -3427,13 +3433,14 @@ function render(){
  if(seeThrough())beginActors();else if(!ending){gl.clear(gl.DEPTH_BUFFER_BIT);fountainDepth()}
  const preview=!$('home').hidden&&openingStep==='request';
  if(preview)lab.showHuman('mentor',0,0,2.85,still()?0:clock,still()?0:.24*S(clock));
- if(victory?.team)drawWinTrainer();else if((playing||victory)&&!exploring&&!trialState&&trainer)lab.showHuman(trainer,-3,-3,1.58,clock,.55);
+ if(victory?.team)drawWinTrainer();else if((playing||victory)&&!exploring&&!trialState&&trainer)lab.showHuman(battleTrainer(),-3,-3,1.58,clock,.55);
  if(ending)drawEndingCast();
  if(titleOn())drawTitleTrainer();
  if(exploring&&trainer&&!ending){
   const lead=team[0];
   outlineNext=true;
-  lab.showHuman(trainer+'Stride',lead.x,lead.z,1.58,clock,conversationFocus?Math.atan2(conversationFocus.p.x-lead.x,conversationFocus.p.z-lead.z):lead.yaw,lead.y,lead.gait||0,lead.blend||0,lead.runMix||0,lead);
+  const stand=shopping?counterSpot:lead;
+  lab.showHuman(trainer+'Stride',stand.x,stand.z,1.58,clock,conversationFocus?.p.shop?conversationFocus.p.turn:conversationFocus?Math.atan2(conversationFocus.p.x-lead.x,conversationFocus.p.z-lead.z):lead.yaw,shopping?marketHeight(stand.x,stand.z):lead.y,lead.gait||0,shopping?0:lead.blend||0,shopping?0:lead.runMix||0,shopping?null:lead);
   outlineNext=false;
   ctx.fillStyle=colors[0];ctx.font='bold 14px system-ui';ctx.textAlign='center';
   const [lx,ly]=project(lead.x,lead.z,lead.y+1.86);
@@ -3444,7 +3451,7 @@ function render(){
  if(exploring&&!ending&&(!conversationFocus||conversationFocus.p===otto)&&distance(team[0],otto)<13)drawOtto();
  if(exploring&&!ending)for(const p of people)if((!conversationFocus||conversationFocus.p===p)&&distance(p,team[0])<12)lab.resident(p,clock);
  for(let a of ending?endingPals():exploring?[...meadowVisitor(team[0]),...returningPals(),...(distance(pip,team[0])<13?[pip]:[]),...keepers.filter(k=>distance(k,team[0])<13),...team]:titleOn()?titleCast():team){
- if(conversationFocus&&a!==team[0]&&a!==conversationFocus.p)continue;
+ if(conversationFocus&&(conversationFocus.p.shop||a!==team[0]&&a!==conversationFocus.p))continue;
  if(preview||openingStep==='warning'||!a.lives||(!$('home').hidden&&a.side&&!demo&&!a.titled))continue;
  if(exploring&&trainer&&a===team[0]){
   if(!escort)continue;
@@ -3568,6 +3575,7 @@ function frame(t){
  }
  // Keep the water, wheel and crane moving while their panels pause play.
  else if(flowTest||conversationFocus?.p.id==='crane'){clock+=dt;stepCrane(dt);stepLoading();render()}
+ else if(shopping){if(!still())clock+=dt;view(0);render()}
  faults=0
  }catch(e){frameFault(e)}
 }

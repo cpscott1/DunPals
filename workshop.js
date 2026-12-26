@@ -614,8 +614,11 @@ const lab=(()=>{
   if(!conversationFocus&&promptTarget!==p&&(d<3.1||pin===p.id))badge(p.npc,p.x,p.z,y+p.h+.23)
  }
  function showHuman(id,x,z,h,t,yaw,y=0,phase=0,walk=0,run=0,gesture=null){
+  if(!readyModel(studioAssets[id],closeBy(x,z,h)))return;
+  for(const look of looks(id))drawHuman(look,x,z,h,t,yaw,y,phase,walk,run,gesture)
+ }
+ function drawHuman(id,x,z,h,t,yaw,y,phase,walk,run,gesture){
   const m=studioAssets[id];
-  if(!readyModel(m,closeBy(x,z,h)))return;
   if(id==='mentor')mentorExpression(t,gesture?.age??-1);
   draw(m,x,y+.008,z,h,yaw,m.clips?(gesture?.arms?armPose(m,t,gesture):stridePose(m,t,phase,walk,run,gesture)):residentPose(m,t,gesture?.wave??-1,phase,walk,run,gesture))
  }

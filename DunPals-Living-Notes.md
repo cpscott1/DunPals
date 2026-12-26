@@ -475,6 +475,16 @@ Cam asked for a character who loads the Courier and a building that explains the
 - On upright tablets the walking buttons are back on the right, clear of the quest card. The title screen change had centered them.
 - Checked at nine sizes from 390 by 844 to 1366 by 650, in battle and walking. Not checked on a real tablet.
 
+### 2026-12-26 Sunspire Market, hats and Hana's face
+
+- **Branch:** `feature/sunspire-shop`. Not on `main` and not live until Cam says so.
+- **Change:** The old market stall and fruit table are replaced by Sunspire Market (design A). Press E at the counter to open it. Three hats: beanie 60, bucket hat 80, cap 100 coins. Trying on is free, hats are kept forever, and one hat fits all six trainers. The hat shows while exploring, in battles, at the ending and on the title.
+- **Coins:** Earned coins still come from one-time receipts. A purchase adds `own:` to the save, and the balance is earned minus owned. `wear:` holds the hat in use. No real money, no accounts, nothing leaves the computer.
+- **Hana:** Her walking model had a cracked forehead, a flat jaw, smeared ear paint and a rough compass. All repaired by hand. Battles now use the walking models too, so the same trainer appears everywhere.
+- **Code:** `shop.js`, the Sunspire Market section at the end of `interface.css`, `art/shop/` and `verify-shop.cjs`. `showHuman` in `workshop.js` asks `looks()` what to draw.
+- **Evidence:** All 18 trainer and hat pairs viewed walking and running. Bought, worn, saved and reloaded in the web version with real clicks.
+- **Open issue or idea:** Not tested on a real Chromebook or tablet yet. Designs B and C could become later shops. The most coins one adventure can earn is 630, and all three hats cost 240.
+
 ### New entry template
 
 - **Date / build:**

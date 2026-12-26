@@ -509,3 +509,36 @@ body:has(#endingCard:not([hidden])) :is(#guide,#hints,#map,#waypoint,#quest,#msg
 /* On short screens the tip sits above the controls line. */
 @media(max-height:560px){#playbar.duel~#hints{bottom:3%}#msg{bottom:calc(3% + 42px)}}
 @media(max-height:560px) and (max-width:760px){#playbar.duel~#hints{bottom:11%}#msg{bottom:calc(11% + 52px)}}
+/* Sunspire Market: the trainer stays in the live picture and the counter sits beside them. */
+#shop{position:absolute;inset:0;z-index:6;display:grid;grid-template-columns:minmax(0,1fr) min(470px,47vw);align-items:center;padding:16px;font:500 16px/1.35 Kanit,system-ui,sans-serif;color:#fff}
+#shop[hidden]{display:none}
+#shopStage{position:absolute;inset:0;cursor:grab;touch-action:none}#shopStage:active{cursor:grabbing}
+#shop button{font:inherit;color:inherit;border:0;margin:0;cursor:pointer;min-height:44px;box-shadow:none;letter-spacing:0;text-transform:none}
+#shop button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#shop .turns{position:relative;align-self:end;justify-self:center;display:flex;gap:8px;align-items:center;margin-bottom:10px}
+#shop .turns>*{background:#0d243cf0;border-radius:12px;padding:8px 16px;font-size:16px}
+#shop .turns b{min-width:84px;text-align:center;font-weight:600}
+#shop :is(h2,b,strong,small,p){text-shadow:none}
+#shop .counter{position:relative;background:#0d243cf7;border-radius:20px;overflow:hidden auto;max-height:calc(100vh - 32px);display:grid;gap:10px;padding:0 16px 14px;box-shadow:0 14px 40px #04101f88}
+#shop header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 -16px;padding:9px 16px;background:#175c5a;position:static}
+#shop h2{margin:0;font:italic 900 clamp(23px,2.7vw,32px)/1.1 Kanit,system-ui;color:#fff}
+#shop #shopClose{background:#ffffff2b;border-radius:10px;padding:6px 16px}
+#shopCoins{justify-self:start;font-weight:600;color:#ffe27a;font-size:18px}
+#shopCoins:before{content:'';display:inline-block;width:15px;height:15px;margin-right:8px;vertical-align:-2px;border-radius:50%;background:linear-gradient(130deg,#fff29b,#f2a027);border:2px solid #ffd12b}
+#shopHats{display:grid;gap:9px}
+#shop .hat{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;background:#17395c;border:3px solid transparent;border-radius:14px;padding:6px 10px 6px 6px}
+#shop .hat.on{border-color:#ffd12b}
+#shop .try{display:flex;align-items:center;gap:10px;min-width:0;background:none;padding:0;text-align:left;border-radius:10px}
+#shop .try img{width:86px;height:66px;object-fit:contain;flex:none}
+#shop .try strong{display:block;font:600 19px/1.15 Kanit,system-ui;text-shadow:none;letter-spacing:0;color:#fff;font-weight:600;line-height:1.15}#shop .try small{display:block;font-size:14px;color:#cfe3f7}
+#shop .act{border-radius:10px;padding:6px 15px;background:#ffd12b;color:#122642;font-weight:600;white-space:nowrap}
+#shop .act.own{background:#7fffe0}#shop .act.low{background:#3a5270;color:#dbe6f2}
+#shopSay{min-height:2.7em;margin:0;color:#ffe9a0}
+body:has(#shop:not([hidden])) :is(#guide,#hints,#map,#waypoint,#quest,#msg,#playbar,#compass,#petalAlert,#interactPrompt){display:none!important}
+@media(max-width:640px),(max-aspect-ratio:21/20){
+ #shop{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;padding:10px;gap:8px}
+ #shop .turns{margin:0}
+ #shop .counter{max-height:56vh;gap:7px;padding-bottom:9px}
+ #shop .try img{width:58px;height:46px}#shop .try strong{font-size:17px}#shopSay{min-height:0}
+}
+@media(max-height:480px){#shop{padding:8px}#shop .counter{max-height:calc(100vh - 16px);gap:6px;padding-bottom:8px}#shop header{padding-block:4px}#shop .try img{width:60px;height:42px}#shop .hat{padding-block:2px}#shopSay{min-height:0;font-size:14px}}

@@ -202,30 +202,34 @@ bridge['mesh'][3]=encode(kept.tobytes())
 print('Fitted bridge',len(kept)//3,'triangles')
 assert template.count('/*BRIDGE*/')==1
 
-lo,hi=market['lo'],market['hi']
-factors=[size*(hi[1]-lo[1])/(2.2*(hi[i]-lo[i])) for i,size in enumerate((2.5,2.2,1.4))]
-for attribute in (0,1):
-    values=array('f',base64.b64decode(market['mesh'][attribute]))
-    for i in range(len(values)):
-        values[i]*=factors[i%3] if attribute==0 else 1/factors[i%3]
-    market['mesh'][attribute]=encode(values.tobytes())
-for bound in (lo,hi):
-    for i in range(3): bound[i]*=factors[i]
+# Sunspire Market is finished art: painted, slimmed and scaled ahead of time. See art/shop/README.md.
+market=json.loads((here/'art/shop/SunspireMarket.json').read_text())
 assert template.count('/*MARKET*/')==1
 hall=assets.pop('beacon')
 from hall_roof import repair_roof
 repair_roof(hall)
 assert template.count('/*HALL*/')==1
-template=template.replace('/*RESIDENTS*/',(here/'residents.js').read_text()+(here/'orchard.js').read_text()+(here/'ore.js').read_text()+(here/'stargaze.js').read_text()+(here/'icehop.js').read_text()+(here/'launch.js').read_text()+(here/'palstyles.js').read_text()+(here/'knockout.js').read_text()+(here/'windup.js').read_text()+(here/'strikes.js').read_text()+(here/'victory.js').read_text()+(here/'showstoppers.js').read_text()+(here/'seethrough.js').read_text()+(here/'finale.js').read_text()+(here/'parcels.js').read_text()+(here/'distance.js').read_text()+(here/'titlescreen.js').read_text())
+template=template.replace('/*RESIDENTS*/',(here/'residents.js').read_text()+(here/'orchard.js').read_text()+(here/'ore.js').read_text()+(here/'stargaze.js').read_text()+(here/'icehop.js').read_text()+(here/'launch.js').read_text()+(here/'palstyles.js').read_text()+(here/'knockout.js').read_text()+(here/'windup.js').read_text()+(here/'strikes.js').read_text()+(here/'victory.js').read_text()+(here/'showstoppers.js').read_text()+(here/'seethrough.js').read_text()+(here/'finale.js').read_text()+(here/'parcels.js').read_text()+(here/'distance.js').read_text()+(here/'titlescreen.js').read_text()+(here/'shop.js').read_text())
 # The title screen lettering is a small copy of Kanit (SIL Open Font License, art/fonts/OFL.txt).
 assert template.count('/*TITLE_FONTS*/')==1
 template=template.replace('/*TITLE_FONTS*/',''.join("@font-face{font-family:Kanit;font-style:%s;font-weight:%s;src:url(data:font/woff2;base64,%s)}"%(style,weight,encode((here/'art/fonts'/('kanit-%s-%s.woff2'%(weight,style))).read_bytes())) for weight,style in ((900,'italic'),(600,'normal'))))
 for portrait in (here/'art/portraits').glob('*.jpg'):
     template=template.replace('/*portrait-'+portrait.stem+'*/',encode(portrait.read_bytes()))
 assert '/*portrait-' not in template,'Missing resident portrait'
+# Hats: shelf pictures, and one pack with three hats and the hair fits for all six trainers.
+for hat in ('bean','buck','cap'):
+    mark='/*hat-'+hat+'*/';assert template.count(mark)==1
+    template=template.replace(mark,'data:image/webp;base64,'+encode((here/'art/shop'/('hat-'+hat+'.webp')).read_bytes()))
+hat_pack=json.loads((here/'art/shop/hats.json').read_text())
+for name,fit in hat_pack['fit'].items():
+    walker=workshopModels[name+'Stride']['mesh']
+    # The fits list points by position. A changed trainer needs new fits.
+    assert (len(base64.b64decode(walker[0]))//12,len(base64.b64decode(walker[3]))//12)==(fit['verts'],fit['tris']),'Refit hats: '+name
+assert template.count('/*HATRACK*/')==1
+template=template.replace('/*HATRACK*/',json.dumps(hat_pack,separators=(',',':')))
 # Compact after all fitting passes, which edit 32-bit triangle lists.
 scenery={**workshopModels,**buildings,**grove,**{n:assets[n] for n in props},
-         'bridge':bridge,'fountain':fountain,'market':market,'beacon':hall}
+         'bridge':bridge,'fountain':fountain,'beacon':hall}
 saved=sum(compact_indices(n,m) for n,m in scenery.items())
 print('Index bytes saved',saved,'Joint GPU bytes saved',sum(v*12 for _,_,_,v in cast_report))
 for n,t,b,v in cast_report:
@@ -237,6 +241,7 @@ workshopModels['Otto']=json.loads((here/'npc'/'Otto.json').read_text())
 # The post office and its props. Concept pictures and Meshy task ids sit beside them.
 for name in 'PostOffice PostStock PostTrunk PostSeal PostRibbon PostBox LiftFrame LiftPlate'.split():
     workshopModels[name]=json.loads((here/'art'/'post'/(name+'.json')).read_text())
+workshopModels['SunspireHats']=json.loads((here/'art/shop/SunspireHats.json').read_text())
 template=template.replace('/*STUDIO*/',(here/'workshop.js').read_text()).replace('/*STUDIO_CSS*/',(here/'workshop.css').read_text()).replace('/*MODELS*/',json.dumps(workshopModels))
 grove.update({n:assets.pop(n) for n in props})
 template=template.replace('/*ISLAND_DATA*/',pack(sites,'landmark keeper pal item hint relics'))

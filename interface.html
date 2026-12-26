@@ -73,6 +73,12 @@
 
 <dialog id="freshCard" aria-labelledby="freshTitle"><small>New player</small><h2 id="freshTitle">Start a new adventure?</h2>
  <p id="freshNote"></p><button id="freshCancel" autofocus>Keep this adventure</button><button id="freshStart">Clear it and start over</button></dialog>
+<section id="shop" hidden role="dialog" aria-modal="true" aria-labelledby="shopTitle">
+ <div id="shopStage" aria-hidden="true"></div>
+ <div class="turns"><button id="shopLeft">↺ Turn</button><b id="shopWho"></b><button id="shopRight">Turn ↻</button></div>
+ <div class="counter"><header><h2 id="shopTitle">Sunspire Market</h2><button id="shopClose">Close</button></header>
+ <b id="shopCoins"></b><div id="shopHats"></div><p id="shopSay" role="status"></p></div>
+</section>
 <dialog id="winterCard" aria-labelledby="winterTitle"></dialog>
 <dialog id="palBook" aria-labelledby="bookTitle">
  <div class="bookHeading"><button id="bookBack" autofocus>← Quests</button>

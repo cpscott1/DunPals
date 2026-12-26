@@ -23,7 +23,9 @@ function setLabel(id,value){
  const node=$(id);if(node.textContent!==value)node.textContent=value
 }
 // Derive awards from one-time receipts, including milestones in older saves.
-function coinBalance(){
+// Coins to spend are the ones earned, minus hats already bought at Sunspire Market.
+const coinBalance=()=>coinsEarned()-coinsSpent();
+function coinsEarned(){
  let total=progress.has('winter-claimed')?150:0;
  for(const i of outer){
   if(lit(i)||progress.has('paid:lit'+i))total+=100;
@@ -58,8 +60,8 @@ function positionPrompt(near){
  const box=$('interactPrompt');
  promptTarget=null;box.hidden=true;
  if(!near||near.sky?.sky===2&&!skyReady())return;
- const p=near.basket||(near.crane?craneLever:near.scope?armSpot():near.hop?(hopping.held?team[0]:hopStart()):null)||near.person||near.story||near.sky||(near.guarded?meadowGuard:near.chest?sunChest:near.mentor?camGuide:near.otto?otto:near.shop?workshopRing:near.npc?keepers[near.i]:halls[near.i]);
- const [x,y,s]=project(p.x,p.z,near.basket?.95:near.crane?1.3:near.scope||near.hop?2.5:near.chest?1.2:near.person?near.person.h+.56:near.story?2.72:near.mentor?2.1:near.shop?1.2:near.npc||near.sky||near.guarded?1.65:2.45);
+ const p=near.basket||(near.crane?craneLever:near.scope?armSpot():near.hop?(hopping.held?team[0]:hopStart()):null)||near.person||near.story||near.sky||(near.guarded?meadowGuard:near.chest?sunChest:near.mentor?camGuide:near.otto?otto:near.market?marketSpot:near.shop?workshopRing:near.npc?keepers[near.i]:halls[near.i]);
+ const [x,y,s]=project(p.x,p.z,near.basket?.95:near.crane?1.3:near.scope||near.hop?2.5:near.chest?1.2:near.person?near.person.h+.56:near.story?2.72:near.mentor?2.1:near.market?1.5:near.shop?1.2:near.npc||near.sky||near.guarded?1.65:2.45);
  if(!(s>0)||x<0||x>width)return;
  promptTarget=p;
  setLabel('promptVerb',near.verb);

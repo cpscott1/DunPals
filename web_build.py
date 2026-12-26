@@ -8,13 +8,13 @@ REGIONS = {
     'emberwatch': 'Ember KilnHouse Apprentice OreCart BrassKiln',
     'astral': 'Astral StarDome Astronomer StarPillar',
     'frostveil': 'Frost SnowLodge Attendant Holly IceSpire',
-    'sunspire': 'Laurel ClockWorkshop Nia Noelle Nick Otto PostOffice PostStock PostTrunk PostSeal PostRibbon PostBox LiftFrame LiftPlate mentor guild merchant fountain bridge',
+    'sunspire': 'Laurel ClockWorkshop Nia Noelle Nick Otto PostOffice PostStock PostTrunk PostSeal PostRibbon PostBox LiftFrame LiftPlate SunspireHats mentor guild merchant fountain bridge',
     'workshop': 'VaultHatch VaultDummy VaultGate',
 }
 AREA = {key: area for area, keys in REGIONS.items() for key in keys.split()}
 CORE = 'Laurel ClockWorkshop guild merchant fountain bridge shadowpuff'.split()
 # Cold adventure path, including the festival and what can be seen from the post office. The game loads these quietly at the title.
-OPENING = CORE + 'Astral OrchardBench StarPillar RockShelf PetalPatch StarDome Blossom FruitBooth PetalShed bonepup cogcritter lanternwhisp mentor Nia Noelle Nick Otto PostOffice PostStock PostTrunk PostSeal PostRibbon PostBox LiftFrame LiftPlate Ember KilnHouse'.split()
+OPENING = CORE + 'Astral OrchardBench StarPillar RockShelf PetalPatch StarDome Blossom FruitBooth PetalShed bonepup cogcritter lanternwhisp mentor Nia Noelle Nick Otto PostOffice PostStock PostTrunk PostSeal PostRibbon PostBox LiftFrame LiftPlate SunspireHats Ember KilnHouse'.split()
 LIMIT = 20_000_000
 
 def preview(texture, out):
@@ -68,6 +68,17 @@ def split_game(source, out):
             model.update(pack=path,preload=key in CORE,early=key in OPENING)
         return f'const {name}='+json.dumps(models,separators=(',',':'))+';'
     html, count = re.subn(r'^const (studioAssets|data|buildings|grove|bridge|fountain|merchant|guild)=(\{.*\});$',separate,source.read_text(),flags=re.M)
+    # Hats load when one is first tried on or worn.
+    def rack(match):
+        raw = json.dumps(json.loads(match[1]),separators=(',',':')).encode()
+        blob = gzip.compress(raw, compresslevel=compression, mtime=0)
+        path = 'packs/shop/hats-'+hashlib.sha256(blob).hexdigest()[:16]+'.bin'
+        (out/path).parent.mkdir(parents=True,exist_ok=True)
+        (out/path).write_bytes(blob)
+        return 'const hatRack='+json.dumps({'pack':path})+';'
+    html, racks = re.subn(r'^const hatRack=(\{.*\});$',rack,html,flags=re.M)
+    if racks != 1:
+        raise ValueError('Hat pack missing')
     if count != 8 or 'function readyModel(' not in html:
         raise ValueError('Rebuild DunPals.html before packaging')
     shell = html.encode()

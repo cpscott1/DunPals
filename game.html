@@ -1111,7 +1111,7 @@ function centerView(){
 function view(dt){
  if(ending)return endingView();
  if(conversationFocus&&exploring){
-  const {p,angle}=conversationFocus,a=team[0],pitch=.65;
+  const {p,angle,style}=conversationFocus,a=team[0],pitch=style===2?.33:style===1?.48:.65;
   if(p.shot){
    // A fixed close view of a machine, wide enough for the trainer beside it.
    const q=p.shot;unit=Math.min(height/q.span,width/3.5);
@@ -1120,6 +1120,15 @@ function view(dt){
    Object.assign(cam,{x:tall?p.x:q.x,z:tall?p.z:q.z,c:C(angle),s:S(angle),up:C(q.pitch),down:S(q.pitch),focus:q.focus,dist:cam.classic?0:height*1.14/unit});
    // Short screens place the panel on the right, so shift the machine left.
    if(height<=480&&!tall){const shift=.2*width/unit;cam.x+=shift*cam.c;cam.z-=shift*cam.s}
+   return
+  }
+  if(style>=0){
+   const sidePanel=height<=480&&width>height&&keepers.includes(p);
+   const bias=style===2?.79:style===1?.57:.5;
+   unit=Math.min(height*[.18,.20,.23][style],width*(sidePanel?.47:1)/(distance(a,p)+2.8));
+   Object.assign(cam,{x:a.x+(p.x-a.x)*bias,z:a.z+(p.z-a.z)*bias,c:C(angle),s:S(angle),
+    up:C(pitch),down:S(pitch),focus:sidePanel?.84:.84-height*.245/unit,dist:cam.classic?0:height*1.11/unit});
+   if(sidePanel){const shift=.23*width/unit;cam.x+=shift*cam.c;cam.z-=shift*cam.s}
    return
   }
   unit=Math.min(height*.21,width/(distance(a,p)+3.6));
@@ -1235,6 +1244,7 @@ function backUpSave(text){
   }
  }catch{return false}
 }
+let resumeIsland=1;
 function loadProgress(){
  let text,data;
  if(demoMode)return [];
@@ -1248,6 +1258,7 @@ function loadProgress(){
   if(saveLocked)durable=false;
   saveNews=saveLocked?'locked':flags.length?'partial':'damaged'
  }
+ if(Array.isArray(data?.flags)&&Number.isInteger(data.island)&&data.island>=0&&data.island<5)resumeIsland=data.island;
  return flags
 }
 function saveProgress(){
@@ -1257,12 +1268,13 @@ function saveProgress(){
   if(now!==savedText)return holdTab();
   if(saveLocked&&now!==null&&!backUpSave(now))return;
   saveLocked=false;
-  localStorage.setItem(saveKey,JSON.stringify({flags:[...progress]}));
+  localStorage.setItem(saveKey,JSON.stringify({flags:[...progress],island:resumeIsland===1?undefined:resumeIsland}));
   savedText=localStorage.getItem(saveKey)??null;durable=true
  }catch{durable=false;if(!saveNews)saveNote('unsaved')}
 }
 // For New player. Clears the save and its copies, so this tab may write a new one. A demo table leaves them alone.
 function clearSave(){
+ resumeIsland=1;
  if(demoMode)return;
  try{
   for(const key of Object.keys(localStorage))if(key.startsWith(saveKey))localStorage.removeItem(key);
@@ -1330,13 +1342,20 @@ function objective(){
  if(hallChallenge())return hallGoal().label+' at Beacon Hall';
  return 'Restore '+(countLit()<2?'two':'four')+' beacons • Take a bridge to an unlit island'
 }
+// Save a known landing, never a moving platform, bridge or combat position.
+function reachIsland(i){
+ checkpoint=i;
+ if(resumeIsland===i||winterReplay||demoMode||tabHeld)return;
+ resumeIsland=i;
+ saveProgress()
+}
 function travel(i){
  stopSky();
  escort=null;
  rewardAt=null;
  const a=team[0];Object.assign(a,fighter(a.id,0),{x:islands[i][0]+(i===3?1:0),z:islands[i][1]+(i===3?2.75:0)});
  // Arrive on top of the Frostveil pier, not inside it.
- letGo();dropHop();a.y=marketHeight(a.x,a.z);checkpoint=i;cx=a.x;cz=a.z;keys.clear();say(districts[i]+' • '+sites[i][0],1.6)
+ letGo();dropHop();a.y=marketHeight(a.x,a.z);reachIsland(i);cx=a.x;cz=a.z;keys.clear();say(districts[i]+' • '+sites[i][0],1.6)
 }
 const sunChest={x:5.32,z:2.57};
 function interaction(a){
@@ -1377,11 +1396,11 @@ function introduceKeeper(i,entry){
  mark('talk'+i);
  const [house,name,,item,hint]=sites[i],ready=found(i)===2;
  const next=()=>{closeTalk();say(name+' · '+(ready?'Bring both '+item+' to '+house+'.':hint),6)};
- talk(name,keeperIntros[i]+'<br><br>'+(ready?'Wait, you already found both '+item+'! Bring them to '+house+'.':hint)+'<br><br>'+entry,[[ready?'On my way':'I’ll find them',next]])
+ storyTalk(name,keeperIntros[i]+'<br><br>'+(ready?'Wait, you already found both '+item+'! Bring them to '+house+'.':hint)+'<br><br>'+entry,[[ready?'On my way':'I’ll find them',next]])
 }
 function introduceBoss(level){
  mark(level===1?'warden-met':'crown-met');
- talk('Lyra',bossIntros[level],[['Challenge the '+[null,'Moss Warden','Crown Regent'][level],()=>{closeTalk();beginBoss(level)}]])
+ storyTalk('Lyra',bossIntros[level],[['Challenge the '+[null,'Moss Warden','Crown Regent'][level],()=>{closeTalk();beginBoss(level)}]])
 }
 function interact(){
  const near=interaction(team[0]);if(!near){say('Move closer to a keeper or a lit doorway.',1.5);return}
@@ -1475,7 +1494,8 @@ function exploreStep(a){
   if(district(a.x,a.z)===0&&!speaking){offerCharge();return}
  }
  const i=district(a.x,a.z),site=sites[i];
- if(Math.hypot(a.x-islands[i][0],a.z-islands[i][1])<3)checkpoint=i;
+ if(i!==checkpoint&&Math.hypot(a.x-islands[i][0],a.z-islands[i][1])<islands[i][2]-1.5
+    &&Math.abs(a.y-marketHeight(a.x,a.z))<.12)reachIsland(i);
  for(const r of relics)if(!lit(r.i)&&!progress.has(r.key)&&distance(a,r)<1&&a.y>=0&&a.y<1.8){
   mark(r.key);
   if(r.i===0){
@@ -1680,7 +1700,7 @@ function loseLife(p,fall){
   if(p.side&&pin===1)pin=null;
   if(p.side)mark(level===1?'warden':'crown');
   const leave=()=>{
-   reset(true,true);
+   reset(true,true);reachIsland(1);
    if(p.side&&level===2&&startEnding())return;
    if(!p.side)retryBoss=level;
    say(p.side?(level===1?'Warden defeated • Extra life unlocked. '+(countLit()===4?'The Crown Regent awaits at Beacon Hall.':'Restore the remaining beacons.'):'Crown Regent defeated • You earned the Skykeeper title!'):'Enter to retry the boss · Move to keep exploring.',5)

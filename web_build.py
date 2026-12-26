@@ -31,7 +31,7 @@ def preview(texture, out):
     with tempfile.TemporaryDirectory() as folder:
         small = Path(folder)/'preview.jpg'
         if shutil.which('sips'):
-            cmd = ['sips','-Z','384','-s','formatOptions','80',target,'--out',small]
+            cmd = ['sips','-Z','384','-s','formatOptions','70',target,'--out',small]
         else:
             cmd = ['convert',target,'-thumbnail','384x384','-quality','80',small]
         subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL)
@@ -41,6 +41,8 @@ def split_game(source, out):
     out.mkdir(parents=True, exist_ok=True)
     sizes = {}
     pals = []
+    # macOS sips produces larger previews. Keep the opening under the same byte limit.
+    compression = 9 if shutil.which("sips") else 3
     def separate(match):
         name = match[1]
         models = json.loads(match[2])
@@ -54,7 +56,7 @@ def split_game(source, out):
             if area != 'pals' and not (area == 'trainers' and not key.endswith('Stride')):
                 model['detail'], payload['tex'] = preview(payload['tex'], out)
             raw = json.dumps(payload,separators=(',',':')).encode()
-            blob = gzip.compress(raw, compresslevel=3, mtime=0)
+            blob = gzip.compress(raw, compresslevel=compression, mtime=0)
             digest = hashlib.sha256(blob).hexdigest()[:16]
             path = f'packs/{area}/{key}-{digest}.bin'
             file = out/path

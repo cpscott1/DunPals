@@ -80,6 +80,7 @@ context.Date=class extends Date{constructor(...args){super(...(args.length?args:
  run("Object.assign(team[0],{x:-1.8,z:3.95});cam.classic=false;reduceMotion=false;interact()")
  const niaShot=run('conversationFocus')
  assert(niaShot&&niaShot.p.id==='Nia')
+ assert.equal(niaShot.style,1)
  for(const choice of [0,3,0,2]){
   assert.equal(get('talk').className,'sceneTalk')
   assert(!get('talk').innerHTML.includes('<img'))
@@ -89,7 +90,9 @@ context.Date=class extends Date{constructor(...args){super(...(args.length?args:
  }
  assert(!get('talk').innerHTML.includes('<img'))
  assert.equal(run('conversationFocus'),niaShot)
+ assert.equal(niaShot.style,2)
  run('answer(0)')
+ assert.equal(JSON.stringify(run('cam')),JSON.stringify(niaShot.cam))
  assert.equal(run('conversationFocus'),null)
 
  for(const [id,x,z] of [['Noelle',5.08,-3.27],['Astronomer',.6,-27.2],['Nia',-4.58,4.58]]){

@@ -64,7 +64,7 @@ function inspectStory(s){
 function tellStory(s){
  speaker=s.resident;if(pin===s.key)pin=null;
  if(!progress.has(s.key)){mark(s.key);gameSound('quest')}
- talk(s.resident.npc+' / '+s.title,s.lore+'<br><br>Quests · Island stories'+(winterReplay?' · Temporary replay':durable?' · Saved':' · Session only'),[])
+ storyTalk(s.resident.npc+' / '+s.title,s.lore+'<br><br>Quests · Island stories'+(winterReplay?' · Temporary replay':durable?' · Saved':' · Session only'),[])
 }
 // Jobs live in memory. After a reload, say what happened and point back to the resident.
 const jobNames={Seller:'peach packing',Apprentice:'ore loading',Astronomer:'telescope walk',Attendant:'ice hop'};
@@ -350,17 +350,29 @@ const postView=angle=>{
  const side=Math.atan2(S(angle)*(Math.sign(C(angle))||1),Math.abs(C(angle)));
  return side<-1.2?.8:Math.max(-.42,Math.min(.8,side))
 };
-function frameConversation(who){
+const regularShot=1,storyShot=2;
+function frameConversation(who,shotStyle){
  const a=team[0],p=speaker||(keepers.find(k=>k.npc===who)||(who==='Mr. Cam'?camGuide:who==='Otto'?otto:who===oreTitle?{id:'crane',x:cartSpot.x,z:cartSpot.z,shot:{x:20.8,z:1.4,angle:2.15,pitch:.86,span:3.9,focus:.05}}:who==='Sunspire fountain'?{id:'fountain',x:spring.x,z:spring.z}:null));
- if(!conversationFocus&&exploring&&p&&distance(a,p)<4){
+ // Keep the original exploration camera and yaw through multi-page conversations.
+ const current=conversationFocus;
+ if(exploring&&p&&distance(a,p)<4&&(!current||
+    (current.p===p&&current.style>=0&&current.style!==shotStyle&&!still()))){
   const angle=Math.atan2(p.z-a.z,a.x-p.x);
   // Of the two side views, keep the stall, fountain or orbital rings behind the cast.
   const backdrop=p.id==='Noelle'?{x:5.08,z:-3.27}:p.id==='Nia'&&nearCog()?spring:
    p.id==='Astronomer'?{x:islands[3][0]+.6,z:islands[3][1]-4.2}:p===keepers[1]?{x:-3.99,z:-4.17}:keepers.indexOf(p)>1?halls[keepers.indexOf(p)]:null;
   const facing=p.shot?p.shot.angle:p.id==='fountain'?wheelView(a):p===otto?postView(angle):backdrop?((backdrop.x-p.x)*S(angle)+(backdrop.z-p.z)*C(angle)>0?angle+Math.PI:angle):
-   p===keepers[0]?Math.max(-.18,Math.min(.36,Math.atan2(S(angle)*Math.sign(C(angle)),Math.abs(C(angle))))):
+   p===keepers[0]?(C(angle)<0?angle+Math.PI:angle):
    C(angle-cam.angle)<0?angle+Math.PI:angle;
-  conversationFocus={p,angle:facing,cam:{...cam},unit,yaw:p.yaw};
+  // Rotate from the side toward the trainer so the speaker faces the lens.
+  const style=p.shot||p===otto||p.id==='fountain'?-1:shotStyle;
+  const side=Math.sign((a.x-p.x)*C(facing)-(a.z-p.z)*S(facing));
+  let turn=side*(style===2?.96:style===1?.42:0);
+  // Keep landmarks behind the actors even when approached from the far side.
+  while(backdrop&&turn&&(backdrop.x-p.x)*S(facing+turn)+(backdrop.z-p.z)*C(facing+turn)>0)
+   turn=Math.abs(turn)<.05?0:turn/2;
+  if(current)Object.assign(current,{style,angle:facing+turn});
+  else conversationFocus={p,style,angle:facing+turn,cam:{...cam},unit,yaw:p.yaw};
   p.yaw=Math.atan2(a.x-p.x,a.z-p.z);
   view(0);render()
  }
@@ -408,10 +420,11 @@ function bondMarkup(id){
   bondNames.map((_,i)=>'<i'+(i<=level?' class="on"':'')+'></i>').join('')+
   '<span>'+(raised?['','New friend!','Crew member!'][level]:bondNames[level])+'</span></div>'
 }
-function talk(who,line,actions,quiz=''){
+function storyTalk(who,line,actions){talk(who,line,actions,'',storyShot)}
+function talk(who,line,actions,quiz='',shotStyle=regularShot){
  speaking=true;paused=true;keys.clear();
  choices=[...actions.map(([s,act],i)=>[s,act,quiz==='letters'?'Key'+'ABCDEFGH'[i]:'Digit'+(i+1)]),['Leave',closeTalk,quiz?'Escape':'Digit'+(actions.length+1)]]
- frameConversation(who);
+ frameConversation(who,shotStyle);
  const el=$('talk');el.hidden=false;
  const face=who.startsWith('Mr. Cam')?'mentor':who==='Otto'?'Otto':speaker&&portraitArt[speaker.id]?speaker.id:null;
  el.innerHTML='<section'+(face?' class="portraitCard"><span class="portrait" style="background-image:url(data:image/jpeg;base64,'+portraitArt[face]+')"></span><div class="talkBody">':'><div>')+
@@ -552,7 +565,7 @@ function meetCam(){
  if(progress.has('flow-tested'))return talk('Mr. Cam','Did the fountain hold after you closed the valve?',[
   ['Four steady streams',()=>{
    mark('crew-friend');if(pin==='waterworks')pin=null;
-   talk('Mr. Cam','Nia bet you and '+pal+' could do it. Welcome to the Waterworks Crew! '+next,[['Visit Nia',()=>follow('Nia')],workshop])
+   storyTalk('Mr. Cam','Nia bet you and '+pal+' could do it. Welcome to the Waterworks Crew! '+next,[['Visit Nia',()=>follow('Nia')],workshop])
   }],workshop]);
  if(progress.has('pump'))return talk('Mr. Cam','Nia fixed the pump with you. Now test the valve at the fountain before we call it done.',[['Track fountain',()=>follow('waterworks')],workshop]);
  function send(){mark('pump-start');follow('Nia')}
@@ -570,7 +583,7 @@ function pumpTrial(hard=false){
  const ask=()=>talk('Nia  /  Valve test','Four valves sit in a row, 1 to 4 from left to right. '+setup+' Step moves him one valve the way he faces. Turn flips him in place.\n\n'+plan.map((a,j)=>(j+1)+'. '+a).join('　')+'\n\nWhich valve will he reach?', [1,2,3,4].map(n=>['Valve '+n,()=>{
   if(n!==tile)return talk('Nia','Not yet. Follow Cog one command at a time. '+setup+'<span class="trace'+(hard?' long':'')+'">'+lines+'</span>Which way does he face before that last Step?',[['Try again',ask]])
   mark(hard?'pump-master':'pump');if(pin==='Nia'||pin==='waterworks')pin=null;
-  talk('Nia',hard?'Perfect reverse sequence. You earned the Valve Master badge.':'That’s the one! Cog tightened the valve. No more sputtering! Two streams are back. You earned the Sunspire Pump badge. Next, test the brass valve at the fountain to bring back all four.',[['See the fountain',closeTalk],...crewAction() ])
+  storyTalk('Nia',hard?'Perfect reverse sequence. You earned the Valve Master badge.':'That’s the one! Cog tightened the valve. No more sputtering! Two streams are back. You earned the Sunspire Pump badge. Next, test the brass valve at the fountain to bring back all four.',[['See the fountain',closeTalk],...crewAction() ])
  }]),'numbers')
  ask()
 }
@@ -600,7 +613,7 @@ function residentHint(p){
 function meet(p,skipStory=false){
  speaker=p;
  const pending=!skipStory&&islandStories.find(s=>s.resident===p&&progress.has(s.clueKey)&&!progress.has(s.key));
- if(pending)return talk(p.npc,pending.find,[['Ask about the clue',()=>tellStory(pending)],[p.task,()=>meet(p,true)]])
+ if(pending)return storyTalk(p.npc,pending.find,[['Ask about the clue',()=>tellStory(pending)],[p.task,()=>meet(p,true)]])
  if(p.id==='Nia'){
   const fixed=progress.has('pump'),master=progress.has('pump-master');
   const pal=!nearCog()?'Hi, '+adventureName(team[0].id)+'! ':team[0].id==='shadowpuff'?'Shadow Puff, keep those wings dry! ':team[0].id==='cogcritter'?'Two Cogs on the job! ':adventureName(team[0].id)+', watch the water with me. ';

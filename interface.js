@@ -98,7 +98,7 @@ $('retryLeave').onclick=()=>{
  // Without a partner there is no Adventure to return to yet, so keep the opening story.
  if(!retryBoss&&!savedPal()){reset(false);tour.focus?.();return}
  pick.value=savedPal()||pick.value;
- reset(true,true)
+ reset(true,true);reachIsland(1)
 };
 // After a win. Bosses keep their short celebration, so they only need Continue.
 function showWin(bossWin){
@@ -302,8 +302,13 @@ $('motion').onclick=()=>{
  reduceMotion=!reduceMotion;motionLabel();
  try{localStorage.setItem('dunpals-motion',reduceMotion?'reduced':'system')}catch{}
 };
-function enterJourney(id){
- arenaPick=pick.value;pick.value=id;reset(true,true);tour.blur()
+function enterJourney(id,resume=false){
+ arenaPick=pick.value;pick.value=id;reset(true,true);
+ if(resume&&!winterReplay&&resumeIsland!==1){
+  travel(resumeIsland);
+  guidePlayer(team[0],checkpoint,interaction(team[0]))
+ }else if(!resume)reachIsland(1);
+ tour.blur()
 }
 function chime(){
  if(!env.sound||!audioBus)return;
@@ -322,7 +327,7 @@ function startJourney(){
  tour.blur();
  previousPick=pick.value;
  if(hasJourney()){
-  if(savedPal()){enterJourney(savedPal());jobReminder()}else choosePartner();
+  if(savedPal()){enterJourney(savedPal(),true);jobReminder()}else choosePartner();
   return
  }
  openingStep='warning';storyStart=clock;chime();
@@ -454,7 +459,7 @@ $('advance').onclick=()=>{
  if(!hasJourney())progress.add('talk1');
  mark('partner:'+selected);
  if(musicEnabled)score.playStinger('newpal');
- leaveOpening();enterJourney(selected);
+ leaveOpening();enterJourney(selected,true);
  palCue=clock;say(names[selected]+' joined you! '+(progress.has('talk0')||found(0)?'Check your guide for the next step.':'Press A and follow the gold arrow west to Pip.'),4);
  if(!still())$('guide').animate?.([{opacity:0,translate:'0 -12px'},{opacity:1,translate:'0 0'}],{duration:360,easing:'ease-out'})
 };
@@ -582,7 +587,8 @@ function askPip(entry){
   say('Pip · '+path.hint+'!',4)
  }
  const routes=n?[nextPetal()]:[0,1];
- talk('Pip',(n?'You found one! Let’s bring the other one home.':'Two little Pals are waiting for our light. The wind scattered both beacon petals. Which way should we look first?')+'<br><br>'+entry,
+ const show=progress.has('talk0')?talk:storyTalk;
+ show('Pip',(n?'You found one! Let’s bring the other one home.':'Two little Pals are waiting for our light. The wind scattered both beacon petals. Which way should we look first?')+'<br><br>'+entry,
  routes.map(k=>[petalPaths[k].name,()=>choose(k)]))
 }
 function showPetal(){
@@ -759,7 +765,7 @@ $('resetPetals').onclick=()=>{
  menu(false);
  if(exploring)reset(true,true);else enterJourney(savedPal()||pick.value);
  const a=team[0];
- a.x=cx=-25.55;a.z=cz=-.77;checkpoint=0;
+ a.x=cx=-25.55;a.z=cz=-.77;reachIsland(0);
  guidePlayer(a,0,interaction(a));
  say('Bloomfall restarted · Talk to Pip or follow the flowers.',3)
 };

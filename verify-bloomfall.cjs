@@ -30,9 +30,11 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
   go('keepers[0]')
   assert(run("bloomModels().some(m=>m[0]==='PetalPatch')"))
   key('KeyE')
+  assert.equal(run('conversationFocus.style'),2)
   assert(run('speaking&&paused'));key('Digit'+(n+1))
   assert(run('!paused&&progress.has("talk0")'))
   assert.equal(run('routeGoal().key'),'find0'+n)
+  key('KeyE');assert.equal(run('conversationFocus.style'),1);key('Escape')
   const resume=async()=>{
    const nodes={},fresh=vm.createContext({...context,document:{getElementById:id=>nodes[id]??={...get(id)}}})
    await vm.runInContext(js,fresh)
@@ -64,6 +66,7 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
   assert(run("bloomModels().every(([,x,,z])=>Math.hypot(x+23,z)>1.35 && Math.hypot(x+24.55,z+1.22)>.58)"))
   run('env.low=true');assert.equal(run('bloomModels().length'),6);run('env.low=false')
   assert((await resume()).hint.includes('Beacon lit'))
+  run('clock=doorAt+.01;exploreStep(team[0])');assert(run('prizeOpen'));key('Escape')
   key('KeyE');assert.equal(run('checkpoint'),1)
   assert.equal(run('countLit()'),1)
  }

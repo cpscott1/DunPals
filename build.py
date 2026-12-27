@@ -59,7 +59,8 @@ for name,job in {**jobs,**{n:'local' for n in workshopFiles},**siteJobs,**treeJo
     image=doc['images'][doc['textures'][material['baseColorTexture']['index']]['source']]
     assets[name]=dict(mesh=[encode(view(a['bufferView'])) for a in (pos,normal,uv,indices)],lo=pos['min'],hi=pos['max'],tex='data:'+image['mimeType']+';base64,'+encode(view(image['bufferView'])))
     # Large embedded textures use compact copies. Preserve the full GLB sources.
-    if len(view(image['bufferView'])) > 350000:
+    # Talking characters carry a finished picture with a sharp face beside it (art/faces), so it goes in untouched.
+    if len(view(image['bufferView'])) > 350000 and not doc.get('extras',{}).get('faceArt'):
         import subprocess, tempfile, shutil
         if shutil.which('sips'):
             with tempfile.TemporaryDirectory() as folder:

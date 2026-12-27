@@ -506,6 +506,16 @@ Cam asked for a character who loads the Courier and a building that explains the
 - **Evidence:** 90 pose pictures, every speaker from six sides, wide, tablet and phone sizes, and real key presses.
 - **Open issue or idea:** Not tested on a real Chromebook or tablet. Pals bounce and nod but have no moving mouths.
 
+### 2026-12-26 Sharp faces for the ten talking characters
+
+- **Why:** Cam said the faces looked rough up close, and that Mr. Cam's glasses and logo, Holly's headphones and the apprentice's gear needed work.
+- **Change:** Every talking character has a separate high-detail picture for the head. Mr. Cam has new glasses, a full-size mouth, a clean cap and a logo that clears the brim. Holly has new headphones from her original art and a smooth mouth that no longer splits from the side. Nick's smile is redrawn. The foundry apprentice has a new gear and clasp. Stray paint is gone.
+- **Blink:** The old lid drew a straight bar above the eye as it started, which read as an angry brow. The lid now follows the curve of the eye. Mr. Cam uses the same one.
+- **Mouths:** The skin behind a talking mouth now comes from a small picture of each person's own face (`patch` in `talking.js`), so no edge shows.
+- **Code:** `art/faces/README.md`.
+- **Evidence:** All ten from the front and side with several mouth shapes, five blink steps, and all 41 checks.
+- **Open issue or idea:** The six trainers and two pairs of glasses (Nick, Astronomer) are next. Not tested on a real Chromebook.
+
 ### New entry template
 
 - **Date / build:**

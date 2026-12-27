@@ -42,8 +42,8 @@ context.Date=class extends Date{constructor(...args){super(...(args.length?args:
  }
  // Mouths are drawings that swap. The same one never shows twice running, and only people who talk have one.
  for(const id of ['mentor','Nia','Seller','Apprentice','Astronomer','Attendant','Noelle','Nick','Holly','Otto']){
-  const f=run('studioAssets.'+id+'.face');assert(f.mouth.length===4&&f.box.length===3&&f.lip.length===4&&f.tone.length===12,id+' mouth')
-  assert(f.tone.slice(0,3).every(v=>v>.2&&v<1),id+' skin tone')
+  const f=run('studioAssets.'+id+'.face');assert(f.mouth.length===3&&f.box.length===3&&f.lip.length===4&&f.patch.startsWith('iVBOR'),id+' mouth')
+  assert(f.box[1]>f.mouth[1]&&Math.abs(f.box[0]-f.mouth[0])<f.box[2],id+' skin covers the resting mouth')
  }
  let last='shut';for(const c of 'Three stars fell, and now travelers lose their way! Mmm, bubble.'){const next=run('mouthFor('+JSON.stringify(c)+",'"+last+"',false)");assert(next!==last&&run("'"+next+"' in mouthShapes"),c);last=next}
  assert(run("Object.values(mouthShapes).every(m=>m[1]+m[2]<.012)"),'mouths stay small')

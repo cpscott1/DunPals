@@ -107,7 +107,7 @@ layout(location=4) in vec4 weights;
 uniform mat4 bones[30];
 uniform float scale,yaw,modelHeight;uniform vec2 outlineShape;
 uniform bool branded;
-uniform vec2 expression;uniform vec4 mouthShape;uniform vec3 faceBox;uniform float faceRound;
+uniform vec2 expression;
 out vec3 restPoint;out vec2 tex;out float light;out vec3 tint;
 uniform bool land;uniform float time;uniform vec3 sunDir;out float materialId;
 uniform float fountainFlow;
@@ -186,13 +186,7 @@ void main(){
  pos=v;vec3 q=v+base;if(outlineShape.x>0.)q+=R*normalize(mat3(skin)*n)*outlineShape.x;
  gl_Position=projectWorld(q);
  if(outlineShape.y>0.&&lens.y>0.){float w=gl_Position.w;gl_Position.z=w*(1.002-.21/max(.3,lens.y*w-outlineShape.y));}
- vec3 facing=n;
- if(mouthShape.x>0.&&faceRound>0.&&restPoint.z>.02){
-  // A sculpted open grin still catches light after it is painted over. Shade that patch like a plain chin.
-  vec2 b=vec2(restPoint.x/faceBox.y,(restPoint.y-faceBox.x)/faceBox.z);
-  facing=mix(n,normalize(vec3(restPoint.x*9.,(restPoint.y-faceBox.x)*7.-.12,1.)),1.-smoothstep(.75,1.25,length(b)));
- }
- tex=uv;light=.74+.42*max(0.,dot(normalize(R*mat3(skin)*facing),normalize(sunDir)));
+ tex=uv;light=.74+.42*max(0.,dot(normalize(R*mat3(skin)*n),normalize(sunDir)));
 }`);
 shader(gl.FRAGMENT_SHADER,`
 precision highp float;
@@ -202,7 +196,7 @@ in float materialId;
 in vec3 restPoint;
 uniform sampler2D embroidery;
 uniform bool branded,interior,labFloor;
-uniform vec2 expression;uniform vec4 faceEye,faceMouth,faceLip,mouthShape;uniform vec3 faceSkin,faceBox,faceTone[4];
+uniform vec2 expression;uniform vec4 faceEye,faceMouth,faceLip,mouthShape;uniform vec3 faceSkin,faceBox;uniform sampler2D facePatch;
 uniform vec2 mentorFeet;
 uniform float shieldState;
 uniform float time;
@@ -352,24 +346,20 @@ vec3 oakFloor(vec2 p){
 }
 // One flat drawn mouth. Skin covers the painted one first, so the old smile never shows behind it.
 vec3 drawMouth(vec3 c,vec2 q){
- vec2 b=vec2(q.x,q.y-faceBox.x);
- float r=pow(pow(abs(b.x)/faceBox.y,4.)+pow(abs(b.y)/faceBox.z,4.),.25);
+ vec2 b=vec2(q.x/faceBox.y,(q.y-faceBox.x)/faceBox.z);
+ float r=pow(pow(abs(b.x),3.4)+pow(abs(b.y),3.4),1./3.4);
  if(r>1.)return c;
- // Whiskers stay in front: 1 dark hair, 2 a drooping moustache, 3 a straight one.
- float high=max(c.r,max(c.g,c.b)),rule=faceMouth.w,show=1.;
- if(rule>2.5)show=1.-smoothstep(-.0005,.0005,q.y-.7915+.05*abs(q.x));
- else if(rule>1.5)show=1.-smoothstep(-.0004,.0004,q.y-.758+.53*abs(q.x));
- else if(rule>.5)show=smoothstep(.22,.36,high);
- float t=b.y/.02;
- vec3 bare=faceTone[0]+faceTone[1]*t+faceTone[2]*t*t+faceTone[3]*pow(q.x/.03,2.);
- c=mix(c,bare,(1.-smoothstep(.72,1.,r))*show);
+ // Each face carries a small picture of its own bare skin. Its alpha keeps beards and moustaches in front.
+ vec4 bare=texture(facePatch,vec2(b.x*.5+.5,.5-b.y*.5));
+ float show=bare.a;
+ c=mix(c,bare.rgb,(1.-smoothstep(.86,1.,r))*show);
  float wide=faceMouth.y*mouthShape.x,x=q.x/wide,mid=faceMouth.x+faceMouth.z*mouthShape.x*mouthShape.x*x*x*.85;
  float arch=sqrt(max(0.,1.-x*x)),top=mid+mouthShape.y*arch,low=mid-mouthShape.z*pow(arch,1.15);
  float off=abs(x)<1.?max(q.y-top,low-q.y):length(vec2((abs(x)-1.)*wide,q.y-mid)),soft=max(.00035,fwidth(q.y)*.6);
  float lip=(q.y>mid?.62:1.)*faceLip.a*(.25+.75*arch);
  c=mix(c,faceLip.rgb,(1.-smoothstep(lip*.45,lip,off))*.92*step(abs(x),1.06)*show);
  vec3 within=mix(vec3(.47,.17,.155),vec3(.74,.36,.33),smoothstep(.15,.95,(top-q.y)/max(top-low,.00001)));
- within=mix(within,vec3(.965,.95,.93),mouthShape.w>0.?smoothstep(-soft,soft,mouthShape.w*arch-(top-q.y)):0.);
+ within=mix(within,vec3(.955,.935,.905),mouthShape.w>0.?smoothstep(-soft,soft,mouthShape.w*arch-(top-q.y)):0.);
  c=mix(c,within,(1.-smoothstep(-soft,soft,off))*show);
  return mix(c,faceLip.rgb*.45,(1.-smoothstep(.0002,.0008,abs(q.y-top)))*step(abs(x),1.)*show*.55);
 }
@@ -604,36 +594,26 @@ if(branded){
   // Sample in unposed coordinates so the print follows the head and chest.
   vec3 q=restPoint;
   bool cap=q.y>.91;
-  vec2 uvLogo=(q.xy-(cap?vec2(0.,.944):vec2(0.,.646)))/(cap?vec2(.151,-.068):vec2(.099,-.050))+.5;
+  vec2 uvLogo=(q.xy-(cap?vec2(0.,.9535):vec2(0.,.646)))/(cap?vec2(.139,-.0625):vec2(.099,-.050))+.5;
   vec4 thread=texture(embroidery,clamp(uvLogo,.001,.999));
   float panel=cap?smoothstep(.018,.045,q.z)*(1.-smoothstep(.104,.116,q.z))*smoothstep(.91,.916,q.y):
    smoothstep(.03,.045,q.z)*(1.-smoothstep(.049,.058,abs(q.x)))*(1.-smoothstep(.024,.034,abs(q.y-.646)));
   vec3 cloth=vec3(.063,.071,.087)+.10*min(albedo,vec3(.11));
   albedo=mix(albedo,mix(cloth,thread.rgb,thread.a),panel);
-  if(q.z>.026){
-   vec2 eye=vec2(abs(q.x)-.040,q.y-.842);
-   float lens=length(eye/vec2(.026,.019));
-   float lid=expression.x;
-   float line=eye.y+.003-.004*pow(eye.x/.023,2.);
-   float closed=smoothstep(.022*(1.-lid)-.002,.022*(1.-lid),abs(line));
-   float cover=(1.-smoothstep(.98,1.10,lens))*closed*smoothstep(.0,.2,lid);
-   vec3 skinTone=vec3(.70,.425,.269)+eye.y*2.;
-   albedo=mix(albedo,skinTone,cover);
-   albedo=mix(albedo,vec3(.15,.069,.042),lid*(1.-smoothstep(.001,.0025,abs(line)))*(1.-smoothstep(.016,.022,abs(eye.x))));
-  }
   // Cool fill on the grey knit, warm key on skin and leather.
   float knit=smoothstep(.27,.49,albedo.g)*(1.-smoothstep(.04,.14,abs(albedo.r-albedo.b)));
   albedo*=mix(vec3(1.04,1.015,1.),vec3(.99,1.025,1.075),knit);
 
- }else if(faceEye.z>0.&&restPoint.z>.02){
-  vec3 q=restPoint;
-  if(faceEye.z>0.&&expression.x>.01){
-   // The upper lid slides down over the painted eye and meets a lash line near the bottom.
-   vec2 e=vec2(abs(q.x)-faceEye.x,q.y-faceEye.y)/faceEye.zw;
-   float line=e.y-mix(1.2,-.52+.38*e.x*e.x,expression.x),inside=1.-smoothstep(1.05,1.18,length(e));
-   albedo=mix(albedo,faceSkin*(.94+.05*e.y),inside*smoothstep(-.05,.05,line));
-   albedo=mix(albedo,vec3(.10,.065,.055),(1.-smoothstep(.07,.17,abs(line)))*(1.-smoothstep(.86,1.04,abs(e.x))));
-  }
+ }
+ if(faceEye.z>0.&&expression.x>.01&&restPoint.z>.02){
+  // The upper lid starts on the curve of the eye, comes down over it and rests in a soft smile line.
+  vec2 e=vec2(abs(restPoint.x)-faceEye.x,restPoint.y-faceEye.y)/faceEye.zw;
+  float arch=sqrt(max(0.,1.-e.x*e.x/1.21)),lid=mix(1.16*arch,-.46*arch+.06,smoothstep(0.,1.,expression.x));
+  float inside=1.-smoothstep(1.12,1.24,length(vec2(e.x*1.13,e.y)));
+  float cover=max(smoothstep(-.06,.06,e.y-lid),smoothstep(.68,.90,expression.x));
+  albedo=mix(albedo,faceSkin*(.93+.05*e.y),inside*cover);
+  float lash=(1.-smoothstep(.055,.13,abs(e.y-lid)))*(1.-smoothstep(.90,1.06,abs(e.x)))*smoothstep(.12,.40,expression.x);
+  albedo=mix(albedo,vec3(.10,.065,.055),lash);
  }
  if(mouthShape.x>0.&&restPoint.z>.02)albedo=drawMouth(albedo,restPoint.xy);
 vec3 surface=albedo*light;

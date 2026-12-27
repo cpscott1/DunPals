@@ -563,6 +563,12 @@ Cam asked for a character who loads the Courier and a building that explains the
 - **Heights:** Paving tops stay at .03 or lower, so boots do not sink in.
 - **Evidence:** Every island from above and close up. All 41 checks. Not tested on a real Chromebook.
 
+### 2026-12-27 One brick yard at Brass Foundry
+
+- **Why:** Cam said some tiles there were still off. The landing, the yard, the planks by the lava bridge and the doorstep were four different patterns.
+- **Change:** `brickYard` lays one herringbone brick floor cut to a single outline, with a basalt curb. It runs from the bridge deck past the foundry door to the lava crossing and round to the loading steps, with a matching landing on the far side. The old `BrickLane` model is no longer drawn.
+- **Evidence:** Seen from eight angles. All 41 checks. Not tested on a real Chromebook.
+
 ### New entry template
 
 - **Date / build:**

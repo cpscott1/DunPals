@@ -9022,6 +9022,56 @@ function makeLand(stage){
   // How far a point lies outside this path. Side paths use it to stop at the edge.
   return p=>{let near=9,at=0;P.forEach((q,k)=>{const d=Math.hypot(q[0]-p[0],q[1]-p[1]);if(d<near){near=d;at=k/N}});return near-width(at)-.02}
  }
+ // A yard of herringbone brick, cut to one outline and held in by a low stone curb.
+ // Outline points are [x, z, corner radius]. A curb runs along every side that open() does not claim.
+ function brickYard(points,bricks,mortar,curb,seed,open){
+  const n=points.length,edge=[];
+  points.forEach((p,k)=>{
+   const a=points[(k+n-1)%n],b=points[(k+1)%n],r=p[2]||0;
+   if(!r){edge.push([p[0],p[1]]);return}
+   const to=q=>{const l=Math.hypot(q[0]-p[0],q[1]-p[1]),d=Math.min(r,l*.48);return [p[0]+(q[0]-p[0])/l*d,p[1]+(q[1]-p[1])/l*d]},A=to(a),B=to(b);
+   for(let j=0;j<=5;j++){const f=j/5,g=1-f;edge.push([0,1].map(i=>g*g*A[i]+2*g*f*p[i]+f*f*B[i]))}
+  });
+  // The part of the outline that lies inside one convex piece.
+  const within=piece=>{
+   let out=edge;
+   const turn=piece.reduce((t,q,k)=>{const o=piece[(k+1)%piece.length];return t+q[0]*o[1]-q[1]*o[0]},0)>0?1:-1;
+   piece.forEach((A,k)=>{
+    const B=piece[(k+1)%piece.length],side=q=>turn*((B[0]-A[0])*(q[1]-A[1])-(B[1]-A[1])*(q[0]-A[0])),next=[];
+    out.forEach((q,m)=>{const o=out[(m+1)%out.length],u=side(q),v=side(o);if(u>=0)next.push(q);if(u>=0!==v>=0){const f=u/(u-v);next.push([q[0]+(o[0]-q[0])*f,q[1]+(o[1]-q[1])*f])}});
+    out=next
+   });
+   return out.filter((q,m)=>{const o=out[(m+1)%out.length];return Math.hypot(q[0]-o[0],q[1]-o[1])>.004})
+  };
+  const area=P=>Math.abs(P.reduce((t,q,k)=>{const o=P[(k+1)%P.length];return t+q[0]*o[1]-q[1]*o[0]},0))/2;
+  const hash=(a,b)=>{const v=S(a*127.1+b*311.7+seed*74.7)*43758.5453;return v-Math.floor(v)};
+  const xs=edge.map(q=>q[0]),zs=edge.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs);
+  for(let a=x0;a<x1;a+=.5)for(let b=z0;b<z1;b+=.5){
+   const P=within([[a,b],[a+.5,b],[a+.5,b+.5],[a,b+.5]]);
+   for(let k=1;k<P.length-1;k++)tri([P[0][0],.0145,P[0][1]],[P[k][0],.0145,P[k][1]],[P[k+1][0],.0145,P[k+1][1]],mortar)
+  }
+  // Two-to-one bricks laid on the diagonal. One pair repeats across the whole yard.
+  const w=.262,g=.014,q=Math.SQRT1_2,mx=(x0+x1)/2,mz=(z0+z1)/2,span=Math.ceil((x1-x0+z1-z0)/w);
+  const lay=(a,b,c,d,i,j)=>{
+   const P=within([[a+g,b+g],[c-g,b+g],[c-g,d-g],[a+g,d-g]].map(([u,v])=>[mx+(u-v)*q*1,mz+(u+v)*q]));
+   if(P.length>2&&area(P)>.006)tile(P,.024,bricks[Math.floor(hash(i,j)*bricks.length)],.97+.05*hash(j,i),.006,0)
+  };
+  for(let i=-span;i<=span;i++)for(let j=-span;j<=span;j++){
+   const u=(i+2*j)*w,v=(i-2*j)*w;
+   if(Math.abs((u-v)*q)>(x1-x0)/2+1||Math.abs((u+v)*q)>(z1-z0)/2+1)continue;
+   lay(u,v,u+2*w,v+w,i,j);lay(u+2*w,v-w,u+3*w,v+w,i+.5,j)
+  }
+  // Curb stones follow the outline, all close to the same length.
+  const L=[0];edge.forEach((A,k)=>{const B=edge[(k+1)%edge.length];L.push(L[k]+Math.hypot(B[0]-A[0],B[1]-A[1]))});
+  const total=L.at(-1),count=Math.round(total/.44),at=d=>{d=(d+total)%total;let k=0;while(k<edge.length-1&&L[k+1]<d)k++;const A=edge[k],B=edge[(k+1)%edge.length],f=(d-L[k])/(L[k+1]-L[k]||1);return [A[0]+(B[0]-A[0])*f,A[1]+(B[1]-A[1])*f]};
+  const spin=edge.reduce((t,o,k)=>{const b=edge[(k+1)%edge.length];return t+o[0]*b[1]-o[1]*b[0]},0)>0?1:-1;
+  for(let k=0;k<count;k++){
+   const a=at((k+.03)/count*total),b=at((k+.97)/count*total);
+   if(open((a[0]+b[0])/2,(a[1]+b[1])/2))continue;
+   const l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,nx=spin*(b[1]-a[1])/l,nz=-spin*(b[0]-a[0])/l,out=(p,d)=>[p[0]+nx*d,p[1]+nz*d],shape=[out(a,-.05),out(b,-.05),out(b,.12),out(a,.12)];
+   tile(shape,.024,mortar,.8,0,0);tile(shape,.044,curb[Math.floor(hash(k,9)*curb.length)],.96+.07*hash(k,3),.02,.08)
+  }
+ }
  const bezier=(a,b,c,d)=>f=>{const g=1-f;return [0,1].map(k=>g*g*g*a[k]+3*g*g*f*b[k]+3*g*f*f*c[k]+f*f*f*d[k])};
  const glide=(a,b,f)=>{f=Math.max(0,Math.min(1,f));return a+(b-a)*f*f*(3-2*f)};
  function lavaQuad(A,B,D,E,l,r,t,u){
@@ -9198,7 +9248,11 @@ function makeLand(stage){
    // Preserve the original two trail seeds for the other islands.
    for(let n=0;n<2*14*10;n++)rnd();
   }else if(i===2){
-   sceneryMesh('BrickLane',x,z);
+   const brick=['#c26b4e','#ba6248','#ca7756','#b15a42','#c57152'],basalt=['#5d5466','#544b5e','#665c6f'];
+   // From the bridge deck to the lava crossing, past the foundry door, and round to the loading steps.
+   brickYard([[14.98,-1.32],[16.3,-1.40,.5],[17.3,-1.68,.5],[22.5,-1.68,.7],[23.2,-1.06,.4],[23.96,-1.06],[23.96,1.06],[23.5,1.06,.3],[23.5,4.62,.5],[21.95,4.62],[21.95,2.9],[17.85,2.9],[17.3,1.5,.6],[16.3,1.40,.5],[14.98,1.32]],brick,'#8f4f3b',basalt,2.6,
+    (X,Z)=>X<15.03||X>23.9||Z>2.6&&X<22.75||Z<-1.6&&Math.abs(X-19.52)<.62);
+   brickYard([[27.04,-1.06],[28.1,-1.06,.5],[28.75,0,.8],[28.1,1.06,.5],[27.04,1.06]],brick,'#8f4f3b',basalt,5.1,X=>X<27.1);
    for(let n=0;n<280;n++)rnd(); // Same seeded draws as the two old paths.
   }else if(i!==1){
     for(let n=0;n<280;n++)rnd(); // Same seeded draws as the two old paths.
@@ -9412,7 +9466,7 @@ function makeLand(stage){
   // The buildings have their own doorsteps. Set the paving square to those, and let the footing fade into the ground.
   const soil=i===4?'#b6eaec':palette[i][0],[dark,...slabs]=hallStone[i];
   // Door centre, half width, front of the lowest step, and how far the paving runs out. All measured from the models.
-  const [door,half,front,deep]=[null,null,[.17,.72,1.0,.43],[0,.70,.61,1.05],[.225,.75,1.03,1.0]][i];
+  const [door,half,front,deep]=[null,null,[.17,.58,1.0,.13],[0,.70,.61,1.05],[.225,.75,1.03,1.0]][i];
   const wall=(a,grow)=>{const c=C(a),q=S(a),e=v=>Math.sign(v)*Math.abs(v)**.42;return [x+e(c)*(radius+.02+grow),.012,z-.39+e(q)*(1.40+grow)]};
   for(let j=0;j<40;j++){
    const a=j*tau/40,b=(j+1)*tau/40;
@@ -9567,9 +9621,8 @@ function makeLand(stage){
    if(u===-1&&t>15)continue; // OrchardWalk extends to the deck.
    const width=t>=15.5||t<=6.5?4.08:2.65;
    // The shore juts out to meet the deck. It wears the island's own ground, and the paving runs over it.
-   slab(t,-.19,0,.505,east?.194:.1916,width,east?'#a55b41':palette[north?3:4][0])
+   slab(t,-.19,0,.505,.1916,width,palette[east?2:north?3:4][0])
   }
-  if(east)paving((f,s)=>{const t=15+f*2;return at(t,s*(t<15.5?1.325:2.04))},8,['#c87350','#bf6a4c','#d17f58','#b96045','#cb7853'],2.2,.016,{across:7,jitter:0,gap:.010,chip:0});
   // Sunspire's landings reach the rim of the plaza, so no bridge ends in the grass.
   const low=u?u===1?-.27:-1.30:-1.30,high=u===-1?.82:1.30,wide=s=>low+(high-low)*(s+1)/2;
   const rim=(f,s)=>{const d=wide(s),from=Math.sqrt(4.96*4.96-d*d);return at(from+(6.02-from)*f,d)};

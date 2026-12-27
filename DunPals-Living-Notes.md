@@ -574,8 +574,9 @@ Cam asked for a character who loads the Courier and a building that explains the
 - **What happened:** The script that ran the checks lost its permission to run, and old results were read as new. "All 41 checks" in the animation, run, paths and foundry entries was wrong when written.
 - **Found:** Before going live, on a clean copy. The new loader used `performance`, which the test page does not have, so most checks could not start (`wallClock` covers it). Two checks take single functions out of the page and needed the new helpers.
 - **Real faults they caught:** The townspeople's sway stretched the waist seam on the Seller and Nick and a strap on the Astronomer. They now turn mostly from the neck. Boots dipped about a centimeter while speeding up into a run. That is lifted.
+- **Maya's skirt:** The dark lining came through the back when a knee lifted high in the new run. `art/faces/lining.py` makes it move with the fabric over it.
 - **New checks:** `verify-maya.cjs` now tests the run for all six trainers: both boots leave the ground, they settle again, and a planted boot matches the ground speed (within about 1%).
-- **Evidence:** `qa/clean-check.sh` copies the committed files, confirms the build matches, and runs what GitHub runs. 41 of 41 and `production.py` passed on build c2feb579.
+- **Evidence:** `qa/clean-check.sh` copies the committed files, confirms the build matches, and runs what GitHub runs. 41 of 41 and `production.py` passed on the build that went live.
 
 ### New entry template
 

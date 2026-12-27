@@ -556,6 +556,13 @@ Cam asked for a character who loads the Courier and a building that explains the
 - **Halls:** Glacier Lodge, Brass Foundry and Star Archive had flat gold and cream slabs in front of their real doorsteps, on a circle and a square. They now have fitted stone paving (`paving`, `slab`) lined up with each door, and a footing that fades into the ground. The Frostveil and Astrarium paths use the same paving.
 - **Evidence:** All six trainers filmed. Foot slip in the run about .05 of the ground covered. All 41 checks. Not tested on a real Chromebook.
 
+### 2026-12-27 One clean set of paths
+
+- **Why:** Cam said the new run and steps were much better, but some tiles still did not look good everywhere.
+- **Change:** `lane` lays one continuous path along a curve, with rows square to it. Frostveil and the Astrarium each have a main path that starts as wide as the bridge deck and a side path to the hall door. Side stones are cut where the main path begins. Striped landings at those two bridges now wear the island's own ground (their tops sit under .002 so the snow shading matches). Emberwatch's landing is brick. Sunspire's four landings reach the plaza rim. Flowers and rocks keep off the landings. A stray hexagon by the telescope is gone.
+- **Heights:** Paving tops stay at .03 or lower, so boots do not sink in.
+- **Evidence:** Every island from above and close up. All 41 checks. Not tested on a real Chromebook.
+
 ### New entry template
 
 - **Date / build:**

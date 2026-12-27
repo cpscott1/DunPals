@@ -3,24 +3,37 @@
 // With reduced motion on, nothing here moves and the whole line shows at once.
 
 // Where each painted eye and mouth sits, in parts of the character's height.
-// eye: center x, center y, half width, half height. mouth: line height, half width, how far the corners rise.
-// A mouth with no width is already open in the art, so only the chin moves.
+// eye: center x, center y, half width, half height. mouth: line height, half width, how far the corners rise, hair rule.
+// box: the patch of skin that hides the painted mouth. tone: that skin's colour, and how it changes across the patch.
+// lip: colour and thickness. grin: the resting art shows teeth, so this person never quite closes up between words.
+// Trainers only listen, so they have no mouth here.
 const faces={
- Nia:{eye:[.0415,.7805,.0235,.0155],mouth:[.7263,.029,.0075],skin:[.747,.467,.337]},
- Seller:{eye:[.04,.8265,.02,.0105],mouth:[.7649,.035,.0084],skin:[.939,.686,.553]},
- Apprentice:{eye:[.0415,.7735,.0215,.017],mouth:[.7217,.032,.0083],skin:[.98,.725,.55]},
- Astronomer:{eye:[.041,.814,.021,.0125],mouth:[.7491,.034,.0095],skin:[.767,.529,.39]},
- Attendant:{eye:[.0395,.836,.0215,.015],mouth:[.7805,.03,.0098],skin:[.976,.694,.565]},
- Noelle:{eye:[.036,.8155,.0195,.0133],mouth:[.7555,.025,.008],skin:[.741,.461,.337]},
- Nick:{eye:[0,0,0,0],mouth:[.777,0,0],skin:[.6,.38,.28]},
- Holly:{eye:[.0455,.786,.0235,.02],mouth:[.7235,0,0],skin:[.986,.784,.665]},
- Otto:{eye:[.053,.824,.0265,.0235],mouth:[.7425,.022,.003],skin:[.83,.57,.42]},
- hanaStride:{eye:[.0425,.82,.0215,.0145],mouth:[0,0,0],skin:[.951,.71,.584]},
- kaiStride:{eye:[.0405,.792,.021,.0147],mouth:[0,0,0],skin:[.663,.433,.318]},
- leoStride:{eye:[.0405,.8015,.022,.014],mouth:[0,0,0],skin:[.876,.627,.463]},
- mayaStride:{eye:[.036,.798,.02,.0143],mouth:[0,0,0],skin:[.835,.549,.416]},
- soraStride:{eye:[.0395,.8043,.0205,.0135],mouth:[0,0,0],skin:[.969,.784,.671]},
- zuriStride:{eye:[.044,.852,.0235,.0165],mouth:[0,0,0],skin:[.71,.461,.343]}
+ mentor:{eye:[0,0,0,0],skin:[.7,.425,.269],
+  mouth:[.7745,.027,.0045,1],box:[.7745,.034,.0085],lip:[.64,.36,.25,.002],tone:[.73,.476,.311,.002,0,.003,0,0,0,-.001,.001,0]},
+ Nia:{eye:[.0415,.7805,.0235,.0155],skin:[.747,.467,.337],
+  mouth:[.7263,.029,.0075,0],box:[.7262,.042,.0165],lip:[.7,.36,.28,.0034],tone:[.748,.516,.377,-.005,-.016,-.012,.01,-.014,-.01,.005,-.008,-.006]},
+ Seller:{eye:[.04,.8265,.02,.0105],skin:[.939,.686,.553],
+  mouth:[.7649,.035,.0084,0],box:[.7655,.044,.014],lip:[.93,.47,.42,.0032],tone:[.955,.727,.587,.002,-.023,-.022,-.001,-.027,-.016,0,-.003,-.002]},
+ Apprentice:{eye:[.0415,.7735,.0215,.017],skin:[.98,.725,.55],
+  mouth:[.7217,.032,.0083,0],box:[.7245,.048,.013],lip:[.9,.6,.46,.0012],tone:[.98,.727,.57,.002,-.015,-.013,0,0,0,0,-.005,-.006]},
+ Astronomer:{eye:[.041,.814,.021,.0125],skin:[.767,.529,.39],
+  mouth:[.7491,.034,.0095,0],box:[.75,.045,.014],lip:[.74,.42,.32,.0022],tone:[.819,.584,.443,0,-.009,-.007,.008,-.014,-.014,.001,-.007,-.007]},
+ Attendant:{eye:[.0395,.836,.0215,.015],skin:[.976,.694,.565],
+  mouth:[.7805,.03,.0098,0],box:[.7845,.041,.013],lip:[.95,.56,.46,.0018],tone:[.984,.737,.596,.008,-.039,-.037,.006,-.059,-.048,-.002,-.028,-.026]},
+ Noelle:{eye:[.036,.8155,.0195,.0133],skin:[.741,.461,.337],
+  mouth:[.7635,.031,.008,0],box:[.7625,.047,.0215],lip:[.66,.24,.22,.0036],tone:[.776,.485,.365,.004,-.004,-.003,0,0,0,-.001,-.001,-.001],grin:true},
+ Nick:{eye:[0,0,0,0],skin:[.6,.38,.28],
+  mouth:[.78,.034,.004,3],box:[.7785,.043,.0165],lip:[.56,.25,.18,.0022],tone:[.635,.345,.25,0,0,0,0,0,0,0,0,0],grin:true},
+ Holly:{eye:[.0455,.786,.0235,.02],skin:[.986,.784,.665],
+  mouth:[.7265,.029,.007,0],box:[.7185,.044,.0265],lip:[.95,.55,.49,.0018],tone:[.986,.744,.634,.001,-.003,0,0,0,0,0,-.002,-.002],grin:true},
+ Otto:{eye:[.053,.824,.0265,.0235],skin:[.83,.57,.42],
+  mouth:[.743,.024,.003,2],box:[.744,.036,.015],lip:[.77,.42,.33,.0018],tone:[.838,.592,.455,0,0,0,0,0,0,0,0,0],grin:true},
+ hanaStride:{eye:[.0425,.82,.0215,.0145],skin:[.951,.71,.584]},
+ kaiStride:{eye:[.0405,.792,.021,.0147],skin:[.663,.433,.318]},
+ leoStride:{eye:[.0405,.8015,.022,.014],skin:[.876,.627,.463]},
+ mayaStride:{eye:[.036,.798,.02,.0143],skin:[.835,.549,.416]},
+ soraStride:{eye:[.0395,.8043,.0205,.0135],skin:[.969,.784,.671]},
+ zuriStride:{eye:[.044,.852,.0235,.0165],skin:[.71,.461,.343]}
 };
 if(typeof studioAssets==='object')for(const id in faces)if(studioAssets[id])studioAssets[id].face=faces[id];
 // Two blinks in every nine seconds, at a different moment for each person.
@@ -28,17 +41,40 @@ function blinkAt(t,seed){
  const u=((t+seed*3.7)%8.7+8.7)%8.7,near=Math.min(Math.abs(u-3.15),Math.abs(u-7.03));
  return Math.max(0,1-near/.1)
 }
+// Mouths are a few flat drawings that swap, about eight a second. Nothing stretches.
+// Each is [width, rise of the upper lip, drop of the lower lip, height of the teeth].
+const mouthShapes={
+ shut:[0,0,0,0],part:[.66,.0011,.0019,.0014],small:[.62,.0015,.004,.0016],mid:[.72,.0018,.006,.0019],
+ open:[.7,.0021,.0086,.0021],wide:[.86,.0018,.0044,.0027],round:[.44,.0026,.0064,0]
+};
+const mouthBeat=.12;
+// The sound under way picks the drawing. The same one never shows twice in a row, so the mouth keeps moving.
+function mouthFor(c,last,grin){
+ const rest=grin?'part':'shut',k=c.toLowerCase();
+ let s=/[.!?,;:]/.test(k)?rest:/[mbp]/.test(k)?rest:/[ah]/.test(k)?'open':/[ouwr]/.test(k)?'round':/[eiy]/.test(k)?'wide':/[a-z0-9]/.test(k)?'mid':'small';
+ if(s===last)s=s==='mid'?'small':s==='small'?rest:s===rest?'small':'mid';
+ return s
+}
+let mentorGreets=-1;
+function mouthNow(m){
+ if(still())return mouthShapes.shut;
+ if(line?.model===m)return mouthShapes[line.mouth];
+ // Mr. Cam says hello as players walk up.
+ if(m===studioAssets.mentor&&mentorGreets>=0&&mentorGreets<1.5)return mouthShapes[['mid','wide','shut','open','small','round','part'][Math.floor(mentorGreets/mouthBeat)%7]];
+ return mouthShapes.shut
+}
 // Called for every character drawn. Anyone without a measured face switches the painting off.
 function setFace(m){
  const f=m.face;
- gl.uniform4f(u('faceEye'),...(f?f.eye:[0,0,0,0]));
- gl.uniform4f(u('faceMouth'),...(f?f.mouth:[0,0,0]),0);
- if(!f)return;
- gl.uniform3f(u('faceSkin'),...f.skin);
- gl.uniform2f(u('expression'),still()?0:blinkAt(clock,f.eye[1]*40),still()||line?.model!==m?0:line.voice)
+ gl.uniform4f(u('faceEye'),...f.eye);gl.uniform3f(u('faceSkin'),...f.skin);
+ if(m!==studioAssets.mentor)gl.uniform2f(u('expression'),still()?0:blinkAt(clock,f.eye[1]*40),0);
+ const shape=f.mouth?mouthNow(m):mouthShapes.shut;
+ gl.uniform4f(u('mouthShape'),...shape);
+ if(!shape[0])return;
+ gl.uniform4f(u('faceMouth'),...f.mouth);gl.uniform3f(u('faceBox'),...f.box);gl.uniform4f(u('faceLip'),...f.lip);gl.uniform1f(u('faceRound'),f.grin?1:0);
+ for(let i=0;i<4;i++)gl.uniform3f(u('faceTone['+i+']'),f.tone[i*3],f.tone[i*3+1],f.tone[i*3+2])
 }
-
-function clearFace(){gl.uniform4f(u('faceEye'),0,0,0,0);gl.uniform4f(u('faceMouth'),0,0,0,0)}
+function clearFace(){gl.uniform4f(u('faceEye'),0,0,0,0);gl.uniform4f(u('mouthShape'),0,0,0,0)}
 
 // ---- The line on screen ----
 const typeSpeed=58,typeLimit=2.8;
@@ -94,12 +130,13 @@ function startLine(el,quiz){
   last=s.mood
  }
  const id=p.id==='Nia'||people.includes(p)?p.id:p===camGuide?'mentor':p===otto?'Otto':null;
- line={el,bits,text,total,sentences,id,model:id?studioAssets[id]:null,shown:0,index:-1,at:clock,cue:clock,mood:'rest',from:'rest',voice:0,
+ line={el,bits,text,total,sentences,id,model:id?studioAssets[id]:null,shown:0,index:-1,at:clock,cue:clock,mood:'rest',from:'rest',voice:0,mouth:'shut',mouthAt:clock,tail:.5,
   speed:Math.max(typeSpeed,total/typeLimit),done:false,doneAt:0};
  el.classList?.add('typing')
 }
-function finishLine(){
+function finishLine(hurried=true){
  if(!typing())return;
+ if(hurried)line.tail=.25;
  for(const b of line.bits){b.said.textContent=b.value;b.rest.textContent=''}
  line.shown=line.total;line.done=true;line.doneAt=clock;line.el.classList?.remove('typing');
  const s=line.sentences.length-1;if(s>line.index)cueSentence(s)
@@ -119,12 +156,18 @@ function stepLine(dt){
   }
   let i=line.index;while(i+1<line.sentences.length&&line.sentences[i+1].from<=n)i++;
   if(i!==line.index)cueSentence(i);
-  if(line.shown>=line.total&&before<line.total)finishLine()
+  if(line.shown>=line.total&&before<line.total)finishLine(false)
  }
- // Lips open on sounds and meet between words.
- const c=line.done?' ':line.text[Math.floor(line.shown)]||' ',open=/[a-z0-9]/i.test(c)?.42+.58*Math.abs(S(clock*12.5))*(/[aeiou]/i.test(c)?1:.8):.08;
- line.voice+=((line.done?0:open)-line.voice)*Math.min(1,dt*24);
- if(line.done&&line.voice<.01)line.voice=0
+ // The mouth keeps going for a moment after the last word lands, then settles into the resting art.
+ const grin=!!line.model?.face?.grin,after=line.done?clock-line.doneAt:0;
+ if(line.done&&after>=line.tail)line.mouth='shut';
+ else if(clock-line.mouthAt>=mouthBeat){
+  line.mouthAt=clock;
+  line.mouth=line.done?(line.mouth==='small'?'part':'small'):mouthFor(line.text[Math.floor(line.shown)]||' ',line.mouth,grin)
+ }
+ // The head rides the voice a little.
+ const open=mouthShapes[line.mouth][2]/.0086;line.voice+=(open-line.voice)*Math.min(1,dt*14);
+ if(line.mouth==='shut'&&line.done&&line.voice<.02)line.voice=0
 }
 
 // The world still waits during a conversation. Only the people in the shot move.

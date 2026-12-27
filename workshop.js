@@ -32,8 +32,8 @@ const lab=(()=>{
  let cue=-10;
  function mentorExpression(now,age){
   const blink=Math.min(Math.abs(now%8.7-3.15),Math.abs(now%8.7-7.03));
-  const voice=speaks(camGuide)?line.voice:age>=0&&age<2?Math.sin(age*Math.PI/2)*(.55+.29*S(age*21)+.16*S(age*31)):0;
-  gl.uniform2f(u('expression'),still()?0:Math.max(0,1-blink/.105),still()?0:voice)
+  mentorGreets=age;
+  gl.uniform2f(u('expression'),still()?0:Math.max(0,1-blink/.105),0)
  }
  function greet(words){
   if(asked)return;asked=true;cue=t;bubble=words;react=t+2;

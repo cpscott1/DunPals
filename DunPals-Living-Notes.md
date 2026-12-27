@@ -498,7 +498,8 @@ Cam asked for a character who loads the Courier and a building that explains the
 
 - **Branch:** `feature/talking`. Not on `main` and not live until Cam says so.
 - **Reference:** Cam's walkthrough video (Pokémon Legends: Arceus, part 33), watched from start to finish. Only the ideas were used: close camera past the trainer's shoulder, words that type out, a mouth that stops with the words, and one clear pose per line. Every pose, timing and face is original.
-- **Change:** The world still waits during a conversation, but the people in the shot now move. Words type out in under three seconds. The first press shows the whole line, the next one answers. Ten people have nine gestures with their own pace, size and leading hand. They blink and their lips move. The trainer nods and tilts. Pals hop, nod and lean.
+- **Change:** The world still waits during a conversation, but the people in the shot now move. Words type out in under three seconds. The first press shows the whole line, the next one answers. Ten people have nine gestures with their own pace, size and leading hand. They blink. The trainer nods and tilts. Pals hop, nod and lean.
+- **Mouths:** Rebuilt after Cam said the first version looked weird next to the reference. The first one stretched a dark hole over the painted smile. Now skin covers the painted mouth and one of seven small flat drawings goes on top: soft red inside, a strip of teeth, the person's own lip color. They swap about eight times a second, carry on for half a second after the words, then the resting art returns. The chin does not move.
 - **How a gesture is picked:** `moodOf` in `talking.js` reads each sentence: greeting, question, good news, thanks, directions, thinking, or a gentle "not yet". New dialogue needs no extra work.
 - **Reduced motion:** Nothing moves and the whole line shows at once.
 - **Code:** `talking.js`, the face lines in the two shaders in `game.html`, and `verify-talking.cjs`.

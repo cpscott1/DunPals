@@ -40,6 +40,13 @@ context.Date=class extends Date{constructor(...args){super(...(args.length?args:
    for(const foot of [9,15])for(let i=0;i<16;i++)assert(Math.abs(pose[foot*16+i]-rest[foot*16+i])<1e-5,id+' '+m+' moved a foot')
   }
  }
+ // Mouths are drawings that swap. The same one never shows twice running, and only people who talk have one.
+ for(const id of ['mentor','Nia','Seller','Apprentice','Astronomer','Attendant','Noelle','Nick','Holly','Otto']){
+  const f=run('studioAssets.'+id+'.face');assert(f.mouth.length===4&&f.box.length===3&&f.lip.length===4&&f.tone.length===12,id+' mouth')
+  assert(f.tone.slice(0,3).every(v=>v>.2&&v<1),id+' skin tone')
+ }
+ let last='shut';for(const c of 'Three stars fell, and now travelers lose their way! Mmm, bubble.'){const next=run('mouthFor('+JSON.stringify(c)+",'"+last+"',false)");assert(next!==last&&run("'"+next+"' in mouthShapes"),c);last=next}
+ assert(run("Object.values(mouthShapes).every(m=>m[1]+m[2]<.012)"),'mouths stay small')
  // One conversation, start to finish.
  const nia="people.find(p=>p.id==='Nia')"
  run("Object.assign(team[0],{x:"+nia+".x+1.2,z:"+nia+".z+.6});view(0);meet("+nia+")")
@@ -51,6 +58,7 @@ context.Date=class extends Date{constructor(...args){super(...(args.length?args:
  press('Digit1');assert(run('speaking&&!typing()'),'the first press only shows the rest');assert.equal(saidText(),full);assert(!classes.has('typing'))
  assert.equal(textOf(),full);for(let i=0;i<20;i++)run('talkFrame(.05)')
  assert.equal(run('line.voice'),0,'the mouth closes when the words stop')
+ assert.equal(run('line.mouth'),'shut')
  assert.equal(run('JSON.stringify([team[0].x,team[0].z])'),spot,'nobody walks during a conversation')
  press('Digit1');assert(run('speaking&&typing()'),'the second press answers')
  press('Escape');assert(run('!speaking&&line===null&&!conversationFocus'),'Escape always leaves at once')

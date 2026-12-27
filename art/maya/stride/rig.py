@@ -2,7 +2,7 @@
 from pathlib import Path
 import numpy as np, json, struct, base64
 root=Path(__file__).parent
-import os
+import os, sys
 trainer=os.environ.get('DUNPALS_STRIDE','maya')
 if trainer!='maya':
  root=root.parents[1]/'strides'
@@ -150,9 +150,16 @@ def skin(q,tr):
  T=np.sum(M[ids]*wt[:,:,None,None],1)
  return (np.einsum('ijk,ik->ij',T[:,:3,:3],p)+T[:,:3,3]-origin)/h
 pack=lambda n:struct.pack('<I',n)
+# The walk plants each shoe on the ground. See walk.py, which can also refresh just this track.
+sys.path.insert(0,str(Path(__file__).parent))
+import walk as gait
+doc['extras']['walkCycle']=gait.CYCLE
+planted=gait.walk(joints,gait.soles((p-origin)/h,ids,wt,joints),spread)
 for name,duration,r,moving in [('Idle',3,0,0),('Walk',1,0,1),('Run',.68,1,1)]:
  frames=[pose(t,r,moving) for t in np.linspace(0,2*np.pi,49)]
+ if name=='Walk':frames=[(q,J[0]+h*step) for q,step in planted]
  for frame,(q,tr) in enumerate(frames):
+  if name=='Walk':break
   # Align the lowest sole to ground, allowing flight at running mid-stride.
   lift=.025*r*max(0,np.sin(frame*np.pi/24)**2-.48)/.52
   tr[1]+=h*(lift-skin(q,tr)[:,1].min())

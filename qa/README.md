@@ -93,3 +93,9 @@ For each new prop, separate measured results from visual observations.
 - Review front, right, top and three-quarter views, then compare scale beside Mr. Cam. Check seams from the most revealing angle at 768×432 and 360×640 in gameplay. Reject blank, mis-sized or unexpectedly identical passes. Record what was actually visible and what still needs human review.
 
 Use `python3 qa/proof.py review assets --serve` for the repaired-model sheets. The four active groups are trees, props, halls and cast. The archive sheet loads four superseded variants only on that route. Each row uses the front, side, overhead and angled cameras. Use a square viewport for four rows, 4:3 for three and 2:1 for two. Repeat with --clay. The cast uses identity transforms for all joints. Check real poses separately in bloomfall/hana and arena/crown.
+
+## Picture scores and the trainers' walk
+
+`python3 qa/cv_check.py before.png after.png --ignore x,y,w,h --out proof/cv/name` scores a matching pair and puts the evidence on one sheet. Its header holds the rules. It needs `opencv-python-headless`, stays in development and never goes in the game. With `--proof AREA before after` it reads the pictures from qa/proof.py. For a light colour pass on scenery expect ssim above .96 and edge_iou above .85. A lower edge score means something moved.
+
+The walk is made by art/maya/stride/walk.py. Run it to refresh the six trainers, then `python3 qa/stride_loops.py`, the build and `node verify-maya.cjs`. The checks fail when a shoe moves forward on the ground, slides more than .03 body heights in one step, clears the ground by less than .03 or more than .07, when any joint jumps more than 15 degrees between samples, or when a knee bends backwards or past 150 degrees. `MEASURE_ONLY=1 node verify-maya.cjs` prints the walking numbers without failing. The sheets still need Cam's eyes.

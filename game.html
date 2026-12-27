@@ -2367,6 +2367,7 @@ function makeLand(stage){
    const g=(d-L[k-1])/(L[k]-L[k-1]),A=P[Math.max(0,k-2)],B=P[Math.min(N,k+1)],l=Math.hypot(B[0]-A[0],B[1]-A[1]),w=width(f);
    return [P[k-1][0]+(P[k][0]-P[k-1][0])*g-(B[1]-A[1])/l*s*w,P[k-1][1]+(P[k][1]-P[k-1][1])*g+(B[0]-A[0])/l*s*w]
   };
+  for(let k=0;k<N;k+=8)footways.push([...P[k],...P[k+8]]);
   const rows=Math.max(1,Math.round(total/row)),edge=(f,s)=>{const [X,Z]=at(f,s*(1+.035/width(f)));return [X,.0145,Z]};
   for(let k=0;k<rows*2;k++)quad(edge(k/rows/2,1),edge(k/rows/2,-1),edge((k+1)/rows/2,-1),edge((k+1)/rows/2,1),bed);
   paving(at,rows,stones,seed,.025,options);
@@ -2993,7 +2994,55 @@ function makeLand(stage){
  }
  return new Float32Array(verts)
 }
-const terrain=makeLand();
+// Small signs of use, each with a reason. Colours only: nothing here adds a texture or a vertex.
+//  Feet: the busy middle of the main ways and the doorsteps are rubbed a little lighter and warmer.
+//  Damp: the foot of a wall, a riser or a stone's edge keeps a little shade where it meets the ground.
+//  Sun:  raised stone and timber tops are a touch paler, and the lip of a low step catches the light.
+// Leaves, grass, water, lava, snow and lamps are left alone, and so are the trainers and Pals.
+const doorsteps=[[-26.48,-2.0],[25.5,1.5],[-2.67,21.72],[-2.95,-24.66],[3.65,3.52],[4.86,-2.3]];
+// Every curved path adds its own line here as it is laid.
+const footways=[[-15,0,15,0],[0,-15,0,15],[15,0,28,0],[19.9,0,20.2,3.2],
+ // The orchard walk is a finished mesh, so its line is written out.
+ [-15,0,-18,-.25],[-18,-.25,-20,-.4],[-20,-.4,-23,0],[-23,0,-25,-.4],[-25,-.4,-26.6,-1]];
+function trodden(x,z){
+ // Compare squared distances, and take one root for the nearest line. This runs for every paving stone at load.
+ let near=1.1025,step=2.25;
+ for(let i=0;i<footways.length;i++){
+  const w=footways[i],a=w[0],b=w[1],u=w[2]-a,v=w[3]-b;
+  let t=((x-a)*u+(z-b)*v)/(u*u+v*v);t=t<0?0:t>1?1:t;
+  const p=x-a-t*u,q=z-b-t*v,d=p*p+q*q;if(d<near)near=d
+ }
+ for(let i=0;i<doorsteps.length;i++){const p=x-doorsteps[i][0],q=z-doorsteps[i][1],d=p*p+q*q;if(d<step)step=d}
+ const f=Math.max(1-Math.sqrt(near)/1.05,1-Math.sqrt(step)/1.5);
+ return f*f*(3-2*f)
+}
+function weather(v){
+ for(let k=0;k<v.length;k+=21){
+  // Plain stone, timber and paint only. Every other number marks a moving or glowing material.
+  if(v[k+6]!==0)continue;
+  const r=v[k+3],g=v[k+4],b=v[k+5];
+  if(g>r*1.04&&g>b*1.04||Math.min(r,g,b)>.93)continue;
+  const ax=v[k+7]-v[k],ay=v[k+8]-v[k+1],az=v[k+9]-v[k+2],bx=v[k+14]-v[k],by=v[k+15]-v[k+1],bz=v[k+16]-v[k+2];
+  const nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx,up=Math.abs(ny)/(Math.sqrt(nx*nx+ny*ny+nz*nz)||1);
+  const low=Math.min(v[k+1],v[k+8],v[k+15]),high=Math.max(v[k+1],v[k+8],v[k+15]);
+  if(low<-.05)continue;
+  for(let j=k;j<k+21;j+=7){
+   const y=v[j+1];let R=1,G=1,B=1;
+   if(up>.85){
+    // The bare ground is one great sheet per island. Only laid stone and timber wears.
+    if(high<.012)break;
+    if(y<.12){const t=trodden(v[j],v[j+2]);R+=.065*t;G+=.055*t;B+=.030*t}
+    else if(y<3.2){R=G=B=1.035;const grey=(v[j+3]+v[j+4]+v[j+5])/3*.06;for(let q=3;q<6;q++)v[j+q]=v[j+q]*.94+grey}
+   }else if(high-low>.006){
+    if(y<low+.004&&low<.06){R=.915;G=.925;B=.94}
+    else if(y>high-.004&&high<.62&&up<.35)R=G=B=1.05
+   }
+   v[j+3]=Math.min(1,v[j+3]*R);v[j+4]=Math.min(1,v[j+4]*G);v[j+5]=Math.min(1,v[j+5]*B)
+  }
+ }
+ return v
+}
+const terrain=weather(makeLand());
 // Keep flowers out of the baskets and off the peaches.
 for(let k=landDetails.length;k--;){
  const [kind,x,,z]=landDetails[k];
@@ -3304,18 +3353,18 @@ function step(dt){
   p.airMix+=(Number(!grounded)-p.airMix)*(1-Math.exp(-dt*(grounded?28:22)));
   const sprint=running&&speed>2&&!p.dodge&&moved>.0001;
   p.sprinting=sprint&&grounded;
-  p.runMix=(p.runMix||0)+((sprint?1:0)-(p.runMix||0))*(1-Math.exp(-dt*25));
+  p.runMix=(p.runMix||0)+((sprint?1:0)-(p.runMix||0))*(1-Math.exp(-dt*(sprint||walking?25:22)));
   if(walking){
    const before=p.gait||0;
    // Match cadence to actual travel, including glancing off scenery.
-   const strideLength=1.36+(1.58*runLength-1.36)*p.runMix;
+   const strideLength=1.58*(walkCycle+(runLength-walkCycle)*p.runMix);
    p.gait=(before+moved*tau/strideLength)%tau;
    if((before<Math.PI)!==(p.gait<Math.PI)&&Math.abs(p.y-oldFloor)<.05){
     const along=Math.max(Math.abs(p.x),Math.abs(p.z));
     gameSound('step',along>7&&along<15?5:district(p.x,p.z))
    }
   }
-  p.blend=(p.blend??0)+((walking?1:0)-(p.blend??0))*(1-Math.exp(-dt*(walking?18:12)))
+  p.blend=(p.blend??0)+((walking?1:0)-(p.blend??0))*(1-Math.exp(-dt*(walking?18:22)))
  }
  p.vx*=Math.exp(-2.8*dt);p.vz*=Math.exp(-2.8*dt);p.vy-=22*dt;p.y+=p.vy*dt;
  const floor=marketHeight(p.x,p.z);

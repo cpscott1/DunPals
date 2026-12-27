@@ -590,6 +590,17 @@ Cam asked for a character who loads the Courier and a building that explains the
 - **Change:** `skyDots` in `game.html` holds 106 fixed random spots that scale with the window, with varied size and brightness. They no longer twinkle when reduced motion is on.
 - **Evidence:** Before and after pictures at a narrow and a Chromebook size. 41 of 41 and `production.py` passed. Not tested on a real Chromebook.
 
+### 2026-12-27 Planted walk, light wear and a picture checker
+
+- **Why:** Cam shared three guides: Trainer Walk and Run (volume 13), Surface Wear (volume 14) and OpenCV Visual QA (volume 15).
+- **Walk:** Measured first. A shoe on the ground moved forward for 40 to 44 percent of its time down and slid about .43 body heights every step. `art/maya/stride/walk.py` now plans each shoe from its own sole, heel to toe, and solves the leg to reach it. Slide is under .01, never forward. The spine leans forward about 4 degrees. It leaned back about 2 before, because a positive turn is forward on this rig and the guide had the sign reversed. Elbows bend about 12 degrees and follow the shoulder. Meshes, Idle and Run are byte for byte the same.
+- **Length:** The walk covers .80 body heights per cycle, not the suggested .86. At .86 these short legs had to crouch.
+- **Feel:** Stopping settles in about .14 seconds. Walk and sprint speeds, the run and the turns are unchanged.
+- **Wear:** `weather()` in `game.html` tints the scenery once at load. Paths and doorsteps are lighter where feet go, wall and stone bases a little darker, raised tops slightly paler. No new textures or vertices. Trainers, Pals, plants, water and snow are untouched.
+- **Checks:** `qa/cv_check.py` scores before and after pictures. `verify-maya.cjs` and `qa/stride_loops.py` now fail on sliding shoes, joint snaps and bad knees. The sprint check covers the whole flat part of the step.
+- **Left alone:** Nia and Mr. Cam use a separate walk. The baked Run clip is unused and takes 152 KB. Remove it only if Cam agrees. Material Maker is optional and was not needed.
+- **Evidence:** 41 of 41 and `production.py` passed. Ten fixed views scored ssim .997 or better and edges .97 or better, three of them held back until the end. Not tested on a real Chromebook. Cam has not approved the look yet.
+
 ### New entry template
 
 - **Date / build:**

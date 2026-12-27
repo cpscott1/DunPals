@@ -149,7 +149,8 @@ function standLife(m,t,k){
   roll:{1:-.030*sway*k,2:.012*sway*k,3:.016*sway*k,4:.022*(1+breath)*k,10:-.022*(1+breath)*k,7:-shift/leg,13:-shift/leg,9:shift/leg,15:shift/leg}}
 }
 // How far one full running stride carries a trainer, in body heights. The step code moves by the same amount.
-const runLength=1.152,runStance=.29;
+// The walk's length is set in art/maya/stride/walk.py. A test checks that the two agree.
+const runLength=1.152,runStance=.29,walkCycle=.80;
 // Points along the path of a running foot while it is in the air: time, ankle ahead of the hip, ankle height, foot pitch.
 const runSwing=[[0,-.176,.052,.56],[.22,-.236,.156,1.08],[.42,-.105,.196,1.05],[.62,.078,.158,.48],[.82,.182,.074,-.06],[1,.142,.0115,-.10]];
 function runFoot(s){

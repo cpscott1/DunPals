@@ -12,11 +12,11 @@ const quatTurn=(q,v)=>{const [x,y,z]=quatTimes(quatTimes(q,[...v,0]),[-q[0],-q[1
 const quatMix=(a,b,w)=>{const s=a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3]<0?-1:1,q=a.map((k,i)=>k+(s*b[i]-k)*w),l=Math.hypot(...q);return q.map(k=>k/l)};
 // g.arms holds [near arm, far arm]. Each is {up:[x,y,z] upper arm, fore:[x,y,z], w:0..1}.
 function armPose(m,t,g){
- const n=m.pivots.length,out=new Float32Array(n*16),local=new Float32Array(16),{Idle}=m.clips;
- const idle=(t/3%1+1)%1*48,a=Math.floor(idle),f=idle-a,take=i=>Idle[a][i]+(Idle[(a+1)%48][i]-Idle[a][i])*f;
+ const n=m.pivots.length,out=new Float32Array(n*16),local=new Float32Array(16),Idle=m.clips?.Idle;
+ const idle=(t/3%1+1)%1*48,a=Math.floor(idle),f=idle-a,take=i=>Idle?Idle[a][i]+(Idle[(a+1)%48][i]-Idle[a][i])*f:0;
  const turned={};
  for(let k=0;k<n;k++){
-  let q=[0,1,2,3].map(j=>take(k*4+j));
+  let q=Idle?[0,1,2,3].map(j=>take(k*4+j)):restQuat(m,k,t);
   for(const s of [0,1]){
    const arm=g.arms[s],b=4+s*6;if(!arm||!arm.w||k<b||k>b+2)continue;
    const p=m.pivots,rest=(i,j)=>unitVec([0,1,2].map(c=>p[j][c]-p[i][c]));

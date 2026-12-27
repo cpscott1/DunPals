@@ -494,6 +494,17 @@ Cam asked for a character who loads the Courier and a building that explains the
 - **Evidence:** 24 looks viewed all the way around, plus walking and running.
 - **Open issue or idea:** Not tested on a real Chromebook or tablet yet.
 
+### 2026-12-26 Talking animations
+
+- **Branch:** `feature/talking`. Not on `main` and not live until Cam says so.
+- **Reference:** Cam's walkthrough video (Pokémon Legends: Arceus, part 33), watched from start to finish. Only the ideas were used: close camera past the trainer's shoulder, words that type out, a mouth that stops with the words, and one clear pose per line. Every pose, timing and face is original.
+- **Change:** The world still waits during a conversation, but the people in the shot now move. Words type out in under three seconds. The first press shows the whole line, the next one answers. Ten people have nine gestures with their own pace, size and leading hand. They blink and their lips move. The trainer nods and tilts. Pals hop, nod and lean.
+- **How a gesture is picked:** `moodOf` in `talking.js` reads each sentence: greeting, question, good news, thanks, directions, thinking, or a gentle "not yet". New dialogue needs no extra work.
+- **Reduced motion:** Nothing moves and the whole line shows at once.
+- **Code:** `talking.js`, the face lines in the two shaders in `game.html`, and `verify-talking.cjs`.
+- **Evidence:** 90 pose pictures, every speaker from six sides, wide, tablet and phone sizes, and real key presses.
+- **Open issue or idea:** Not tested on a real Chromebook or tablet. Pals bounce and nod but have no moving mouths.
+
 ### New entry template
 
 - **Date / build:**

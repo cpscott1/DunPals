@@ -32,7 +32,7 @@ const lab=(()=>{
  let cue=-10;
  function mentorExpression(now,age){
   const blink=Math.min(Math.abs(now%8.7-3.15),Math.abs(now%8.7-7.03));
-  const voice=age>=0&&age<2?Math.sin(age*Math.PI/2)*(.55+.29*S(age*21)+.16*S(age*31)):0;
+  const voice=speaks(camGuide)?line.voice:age>=0&&age<2?Math.sin(age*Math.PI/2)*(.55+.29*S(age*21)+.16*S(age*31)):0;
   gl.uniform2f(u('expression'),still()?0:Math.max(0,1-blink/.105),still()?0:voice)
  }
  function greet(words){
@@ -489,9 +489,11 @@ const lab=(()=>{
   gl.vertexAttrib4f(3,0,0,0,0);gl.vertexAttrib4f(4,1,0,0,0);
   gl.uniform1f(u('yaw'),yaw);gl.uniform1f(u('flash'),0);
   if(m===studioAssets.mentor)gl.uniform1i(u('branded'),1);
+  if(m.face)setFace(m);
   drawModel(m,farAway(x,z));
   if(outlineNext)drawOutline(m);
-  if(m===studioAssets.mentor)gl.uniform1i(u('branded'),0)
+  if(m===studioAssets.mentor)gl.uniform1i(u('branded'),0);
+  if(m.face)clearFace()
  }
  function badge(text,x,z,y,color='#ffe3a1'){
   const [a,b]=project(x,z,y);
@@ -589,8 +591,10 @@ const lab=(()=>{
   camGuide.near=near;
   const mentor=studioAssets.mentor;
   mentorExpression(clock,clock-(camGuide.wave??-10));
-  draw(mentor,x,.04,z,1.58,yaw,residentPose(mentor,clock,clock-(camGuide.wave??-10),camGuide.stride,camGuide.walk,0,taskPose(camGuide,clock)));
-  if(promptTarget!==camGuide)badge('Mr. Cam',x,z,1.82)
+  const said=speaks(camGuide)?speakerPose('mentor'):null;
+  if(said)draw(mentor,x,.04+.05*said.hop,z,1.58,yaw,armPose(mentor,clock,said));
+  else draw(mentor,x,.04,z,1.58,yaw,residentPose(mentor,clock,clock-(camGuide.wave??-10),camGuide.stride,camGuide.walk,0,taskPose(camGuide,clock)));
+  if(promptTarget!==camGuide&&!conversationFocus)badge('Mr. Cam',x,z,1.82)
  }
  function resident(p,t){
   const a=team[0],d=distance(p,a),m=studioAssets[p.id];
@@ -600,7 +604,9 @@ const lab=(()=>{
   if(d<2.6&&!p.near)p.wave=t;
   p.near=d<2.6;
   const y=marketHeight(p.x,p.z)+.035;
-  draw(m,p.x,y,p.z,p.h,p.yaw,p.id==='Nia'?residentPose(m,t,t-p.wave,p.stride,p.walk,0,taskPose(p,t)):residentPose(m,t+p.x,t-p.wave));
+  const said=speaks(p)?speakerPose(p.id):null;
+  if(said)draw(m,p.x,y+.05*said.hop,p.z,p.h,p.yaw,armPose(m,t,said));
+  else draw(m,p.x,y,p.z,p.h,p.yaw,p.id==='Nia'?residentPose(m,t,t-p.wave,p.stride,p.walk,0,taskPose(p,t)):residentPose(m,t+p.x,t-p.wave));
   if(p.id==='Nia'){
    cog.motion=0;cog.phase=t*2;cog.attack=0;
    // Mirror the player's companion for the shot only. Keep Cog's interaction point fixed.

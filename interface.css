@@ -102,6 +102,11 @@ body:has(#talk:not([hidden])) :is(#guide,#hints,#map,#waypoint,#quest,#msg,#play
  #talk.sceneTalk section:has(.keeperLine){max-height:max(46vh,260px)}
 }
 #talk.sceneTalk h2{margin:4px 0}
+/* Words type out. Unsaid ones keep their place, so nothing jumps, and answers fade in after them. */
+#talk .unsaid{color:transparent}
+#talk .talkActions{transition:opacity .16s}
+#talk.typing .talkActions{opacity:0;pointer-events:none;transition:none}
+@media(prefers-reduced-motion:reduce){#talk .talkActions{transition:none}}
 #talk .talkActions{display:flex;align-items:stretch;gap:8px;flex-wrap:wrap}
 #talk .talkActions button{margin:0;min-width:0;overflow-wrap:anywhere}
 /* A single selection moves with keyboard focus without enlarging the button. */

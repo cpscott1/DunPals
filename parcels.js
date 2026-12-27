@@ -150,7 +150,11 @@ function ottoNow(){
  const m=studioAssets.Otto,a=team[0],q=routeTime%courierLap,busy=q<4.6,talking=conversationFocus?.p===otto;
  const g=busy?ottoPose(m,q):{arms:[null,null]};
  let yaw=ottoYaw(q);
- if(talking)yaw=otto.yaw;
+ if(talking){
+  yaw=otto.yaw;
+  // The delivery waits while he talks. He rests the parcel on the counter and frees his hands.
+  if(speaks(otto))return {g:speakerPose('Otto'),yaw,q,holding:false}
+ }
  else if(!busy){
   // Between parcels he looks at whoever walks up, and waves once.
   const d=distance(a,otto),want=d<3?Math.atan2(a.x-otto.x,a.z-otto.z):.5;
@@ -173,7 +177,7 @@ function heldParcel(){
  const m=studioAssets.Otto,q=routeTime%courierLap;
  const belt={x:otto.x,z:otto.z-.52,y:.43,yaw:0};
  if(q>=ottoGives)return q>postTimes.load+1.2?belt:null;
- if(q<ottoTakes||!readyModel(m,closeBy(otto.x,otto.z,otto.h)))return belt;
+ if(q<ottoTakes||speaks(otto)||!readyModel(m,closeBy(otto.x,otto.z,otto.h)))return belt;
  const {g,yaw}=ottoNow(),bones=armPose(m,clock,g),[l,r]=[palmAt(m,bones,0),palmAt(m,bones,1)],mid=l.map((v,i)=>(v+r[i])/2*otto.h),ahead=mid[2]+.165;
  const hand={x:otto.x+mid[0]*C(yaw)+ahead*S(yaw),z:otto.z-mid[0]*S(yaw)+ahead*C(yaw),y:mid[1]-.18,yaw},pip=delivery(routeTime);
  const mix=(p,o,k)=>({x:p.x+(o.x-p.x)*k,z:p.z+(o.z-p.z)*k,y:p.y+(o.y-p.y)*k,yaw});

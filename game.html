@@ -107,7 +107,7 @@ layout(location=4) in vec4 weights;
 uniform mat4 bones[30];
 uniform float scale,yaw,modelHeight;uniform vec2 outlineShape;
 uniform bool branded;
-uniform vec2 expression;
+uniform vec2 expression;uniform vec4 faceMouth;
 out vec3 restPoint;out vec2 tex;out float light;out vec3 tint;
 uniform bool land;uniform float time;uniform vec3 sunDir;out float materialId;
 uniform float fountainFlow;
@@ -181,6 +181,11 @@ void main(){
   float jaw=(1.-smoothstep(.758,.791,posed.y))*smoothstep(.69,.734,posed.y)
              *smoothstep(.016,.068,posed.z)*(1.-smoothstep(.032,.084,abs(posed.x)));
   posed.y-=jaw*.007*expression.y;
+ }else if(faceMouth.x>0.){
+  // Drop the chin and lower lip only. Cheeks, nose and collar stay put.
+  float m=faceMouth.x,jaw=(1.-smoothstep(m-.011,m+.003,posed.y))*smoothstep(m-.056,m-.024,posed.y)
+             *smoothstep(.02,.06,posed.z)*(1.-smoothstep(.028,.068,abs(posed.x)));
+  posed.y-=jaw*.0062*expression.y;
  }
  vec3 v=R*(skin*vec4(posed,1.)).xyz*scale;
  pos=v;vec3 q=v+base;if(outlineShape.x>0.)q+=R*normalize(mat3(skin)*n)*outlineShape.x;
@@ -196,7 +201,7 @@ in float materialId;
 in vec3 restPoint;
 uniform sampler2D embroidery;
 uniform bool branded,interior,labFloor;
-uniform vec2 expression;
+uniform vec2 expression;uniform vec4 faceEye,faceMouth;uniform vec3 faceSkin;
 uniform vec2 mentorFeet;
 uniform float shieldState;
 uniform float time;
@@ -206,6 +211,8 @@ uniform vec2 lens;
 uniform bool raining,repaired;
 uniform float haze,night;
 uniform bool actor,lite;
+// x: how far around the camera to leave clear during a close conversation. y: the camera's distance.
+uniform vec2 armsReach;
 vec3 litColor(vec3 c,float depth){
  float mist=smoothstep(4.,32.,-depth)*(.17+haze*.73);
  return mix(c*(actor?mix(illumination,vec3(1.),.65):illumination),hazeColor,actor?mist*.22:mist);
@@ -343,6 +350,7 @@ vec3 oakFloor(vec2 p){
  return c;
 }
 void main(){
+ if(armsReach.x>0.&&!actor&&length(vec3(eye.xy,armsReach.y-eye.z))<armsReach.x)discard;
  if(outline.a>0.){color=vec4(outline.rgb,1.);return;}
  if(land){
   // The Astrarium's standing rings dissolve while they block the camera.
@@ -596,6 +604,21 @@ if(branded){
   float knit=smoothstep(.27,.49,albedo.g)*(1.-smoothstep(.04,.14,abs(albedo.r-albedo.b)));
   albedo*=mix(vec3(1.04,1.015,1.),vec3(.99,1.025,1.075),knit);
 
+ }else if(faceEye.z+faceMouth.y>0.&&restPoint.z>.02){
+  vec3 q=restPoint;
+  if(faceEye.z>0.&&expression.x>.01){
+   // The upper lid slides down over the painted eye and meets a lash line near the bottom.
+   vec2 e=vec2(abs(q.x)-faceEye.x,q.y-faceEye.y)/faceEye.zw;
+   float line=e.y-mix(1.2,-.52+.38*e.x*e.x,expression.x),inside=1.-smoothstep(1.05,1.18,length(e));
+   albedo=mix(albedo,faceSkin*(.94+.05*e.y),inside*smoothstep(-.05,.05,line));
+   albedo=mix(albedo,vec3(.10,.065,.055),(1.-smoothstep(.07,.17,abs(line)))*(1.-smoothstep(.86,1.04,abs(e.x))));
+  }
+  if(faceMouth.y>0.&&expression.y>.02){
+   float x=q.x/faceMouth.y,h=.0007+.0062*expression.y,lip=(q.y-faceMouth.x-faceMouth.z*x*x+.55*h)/h;
+   float opening=length(vec2(x/(.60+.10*expression.y),lip));
+   vec3 within=mix(vec3(.25,.075,.06),vec3(.66,.27,.24),smoothstep(.0,-.75,lip)*expression.y);
+   albedo=mix(albedo,within,smoothstep(.02,.22,expression.y)*(1.-smoothstep(.80,1.02,opening)));
+  }
  }
 vec3 surface=albedo*light;
  if(hallMesh && pos.y>.52){
@@ -1112,6 +1135,7 @@ function view(dt){
  if(ending)return endingView();
  if(conversationFocus&&exploring){
   if(conversationFocus.p.shop)return shopView(conversationFocus.p);
+  if(conversationFocus.close!==undefined&&!cam.classic)return faceView();
   const {p,angle,style}=conversationFocus,a=team[0],pitch=style===2?.33:style===1?.48:.65;
   if(p.shot){
    // A fixed close view of a machine, wide enough for the trainer beside it.
@@ -1834,7 +1858,7 @@ onkeydown=e=>{
  }
  if(openingStep){if(e.code==='Escape')leaveOpening();return}
  if(shopping){shopKey(e);return}
- if(speaking){if(e.code==='Escape')closeTalk();else if(!e.repeat)answerKey(e.code);return}
+ if(speaking){if(e.code==='Escape')closeTalk();else if(!e.repeat&&!hurryLine(e))answerKey(e.code);return}
  if(lab.active){lab.key(e);return}
  if(!e.repeat&&e.code==='Enter'&&!paused&&$('home').hidden&&$('journal').hidden&&
     (retryBoss||!playing&&koUntil===Infinity)&&e.target?.tagName!=='BUTTON'){
@@ -3282,7 +3306,7 @@ function render(){
  gl.uniform1f(u('fountainFlow'),fountainStreams());
  gl.uniform1i(u('raining'),e.weather===3&&e.fall>.4?1:0);
  gl.uniform1f(u('haze'),e.fog);gl.uniform1f(u('night'),1-e.day);
- gl.uniform1i(u('lite'),env.low?1:0);gl.uniform1i(u('actor'),0);
+ gl.uniform1i(u('lite'),env.low?1:0);gl.uniform2f(u('armsReach'),conversationFocus?.close!==undefined&&cam.dist?1.5:0,cam.dist);gl.uniform1i(u('actor'),0);
  bg.fillStyle='rgba(229,237,255,'+(.065+.21*e.day)+')';
  for(let i=0;i<(env.low?9:36);i++){
   const x=(width*6+i*349-cx*11+clock*(3+i%4))%(width+360)-180,y=(height*6+i*137-cz*6)%height;
@@ -3336,7 +3360,7 @@ function render(){
    const [x,y,p]=project(sunChest.x,sunChest.z,1+(still()?0:.07*S(clock*3)));
    if(p>0){ctx.save();ctx.font='bold 21px system-ui';ctx.textAlign='center';ctx.fillStyle='#ffe46e';ctx.shadowColor='#452000';ctx.shadowBlur=5;ctx.fillText('✦',x,y);ctx.restore()}
   }
-  for(const r of relics){
+  if(!conversationFocus)for(const r of relics){
    if(lit(r.i)||progress.has(r.key)||distance(r,team[0])>5.8)continue;
    let [x,y]=project(r.x,r.z,.64+(still()?0:.14*S(clock*3+r.x)));
    if(r.i===0){
@@ -3440,7 +3464,7 @@ function render(){
   const lead=team[0];
   outlineNext=true;
   const stand=shopping?counterSpot:lead;
-  lab.showHuman(trainer+'Stride',stand.x,stand.z,1.58,clock,conversationFocus?.p.shop?conversationFocus.p.turn:conversationFocus?Math.atan2(conversationFocus.p.x-lead.x,conversationFocus.p.z-lead.z):lead.yaw,shopping?marketHeight(stand.x,stand.z):lead.y,lead.gait||0,shopping?0:lead.blend||0,shopping?0:lead.runMix||0,shopping?null:lead);
+  lab.showHuman(trainer+'Stride',stand.x,stand.z,1.58,clock,conversationFocus?.p.shop?conversationFocus.p.turn:conversationFocus?Math.atan2(conversationFocus.p.x-lead.x,conversationFocus.p.z-lead.z):lead.yaw,shopping?marketHeight(stand.x,stand.z):lead.y,lead.gait||0,shopping?0:lead.blend||0,shopping?0:lead.runMix||0,shopping?null:conversationFocus&&!still()?listenerPose():lead);
   outlineNext=false;
   ctx.fillStyle=colors[0];ctx.font='bold 14px system-ui';ctx.textAlign='center';
   const [lx,ly]=project(lead.x,lead.z,lead.y+1.86);
@@ -3462,9 +3486,10 @@ function render(){
   if(conversationFocus){
    // Compose a three-quarter group shot without moving the actual trail follower.
    const lead=team[0];
-   a={...a,...mark,y:lead.y,yaw:Math.atan2(conversationFocus.p.x-lead.x,conversationFocus.p.z-lead.z),motion:0,bank:0,pitch:0,lift:0,landing:0}
+   a={...a,...mark,y:lead.y,yaw:Math.atan2(conversationFocus.p.x-lead.x,conversationFocus.p.z-lead.z),motion:0,bank:0,pitch:0,lift:0,landing:0};
+   a=palListens(a)
   }
- }
+ }else if(conversationFocus)a=palTalk(a);
  const dummy=trialState&&!trialState.spar&&a.side;
  const [x,y,pixels]=project(a.x,a.z,a.y),m=dummy?studioAssets.VaultDummy:data[a.id],h=dummy?1.85:a.tall?a.tall:a.guest?.78:demo?(a.side?1.48*demo.rivalScale:1.74*demo.frame+(a.id==='shadowpuff'?1.7:2.2)*(1-demo.frame)):exploring?adventurePalHeight:boss&&a.side?3.15:a.id==='shadowpuff'?1.7:2.2;
  if(!pixels||!readyModel(m,closeBy(a.x,a.z,h)))continue;
@@ -3575,6 +3600,7 @@ function frame(t){
  }
  // Keep the water, wheel and crane moving while their panels pause play.
  else if(flowTest||conversationFocus?.p.id==='crane'){clock+=dt;stepCrane(dt);stepLoading();render()}
+ else if(speaking)talkFrame(dt);
  else if(shopping){if(!still())clock+=dt;view(0);render()}
  faults=0
  }catch(e){frameFault(e)}

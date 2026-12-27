@@ -106,7 +106,7 @@ async function makeDressed(name,hat){
  gl.bindVertexArray(null);
  const plain={pack:null,detail:null,mesh:null,rig:null,far:0};
  studioAssets[key+hat]={...base,...plain,vao:body,texture:paint||base.texture,own:key};
- studioAssets[key+hat+'Hat']={...base,...plain,vao:cover,texture:coverTexture,count:mesh.index.length,indexBytes:2};
+ studioAssets[key+hat+'Hat']={...base,...plain,face:null,vao:cover,texture:coverTexture,count:mesh.index.length,indexBytes:2};
  return {name,hat,key,paint,coverTexture,own,arrays:[body,cover],body:true,cover:true}
 }
 // Keep the hats of the trainer in play. Anyone else's are freed, so switching never piles up.

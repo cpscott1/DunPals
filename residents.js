@@ -381,6 +381,7 @@ function frameConversation(who,shotStyle){
    turn=Math.abs(turn)<.05?0:turn/2;
   if(current)Object.assign(current,{style,angle:facing+turn});
   else conversationFocus={p,style,angle:facing+turn,cam:{...cam},unit,yaw:p.yaw};
+  if(!current)conversationFocus.close=closeAngle(p,backdrop);
   p.yaw=Math.atan2(a.x-p.x,a.z-p.z);
   view(0);render()
  }
@@ -392,7 +393,7 @@ function closeTalk(){
   const shot=conversationFocus;conversationFocus=null;
   Object.assign(cam,shot.cam);unit=shot.unit;shot.p.yaw=shot.yaw
  }
- $('talk').hidden=true;paused=false;keys.clear();speaking=false;choices=[];bondShown=null;flowTest=null;settleLoading();
+ $('talk').hidden=true;paused=false;keys.clear();speaking=false;choices=[];line=null;bondShown=null;flowTest=null;settleLoading();
  if(speaker){speaker.wave=clock;speaker=null}
 }
 // Each choice carries its own key. Quizzes use letters, or the answer's own number, so no key contradicts an answer.
@@ -439,7 +440,8 @@ function talk(who,line,actions,quiz='',shotStyle=regularShot){
   (face?(durable?'':'<small>SESSION ONLY</small>')+'<header><h2>'+who+'</h2>'+bondMarkup(face)+'</header>':
    '<small>DUNPALS　 /　 '+(durable?'ADVENTURE':'SESSION ONLY')+'</small><h2>'+who+'</h2>')+'<p>'+line+'</p><div class="talkActions">'+choices.map(([s,,key],i)=>'<button data-answer="'+i+'"'+(quiz?' class="quiz"':'')+'>'+(key==='Escape'?'Esc':key.slice(-1))+' · '+s+'</button>').join('')+'</div></div></section>'
  el.querySelector?.('button')?.focus?.({preventScroll:true});
- el.scrollTop=0;el.onclick=e=>{if(e.target.dataset.answer!==undefined)answer(+e.target.dataset.answer)}
+ el.scrollTop=0;el.onclick=e=>{if(e.target.dataset.answer!==undefined)answer(+e.target.dataset.answer);else finishLine()};
+ startLine(el,!!quiz)
 }
 function follow(id){pin=id;closeTalk();say('◆ '+destination().label+' • Follow the gold ring',2)}
 function crewAction(){

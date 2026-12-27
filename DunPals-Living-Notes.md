@@ -538,6 +538,16 @@ Cam asked for a character who loads the Courier and a building that explains the
 - **Evidence:** All ten from the front and side with several mouth shapes, five blink steps, and all 41 checks.
 - **Open issue or idea:** The six trainers and two pairs of glasses (Nick, Astronomer) are next. Not tested on a real Chromebook.
 
+### 2026-12-27 Animation audit and a quiet loader
+
+- **Why:** Cam asked for one more audit of every character's animation in the full game, and said the asset counter that keeps coming up is not something big games do.
+- **Trainers:** Breathe, shift weight and look around when standing (`standLife`). Runs have bent, pumping elbows. The arm swing opens to the front, because a sleeve pulled far behind the shoulder comes away from the shirt. Stops ease a little longer.
+- **Townspeople:** `residentPose` adds a slow sway above planted feet and a glance to one side (`glance`).
+- **Pals:** A foot is in the air only while its leg swings forward. In battle, steps follow the ground covered and run backward when a Pal backs away (`tread`). Standing Pals have a small ready bob. `soles` keeps paws out of the ground.
+- **Loader:** No counter. One opening picture (`art/opening-islands.webp`, made by `art/opening-islands.py`) with four beacons that light up. After a place has been drawn once (`settled`), only a fighter or the player's own trainer can bring it back (`mustHave`). Everything else downloads four at a time and grows into place (`arriving`). Scenery can hold a new place for four seconds at most.
+- **Evidence:** Foot slip as a share of ground covered, before and after: Bone Pup .99 to .46, Slime Bun 1.07 to .74, Puddle Imp 1.07 to .62, trainer run 1.05 to .13. Short-legged Pals (Rune Turtle, Mist Kitty, Gem Muncher) still scurry, about .9. At 10 Mbps, loading screens after the opening went from nine to two on the same scripted route, and those two were teleports made by the test. All four beacons, both bosses and the ending reached with no errors, with the test placing the trainer beside some goals. Failed downloads show a message and recover. All 41 checks.
+- **Open issue or idea:** Opening download estimate 19.90 MB of the 20 MB limit. Not tested on a real Chromebook. The trainer picker still uses the older posed models.
+
 ### New entry template
 
 - **Date / build:**

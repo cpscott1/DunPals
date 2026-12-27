@@ -484,7 +484,7 @@ const lab=(()=>{
   gl.bindVertexArray(m.vao);gl.bindTexture(gl.TEXTURE_2D,m.texture);
   gl.uniform3f(u('origin'),(m.hi[0]+m.lo[0])/2,m.lo[1],(m.hi[2]+m.lo[2])/2);
   gl.uniform3f(u('base'),x-cam.x,y,z-cam.z);
-  gl.uniform1f(u('scale'),h);gl.uniform1f(u('modelHeight'),H);
+  gl.uniform1f(u('scale'),h*arriving(m));gl.uniform1f(u('modelHeight'),H);
   gl.uniformMatrix4fv(u('bones[0]'),false,bones);
   gl.vertexAttrib4f(3,0,0,0,0);gl.vertexAttrib4f(4,1,0,0,0);
   gl.uniform1f(u('yaw'),yaw);gl.uniform1f(u('flash'),0);

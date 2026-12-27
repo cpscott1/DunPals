@@ -132,6 +132,7 @@ sun_names='SolarRose FrostLantern EmberLantern AstralLantern OrchardLantern Beac
 ember_names='CogBridge LoadingQuay Davit RailStop BrickLane BasaltShelf CinderGroup'.split()
 scenery={k:scenery_mesh(k,area) for area,names in [('bloomfall',bloom_names),('sunspire',sun_names),('emberwatch',ember_names),('frostveil',['SplitFloe'])] for k in names}
 template=template.replace('/*BLOOM_MESHES*/',json.dumps(scenery))
+template=template.replace('OPENING_ISLANDS',encode((here/'art'/'opening-islands.webp').read_bytes()))
 template=template.replace('/*WORDMARK*/',encode((here/'art'/'Dunpals-four-beacons-logo.webp').read_bytes()))
 if template.count('/*ASSETS*/')!=1:
     raise ValueError('Invalid template. Preserving the previous build.')

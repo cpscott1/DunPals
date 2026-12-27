@@ -25,4 +25,5 @@ if __name__=='__main__':
     import subprocess,glob   # dialogue card pictures
     for f in glob.glob(W0+'art/portraits/*.jpg'):
         n=f.split('/')[-1];old=base64.b64encode(subprocess.run(['git','show','01092d8:art/portraits/'+n],cwd=W0,capture_output=True,check=True).stdout).decode();new=base64.b64encode(open(f,'rb').read()).decode();assert d.count(old)==1 or d.count(new)==1,n;d=d.replace(old,new)
+    d=d.replace('OPENING_ISLANDS',base64.b64encode(open(W0+'art/opening-islands.webp','rb').read()).decode())
     assert d.count(D0)==1;d=d.replace(D0,D);open(W0+'distance.js','w').write(D);open(p,'w',encoding='utf8',newline='').write(d);print('page',len(d))

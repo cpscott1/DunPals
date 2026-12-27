@@ -1084,6 +1084,8 @@ function followPal(a,dt){
 // The roster has its own lighting so an Adventure storm can't obscure faces.
 function renderTrainerStage(){
  const id=previewTrainer,i=trainers.indexOf(id),t=still()?0:clock;
+ // Until this trainer has arrived the stage waits, then the entrance plays from its start.
+ if(!studioAssets[id].texture)previewStart=clock;
  const age=still()?2:Math.max(0,t-previewStart),p=Math.min(1,age/1.16);
  const beat=Math.sin(Math.PI*p)**2,tilt=Math.sin(2*Math.PI*p)*Math.sin(Math.PI*p);
  const [x,y]=project(0,0),r=unit*1.39,mid=y-r;
@@ -1228,13 +1230,16 @@ function paintBook(panel){
   return
  }
  // Pages streams models. Request only the species that are actually displayed.
- const missing=canvases.filter(c=>!readyModel(data[c.dataset.pal]));
- if(missing.length){
-  prepareScene(()=>{if(panel.open)paintBook(panel)});
-  return
- }
+ // Each portrait appears as soon as its Pal is here.
+ const ready=canvases.filter(c=>{
+  const m=data[c.dataset.pal];
+  if(m.texture||!m.pack)return !c.painted;
+  m.missed=true;return false
+ });
+ if(canvases.some(c=>data[c.dataset.pal].missed&&!data[c.dataset.pal].texture))setTimeout(()=>{if(panel.open)paintBook(panel)},150);
+ if(!ready.length)return;
  try{
-  for(const canvas of canvases)lab.portrait(canvas,canvas.dataset.pal)
+  for(const canvas of ready){lab.portrait(canvas,canvas.dataset.pal);canvas.painted=true}
  }finally{
   gl.viewport(0,0,world.width,world.height);
   render()

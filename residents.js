@@ -137,6 +137,17 @@ function stepCourt(dt){
 function nearCog(){return distance(people[0],helperCog)<2.6}
 // Sample the GLB clips by distance travelled. Blend local rotations before
 // composing the hierarchy so limbs stay the same length when changing speed.
+// Standing still is not standing frozen: breathe, move the weight from foot to foot, look around.
+// The legs lean back against the hips, so both feet stay where they are.
+function standLife(m,t,k){
+ const p=m.pivots,breath=Math.sin(t*1.9),sway=Math.sin(t*.74)+.35*Math.sin(t*1.31+1),shift=.0125*sway*k,leg=p[7][1]-p[9][1];
+ // Every few seconds the eyes go to one side, hold, and come back.
+ const beat=t/6.4,n=Math.floor(beat),f=beat-n,side=Math.sin(n*2.4+.6),look=smooth(f,.18,.27)*(1-smooth(f,.52,.63))*(side<0?-1:1)*(.55+.45*Math.abs(side));
+ return {shift,
+  pitch:{1:.016*breath*k,2:.020*breath*k,3:(-.024*breath-.05*Math.abs(look))*k,4:(.030*sway-.012*breath)*k,10:(-.030*sway-.012*breath)*k,5:(-.13-.03*breath)*k,11:(-.13-.03*breath)*k},
+  yaw:{2:.09*look*k,3:.42*look*k},
+  roll:{1:-.030*sway*k,2:.012*sway*k,3:.016*sway*k,4:.022*(1+breath)*k,10:-.022*(1+breath)*k,7:-shift/leg,13:-shift/leg,9:shift/leg,15:shift/leg}}
+}
 function stridePose(m,t,phase,walk,run,body=null){
  const air=body?.airMix||0;
  const landing=Math.sin(Math.PI*(body?.landTime||0)/.16)**2;
@@ -152,6 +163,7 @@ function stridePose(m,t,phase,walk,run,body=null){
  const reach=Math.max(0,-cycle)*blend+Math.max(0,-last)*(1-blend);
  const drive=.78*sweep+.18*tuck*(2*blend-1);
  walk*=1-air;
+ const calm=still()?0:(1-walk)*(1-air),life=calm>.01?standLife(m,t,calm):null;
  const {Idle,Walk,Run}=m.clips,n=m.pivots.length;
  const out=new Float32Array(n*16),local=new Float32Array(16);
  const idle=(t/3%1+1)%1*48,step=(phase/tau%1+1)%1*48;
@@ -167,22 +179,32 @@ function stridePose(m,t,phase,walk,run,body=null){
   // Pitch in parent space, keeping the authored elbow and wrist chain intact.
   // Emphasize the swing leg only, keeping the planted foot on the ground.
   const sprint=run*walk;
-  let pitch=0;
-  if(k===1)pitch=.36*run*walk+.16*air+.19*landing;
-  if(k===3)pitch=-.26*run*walk-.11*air-.13*landing;
+  let pitch=life?life.pitch[k]||0:0;
+  if(k===1)pitch+=.36*run*walk+.16*air+.19*landing;
+  if(k===3)pitch+=-.26*run*walk-.11*air-.13*landing;
   if(k>=4){
    const limb=(k-4)%6,front=(k<10?1:-1)===lead;
    const side=front?1:-1;
    // Run already swings each shoulder. Only offset the extra torso lean.
    const lift=sprint*Math.max(0,(k<10?1:-1)*Math.cos(phase));
-   if(limb===0)pitch=(side*drive*.75-.24*tuck)*air-.18*landing-.30*sprint;
-   if(limb===3)pitch=air*(-.54*tuck-side*drive*(1-.46*reach))-.22*landing-.34*lift;
-   if(limb===4)pitch=air*(1.25*tuck-side*.31*sweep-.34*reach)+.44*landing+.39*lift;
-   if(limb===5)pitch=air*(-.32*tuck+side*.24*sweep)-.22*landing+.09*lift;
+   // Runners carry bent elbows and drive them back. The clip's own shoulder swing is small, so widen it
+   // to the front: a sleeve pulled far behind the shoulder comes away from the shirt.
+   const arm=limb<2?2*Math.atan2(sample((k-limb)*4),sample((k-limb)*4+3)):0,pump=Math.max(-1,Math.min(1,arm/.42));
+   if(limb===0)pitch+=(side*drive*.75-.24*tuck)*air-.18*landing+sprint*(.62*Math.min(0,arm-.73)-.14);
+   if(limb===1)pitch-=sprint*(1.28-.34*pump)+.16*walk*(1-run)+.45*tuck*air;
+   if(limb===3)pitch+=air*(-.54*tuck-side*drive*(1-.46*reach))-.22*landing-.34*lift;
+   if(limb===4)pitch+=air*(1.25*tuck-side*.31*sweep-.34*reach)+.44*landing+.39*lift;
+   if(limb===5)pitch+=air*(-.32*tuck+side*.24*sweep)-.22*landing+.09*lift;
   }
   if(pitch){
    const c=Math.cos(pitch/2),s=Math.sin(pitch/2);
    [x,y,z,w]=[c*x+s*w,c*y-s*z,c*z+s*y,c*w-s*x]
+  }
+  if(life&&(life.yaw[k]||life.roll[k])){
+   for(const [axis,v] of [[1,life.yaw[k]||0],[2,life.roll[k]||0]])if(v){
+    const c=Math.cos(v/2),s=Math.sin(v/2);
+    [x,y,z,w]=axis===1?[c*x+s*z,c*y+s*w,c*z-s*x,c*w-s*y]:[c*x-s*y,c*y+s*x,c*z+s*w,c*w-s*z]
+   }
   }
   // Bank the chest into a running turn and stabilize the head above it.
   if((k===1||k===3)&&body?.bank){
@@ -199,6 +221,7 @@ function stridePose(m,t,phase,walk,run,body=null){
   if(k===0){
    // Interpolated knees straighten as the trainer starts or stops.
    local[13]+=.009*walk*(1-walk)-.008*landing;
+   if(life)local[12]+=life.shift;
    out.set(local);continue
   }
   for(let j=0;j<16;j++){
@@ -210,6 +233,11 @@ function stridePose(m,t,phase,walk,run,body=null){
 }
 // Small two-handed work motion. It fades out before a greeting.
 function taskPose(p,t){return p.busy>.02?{id:'',beat:0,tilt:0,age:t,work:p.busy}:null}
+// Now and then a townsperson looks off to one side, holds it, and looks back.
+function glance(t,every=5.6){
+ const beat=t/every,n=Math.floor(beat),f=beat-n,side=Math.sin(n*2.4+.6),ease=(a,b)=>{const u=Math.max(0,Math.min(1,(f-a)/(b-a)));return u*u*(3-2*u)};
+ return ease(.16,.27)*(1-ease(.55,.68))*(side<0?-1:1)*(.55+.45*Math.abs(side))
+}
 function residentPose(m,t,wave,phase=0,walk=0,run=0,gesture=null){
  const hana=m===studioAssets.hana&&walk>0;
  const free=m.freeHand;
@@ -250,6 +278,15 @@ function residentPose(m,t,wave,phase=0,walk=0,run=0,gesture=null){
    if(id==='kai'&&k===11)rx-=beat*.42;
    if(id==='hana'&&k===4)rx-=beat*.26;
    if(id==='zuri'&&k===10)rz+=beat*.24;
+  }
+  // Standing about: breathing, a slow shift of weight above planted feet, a look around.
+  const ease=(1-Math.min(1,walk))*(1-a)*(t?1:0)*(gesture?.work?.35:gesture?.beat||gesture?.explain?.4:1);
+  if(ease>.01){
+   const sway=Math.sin(t*.71)+.35*Math.sin(t*1.27+1),breath=Math.sin(t*1.9),look=glance(t);
+   if(k===1){rz-=.034*sway*ease;rx+=.014*breath*ease}
+   if(k===2){rz+=.016*sway*ease;ry+=(.05*Math.sin(t*.53)+.09*look)*ease;rx+=.012*breath*ease}
+   if(k===3){rz+=.018*sway*ease;ry+=.36*look*ease;rx-=.045*Math.abs(look)*ease}
+   if(!free&&(k===4||k===10))rx+=.034*Math.sin(t*.71+(k===4?0:.8))*ease
   }
   if(gesture?.work){
    const w=gesture.work*(1-a),beat=Math.sin(t*4.2+(k>9?1.7:0));

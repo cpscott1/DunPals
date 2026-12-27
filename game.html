@@ -57,10 +57,11 @@ html{background:#79c2ea}body{min-height:100vh}
 #tabCard::backdrop{background:#06172bd9}#tabCard h2{margin:0 0 10px;font:800 24px/1.2 system-ui;color:#ffda76}
 </style>
 <section id="boot" role="status">
- <div><small>DUNPALS &nbsp; / &nbsp; THE FOUR BEACONS</small>
- <h2 id="bootStage">Loading the islands…</h2>
- <progress id="bootMeter" aria-label="Preparing game assets"></progress>
+ <img id="bootLogo" alt="">
+ <div><h2 id="bootStage"></h2>
  <button id="bootRetry" hidden onclick="this.disabled=true;location.reload()">Try again</button></div>
+ <div id="bootMeter" role="img" aria-label="Loading DunPals"><i></i><i></i><i></i><i></i></div>
+ <p id="bootTip">Walk up to a friend and press E to say hello.</p>
 </section>
 <canvas id="sky"></canvas><canvas id="world" role="img" aria-label="Game world"></canvas>
 <canvas id="effects"></canvas><canvas id="map" width="300" height="300"></canvas>/*HOME*/
@@ -79,7 +80,7 @@ const merchant=/*MARKET*/;
 const guild=/*HALL*/;
 const names={shadowpuff:'Shadow Puff',bonepup:'Bone Pup',cogcritter:'Cog Critter',cuddlecrown:'Cuddle Crown',runturtle:'Rune Turtle',flufflelgolem:'Fluffel Golem',gemmuncher:'Gem Muncher',lanternwhisp:'Lantern Wisp',mistkitty:'Mist Kitty',puddleimp:'Puddle Imp',slimebun:'Slime Bun'};
 const $=id=>document.getElementById(id),pick=$('pick'),start=$('start'),msg=$('msg'),sky=$('sky'),world=$('world'),bg=sky.getContext('2d'),ctx=$('effects').getContext('2d'),gl=world.getContext('webgl2',{antialias:true,stencil:true});
-if(!gl){$('boot').className='blocked';$('bootMeter').hidden=true;$('home').hidden=true;$('bootStage').textContent='This computer has 3D graphics turned off, and DunPals needs them. Ask your teacher for help, or try another computer.';$('bootRetry').hidden=false;throw Error('WebGL 2 unavailable')}
+if(!gl){$('boot').className='blocked';$('bootMeter').hidden=$('bootTip').hidden=true;$('home').hidden=true;$('bootStage').textContent='This computer has 3D graphics turned off, and DunPals needs them. Ask your teacher for help, or try another computer.';$('bootRetry').hidden=false;throw Error('WebGL 2 unavailable')}
 const program=gl.createProgram();
 function shader(type,src){
  const s=gl.createShader(type);gl.shaderSource(s,'#version 300 es\n'+src);gl.compileShader(s);
@@ -682,6 +683,8 @@ const rigs={
  cuddlecrown:['walk',.235,.49,.17,.57,.46,12],
  slimebun:['walk',.16,.37,.176,.43,.51,16]
 };
+// How far each body rises on the move, so long feet and paws clear the ground.
+const soles={mistkitty:.07,runturtle:.018,gemmuncher:.016,flufflelgolem:.022,slimebun:.009};
 function ramp(x,a,b){let t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)}
 function bindRig(id,m,points){
  const [kind,hip,shoulder,arm,neck]=rigs[id],h=m.hi[1]-m.lo[1];
@@ -770,7 +773,8 @@ function signatureTime(a){
 }
 function pose(a,t){
  const [kind,hip,sh,arm,neck,stride]=rigs[a.id],phase=a.phase||0,run=a.motion||0;
- const cycle=Math.sin(phase)*run,beat=Math.abs(Math.cos(phase))*run;
+ // A foot is in the air only while its leg swings forward, and planted while it pushes back.
+ const cycle=Math.sin(phase)*run,glide=Math.cos(phase)*run*(a.tread??1),beat=Math.abs(Math.cos(phase))*run;
  // Deck height is terrain, not a jump. Only the companion's own lift tucks its feet.
  const onFoot=a.following||a.onFoot,air=onFoot?Math.min(1,(a.lift||0)/1.5):Math.min(1,Math.max(0,a.y*4)),duck=a.brace??(a.guard?1:0);
  // Stun length and recoil amplitude are independent, including Echo Howl.
@@ -872,8 +876,12 @@ function pose(a,t){
   else {lift+=.11*prep;lean-=.13*prep;arms-=.92*prep}
  }
  if(quiet){spin=0;lean*=.4;lift*=.45;fan*=.4}
+ // Standing Pals breathe and shift their weight. The legs give way to the body, so the feet stay down.
+ const rest=float||quiet||time!==null?0:Math.max(0,1-run*3)*(1-air)*(1-duck)*(1-roll),tempo=t*2.7+(a.side||0)*1.4;
+ const squat=rest*.013*(1-Math.cos(tempo)),sole=run*(soles[a.id]||0);
+ lean+=.026*rest*Math.sin(tempo*.5);arms-=.07*rest*Math.sin(tempo);
  const torso=rotation(0,.37,0,bow+.018*Math.sin(3*t)+run*.065+duck*.22+swing*.15-hit*.27+roll*.36,
-   spin+swing*(a.range>3?.49:.34)+(quiet?0:dodge*Math.PI*2),lean+cycle*.04+hit*.13,lift+rise+.08*roll+.05*swing);
+   spin+swing*(a.range>3?.49:.34)+(quiet?0:dodge*Math.PI*2),lean+cycle*.04+hit*.13,lift+rise+sole-squat+.08*roll+.05*swing);
  const bones=new Float32Array(96);bones.set(torso);
  function child(index,m){
   for(let j=0;j<16;j++){let i=j%4,k=j-i;bones[index*16+j]=torso[i]*m[k]+torso[i+4]*m[k+1]+torso[i+8]*m[k+2]+torso[i+12]*m[k+3]}
@@ -888,14 +896,14 @@ function pose(a,t){
    const sweep=veiling?Math.sin(Math.PI*time)**2:0;
    child(1+s,rotation(...wingRoots[s],0,yaw+side*.13*sweep,flap+side*(.21*sweep+fan)))
   }
-  else if(kind==='quad')child(1+s,rotation(side*.13,hip,.18,walk-.56*air-.28*swing,0,0,.046*Math.max(0,side*cycle)));
-  else if(kind==='tail')child(1+s,rotation(side*.1,hip,0,-walk+(s?-kick:kick*.29)+side*air*.27+.3*roll,0,0,.05*Math.max(0,-side*cycle)));
+  else if(kind==='quad')child(1+s,rotation(side*.13,hip,.18,walk-.56*air-.28*swing,0,0,squat+.055*Math.max(0,-side*glide)));
+  else if(kind==='tail')child(1+s,rotation(side*.1,hip,0,-walk+(s?-kick:kick*.29)+side*air*.27+.3*roll,0,0,squat+.055*Math.max(0,side*glide)));
   else child(1+s,rotation(side*arm,sh,0,pitch+arms,0,side*(.1*air+.05*Math.sin(t*3)+.24*duck)));
-  child(3+s,rotation(side*.1,hip,kind==='quad'?-.14:0,-walk*(a.id==='bonepup'?.72:1)+(s?-kick:kick*.29)+side*air*.27+.3*roll,0,0,(a.id==='bonepup'?.03:.05)*Math.max(0,-side*cycle)))
+  child(3+s,rotation(side*.1,hip,kind==='quad'?-.14:0,-walk*(a.id==='bonepup'?.72:1)+(s?-kick:kick*.29)+side*air*.27+.3*roll,0,0,squat+(a.id==='bonepup'?.04:.055)*Math.max(0,side*glide)))
  }
  if(kind==='flame')child(5,rotation(0,.3,0,.15*Math.sin(t*6),.35*Math.sin(t*4),.26*Math.sin(t*7)));
  else if(kind==='tail')child(5,rotation(0,.32,-.21,.12*Math.sin(4*t),.4*Math.sin(3*t),.20*Math.cos(4*t)));
- else child(5,rotation(0,neck,0,headTilt-.07*run-.13*duck+.04*Math.sin(t*3),.09*Math.sin(t*2)-swing*.26,-cycle*.045));
+ else child(5,rotation(0,neck,0,headTilt-.07*run-.13*duck+.04*Math.sin(t*3),.09*Math.sin(t*2)+.14*rest*Math.sin(t*.8)*Math.abs(Math.sin(t*.37))-swing*.26,-cycle*.045));
  return bones
 }
 
@@ -908,8 +916,16 @@ function unpack(str){
  for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
  return bytes
 }
+// Downloads overlap, but only one model at a time is handed to the graphics card, so play stays smooth.
+let unpackTurn=Promise.resolve();
 async function load([id,m]){
- if(m.pack)await fetchModel(id,m);
+ if(m.pack){
+  await fetchModel(id,m);
+  if(settled&&!loadingScene){
+   const turn=unpackTurn;let done;unpackTurn=new Promise(r=>done=r);
+   await turn;setTimeout(done,70)
+  }
+ }
  m.vao=gl.createVertexArray();gl.bindVertexArray(m.vao);
  m.mesh.forEach((str,i)=>{
  let target=i===3?gl.ELEMENT_ARRAY_BUFFER:gl.ARRAY_BUFFER,bytes=unpack(str);const full=bytes.length;
@@ -1379,7 +1395,7 @@ function travel(i){
  rewardAt=null;
  const a=team[0];Object.assign(a,fighter(a.id,0),{x:islands[i][0]+(i===3?1:0),z:islands[i][1]+(i===3?2.75:0)});
  // Arrive on top of the Frostveil pier, not inside it.
- letGo();dropHop();a.y=marketHeight(a.x,a.z);reachIsland(i);cx=a.x;cz=a.z;keys.clear();say(districts[i]+' • '+sites[i][0],1.6)
+ letGo();dropHop();a.y=marketHeight(a.x,a.z);reachIsland(i);cx=a.x;cz=a.z;keys.clear();settled=false;say(districts[i]+' • '+sites[i][0],1.6)
 }
 const sunChest={x:5.32,z:2.57};
 function interaction(a){
@@ -3121,7 +3137,6 @@ function step(dt){
  let length=Math.hypot(dx,dz)||1,speed=p.hit?0:p.dodge?16:p.guard?1.6:p.side?(boss?4.2:3.2):exploring?(down('KeyC')?1.12:running?3.15:1.75):down('KeyC')?2.6:6;
  const target=(dx||dz)&&!p.dodge?speed/6:0;
  p.motion+=(target-p.motion)*(1-Math.exp(-dt*14));
- p.phase+=dt*rigs[p.id][6]*(.35+.65*p.motion);
  let turn=0;
  if((dx||dz)&&(!p.attack||exploring)){
   const targetYaw=Math.atan2(dx,dz);
@@ -3135,6 +3150,13 @@ function step(dt){
  const oldX=p.x,oldZ=p.z;
  let old=p.y,oldFloor=marketHeight(p.x,p.z);
  if(!exploring||p.side||!pushArm(p,dx,dz,dt)&&!stepHop(p,dx,dz,dt))moveBody(p,(dx/length*speed+p.vx)*dt,(dz/length*speed+p.vz)*dt,!p.hit&&(dx||dz)&&Math.hypot(p.vx,p.vz)<1);
+ if(!exploring){
+  // Steps follow the ground covered, and run backward when a Pal backs away from its rival.
+  const rate=rigs[p.id][6],ahead=((p.x-oldX)*Math.sin(p.yaw)+(p.z-oldZ)*Math.cos(p.yaw))/Math.max(dt,.0001);
+  const back=ahead<-.4*speed&&speed>0,pace=Math.abs(ahead)/(rigs[p.id][5]*rigs[p.id][1]*2.2);
+  p.tread=(p.tread??1)+((back?-1:1)-(p.tread??1))*(1-Math.exp(-dt*22));
+  p.phase+=dt*(back?-1:1)*Math.min(rate*1.4,Math.max(rate*(.35+.35*p.motion),pace))
+ }else p.phase+=dt*rigs[p.id][6]*(.35+.65*p.motion);
  if(exploring&&trainer){
   const moved=Math.hypot(p.x-oldX,p.z-oldZ);
   const grounded=!p.jumps&&Math.abs(old-oldFloor)<.045&&ground(oldX,oldZ);
@@ -3158,7 +3180,7 @@ function step(dt){
     gameSound('step',along>7&&along<15?5:district(p.x,p.z))
    }
   }
-  p.blend=(p.blend??0)+((walking?1:0)-(p.blend??0))*(1-Math.exp(-dt*18))
+  p.blend=(p.blend??0)+((walking?1:0)-(p.blend??0))*(1-Math.exp(-dt*(walking?18:12)))
  }
  p.vx*=Math.exp(-2.8*dt);p.vz*=Math.exp(-2.8*dt);p.vy-=22*dt;p.y+=p.vy*dt;
  const floor=marketHeight(p.x,p.z);
@@ -3445,7 +3467,7 @@ function render(){
   gl.bindVertexArray(m.vao);gl.bindTexture(gl.TEXTURE_2D,m.texture);
   gl.uniform3f(u('origin'),(m.hi[0]+m.lo[0])/2,m.lo[1],(m.hi[2]+m.lo[2])/2);
   gl.uniform3f(u('base'),x-cam.x,y,z-cam.z);
-  gl.uniform1f(u('scale'),h);gl.uniform1f(u('modelHeight'),H);
+  gl.uniform1f(u('scale'),h*arriving(m));gl.uniform1f(u('modelHeight'),H);
   gl.uniformMatrix4fv(u('bones[0]'),false,identityBones);
   gl.vertexAttrib4f(3,0,0,0,0);gl.vertexAttrib4f(4,1,0,0,0);
   gl.uniform1f(u('yaw'),yaw);gl.uniform1f(u('flash'),0);
@@ -3586,6 +3608,7 @@ function frame(t){
  if(audioBus)soundLevel();
  if(musicEnabled)updateScore();
  const elapsed=Math.max(0,(t-last)/1000),dt=Math.min(.05,elapsed);last=t;
+ newPlace();
  if(lab.active){lab.frame(dt);prepareScene();faults=0;return}
  winterUpdate();
  if(wasPaused!==paused){wasPaused=paused;soundLevel()}
@@ -3600,6 +3623,8 @@ function frame(t){
  else if(flowTest||conversationFocus?.p.id==='crane'){clock+=dt;stepCrane(dt);stepLoading();render()}
  else if(speaking)talkFrame(dt);
  else if(shopping){if(!still())clock+=dt;view(0);render()}
+ // Reading and shopping are good moments to fetch what comes next.
+ if(paused)loadAhead();
  faults=0
  }catch(e){frameFault(e)}
 }
@@ -3613,7 +3638,7 @@ function haltGame(text){
  if(halted)return;
  halted=true;keys.clear();
  try{score?.ctx?.suspend?.();audioBus?.ac.suspend?.()}catch{}
- $('boot').hidden=false;$('bootMeter').hidden=true;
+ $('boot').hidden=false;$('bootMeter').hidden=$('bootTip').hidden=true;
  setLabel('bootStage',text);
  const button=$('bootRetry');
  setLabel('bootRetry','Reload');button.hidden=false;button.disabled=false;
@@ -3667,6 +3692,7 @@ function readyModel(m,close=true){
  if(!m.pack||m.texture){
   // Ask for the sharper texture only once a model is on screen and close enough to show it.
   if(m.detail&&close){m.seen=performance.now();if(!m.sharp&&!(m.detailAt>m.seen)){m.sharp=true;detailQueue.push(m)}}
+  if(m.missed){m.missed=false;m.grown=settled&&!still()?performance.now():null}
   return true
  }
  // Skipped scenery stays out of the picture until a quiet retry brings it back.
@@ -3675,8 +3701,45 @@ function readyModel(m,close=true){
  if(titleSettled&&titleOn()){m.early=true;return false}
  // Scenery seen across the sky on another island appears when it arrives. It never pauses the game.
  if(playing&&exploring&&packRegions.includes(packArea(m))&&packArea(m)!==packRegions[district(team[0].x,team[0].z)]){m.early=true;return false}
- pendingModels.add(m);
+ m.missed=true;
+ // Only a new place, a fighter or the player's own trainer is worth waiting for.
+ // Everything else joins the scene when it arrives, and play goes on.
+ if(settled&&!mustHave(m))m.early=true;
+ else pendingModels.add(m);
  return false
+}
+// A place is settled once it has been drawn complete. Another mode or a jump across the map starts over.
+let settled=false,placeKey='',curtainAt=0,bootLit=0;
+function mustHave(m){
+ return !m.pack||playing&&!!team?.some(p=>data[p.id]===m)||!!trainer&&m===studioAssets[trainer+'Stride']&&exploring||lab.active&&packArea(m)==='workshop'
+}
+function newPlace(){
+ const key=[!!lab.active,!!trialState,playing,exploring,boss,!!ending,!titleSettled&&titleOn()].join();
+ if(key!==placeKey){placeKey=key;settled=false}
+}
+const bootTips=['Walk up to a friend and press E to say hello.','Hold Shift to run. Tap it to dodge.','Press Space twice for a double jump.','Your Pal follows you everywhere. Look back and see.','Spend Coins on hats at the Sunspire Market.','Press Q to see who needs help next.','Guard with L, then strike back with J.','Light all four beacons to wake the islands.'];
+let bootTip=0;
+function lightBeacons(part){
+ const n=Math.min(4,Math.floor(part*4+.001));
+ if(n>bootLit){bootLit=n;$('bootMeter').setAttribute?.('data-lit',String(n))}
+}
+function closeCurtain(){
+ const boot=$('boot');
+ $('bootMeter').hidden=$('bootTip').hidden=false;setLabel('bootStage','');
+ if(!boot.hidden)return;
+ bootTip=(bootTip+1)%bootTips.length;setLabel('bootTip',bootTips[bootTip]);
+ bootLit=0;$('bootMeter').setAttribute?.('data-lit','0');
+ boot.className='brief';boot.hidden=false;curtainAt=performance.now()
+}
+function openCurtain(){
+ if(!$('boot').hidden&&!halted){lightBeacons(1);$('boot').hidden=true}
+}
+// Scenery that turns up late grows into place instead of blinking on.
+function arriving(m){
+ if(m.grown==null)return 1;
+ const f=(performance.now()-m.grown)/500;
+ if(f>=1||f<0){m.grown=null;return 1}
+ return .15+.85*(1-(1-f)**3)
 }
 const packWaits=[500,1500,4000];
 async function fetchModel(id,m){
@@ -3699,7 +3762,7 @@ function loadModel(entry){
 }
 // People to play as, Pals and lesson pieces are needed. The rest can be skipped.
 const packArea=m=>m.pack?.split('/')[1],neededModel=m=>!m.pack||['trainers','pals','workshop'].includes(packArea(m));
-let skipNote=false,aheadBusy=false,aheadDone=true,aheadAt=0;
+let skipNote=false,aheadBusy=0,aheadDone=true,aheadAt=0;
 function skipModel([id,m],error){
  console.warn('Skipping scenery',id,error);
  m.missing=true;m.tryAt=performance.now()+30000;skipNote=true
@@ -3708,8 +3771,10 @@ function skipModel([id,m],error){
 // island, then the sharper textures, then the rest.
 const packRegions=['bloomfall','sunspire','emberwatch','astral','frostveil'];
 function nextAhead(){
- const now=performance.now(),waiting=bundle.filter(([,m])=>m.pack&&!m.texture&&!(m.tryAt>now));
- const early=waiting.find(([id,m])=>m.early||m.missing||trainer&&(id===trainer||id===trainer+'Stride'));
+ const now=performance.now(),waiting=bundle.filter(([,m])=>m.pack&&!m.texture&&!m.loading&&!(m.tryAt>now));
+ const seen=waiting.find(([,m])=>m.missed);
+ if(seen)return seen;
+ const early=waiting.find(([id,m])=>m.early||m.missing||trainer&&(id===trainer||id===trainer+'Stride')||trainer&&id===savedPal()||!$('trainers').hidden&&id===previewTrainer+'Stride');
  if(early||!playing&&!lab.active)return early;
  const areas=[packRegions[district(team[0].x,team[0].z)],packRegions[outer.find(i=>!lit(i))],'shared'];
  const near=waiting.find(([,m])=>areas.includes(packArea(m)));
@@ -3717,17 +3782,20 @@ function nextAhead(){
  return waiting.find(([,m])=>!['trainers','workshop'].includes(packArea(m)))
 }
 function loadAhead(){
- if(aheadBusy||loadingScene||performance.now()<aheadAt)return;
- const entry=nextAhead();
- aheadDone=!entry;
- if(!entry){aheadAt=performance.now()+1000;streamDetails();return}
- aheadBusy=true;
- loadModel(entry).catch(()=>{entry[1].tryAt=performance.now()+30000})
-  .finally(()=>{aheadBusy=false;aheadAt=performance.now()+120})
+ if(!streaming||loadingScene||performance.now()<aheadAt)return;
+ while(aheadBusy<4){
+  const entry=nextAhead();
+  aheadDone=!entry&&!aheadBusy;
+  if(!entry){if(!aheadBusy){aheadAt=performance.now()+400;streamDetails()}return}
+  aheadBusy++;aheadDone=false;
+  loadModel(entry).catch(()=>{entry[1].tryAt=performance.now()+30000}).finally(()=>{aheadBusy--})
+ }
 }
 function prepareScene(afterLoad){
  if(loadingScene)return;
  if(!pendingModels.size){
+  // The picture stays up until a whole scene has been drawn behind it.
+  settled=true;openCurtain();
   if(!streaming)return;
   if(playing||trialState||lab.active)detailEnabled=true;
   if(skipNote&&playing&&!paused){skipNote=false;say('Some scenery could not load. You can keep playing while the game tries again.',6)}
@@ -3737,37 +3805,41 @@ function prepareScene(afterLoad){
  loadingScene=true;
  const entries=bundle.filter(([,m])=>pendingModels.has(m));
  pendingModels.clear();
- $('boot').hidden=false;
- prepareGame(entries).then(()=>{
+ closeCurtain();
+ prepareGame(entries).then(async()=>{
+  // Once it is up it stays for a moment, so it never just blinks.
+  const rest=curtainAt+500-performance.now();
+  if(rest>0&&!titleOn())await new Promise(r=>setTimeout(r,rest));
   loadingScene=false;
-  $('boot').hidden=true;
   last=performance.now();afterLoad?.()
  }).catch(e=>{
   loadFailure(e);
   // Ask for the missing models again without losing the battle or the page.
   $('bootRetry').onclick=()=>{
-   $('bootRetry').hidden=true;$('bootMeter').hidden=false;
+   $('bootRetry').hidden=true;closeCurtain();
    for(const [,m] of entries)if(!m.texture&&!m.missing)pendingModels.add(m);
    loadingScene=false;
    if(pendingModels.size)prepareScene(afterLoad);
-   else{$('boot').hidden=true;last=performance.now();afterLoad?.()}
+   else{openCurtain();last=performance.now();afterLoad?.()}
   }
  })
 }
 async function prepareGame(entries){
- const meter=$('bootMeter');
- setLabel('bootStage','Preparing models…');
- meter.max=entries.length;meter.value=0;
- let next=0;
+ const from=bootLit/4,to=playing||titleSettled?1:Math.min(1,from+.5+.25*(from>0));
+ const begun=performance.now();let next=0,done=0;
  // Limit simultaneous image decodes and yield between batches on slow GPUs.
  async function worker(){
   while(next<entries.length){
    const entry=entries[next++];
-   try{await loadModel(entry)}
+   // Scenery gets four seconds. After that the game goes on and the rest joins when it arrives.
+   try{
+    const get=loadModel(entry);
+    if(neededModel(entry[1])||entry[1].preload)await get;
+    else if(await Promise.race([get,new Promise(r=>setTimeout(r,Math.max(0,begun+4000-performance.now()),'late'))])==='late')settled=true
+   }
    catch(e){if(neededModel(entry[1]))throw e;skipModel(entry,e)}
-   meter.value++;
-   setLabel('bootStage','Preparing models · '+meter.value+' / '+entries.length);
-   if(meter.value%8===0&&globalThis.setTimeout)await new Promise(resolve=>setTimeout(resolve,0))
+   lightBeacons(from+(to-from)*++done/entries.length);
+   if(done%8===0&&globalThis.setTimeout)await new Promise(resolve=>setTimeout(resolve,0))
   }
  }
  await Promise.all(Array.from({length:4},worker))
@@ -3775,12 +3847,11 @@ async function prepareGame(entries){
 const streaming=bundle.some(([,m])=>m.pack);
 for(const [,m] of bundle)setBounds(m);
 prepareGame(bundle.filter(([,m])=>!m.pack||m.preload)).then(()=>{
- $('boot').hidden=true;
  $('confirmTrainer').disabled=false;reset(false);tour.disabled=start.disabled=false;tour.onclick=startJourney;pick.onchange=refreshPal;start.onclick=()=>{if(boss)beginBoss(boss);else if(!playing||exploring)enterArena();else reset(false);start.blur()};requestAnimationFrame(frame)
 }).catch(loadFailure)
 function loadFailure(e){
- $('boot').hidden=false;$('bootMeter').hidden=true;
- setLabel('bootStage','Couldn’t prepare the game. Check your connection and retry.');
+ $('boot').hidden=false;$('bootMeter').hidden=$('bootTip').hidden=true;
+ setLabel('bootStage','The download stopped. Check your connection, then try again.');
  $('bootRetry').hidden=false;console.error(e)
 }
 </script>

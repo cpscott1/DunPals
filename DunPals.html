@@ -1673,15 +1673,29 @@ function easeClimate(t,zone){
  }
  return {...(drift.fog===goal.fog?goal:climate(t,zone,drift.fog)),weather:drift.kind||(kind?2:goal.weather),fall:drift.fall}
 }
+// Stars sit at fixed random spots. Each new one takes the emptiest of four, so none line up or clump.
+const skyDots=(()=>{
+ let seed=20261;const roll=()=>(seed=seed*16807%2147483647)/2147483647,dots=[];
+ while(dots.length<106){
+  let best=null,room=-1;
+  for(let k=0;k<4;k++){
+   const x=roll(),y=roll()*.59,near=dots.reduce((m,d)=>{const gap=Math.abs(d.x-x);return Math.min(m,Math.hypot(Math.min(gap,1-gap)*1.6,d.y-y))},9);
+   if(near>room){room=near;best={x,y}}
+  }
+  best.size=1.4+1.6*roll()**2.5;best.glow=.5+.33*roll();best.beat=roll()*6.28;best.rate=.7+1.1*roll();dots.push(best)
+ }
+ return dots
+})();
 function drawSky(e){
  const skyColor=c=>'rgb('+c.join(',')+')',mist=bg.createLinearGradient(0,0,0,height);
  mist.addColorStop(0,skyColor(e.top));mist.addColorStop(.55,skyColor(e.horizon));mist.addColorStop(1,skyColor(e.base));bg.fillStyle=mist;bg.fillRect(0,0,width,height);
  bg.save();
  if(e.day<.98){
   bg.fillStyle='#fffbe1';
-  for(let i=0;i<(env.low?26:106);i++){
-   bg.globalAlpha=(1-e.day)*(1-e.fog)*(.69+.27*S(i+clock*1.4));
-   bg.fillRect(((width*10+i*271+cam.angle*width/tau)%width+width)%width,(i*193)%(height*.59),i%3?1.5:2.4,2)
+  const span=width+8,turn=cam.angle*width/tau;
+  for(const d of env.low?skyDots.slice(0,26):skyDots){
+   bg.globalAlpha=(1-e.day)*(1-e.fog)*(d.glow+(still()?0:.17*S(d.beat+clock*d.rate)));
+   bg.fillRect(((d.x*span+turn)%span+span)%span-4,d.y*height,d.size,d.size)
   }
  }
  bg.globalAlpha=1-.83*e.fog;

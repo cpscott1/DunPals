@@ -582,7 +582,13 @@ Cam asked for a character who loads the Courier and a building that explains the
 
 - **Why:** While filming the Adventure trailer, the new stone paths showed a scratchy striped pattern after dark. The night glow stopped partway through the height of the stones, so some spots lit up and others did not.
 - **Change:** The glow in `game.html` now covers the whole top of each stone, and the joints below stay darker.
-- **Evidence:** Pictures at dusk and at night. 41 of 41 and `production.py` passed. The live game does not have this fix yet. Not tested on a real Chromebook.
+- **Evidence:** Pictures at dusk and at night. 41 of 41 and `production.py` passed. Went live on December 27. Not tested on a real Chromebook.
+
+### 2026-12-27 Stars scattered
+
+- **Why:** In a narrow window the night stars lined up in dotted rows.
+- **Change:** `skyDots` in `game.html` holds 106 fixed random spots that scale with the window, with varied size and brightness. They no longer twinkle when reduced motion is on.
+- **Evidence:** Before and after pictures at a narrow and a Chromebook size. 41 of 41 and `production.py` passed. Not tested on a real Chromebook.
 
 ### New entry template
 

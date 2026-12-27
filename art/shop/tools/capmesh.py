@@ -24,6 +24,13 @@ class B:
         v=np.vstack(s.v);uv=np.vstack(s.uv);f=np.vstack(s.f);n=np.zeros_like(v);fn=np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,2]]-v[f[:,0]])
         for k in range(3):np.add.at(n,f[:,k],fn)
         # weld normals across duplicate points inside one grid seam
+        k=0
+        for g in s.v:
+            m=len(g)
+            for c in(73,97,209):
+                if m%c==0 and np.allclose(g[0],g[c-1],atol=1e-6):
+                    a=np.arange(k,k+m,c);z=n[a]+n[a+c-1];n[a]=z;n[a+c-1]=z;break
+            k+=m
         n/=np.linalg.norm(n,axis=1,keepdims=True)+1e-9;return v,n,uv,f
 def crown(th,t,off=0,rz=1.06):
     r,y=prof(t);return np.stack([np.sin(th)*(r+off),y+off*np.sin(t*pi/2),np.cos(th)*(r+off)*rz],-1)
@@ -59,7 +66,40 @@ def hairtile(im):
     rng=np.random.default_rng(8);a=np.array(im);w=1024-784
     st=np.convolve(rng.normal(0,1,w+8),np.ones(5)/5,'same')[:w]
     for y0,y1,c in ((800,930,(48,31,27)),(930,1024,(226,98,84))):a[y0:y1,784:]=np.clip(np.array(c)*(1+.30*st[None,:,None]),0,255)
+    a[150:250,784:]=np.clip(np.array((56,36,46))*(1+.30*st[None,:,None]),0,255)          # Hana
+    a[548:652,784:]=np.clip(np.array((25,28,38))*(1+.34*st[None,:,None]),0,255)
+    import cv2;g=cv2.GaussianBlur(rng.normal(0,1,(100,w)).astype(np.float32),(0,0),1.1);g/=g.std();a[350:450,784:]=np.clip(np.array((40,25,21))*(1+.22*g[...,None]),0,255)   # Kai's short back and sides
     return Image.fromarray(a)
+def nape():
+    """Sora's own hair at the back. His knit hat was all there was up there, so under a new hat he needs real hair:
+    overlapping pointed locks from the band down to the ones he already has at his neck"""
+    rng=np.random.default_rng(21);b=B();deg=np.radians;uv0=lambda u,v:np.stack([(792+224*u)/1024,(556+88*v)/1024],-1)
+    cols=37;rows=9;a=np.linspace(deg(97),deg(263),cols);P=[]
+    for y in np.linspace(.16,-.66,rows):
+        q=np.clip((.16-y)/.82,0,1);e=np.sin((a-a[0])/(a[-1]-a[0])*pi)**.4;rad=.80+.075*np.clip(q*2.2,0,1)-.13*q**2.2+.008*np.sin(a*41);P.append(np.stack([np.sin(a)*rad,.16-(.16-y)*(.50+.50*e),np.cos(a)*rad*1.06],-1))
+    P=np.array(P);U=uv0(*np.meshgrid(np.linspace(0,1,cols),np.linspace(0,1,rows)));b.grid(P,U,flip=True);b.grid(P*[.98,1,.98],U)
+    for tier,(N,y0,L0,r0) in enumerate(((13,-.02,.80,.865),(14,.10,.72,.895),(11,.17,.50,.915))):
+        for i in range(N):
+            g=(i+.5)/N;th=deg(99+162*g)+rng.normal(0,.03);mid=np.sin(g*pi)**.5;L=L0*(.52+.48*mid)*(1+rng.uniform(-.14,.14));sw=rng.uniform(-.16,.16)+(.10 if g<.5 else -.10)*(1-mid);t=np.linspace(0,1,8)
+            ang=th+sw*t**1.6;y=y0-L*t;rr=r0+.030*np.sin(np.minimum(t*1.5,1)*pi)-(.10 if tier<2 else .05)*np.clip(-y/.7,0,1)**1.6+.055*t**4;k=np.clip((-y-.09)/.24,0,1);k=k*k*(3-2*k);rr=np.minimum(rr,.785+.02*tier)*(1-k)+rr*k
+            C=np.stack([np.sin(ang)*rr,y,np.cos(ang)*rr*1.06],-1);T=np.gradient(C,axis=0);T/=np.linalg.norm(T,axis=1,keepdims=True);O=np.stack([np.sin(ang),0*ang,np.cos(ang)],-1);S=np.cross(O,T);S/=np.linalg.norm(S,axis=1,keepdims=True)
+            w=(.155+.03*rng.random())*np.minimum(1,.75+t)*(1-t**2.6)+.003;h=(.012+.028*k)*np.minimum(1,.4+2*t)*(1-t**3)+.002
+            x=np.linspace(-1,1,6);ring=np.stack([C+S*(w*k)[:,None]+O*(h*(1-k*k))[:,None] for k in x],1);v0=rng.random()*.6;U=uv0(np.broadcast_to((x*.5+.5)*.34+v0,(8,6)),np.broadcast_to(t[:,None],(8,6)));b.grid(ring,U,flip=True);b.grid(ring-O[:,None]*.004,U)
+    v,n,uv,f=b.done();o=v*[1,0,1];o/=np.linalg.norm(o,axis=1,keepdims=True)+1e-9
+    # locks catch the light like the rest of his hair: mostly outward
+    n=np.where((n*o).sum(1,keepdims=True)<0,-n,n);n=n*.6+o*.6+[0,.12,0];n/=np.linalg.norm(n,axis=1,keepdims=True);return v,n,uv,f
+def bob():
+    """Hana's hair at the back, from the band down into the ends she already has (it is flat and torn under her own hat)"""
+    rng=np.random.default_rng(33);b=B();deg=np.radians;uv0=lambda u,v:np.stack([(792+224*u)/1024,(158+84*v)/1024],-1)
+    py=[-1.3,-1.1,-.95,-.86,-.74,-.62,-.50,-.38,-.26,-.14,-.02,.1];pr=[.80,.84,.95,1.05,1.17,1.21,1.205,1.18,1.135,1.05,.93,.82];pro=lambda y:np.interp(y,py,pr)
+    for tier,(N,y0,L0,lift) in enumerate(((15,-.0,1.00,-.012),(15,.06,.92,.010),(12,.10,.74,.028))):
+        for i in range(N):
+            g=(i+.5)/N;th=deg(112+136*g)+rng.normal(0,.025);mid=np.sin(g*pi)**.35;L=L0*(.80+.20*mid)*(1+rng.uniform(-.09,.09));sw=rng.uniform(-.10,.10);t=np.linspace(0,1,10)
+            ang=th+sw*t**1.6;y=y0-L*t;edge=1-.05*(1-mid);k=np.clip((-y-.02)/.22,0,1);k=k*k*(3-2*k);rr=(pro(y)+lift)*edge;rr=np.minimum(rr,.80)*(1-k)+rr*k;rr=rr-.10*np.clip((t-.78)/.22,0,1)**1.5
+            C=np.stack([np.sin(ang)*rr,y,np.cos(ang)*rr*1.06],-1);T=np.gradient(C,axis=0);T/=np.linalg.norm(T,axis=1,keepdims=True);O=np.stack([np.sin(ang),0*ang,np.cos(ang)],-1);S=np.cross(O,T);S/=np.linalg.norm(S,axis=1,keepdims=True)
+            w=(.185+.03*rng.random())*np.minimum(1,.7+t)*(1-t**4.5)+.004;h=(.010+.034*k)*(1-t**3)+.002
+            x=np.linspace(-1,1,6);rg=np.stack([C+S*(w*q)[:,None]+O*(h*(1-q*q))[:,None] for q in x],1);v0=rng.random()*.6;U=uv0(np.broadcast_to((x*.5+.5)*.34+v0,(10,6)),np.broadcast_to(t[:,None],(10,6)));b.grid(rg,U,flip=True);b.grid(rg-O[:,None]*.004,U)
+    v,n,uv,f=b.done();o=v*[1,0,1];o/=np.linalg.norm(o,axis=1,keepdims=True)+1e-9;n=np.where((n*o).sum(1,keepdims=True)<0,-n,n);n=n*.6+o*.6+[0,.12,0];n/=np.linalg.norm(n,axis=1,keepdims=True);return v,n,uv,f
 def lowtail(k=1.0):
     rng=np.random.default_rng(12);b=B();S=34
     for i in range(S):
@@ -84,7 +124,7 @@ def lowtail(k=1.0):
     v,n,uv,f=b.done()
     # face every strand outwards
     return v/k,n,uv,f
-FL=lambda k:np.array([(768+136)/1024,(k*200+100)/1024])
+FL=lambda k:np.array([(768+136)/1024,(k*200+100)/1024]) if k<5 else np.array([300/1024,960/1024])
 def cap_on(x,y,off):   # flat drawing -> crown surface
     t=np.clip(np.arcsin(np.clip(y/HGT,0,1)**(1/.97))/(pi/2),0,.97);r,_=prof(t);return crown(np.arcsin(np.clip(x/r,-.95,.95)),t,off)
 def sun(b,on):
@@ -103,7 +143,7 @@ def sun(b,on):
         pts=[(r0,-w*.75),(r0+(L-r0)*.45,-w),(L,0),(r0+(L-r0)*.45,w),(r0,w*.75)];oy=.012 if i in (0,12) else 0
         slab([(x*c-y*sn,y0+oy+x*sn+y*c) for x,y in pts],.036,3,.008)
 
-def ring(b,rows,uvf,n=96,flip=False,rz=1.06):
+def ring(b,rows,uvf,n=96,seam=None,flip=False,rz=1.06):
     """surface of revolution. rows: (radius, height, radius wobble fn of angle)"""
     th=np.linspace(-pi,pi,n+1);P=np.array([np.stack([np.sin(th)*(r+(w(th) if w else 0)),np.full(n+1,y),np.cos(th)*(r+(w(th) if w else 0))*rz],-1) for r,y,w in rows])
     U=np.array([[uvf(i/(len(rows)-1),.004+.990*(q/(2*pi)+.5)) for q in th] for i in range(len(rows))]);b.grid(P,U,flip=flip)
@@ -130,14 +170,14 @@ def beanie():
 BW=.33;BD=.36
 def bucket():
     b=B();dy=.17
-    side=[(1.0-.17*q**1.15,dy+.70*q,None) for q in np.linspace(0,1,7)]
-    ring(b,side,lambda v,u:(u*.75,(1-v)*.5))
-    top=[(.83,.70+dy,None),(.81,.735+dy,None),(.74,.76+dy,None),(.5,.785+dy,None),(.25,.795+dy,None),(.001,.798+dy,None)];ring(b,top,lambda v,u:(u*.75,.98-.06*v))
+    side=[(1.0-.17*q**1.15,dy+.70*q,None) for q in np.linspace(0,1,6)]
+    ring(b,side,lambda v,u:(u*.75,(1-v)*.5),n=72)
+    top=[(.83,.70+dy,None),(.81,.735+dy,None),(.74,.76+dy,None),(.45,.787+dy,None),(.001,.798+dy,None)];ring(b,top,lambda v,u:FL(5),n=72)
     wav=lambda th:.010*np.cos(3*th)
-    br=[(1.0+BW*s,dy+.02-BD*s**.92,wav) for s in np.linspace(0,1,11)]
-    ring(b,br,lambda v,u:(u*.75,.52+.44*v),flip=True);ring(b,[(r-.012,y-.03,w) for r,y,w in br],lambda v,u:FL(2))
-    th=np.linspace(0,2*pi,97);b.tube(np.stack([np.sin(th)*(1+BW+wav(th)),np.full(97,dy+.012-BD),np.cos(th)*(1+BW+wav(th))*1.06],-1),.028,FL(0));b.tube(np.stack([np.sin(th)*.835,np.full(97,.70+dy),np.cos(th)*.835*1.06],-1),.014,FL(2))
-    ring(b,[(.99,dy,None),(.93,dy+.1,None)],lambda v,u:FL(2),flip=True)
+    br=[(1.0+BW*s,dy+.02-BD*s**.92,wav) for s in np.linspace(0,1,8)]
+    ring(b,br,lambda v,u:(u*.75,.52+.44*v),flip=True,n=72);ring(b,[(r-.012,y-.03,w) for r,y,w in br[::2]+br[-1:]],lambda v,u:FL(2),n=72)
+    th=np.linspace(0,2*pi,73);b.tube(np.stack([np.sin(th)*(1+BW+wav(th)),np.full(73,dy+.012-BD),np.cos(th)*(1+BW+wav(th))*1.06],-1),.028,FL(0),n=6);b.tube(np.stack([np.sin(th)*.835,np.full(73,.70+dy),np.cos(th)*.835*1.06],-1),.014,FL(2),n=5)
+    ring(b,[(.99,dy,None),(.93,dy+.1,None)],lambda v,u:FL(2),flip=True,n=72)
     def on(x,y,off):
         y=(y-.21)*.78+.14;x=x*.85;r=1.0-.17*(np.clip(y,0,.7)/.7)**1.15;th=np.arcsin(np.clip(x/r,-.95,.95));return np.stack([np.sin(th)*(r+off),y+dy+0*x,np.cos(th)*(r+off)*1.06],-1)
     sun(b,on);return b.done()

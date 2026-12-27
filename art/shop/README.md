@@ -15,3 +15,5 @@ Design A from Cam's shop reference picture (December 26, 2026).
 **If a trainer model changes**, its hats must be fitted again: `hats.json` lists that trainer's points by position. `build.py` and `verify-shop.cjs` stop with "Refit hats" when the counts differ.
 
 Hana's walking model (`art/strides/hana-stride.glb`) also has a repaired face surface, cleaned paint and a rebuilt hat compass. Her untouched source is still `art/strides/hana-source.glb`.
+
+The other walking models had stray paint tidied with `tools/clean.py` and saved with `tools/ship_paint.py`. Their shape, bones and motion are the same as before. `hats.json` also carries hair for the back of the head where a trainer's own headwear used to be: Maya's low ponytail, Sora's and Hana's locks, and Kai's short back.

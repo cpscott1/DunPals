@@ -485,6 +485,15 @@ Cam asked for a character who loads the Courier and a building that explains the
 - **Evidence:** All 18 trainer and hat pairs viewed walking and running. Bought, worn, saved and reloaded in the web version with real clicks.
 - **Open issue or idea:** Not tested on a real Chromebook or tablet yet. Designs B and C could become later shops. The most coins one adventure can earn is 630, and all three hats cost 240.
 
+### 2026-12-26 Trainer and hat audit, every angle
+
+- **Branch:** `feature/sunspire-shop`. Not on `main` and not live until Cam says so.
+- **Change:** All six trainers were checked close up from eight sides and from above, with no hat and with each hat. Repairs: Kai has a clean short-hair back, tucked curls and tidy cap colors. Sora and Hana have real hair at the back under hats. Maya's face is no longer repainted under hats. Leo, Maya, Sora and Zuri lost stray paint marks. The bucket hat is a clean shape with no scratch line.
+- **Art rule kept:** Faces, eyes, freckles, clothes and hair design are unchanged. Only stray paint moved back to the right color. Shapes, bones and walking motion of the five models are untouched.
+- **Code:** `art/shop/hats.json` and the paint inside five walking models. Scripts in `art/shop/tools/` (`clean.py`, `ship_paint.py`, `kaiback.py`, `capmesh.py`, `fit3.py`).
+- **Evidence:** 24 looks viewed all the way around, plus walking and running.
+- **Open issue or idea:** Not tested on a real Chromebook or tablet yet.
+
 ### New entry template
 
 - **Date / build:**

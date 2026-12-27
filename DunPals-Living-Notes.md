@@ -506,6 +506,15 @@ Cam asked for a character who loads the Courier and a building that explains the
 - **Evidence:** 90 pose pictures, every speaker from six sides, wide, tablet and phone sizes, and real key presses.
 - **Open issue or idea:** Not tested on a real Chromebook or tablet. Pals bounce and nod but have no moving mouths.
 
+### 2026-12-26 Trainers, three pairs of glasses, and Otto's chin
+
+- The six trainers now carry the same sharp face picture as the people who talk. art/shop/hats.json was renumbered to match, and shop.js keeps the wider picture shape when a hat is worn.
+- Leo, Nick and the Astronomer have rebuilt glasses. Nick's old frame is pressed flat under his skin.
+- Otto: smooth chin, clean scarf edge, a small resting smile below the moustache, and the talking mouth leaves grey whisker alone.
+- Maya's redrawn grin keeps her own nose, lips and chin in profile.
+- Opening download estimate 19.81 MB of the 20 MB limit. Not tested on a real Chromebook.
+- Waiting for Cam's OK on the pictures before the private play link changes.
+
 ### 2026-12-26 Sharp faces for the ten talking characters
 
 - **Why:** Cam said the faces looked rough up close, and that Mr. Cam's glasses and logo, Holly's headphones and the apprentice's gear needed work.

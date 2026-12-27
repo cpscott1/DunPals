@@ -1,14 +1,21 @@
 from flat import *
+import sys
 from scipy.sparse import coo_matrix,csr_matrix
 from scipy.sparse.linalg import spsolve
-AREA.pop('Noelle')
+AREA.pop('Noelle');AREA['mayaStride']=(.7425,.0375,.0215)
 def basis(x,y,cy):u=x/.04;v=(y-cy)/.03;return np.stack([np.ones_like(u),u*u,v,v*v,u*u*v,u**4*.5],-1)
 def flatten(n,t):
     p=t['n'].copy();r=rr(n,p);wh=whisk(n,t);cy=AREA[n][0];N=N0(t).copy()
     ring=~wh&(p[:,2]>.045)&(r>.93)&(r<1.7)&(N[:,2]>.35)&(p[:,1]<cy+.0235);q=np.unique(np.round(p[ring],4),axis=0);A=basis(q[:,0],q[:,1],cy);w=np.ones(len(q))
     for _ in range(15):
         c=np.linalg.lstsq(np.vstack([A*w[:,None],np.diag([0,0,0,.05,.3,.3])]),np.concatenate([q[:,2]*w,np.zeros(6)]),rcond=None)[0];e=abs(A@c-q[:,2]);w=1/(1+(e/.003)**2)
-    f=lambda g:basis(g[:,0],g[:,1],cy)@c;sel=~wh&(r<1.28)&(p[:,2]>.03);s=f(p[sel]);w=1-smooth(.95,1.27,r[sel]);d=p[sel,2]-s
+    f=lambda g:basis(g[:,0],g[:,1],cy)@c
+    if n=='mayaStride':
+        # keep her lips and chin standing forward, so she has a real profile from the side
+        f0=f;f=lambda g:f0(g)+(.0105*np.exp(-((g[:,1]-.7275)/.016)**2)+.0045*np.exp(-((g[:,1]-.753)/.008)**2))*np.exp(-(g[:,0]/.027)**2)
+    sel=~wh&(r<1.28)&(p[:,2]>.03);s=f(p[sel]);w=1-smooth(.95,1.27,r[sel])
+    if n=='mayaStride':w=w*(1-smooth(.7575,.7620,p[sel,1])) # the nose stays as it was
+    d=p[sel,2]-s
     print(n,len(q),'fit err',np.median(e).round(4),'coef',c.round(4),'moved',sel.sum(),'d',d.min().round(3),d.max().round(3));z=s+.03*d;p[sel,2]=p[sel,2]*(1-w)+z*w
     e=.001;g=p[sel];ex,ey=np.array([e,0,0]),np.array([0,e,0]);m=np.stack([-(f(g+ex)-f(g-ex))/(2*e),-(f(g+ey)-f(g-ey))/(2*e),np.ones(len(g))],1);m/=np.linalg.norm(m,axis=1,keepdims=True)
     k=N[sel]*(1-w[:,None])+m*w[:,None];N[sel]=k/np.linalg.norm(k,axis=1,keepdims=True);return p,N,sel
@@ -20,7 +27,9 @@ def membrane(O,hole):
         y,x=ys+dy,xs+dx;ok=(y>=0)&(x>=0)&(y<H)&(x<W);i=np.where(ok)[0];y,x=y[ok],x[ok];dg[i]+=1;j=idx[y,x];a=j>=0;R+=list(i[a]);C+=list(j[a]);V+=[-1.]*a.sum();b[i[~a]]+=O[y[~a],x[~a]]
     A=csr_matrix((V+list(dg),(R+list(range(K)),C+list(range(K)))),shape=(K,K));out=O.copy();s=np.stack([spsolve(A,b[:,k]) for k in range(3)],1);out[ys,xs]=s;return out
 # resting smiles: half width, corner height, sag of the top edge, depth of the bottom, teeth height, lip colour, lip thickness (upper, lower)
-SMILE=dict(Holly=dict(w=.0335,y=.7345,sag=.0016,low=.0232,teeth=.0068,lip=(.93,.50,.45),up=.0011,lo=.0024,inn=(.43,.10,.12),tongue=(.90,.40,.38)),
+SMILE=dict(Otto=dict(w=.0168,y=.7480,sag=.0006,low=.0098,teeth=.0050,lip=(.79,.44,.34),up=.0010,lo=.0026,inn=(.45,.16,.14),tongue=(.75,.36,.32)),
+ mayaStride=dict(w=.0278,y=.7560,sag=.0052,low=.0172,teeth=.0066,lip=(.77,.36,.29),up=.0040,lo=.0082,inn=(.40,.12,.12),tongue=(.70,.30,.28)),
+ Holly=dict(w=.0335,y=.7345,sag=.0016,low=.0232,teeth=.0068,lip=(.93,.50,.45),up=.0011,lo=.0024,inn=(.43,.10,.12),tongue=(.90,.40,.38)),
  Nick=dict(w=.0350,y=.7862,sag=.0050,low=.0165,teeth=.0066,lip=(.56,.24,.17),up=.0026,lo=.0050,inn=(.30,.08,.07),tongue=(.62,.24,.21)))
 def smile(n,x,y,c,aa=.00022):
     s=SMILE[n];u=x/s['w'];a=np.sqrt(np.clip(1-u*u,0,1));top=s['y']-s['sag']*(1-u*u);bot=s['y']-s['low']*(1-abs(u)**2.3)**.92 if 0 else s['y']-s['low']*np.clip(1-abs(u)**2.4,0,1)**.85
@@ -54,6 +63,6 @@ def repaint(n,t,p,N,im):
     out=im/255.*(1-Hm[...,None])+A*Hm[...,None];return (out.clip(0,1)*255+.5).astype(np.uint8),base,hole
 if __name__=='__main__':
     R=[]
-    for n in AREA:
-        t=mesh(n);p,N,sel=flatten(n,t);d,Bb,pp,imd,pic=glb(n);t['im']=pic;im,base,hole=repaint(n,t,p,N,pic);np.savez(f'faces/{n}_mesh.npz',p=p,N=N,im=im);np.savez(f'faces/{n}_skin.npz',base=base,hole=hole,B=np.array((-WW/2,WW/2,AREA[n][0]-.05,AREA[n][0]+.05)));R+=[show(t,p,N,im,AREA[n][0])]
+    for n in sys.argv[1:] or AREA:
+        t=mesh(n);p,N,sel=flatten(n,t);pic=t['im'] if n.endswith('Stride') else glb(n)[4];t['im']=pic;im,base,hole=repaint(n,t,p,N,pic);np.savez(f'faces/{n}_mesh.npz',p=p,N=N,im=im);np.savez(f'faces/{n}_skin.npz',base=base,hole=hole,B=np.array((-WW/2,WW/2,AREA[n][0]-.05,AREA[n][0]+.05)));R+=[show(t,p,N,im,AREA[n][0])]
     cv2.imwrite('flat.jpg',np.vstack(R)[...,::-1])

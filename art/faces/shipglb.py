@@ -23,6 +23,8 @@ def likebuild(n):
     def view(i):v=doc['bufferViews'][i];s=end+8+v.get('byteOffset',0);return raw[s:s+v['byteLength']]
     pr=doc['meshes'][0]['primitives'][0];at=pr['attributes'];E=lambda x:base64.b64encode(x).decode();pos,nor,uv,ix=[doc['accessors'][i] for i in(at['POSITION'],at['NORMAL'],at['TEXCOORD_0'],pr['indices'])];img=doc['images'][0]
     a=dict(mesh=[E(view(q['bufferView'])) for q in(pos,nor,uv,ix)],lo=pos['min'],hi=pos['max'],tex='data:'+img['mimeType']+';base64,'+E(view(img['bufferView'])));a.update(doc['extras']);print(' skin',check_skin(n,doc,at,view));a['rig']=[E(view(doc['accessors'][at[k]]['bufferView'])) for k in('JOINTS_0','WEIGHTS_0')]
+    if n.endswith('Stride'):
+        from stride_clips import extract;a['clips']=extract(doc,view)
     if n=='mentor':fit_mentor(a)
     elif a.get('armRest'):fit_resident(n,a)
     return a
@@ -35,4 +37,4 @@ if __name__=='__main__':
             if o.get('indexBytes',4)!=t.get('indexBytes',4):print('index differs',o.get('indexBytes'))
             json.dump(t,open(p,'w'),separators=(',',':'));continue
         glbout(n);a=likebuild(n);t=A[n];f=lambda s,k:np.frombuffer(base64.b64decode(s),k);jj=[f(x['rig'][0],'u1').reshape(-1,4) for x in(a,t)];ww=[f(x['rig'][1],'<f4').reshape(-1,4) for x in(a,t)]
-        print('  same mesh',a['mesh'][:3]==t['mesh'][:3],'tex',a['tex']==t['tex'],'lohi',a['lo']==t['lo'] and a['hi']==t['hi'],'faces',(f(a['mesh'][3],'<u4')==f(t['mesh'][3],'<u2')).all(),'joints',(jj[0]==jj[1]).mean().round(5),'weights',np.abs(ww[0]-ww[1]).max().round(5))
+        print('  same mesh',a['mesh'][:3]==t['mesh'][:3],'tex',a['tex']==t['tex'],'lohi',a['lo']==t['lo'] and a['hi']==t['hi'],'faces',(f(a['mesh'][3],'<u4')==f(t['mesh'][3],'<u2')).all(),'joints',(jj[0]==jj[1]).mean().round(5),'weights',np.abs(ww[0]-ww[1]).max().round(5),'clips',a.get('clips')==t.get('clips'))

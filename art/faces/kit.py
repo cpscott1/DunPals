@@ -1,7 +1,7 @@
 """New parts built from scratch: Mr. Cam's glasses and Holly's headphone cups, rings and arms."""
 import numpy as np,cv2
 KS=384   # the parts share a small picture: colour strips, then a badge
-ROW=dict(black=0,wine=1,cushion=2,gold=3)
+ROW=dict(black=0,wine=1,cushion=2,gold=3,skin=4,tort=5,clear=6,silver=7)
 def kitpic():
     P=np.zeros((KS*2,KS*2,3),np.float32);x=np.linspace(0,1,KS*2)[None,:,None];mix=lambda stops:np.stack([np.interp(x[0,:,0],[s[0] for s in stops],[s[1][k] for s in stops]) for k in range(3)],-1)
     S=[mix([(0,(.030,.032,.042)),(.55,(.060,.064,.080)),(.80,(.100,.106,.128)),(.90,(.20,.21,.245)),(1,(.13,.137,.16))]),
@@ -9,7 +9,11 @@ def kitpic():
        mix([(0,(.25,.03,.065)),(.5,(.38,.05,.10)),(.85,(.50,.09,.145)),(1,(.55,.12,.175))]),
        mix([(0,(.46,.31,.12)),(.35,(.70,.51,.24)),(.60,(.86,.68,.37)),(.82,(.99,.90,.64)),(.9,(1,.95,.75)),(1,(.90,.74,.43))])]
     S.append(mix([(0,(.77,.515,.335)),(1,(.77,.515,.335))]))
-    for i,s in enumerate(S):P[i*48:(i+1)*48]=s[None]
+    S.append(mix([(0,(.62,.65,.67)),(.5,(.80,.83,.85)),(.85,(.97,.98,1.)),(1,(.90,.92,.94))]))   # clear glass edge
+    S.append(mix([(0,(.36,.37,.40)),(.5,(.66,.67,.70)),(.85,(.98,.98,1.)),(1,(.80,.81,.84))]))   # silver
+    for i,s in enumerate(S):P[(i if i<5 else i+1)*48:((i if i<5 else i+1)+1)*48]=s[None]
+    # tortoiseshell: warm amber clouds in dark brown
+    g=np.random.default_rng(11).random((48,KS*2)).astype(np.float32);g=cv2.GaussianBlur(np.tile(g,(3,3)),(0,0),sigmaX=20,sigmaY=7)[48:96,KS*2:KS*4];g=(g-g.mean())/g.std();a=np.clip((g-.25)/1.1,0,1)[...,None];d2=np.clip((-g-.1)/1.4,0,1)[...,None];P[240:288]=np.array([.215,.080,.040])*(1-.8*a)+np.array([.60,.27,.075])*.8*a-d2*np.array([.10,.045,.022])
     # badge: her sweater star on wine red
     n=2*KS;D=384;yy,xx=np.mgrid[:D,:D];X=(xx+.5)/D*2-1;Y=1-(yy+.5)/D*2;r=np.hypot(X,Y);st=lambda a,b,v:np.clip((v-a)/(b-a),0,1);c=np.array([.42,.055,.115])[None,None]*(1+.16*Y[...,None]-.10*r[...,None]);a=np.arctan2(X,Y)%(2*np.pi/5);a=np.minimum(a,2*np.pi/5-a);R=.66;ri=.36;A=np.pi/5
     # distance to a five point star edge
@@ -34,14 +38,16 @@ def grid_faces(a,b,wrapa,wrapb):
 def fix(v,n,f):
     """every triangle faces the way its normals point"""
     c=np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,2]]-v[f[:,0]]);bad=(c*n[f].sum(1)).sum(1)<0;f=f.copy();f[bad]=f[bad][:,::-1];keep=np.linalg.norm(c,axis=1)>1e-12;return f[keep]
+def tortuv(m,k):
+    i=np.arange(m)[:,None]/m*2;i=np.where(i<=1,i,2-i) if m>20 else np.arange(m)[:,None]/m*.55+.2;j=np.abs(np.arange(k)/k*2-1)[None];return np.stack([np.broadcast_to(.03+.94*i,(m,k)).ravel(),np.broadcast_to((5*24+4+16*j)/KS,(m,k)).ravel()],1)
 def tube(K,path,side,up,a,b,mat,wrap=False,k=10,e=3.2):
     """a rounded bar along a path. side and up are per point; a and b are the half sizes"""
     m=len(path);th=(np.arange(k)+.5)/k*2*np.pi;c,s=np.cos(th),np.sin(th);sc=lambda q:np.sign(q)*np.abs(q)**(2/e);a=np.broadcast_to(a,m);b=np.broadcast_to(b,m)
     v=path[:,None]+side[:,None]*(sc(c)[None,:,None]*a[:,None,None])+up[:,None]*(sc(s)[None,:,None]*b[:,None,None]);n=side[:,None]*(np.sign(c)*np.abs(c)**(2-2/e))[None,:,None]/a[:,None,None]+up[:,None]*(np.sign(s)*np.abs(s)**(2-2/e))[None,:,None]/b[:,None,None];n/=np.linalg.norm(n,axis=-1,keepdims=True)
-    v,n=v.reshape(-1,3),n.reshape(-1,3);f=fix(v,n,grid_faces(m,k,wrap,True));K.add(v,n,K.shade(n,mat),f)
+    v,n=v.reshape(-1,3),n.reshape(-1,3);f=fix(v,n,grid_faces(m,k,wrap,True));K.add(v,n,tortuv(m,k) if mat=='tort' else K.shade(n,mat),f)
     if not wrap:
         for i,d in((0,path[0]-path[1]),(m-1,path[-1]-path[-2])):
-            d=d/np.linalg.norm(d);r=np.vstack([path[i][None],v[i*k:(i+1)*k]]);N=np.tile(d,(k+1,1));F=np.array([(0,1+j,1+(j+1)%k) for j in range(k)]);K.add(r,N,K.shade(N,mat),fix(r,N,F))
+            d=d/np.linalg.norm(d);r=np.vstack([path[i][None],v[i*k:(i+1)*k]]);N=np.tile(d,(k+1,1));F=np.array([(0,1+j,1+(j+1)%k) for j in range(k)]);K.add(r,N,np.tile([.3,(5*24+12)/KS],(len(r),1)) if mat=='tort' else K.shade(N,mat),fix(r,N,F))
 def lathe(K,o,sx,prof,mat,k=32,sharp=.75):
     """spin a profile (x out from the head, radius) round the ear"""
     P=np.array(prof,float);th=np.arange(k+1)/k*2*np.pi
@@ -65,6 +71,24 @@ def glasses():
         p=np.array([[s*.0785,.8550,.0610],[s*.0855,.8556,.0565],[s*.0893,.8558,.0470],[s*.0922,.8555,.0300],[s*.0955,.8553,.0100],[s*.0985,.8548,-.0080],[s*.1012,.8535,-.0260],[s*.1030,.8475,-.0440]]);t=np.gradient(p,axis=0);t/=np.linalg.norm(t,axis=1,keepdims=True);up=np.tile([0,1.,0],(len(p),1));K.lines.append(np.stack([np.interp(np.linspace(0,7,40),range(8),p[:,i]) for i in range(3)],1));sd=np.cross(up,t);sd/=np.linalg.norm(sd,axis=1,keepdims=True);tube(K,p,sd,up,[.0034,.0036,.0034,.0031,.0031,.0031,.0031,.0028],[.0068,.0074,.0074,.0070,.0069,.0067,.0064,.0054],'black',k=8)
     x=np.linspace(-.0150,.0150,9);P=np.stack([x,.8515+.0042*np.cos(x/.0150*np.pi/2),np.full(9,.0672)+.0012*np.cos(x/.015*np.pi/2)],1);tube(K,P,np.tile([0,1.,0],(9,1)),np.tile([0,0,1.],(9,1)),.0036,.0050,'black',k=8);K.lines.append(P);return K
 CUP=(.7655,.0005)
+SPEC={
+ 'leoStride':dict(cx=.0425,cy=.7955,hw=.0338,hh=.0212,e=3.6,taper=.13,a=(.0032,.0044),b=.0046,z=(.0925,.8,.030),mat='tort',bridge=(.0118,.8085,.0035,.0040),arm=[(.0765,.8125,.0865),(.0800,.8128,.0835),(.0812,.8130,.0700),(.0818,.8130,.0500),(.0845,.8130,.0300),(.0915,.8125,.0100),(.0985,.8110,-.0080),(.1010,.8060,-.0220)],aw=.0028,ah=(.0066,.0056),rivet=(.0725,.8125)),
+ 'Nick':dict(cx=.0410,cy=.8440,hw=.0272,hh=.0268,e=2.0,taper=0,a=(.0017,.0017),b=.0020,z=(.1075,2.2,.020),fwd=.004,mat='gold',bridge=(.0150,.8490,.0045,.0017),arm=[(.0670,.8470,.1015),(.0715,.8472,.0995),(.0770,.8468,.0905),(.0825,.8455,.0700),(.0872,.8440,.0500),(.0915,.8425,.0300),(.0955,.8405,.0120),(.0985,.8380,-.0040)],aw=.0015,ah=(.0024,.0018),rivet=None),
+ 'Astronomer':dict(cx=.0405,cy=.8105,hw=.0308,hh=.0282,e=2.15,taper=0,a=(.0013,.0019),b=.0021,z=(.1100,.5,.030),mat='gold',low='clear',bridge=(.0112,.8160,.0040,.0018),arm=[(.0700,.8195,.1085),(.0755,.8200,.1070),(.0795,.8202,.0980),(.0825,.8205,.0750),(.0845,.8210,.0500),(.0862,.8215,.0300),(.0910,.8218,.0100),(.0960,.8200,-.0060)],aw=.0015,ah=(.0025,.0019),rivet=None)}
+def frames(n):
+    q=SPEC[n];K=Kit();K.lines=[];m=40;th=np.arange(m)/m*2*np.pi;z0,zk,zx=q['z'];Z=lambda x:z0-zk*np.maximum(np.abs(x)-zx,0)**2;e=2/q['e'];hh=q['hh']
+    for s in(-1,1):
+        c,w=np.cos(th),np.sin(th);x=q['hw']*np.sign(c)*np.abs(c)**e;y=hh*np.sign(w)*np.abs(w)**e;x=x*(1-q['taper']*np.clip(-y/hh,0,1)**1.4*np.where(x<0,1.5,1.));X=s*(q['cx']+x);P=np.stack([X,q['cy']+y,Z(X)-q['b']],1);K.lines.append(P)
+        def rim(P,sel,a,b,mat,wrap):
+            T=np.roll(P,-1,0)-np.roll(P,1,0);T/=np.linalg.norm(T,axis=1,keepdims=True);o=np.cross(T,[0,0,1.]);o/=np.linalg.norm(o,axis=1,keepdims=True);o*=np.sign((o*(P-P.mean(0))).sum(1))[:,None];f=np.cross(o,T);f*=np.sign(f[:,2])[:,None];tube(K,P[sel],o[sel],f[sel],a[sel],b,mat,wrap,k=10,e=2.4 if q['mat']=='gold' else 3.4)
+        up=.5+.5*np.clip(y/hh,-1,1);a=q['a'][0]+(q['a'][1]-q['a'][0])*up
+        if q.get('low'):
+            i0=[i for i in range(-3,m//2+4)];rim(P,np.array(i0)%m,a,q['b'],'gold',False);i1=[i for i in range(m//2+3,m-2)];rim(P,np.array(i1)%m,a*.80,q['b']*.72,q['low'],False)
+        else:rim(P,np.arange(m),a,q['b'],q['mat'],True)
+        p=np.array(q['arm'])*[s,1,1];K.lines.append(np.stack([np.interp(np.linspace(0,7,40),range(8),p[:,i]) for i in range(3)],1));t=np.gradient(p,axis=0);t/=np.linalg.norm(t,axis=1,keepdims=True);sd=np.cross(np.tile([0,1.,0],(8,1)),t);sd/=np.linalg.norm(sd,axis=1,keepdims=True);tube(K,p,sd,np.cross(t,sd),q['aw'],np.interp(range(8),[0,2,7],[q['ah'][0],q['ah'][0],q['ah'][1]]),q['mat'],k=8,e=2.4 if q['mat']=='gold' else 3.2)
+        if q['rivet']:
+            B=Kit();lathe(B,(0,0,0),1,[(-.0004,.0021),(.0006,.0019),(.0011,.0011),(.0012,.00005)],'silver',k=12,sharp=.2);v,nn,u,f=B.out();R=np.array([[0,0,1.],[0,1.,0],[-1.,0,0]]);rx=s*q['rivet'][0];v=v@R+[rx,q['rivet'][1],Z(rx)-q['b']+q['b']];K.add(v,nn@R,u,fix(v,nn@R,f))
+    bx,by,br,ba=q['bridge'];x=np.linspace(-bx,bx,9);P=np.stack([x,by+br*np.cos(x/bx*np.pi/2),np.full(9,z0-q['b'])+.0012*np.cos(x/bx*np.pi/2)],1);tube(K,P,np.tile([0,1.,0],(9,1)),np.tile([0,0,1.],(9,1)),ba,q['b']*.95,q['mat'],k=8,e=2.4 if q['mat']=='gold' else 3.2);K.lines.append(P);return K
 def band(k=49,off=0.):
     a=np.linspace(.075*np.pi,.925*np.pi,k);c,s=np.cos(a),np.sin(a);e=2/2.15;return np.stack([(.1405-off)*np.sign(c)*np.abs(c)**e,.838+(.1235-off)*s**e,np.full(k,-.0025)],1)
 def phones():

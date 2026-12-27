@@ -5,7 +5,7 @@ def load2(n):
     if os.path.exists(f'faces/{n}_mesh.npz'):z=np.load(f'faces/{n}_mesh.npz');t['n']=z['p'].astype(float);t['im']=z['im'];t['N']=z['N']
     else:
         t['N']=N0(t)
-        if n!='Otto':t['im']=glb(n)[4]
+        if n!='Otto' and not n.endswith('Stride'):t['im']=glb(n)[4]
     if os.path.exists(f'faces/{n}_clean.npy'):t['im']=np.load(f'faces/{n}_clean.npy')
     return t
 def view(t,a,box,S=900):return raster(turn(t['n'],a),t['uv'],t['idx'],t['N'],t['im'],box,S)

@@ -20,6 +20,8 @@ def run(n):
             m=np.zeros((900,900),np.uint8);cv2.fillPoly(m,[np.round(np.array(pts)*K).astype(int)],1);m=m>0;r,g,b=O[...,0],O[...,1],O[...,2];v=O.max(2);sk=np.median(O[m&(r-b>.12)&(v>.5)],0) if (m&(r-b>.12)&(v>.5)).any() else None
             if kind=='speck':
                 sk=np.array([.965,.75,.63]);bad=((np.abs(O-sk).max(2)>.30)|(r-b<.12)).astype(np.uint8);nn,lb,st,_=cv2.connectedComponentsWithStats(bad,connectivity=8);sm=np.where(st[:,4]<420)[0];h1=m&np.isin(lb,sm[sm>0]);xx=np.arange(900)/900*(x1-x0)+x0;yy=B[3]-np.arange(900)/900*(x1-x0);h1&=~((np.abs(xx-(-.087 if a>0 else .087))[None]<.034)&((yy>.733)&(yy<.77))[:,None])
+            elif kind=='gilt':h1=m&(g>.42)&(r-b>.17)&(r>.52)&(r-g<.30)
+            elif kind=='brassy':h1=m&(r-g<.115)&(r-b>.115)&(v>.30)
             elif kind=='brass':h1=m&(((r>.36)&(r-b>.10)&(r<.86)&(r-b<.50))|((r-b>.035)&(r>.22)))
             elif kind=='skin':h1=m
             elif kind=='dark':h1=m&(np.abs(O-sk).max(2)>.085)
@@ -31,7 +33,7 @@ def run(n):
             elif kind=='edge':h1=m&(((v>.24)&(v<.66))|((v>=.24)&(r-b<.2)))
             h1=(cv2.dilate(h1.astype(np.uint8),np.ones((5,5)))>0)
             if kind=='light':lim=cv2.dilate(m.astype(np.uint8),np.ones((3,3)))>0;h1&=lim
-            if kind in('edge','brass'):
+            if kind in('edge','brass','gilt','brassy'):
                 _,L=cv2.distanceTransformWithLabels(h1.astype(np.uint8),cv2.DIST_L2,5,labelType=cv2.DIST_LABEL_PIXEL);T=np.zeros((L.max()+1,3));T[L[~h1]]=O[~h1];N2=T[L];D[h1]=cv2.GaussianBlur(np.where(h1[...,None],N2,O),(0,0),1.)[h1]
             elif kind=='skin' or True:
                 base=np.where(h1[...,None],O,O)

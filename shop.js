@@ -70,8 +70,9 @@ async function makeDressed(name,hat){
  let paint=twin?.paint||null;
  if(fit.paint&&!paint){
   const [skin,patch]=await Promise.all([picture(base.detail||base.tex),picture(fit.paint.tex)]);
-  const c=document.createElement('canvas'),size=env.low?1024:skin.width,g=c.getContext('2d'),f=size/fit.paint.size;
-  c.width=c.height=size;g.drawImage(skin,0,0,size,size);
+  const c=document.createElement('canvas'),size=env.low?1536:skin.width,g=c.getContext('2d'),f=size/fit.paint.size;
+  // The picture is wider than tall: body on the left, sharp face on the right.
+  c.width=size;c.height=Math.round(size*skin.height/skin.width);g.drawImage(skin,0,0,c.width,c.height);
   g.drawImage(patch,fit.paint.at[0]*f,fit.paint.at[1]*f,patch.width*f,patch.height*f);
   paint=paintTexture(c)
  }

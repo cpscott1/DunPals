@@ -5,7 +5,7 @@ const html = fs.readFileSync(__dirname+'/DunPals.html','utf8')
 const assets = JSON.parse(html.split('const studioAssets=')[1].split(';\n')[0])
 const pose = new Function('studioAssets',
   html.slice(html.indexOf('function rotation('),html.indexOf('const wingRoots=')) +
-  html.slice(html.indexOf('function residentPose'),html.indexOf('let speaking=')) +
+  html.slice(html.indexOf('function glance('),html.indexOf('let speaking=')) +
   'return residentPose')(assets)
 const read = (s,T) => new T(Uint8Array.from(Buffer.from(s,'base64')).buffer)
 const length = (p,i,j) => Math.hypot(p[i]-p[j],p[i+1]-p[j+1],p[i+2]-p[j+2])

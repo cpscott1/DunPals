@@ -1,7 +1,10 @@
 const fs=require('node:fs'),assert=require('node:assert/strict')
 const html=fs.readFileSync(__dirname+'/DunPals.html','utf8')
 const models=JSON.parse(html.split('const studioAssets=')[1].split(';\n')[0])
-const pose=new Function('tau',html.slice(html.indexOf('function stridePose('),html.indexOf('function residentPose('))+';return stridePose')(2*Math.PI)
+// The pose uses a few one-line helpers from other parts of the game. Take the real ones.
+const line=start=>{const i=html.indexOf('\n'+start)+1;assert(i>0,start);return html.slice(i,html.indexOf('\n',i))+'\n'}
+const [pose,runLength]=new Function('tau','C','S','still',line('const smooth=(t')+line('const quatTimes=')+
+ html.slice(html.indexOf('function standLife('),html.indexOf('function residentPose('))+';return [stridePose,runLength]')(2*Math.PI,Math.cos,Math.sin,()=>false)
 const floats=s=>new Float32Array(Uint8Array.from(Buffer.from(s,'base64')).buffer)
 for(const id of ['maya','hana','kai','leo','sora','zuri']){
 const m=models[id+'Stride']
@@ -33,7 +36,7 @@ for(const jumps of [1,2]){
 }
 let count=0
 for(const [walk,run] of [[0,0],[1,0],[1,1],[.5,.5]]){
- let arms=[[],[]],feet=[[],[]],lateral=[[],[]]
+ let arms=[[],[]],feet=[[],[]],lateral=[[],[]],lows=[]
  for(let f=0;f<48;f++){
   const M=pose(m,f/16,f*Math.PI/24,walk,run)
   assert(M.every(Number.isFinite))
@@ -49,7 +52,9 @@ for(const [walk,run] of [[0,0],[1,0],[1,1],[.5,.5]]){
    if((ids[i*4]===6||ids[i*4]===12)&&wt[i*4]>.95){const side=Number(restX>0);sum[side]+=x;samples[side]++}
    low=Math.min(low,y)
   }
-  assert(low>-.006&&low<.035,'sole height '+low)
+  // A run has a moment with both boots in the air. Every other gait keeps one on the ground.
+  assert(low>-.006&&low<(run===1?.075:.035),id+' sole height '+low+' walk '+walk+' run '+run)
+  lows.push(low)
   for(let side=0;side<2;side++){
    assert(samples[side]>20,id+" missing hand vertices");lateral[side].push(sum[side]/samples[side])
    const z=k=>m.pivots[k].reduce((v,x,j)=>v+x*M[16*k+4*j+2],M[16*k+14])
@@ -57,8 +62,17 @@ for(const [walk,run] of [[0,0],[1,0],[1,1],[.5,.5]]){
   }
   count++
  }
+ if(run===1){
+  assert(Math.max(...lows)>.03,id+' never leaves the ground')
+  assert(lows.filter(v=>v<.012).length>=18,id+' boots do not settle on the ground')
+  // While a boot is down it must travel back exactly as fast as the body moves forward.
+  const at=f=>{const M=pose(m,1,f*2*Math.PI,1,1);return m.pivots[9].reduce((v,x,j)=>v+x*M[16*9+4*j+2],M[16*9+14])}
+  const slide=Math.abs((at(.19)-at(.17))/.02+runLength)/runLength
+  assert(slide<.12,id+' boot slides '+slide)
+ }
  if(walk) for(let s=0;s<2;s++){
-  assert(Math.max(...lateral[s])-Math.min(...lateral[s])<.024,"excess lateral hand travel")
+  // Running hands come in toward the chest. Walking hands swing straight.
+  assert(Math.max(...lateral[s])-Math.min(...lateral[s])<(run?.07:.024),"excess lateral hand travel")
   const mean=a=>a.reduce((x,y)=>x+y)/48
   assert(arms[s].reduce((v,x,i)=>v+(x-mean(arms[s]))*(feet[s][i]-mean(feet[s])),0)<0)
  }

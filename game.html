@@ -3812,7 +3812,7 @@ function readyModel(m,close=true){
  if(!m.pack||m.texture){
   // Ask for the sharper texture only once a model is on screen and close enough to show it.
   if(m.detail&&close){m.seen=performance.now();if(!m.sharp&&!(m.detailAt>m.seen)){m.sharp=true;detailQueue.push(m)}}
-  if(m.missed){m.missed=false;m.grown=settled&&!still()?performance.now():null}
+  if(m.missed){m.missed=false;m.grown=settled&&!still()?wallClock():null}
   return true
  }
  // Skipped scenery stays out of the picture until a quiet retry brings it back.
@@ -3829,6 +3829,7 @@ function readyModel(m,close=true){
  return false
 }
 // A place is settled once it has been drawn complete. Another mode or a jump across the map starts over.
+const wallClock=()=>globalThis.performance?performance.now():Date.now();
 let settled=false,placeKey='',curtainAt=0,bootLit=0;
 function mustHave(m){
  return !m.pack||playing&&!!team?.some(p=>data[p.id]===m)||!!trainer&&m===studioAssets[trainer+'Stride']&&exploring||lab.active&&packArea(m)==='workshop'
@@ -3849,7 +3850,7 @@ function closeCurtain(){
  if(!boot.hidden)return;
  bootTip=(bootTip+1)%bootTips.length;setLabel('bootTip',bootTips[bootTip]);
  bootLit=0;$('bootMeter').setAttribute?.('data-lit','0');
- boot.className='brief';boot.hidden=false;curtainAt=performance.now()
+ boot.className='brief';boot.hidden=false;curtainAt=wallClock()
 }
 function openCurtain(){
  if(!$('boot').hidden&&!halted){lightBeacons(1);$('boot').hidden=true}
@@ -3857,7 +3858,7 @@ function openCurtain(){
 // Scenery that turns up late grows into place instead of blinking on.
 function arriving(m){
  if(m.grown==null)return 1;
- const f=(performance.now()-m.grown)/500;
+ const f=(wallClock()-m.grown)/500;
  if(f>=1||f<0){m.grown=null;return 1}
  return .15+.85*(1-(1-f)**3)
 }
@@ -3928,7 +3929,7 @@ function prepareScene(afterLoad){
  closeCurtain();
  prepareGame(entries).then(async()=>{
   // Once it is up it stays for a moment, so it never just blinks.
-  const rest=curtainAt+500-performance.now();
+  const rest=curtainAt+500-wallClock();
   if(rest>0&&!titleOn())await new Promise(r=>setTimeout(r,rest));
   loadingScene=false;
   last=performance.now();afterLoad?.()
@@ -3946,7 +3947,7 @@ function prepareScene(afterLoad){
 }
 async function prepareGame(entries){
  const from=bootLit/4,to=playing||titleSettled?1:Math.min(1,from+.5+.25*(from>0));
- const begun=performance.now();let next=0,done=0;
+ const begun=wallClock();let next=0,done=0;
  // Limit simultaneous image decodes and yield between batches on slow GPUs.
  async function worker(){
   while(next<entries.length){
@@ -3955,7 +3956,7 @@ async function prepareGame(entries){
    try{
     const get=loadModel(entry);
     if(neededModel(entry[1])||entry[1].preload)await get;
-    else if(await Promise.race([get,new Promise(r=>setTimeout(r,Math.max(0,begun+4000-performance.now()),'late'))])==='late')settled=true
+    else if(await Promise.race([get,new Promise(r=>setTimeout(r,Math.max(0,begun+4000-wallClock()),'late'))])==='late')settled=true
    }
    catch(e){if(neededModel(entry[1]))throw e;skipModel(entry,e)}
    lightBeacons(from+(to-from)*++done/entries.length);

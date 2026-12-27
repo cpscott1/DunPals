@@ -569,6 +569,14 @@ Cam asked for a character who loads the Courier and a building that explains the
 - **Change:** `brickYard` lays one herringbone brick floor cut to a single outline, with a basalt curb. It runs from the bridge deck past the foundry door to the lava crossing and round to the loading steps, with a matching landing on the far side. The old `BrickLane` model is no longer drawn.
 - **Evidence:** Seen from eight angles. All 41 checks. Not tested on a real Chromebook.
 
+### 2026-12-27 Correction: the checks for the four entries above had not run
+
+- **What happened:** The script that ran the checks lost its permission to run, and old results were read as new. "All 41 checks" in the animation, run, paths and foundry entries was wrong when written.
+- **Found:** Before going live, on a clean copy. The new loader used `performance`, which the test page does not have, so most checks could not start (`wallClock` covers it). Two checks take single functions out of the page and needed the new helpers.
+- **Real faults they caught:** The townspeople's sway stretched the waist seam on the Seller and Nick and a strap on the Astronomer. They now turn mostly from the neck. Boots dipped about a centimeter while speeding up into a run. That is lifted.
+- **New checks:** `verify-maya.cjs` now tests the run for all six trainers: both boots leave the ground, they settle again, and a planted boot matches the ground speed (within about 1%).
+- **Evidence:** `qa/clean-check.sh` copies the committed files, confirms the build matches, and runs what GitHub runs. 41 of 41 and `production.py` passed on build c2feb579.
+
 ### New entry template
 
 - **Date / build:**

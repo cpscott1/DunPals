@@ -2347,7 +2347,7 @@ function stridePose(m,t,phase,walk,run,body=null){
   for(let i=0;i<3;i++)local[12+i]=p[i]-local[i]*p[0]-local[i+4]*p[1]-local[i+8]*p[2]+(k===0?sample(n*4+i)*(1-run*walk):0);
   if(k===0){
    // Interpolated knees straighten as the trainer starts or stops.
-   local[13]+=.009*walk*(1-walk)-.008*landing+(dash?dash.rise*run*walk:0);
+   local[13]+=.009*walk*(1-walk)-.008*landing+(dash?dash.rise*run*walk+.056*run*(1-run)*walk:0);
    if(life)local[12]+=life.shift;
    out.set(local);continue
   }
@@ -2411,9 +2411,11 @@ function residentPose(m,t,wave,phase=0,walk=0,run=0,gesture=null){
   const ease=(1-Math.min(1,walk))*(1-a)*(t?1:0)*(gesture?.work?.35:gesture?.beat||gesture?.explain?.4:1);
   if(ease>.01){
    const sway=Math.sin(t*.71)+.35*Math.sin(t*1.27+1),breath=Math.sin(t*1.9),look=glance(t);
-   if(k===1){rz-=.034*sway*ease;rx+=.014*breath*ease}
-   if(k===2){rz+=.016*sway*ease;ry+=(.05*Math.sin(t*.53)+.09*look)*ease;rx+=.012*breath*ease}
-   if(k===3){rz+=.018*sway*ease;ry+=.36*look*ease;rx-=.045*Math.abs(look)*ease}
+   // Shirts and straps are joined to the hips and head by single seams. Turn mostly from the neck, and gently.
+   const turn=m===studioAssets.Astronomer?.05:.34;
+   if(k===1){rz-=.016*sway*ease;rx+=.008*breath*ease}
+   if(k===2){rz-=.006*sway*ease;ry+=.022*look*ease;rx+=.006*breath*ease}
+   if(k===3){rz+=.022*sway*ease;ry+=turn*look*ease;rx-=.045*Math.abs(look)*ease*turn/.34}
    if(!free&&(k===4||k===10))rx+=.034*Math.sin(t*.71+(k===4?0:.8))*ease
   }
   if(gesture?.work){
@@ -11447,7 +11449,7 @@ function readyModel(m,close=true){
  if(!m.pack||m.texture){
   // Ask for the sharper texture only once a model is on screen and close enough to show it.
   if(m.detail&&close){m.seen=performance.now();if(!m.sharp&&!(m.detailAt>m.seen)){m.sharp=true;detailQueue.push(m)}}
-  if(m.missed){m.missed=false;m.grown=settled&&!still()?performance.now():null}
+  if(m.missed){m.missed=false;m.grown=settled&&!still()?wallClock():null}
   return true
  }
  // Skipped scenery stays out of the picture until a quiet retry brings it back.
@@ -11464,6 +11466,7 @@ function readyModel(m,close=true){
  return false
 }
 // A place is settled once it has been drawn complete. Another mode or a jump across the map starts over.
+const wallClock=()=>globalThis.performance?performance.now():Date.now();
 let settled=false,placeKey='',curtainAt=0,bootLit=0;
 function mustHave(m){
  return !m.pack||playing&&!!team?.some(p=>data[p.id]===m)||!!trainer&&m===studioAssets[trainer+'Stride']&&exploring||lab.active&&packArea(m)==='workshop'
@@ -11484,7 +11487,7 @@ function closeCurtain(){
  if(!boot.hidden)return;
  bootTip=(bootTip+1)%bootTips.length;setLabel('bootTip',bootTips[bootTip]);
  bootLit=0;$('bootMeter').setAttribute?.('data-lit','0');
- boot.className='brief';boot.hidden=false;curtainAt=performance.now()
+ boot.className='brief';boot.hidden=false;curtainAt=wallClock()
 }
 function openCurtain(){
  if(!$('boot').hidden&&!halted){lightBeacons(1);$('boot').hidden=true}
@@ -11492,7 +11495,7 @@ function openCurtain(){
 // Scenery that turns up late grows into place instead of blinking on.
 function arriving(m){
  if(m.grown==null)return 1;
- const f=(performance.now()-m.grown)/500;
+ const f=(wallClock()-m.grown)/500;
  if(f>=1||f<0){m.grown=null;return 1}
  return .15+.85*(1-(1-f)**3)
 }
@@ -11563,7 +11566,7 @@ function prepareScene(afterLoad){
  closeCurtain();
  prepareGame(entries).then(async()=>{
   // Once it is up it stays for a moment, so it never just blinks.
-  const rest=curtainAt+500-performance.now();
+  const rest=curtainAt+500-wallClock();
   if(rest>0&&!titleOn())await new Promise(r=>setTimeout(r,rest));
   loadingScene=false;
   last=performance.now();afterLoad?.()
@@ -11581,7 +11584,7 @@ function prepareScene(afterLoad){
 }
 async function prepareGame(entries){
  const from=bootLit/4,to=playing||titleSettled?1:Math.min(1,from+.5+.25*(from>0));
- const begun=performance.now();let next=0,done=0;
+ const begun=wallClock();let next=0,done=0;
  // Limit simultaneous image decodes and yield between batches on slow GPUs.
  async function worker(){
   while(next<entries.length){
@@ -11590,7 +11593,7 @@ async function prepareGame(entries){
    try{
     const get=loadModel(entry);
     if(neededModel(entry[1])||entry[1].preload)await get;
-    else if(await Promise.race([get,new Promise(r=>setTimeout(r,Math.max(0,begun+4000-performance.now()),'late'))])==='late')settled=true
+    else if(await Promise.race([get,new Promise(r=>setTimeout(r,Math.max(0,begun+4000-wallClock()),'late'))])==='late')settled=true
    }
    catch(e){if(neededModel(entry[1]))throw e;skipModel(entry,e)}
    lightBeacons(from+(to-from)*++done/entries.length);

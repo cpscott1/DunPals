@@ -306,7 +306,7 @@ function stridePose(m,t,phase,walk,run,body=null){
   for(let i=0;i<3;i++)local[12+i]=p[i]-local[i]*p[0]-local[i+4]*p[1]-local[i+8]*p[2]+(k===0?sample(n*4+i)*(1-run*walk):0);
   if(k===0){
    // Interpolated knees straighten as the trainer starts or stops.
-   local[13]+=.009*walk*(1-walk)-.008*landing+(dash?dash.rise*run*walk:0);
+   local[13]+=.009*walk*(1-walk)-.008*landing+(dash?dash.rise*run*walk+.056*run*(1-run)*walk:0);
    if(life)local[12]+=life.shift;
    out.set(local);continue
   }
@@ -370,9 +370,11 @@ function residentPose(m,t,wave,phase=0,walk=0,run=0,gesture=null){
   const ease=(1-Math.min(1,walk))*(1-a)*(t?1:0)*(gesture?.work?.35:gesture?.beat||gesture?.explain?.4:1);
   if(ease>.01){
    const sway=Math.sin(t*.71)+.35*Math.sin(t*1.27+1),breath=Math.sin(t*1.9),look=glance(t);
-   if(k===1){rz-=.034*sway*ease;rx+=.014*breath*ease}
-   if(k===2){rz+=.016*sway*ease;ry+=(.05*Math.sin(t*.53)+.09*look)*ease;rx+=.012*breath*ease}
-   if(k===3){rz+=.018*sway*ease;ry+=.36*look*ease;rx-=.045*Math.abs(look)*ease}
+   // Shirts and straps are joined to the hips and head by single seams. Turn mostly from the neck, and gently.
+   const turn=m===studioAssets.Astronomer?.05:.34;
+   if(k===1){rz-=.016*sway*ease;rx+=.008*breath*ease}
+   if(k===2){rz-=.006*sway*ease;ry+=.022*look*ease;rx+=.006*breath*ease}
+   if(k===3){rz+=.022*sway*ease;ry+=turn*look*ease;rx-=.045*Math.abs(look)*ease*turn/.34}
    if(!free&&(k===4||k===10))rx+=.034*Math.sin(t*.71+(k===4?0:.8))*ease
   }
   if(gesture?.work){

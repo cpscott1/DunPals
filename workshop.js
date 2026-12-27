@@ -485,7 +485,7 @@ const lab=(()=>{
   gl.uniform3f(u('origin'),(m.hi[0]+m.lo[0])/2,m.lo[1],(m.hi[2]+m.lo[2])/2);
   gl.uniform3f(u('base'),x-cam.x,y,z-cam.z);
   gl.uniform1f(u('scale'),h*arriving(m));gl.uniform1f(u('modelHeight'),H);
-  gl.uniformMatrix4fv(u('bones[0]'),false,bones);
+  gl.uniformMatrix4fv(u('bones[0]'),false,m.fingers&&bones!==identityBones?closeFingers(m,bones):bones);
   gl.vertexAttrib4f(3,0,0,0,0);gl.vertexAttrib4f(4,1,0,0,0);
   gl.uniform1f(u('yaw'),yaw);gl.uniform1f(u('flash'),0);
   if(m===studioAssets.mentor)gl.uniform1i(u('branded'),1);

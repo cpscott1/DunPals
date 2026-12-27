@@ -548,6 +548,14 @@ Cam asked for a character who loads the Courier and a building that explains the
 - **Evidence:** Foot slip as a share of ground covered, before and after: Bone Pup .99 to .46, Slime Bun 1.07 to .74, Puddle Imp 1.07 to .62, trainer run 1.05 to .13. Short-legged Pals (Rune Turtle, Mist Kitty, Gem Muncher) still scurry, about .9. At 10 Mbps, loading screens after the opening went from nine to two on the same scripted route, and those two were teleports made by the test. All four beacons, both bosses and the ending reached with no errors, with the test placing the trainer beside some goals. Failed downloads show a message and recover. All 41 checks.
 - **Open issue or idea:** Opening download estimate 19.90 MB of the 20 MB limit. Not tested on a real Chromebook. The trainer picker still uses the older posed models.
 
+### 2026-12-27 A real run, and proper steps at three halls
+
+- **Why:** Cam played the private link and said the trainers' run looked bad and the steps by Glacier Lodge looked bad and uneven.
+- **Run:** The old run was the walk clip stretched out with bent arms in front. `runStride` now draws it from the footwork: each boot stays where it lands, the heel kicks back, the knee drives up, and both feet leave the ground between steps. Arms swing against the legs. Stride length lives in `runLength`, shared with the step code.
+- **Hands:** `addFingers` puts two soft hinges across each trainer's solid hand when the model loads, and `closeFingers` bends them. Fists while running, a light curl at rest. Hats share the same buffers, so nothing extra is stored.
+- **Halls:** Glacier Lodge, Brass Foundry and Star Archive had flat gold and cream slabs in front of their real doorsteps, on a circle and a square. They now have fitted stone paving (`paving`, `slab`) lined up with each door, and a footing that fades into the ground. The Frostveil and Astrarium paths use the same paving.
+- **Evidence:** All six trainers filmed. Foot slip in the run about .05 of the ground covered. All 41 checks. Not tested on a real Chromebook.
+
 ### New entry template
 
 - **Date / build:**

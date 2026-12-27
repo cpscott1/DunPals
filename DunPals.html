@@ -1626,6 +1626,7 @@ async function load([id,m]){
  const buffer=gl.createBuffer();gl.bindBuffer(target,buffer);gl.bufferData(target,bytes,gl.STATIC_DRAW);
  if(i===0&&(m.rig||Object.hasOwn(data,id))){
   let rig=m.rig?{joints:unpack(m.rig[0]),weights:new Float32Array(unpack(m.rig[1]).buffer)}:bindRig(id,m,new Float32Array(bytes.buffer));
+  if(m.clips&&m.pivots.length===16)addFingers(m,rig,new Float32Array(bytes.buffer));
   [rig.joints,rig.weights].forEach((values,j)=>{
    gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,values,gl.STATIC_DRAW);
    gl.enableVertexAttribArray(j+3);gl.vertexAttribPointer(j+3,4,values instanceof Uint8Array?gl.UNSIGNED_BYTE:gl.FLOAT,false,0,0)
@@ -2188,6 +2189,92 @@ function standLife(m,t,k){
   yaw:{2:.09*look*k,3:.42*look*k},
   roll:{1:-.030*sway*k,2:.012*sway*k,3:.016*sway*k,4:.022*(1+breath)*k,10:-.022*(1+breath)*k,7:-shift/leg,13:-shift/leg,9:shift/leg,15:shift/leg}}
 }
+// How far one full running stride carries a trainer, in body heights. The step code moves by the same amount.
+const runLength=1.152,runStance=.29;
+// Points along the path of a running foot while it is in the air: time, ankle ahead of the hip, ankle height, foot pitch.
+const runSwing=[[0,-.176,.052,.56],[.22,-.236,.156,1.08],[.42,-.105,.196,1.05],[.62,.078,.158,.48],[.82,.182,.074,-.06],[1,.142,.0115,-.10]];
+function runFoot(s){
+ const reach=runLength*runStance;
+ if(s<runStance){
+  // The boots do not bend, so they roll over the front of the sole.
+  // On the ground that edge stays exactly where it landed. The heel peels up behind it.
+  const f=s/runStance,peel=.56*Math.max(0,(f-.42)/.58)**1.5-.10*Math.max(0,1-f/.2),ball=.116;
+  const z=.142+ball-reach*f;
+  // The ankle turns about the ball.
+  const high=.082,roll=Math.max(0,peel);
+  return [z-ball*C(roll)+high*S(roll),ball*S(roll)+high*(C(roll)-1)+.0095*Math.max(0,1-f/.2)+.002,peel]
+ }
+ const u=(s-runStance)/(1-runStance),start=runFoot(runStance-1e-4),K=runSwing.map((p,i)=>i?p:[0,...start]);
+ let i=0;while(i<K.length-2&&u>K[i+1][0])i++;
+ const a=K[i],b=K[i+1],h=b[0]-a[0],f=(u-a[0])/h,before=K[i-1],after=K[i+2];
+ // At both ends the foot moves with the ground, so it lands and leaves without a skid.
+ const slope=(c,p,q,r)=>!p?c===1?-runLength*(1-runStance):c===2?.25:1.2:!r?c===1?-runLength*(1-runStance):c===2?-.10:0:(r[c]-p[c])/(r[0]-p[0]);
+ return [1,2,3].map(c=>{
+  const m0=slope(c,before,a,b)*h,m1=slope(c,a,b,after)*h,f2=f*f,f3=f2*f;
+  return (2*f3-3*f2+1)*a[c]+(f3-2*f2+f)*m0+(3*f2-2*f3)*b[c]+(f3-f2)*m1
+ })
+}
+// One frame of the run: two legs solved from where the feet must be, arms swinging against them.
+function runStride(m,phase){
+ const p=m.pivots,out=[],s0=((phase/tau-.12)%1+1)%1,quat=(x,y,z)=>quatTimes([0,S(y/2),0,C(y/2)],quatTimes([0,0,S(z/2),C(z/2)],[S(x/2),0,0,C(x/2)]));
+ // Lowest just after each landing, highest between steps.
+ out.rise=-.030-.021*C(2*tau*(s0-runStance*.5));
+ const twist=C(tau*(s0-.02)),lean=.25;
+ out[0]=quat(0,-.10*twist,0);
+ out[1]=quat(lean,.06*twist,-.018*S(tau*s0));out[2]=quat(.05,.20*twist,0);out[3]=quat(-.23,-.15*twist,0);
+ for(const side of [0,1]){
+  const b=7+side*6,s=(s0+side*.5)%1,[fz,fy,foot]=runFoot(s);
+  const l1=Math.hypot(p[b][1]-p[b+1][1],p[b][2]-p[b+1][2]),l2=Math.hypot(p[b+1][1]-p[b+2][1],p[b+1][2]-p[b+2][2]);
+  const r1=Math.atan2(p[b][2]-p[b+1][2],p[b][1]-p[b+1][1]),r2=Math.atan2(p[b+1][2]-p[b+2][2],p[b+1][1]-p[b+2][1]);
+  const dy=p[b][1]+out.rise-p[b+2][1]-fy,dz=fz,d=Math.min((l1+l2)*.998,Math.max(.08,Math.hypot(dy,dz)));
+  // Angles are measured from straight down, positive toward the back.
+  const line=Math.atan2(-dz,dy),knee=Math.acos(Math.max(-1,Math.min(1,(l1*l1+d*d-l2*l2)/(2*l1*d))));
+  const thigh=line-knee,kz=-l1*S(thigh),ky=l1*C(thigh),shin=Math.atan2(kz-d*-S(line),d*C(line)-ky);
+  const a=thigh-r1,c=shin-r2;
+  out[b]=quat(a,.10*twist,0);out[b+1]=quat(c-a,0,0);out[b+2]=quat(foot-c,0,0);
+  // Arms swing against the leg on their own side: elbow back by the ribs, then hand up to the chest.
+  const arm=4+side*6,mirror=side?-1:1,swing=C(tau*(s-.02)),drop=m.clips.Idle[0],i=arm*4;
+  out[arm]=quatTimes([S((.05+.60*swing)/2),0,0,C((.05+.60*swing)/2)],[drop[i],drop[i+1],drop[i+2],drop[i+3]]);
+  const bend=-(1.52-.26*swing);
+  out[arm+1]=quatTimes([0,S(mirror*.20/2),0,C(.20/2)],[S(bend/2),0,0,C(bend/2)]);
+  out[arm+2]=[0,0,0,1]
+ }
+ return out
+}
+// The trainers' hands are one solid piece. Two soft hinges across the fingers let them close.
+function addFingers(m,rig,points){
+ const p=m.pivots,H=m.hi[1]-m.lo[1],o=[(m.lo[0]+m.hi[0])/2,m.lo[1],(m.lo[2]+m.hi[2])/2],n=points.length/3,hands=[];
+ const step=(x,a,b)=>{const u=Math.max(0,Math.min(1,(x-a)/(b-a)));return u*u*(3-2*u)};
+ for(const side of [0,1]){
+  const hand=6+side*6,w=p[hand],list=[],mid=[0,0,0];
+  for(let i=0;i<n;i++){
+   let c=-1;for(let j=0;j<4;j++)if(rig.joints[i*4+j]===hand&&rig.weights[i*4+j]>.5)c=j;
+   if(c<0)continue;
+   const v=[0,1,2].map(k=>(points[i*3+k]-o[k])/H);list.push([i,c,v]);for(let k=0;k<3;k++)mid[k]+=v[k]
+  }
+  if(list.length<20)return;
+  let d=mid.map((v,k)=>v/list.length-w[k]);const l=Math.hypot(...d);d=d.map(v=>v/l);
+  const along=v=>(v[0]-w[0])*d[0]+(v[1]-w[1])*d[1]+(v[2]-w[2])*d[2],far=list.map(q=>along(q[2])).sort((a,b)=>a-b)[Math.floor(list.length*.97)];
+  const joint=f=>w.map((v,k)=>v+d[k]*far*f),A=joint(.50),B=joint(.72);
+  for(const [i,c,v] of list){
+   const t=along(v)/far,a=step(t,.42,.58),b=step(t,.65,.79),whole=rig.weights[i*4+c];
+   const free=[0,1,2,3].filter(j=>j!==c&&rig.weights[i*4+j]<.001);
+   if(a<=0||free.length<2)continue;
+   const share=[whole*(1-a),whole*a*(1-b),whole*a*b];
+   [c,free[0],free[1]].forEach((slot,k)=>{rig.joints[i*4+slot]=k?15+side*2+k:hand;rig.weights[i*4+slot]=share[k]})
+  }
+  hands.push([A,B])
+ }
+ m.fingers=hands
+}
+function closeFingers(m,bones){
+ const out=new Float32Array(20*16),bend=(bones.curl??.22);out.set(bones);
+ m.fingers.forEach((joints,side)=>{
+  let from=6+side*6;
+  joints.forEach((at,k)=>{const to=16+side*2+k;matrixProduct(out.slice(from*16,from*16+16),rotation(...at,0,0,(side?-1:1)*bend*(k?1.05:.85)),out,to*16);from=to})
+ });
+ return out
+}
 function stridePose(m,t,phase,walk,run,body=null){
  const air=body?.airMix||0;
  const landing=Math.sin(Math.PI*(body?.landTime||0)/.16)**2;
@@ -2204,15 +2291,14 @@ function stridePose(m,t,phase,walk,run,body=null){
  const drive=.78*sweep+.18*tuck*(2*blend-1);
  walk*=1-air;
  const calm=still()?0:(1-walk)*(1-air),life=calm>.01?standLife(m,t,calm):null;
- const {Idle,Walk,Run}=m.clips,n=m.pivots.length;
+ const {Idle,Walk}=m.clips,n=m.pivots.length,dash=run*walk>.004?runStride(m,phase):null;
  const out=new Float32Array(n*16),local=new Float32Array(16);
  const idle=(t/3%1+1)%1*48,step=(phase/tau%1+1)%1*48;
  const a=Math.floor(idle),b=Math.floor(step);
  function sample(i){
   const rest=Idle[a][i]+(Idle[(a+1)%48][i]-Idle[a][i])*(idle-a);
   const w=Walk[b][i]+(Walk[(b+1)%48][i]-Walk[b][i])*(step-b);
-  const r=Run[b][i]+(Run[(b+1)%48][i]-Run[b][i])*(step-b);
-  return rest+(w+(r-w)*run-rest)*walk
+  return rest+(w-rest)*walk
  }
  for(let k=0;k<n;k++){
   let x=sample(k*4),y=sample(k*4+1),z=sample(k*4+2),w=sample(k*4+3);
@@ -2220,21 +2306,22 @@ function stridePose(m,t,phase,walk,run,body=null){
   // Emphasize the swing leg only, keeping the planted foot on the ground.
   const sprint=run*walk;
   let pitch=life?life.pitch[k]||0:0;
-  if(k===1)pitch+=.36*run*walk+.16*air+.19*landing;
-  if(k===3)pitch+=-.26*run*walk-.11*air-.13*landing;
+  if(k===1)pitch+=.16*air+.19*landing;
+  if(k===3)pitch+=-.11*air-.13*landing;
   if(k>=4){
    const limb=(k-4)%6,front=(k<10?1:-1)===lead;
    const side=front?1:-1;
-   // Run already swings each shoulder. Only offset the extra torso lean.
-   const lift=sprint*Math.max(0,(k<10?1:-1)*Math.cos(phase));
-   // Runners carry bent elbows and drive them back. The clip's own shoulder swing is small, so widen it
-   // to the front: a sleeve pulled far behind the shoulder comes away from the shirt.
-   const arm=limb<2?2*Math.atan2(sample((k-limb)*4),sample((k-limb)*4+3)):0,pump=Math.max(-1,Math.min(1,arm/.42));
-   if(limb===0)pitch+=(side*drive*.75-.24*tuck)*air-.18*landing+sprint*(.62*Math.min(0,arm-.73)-.14);
-   if(limb===1)pitch-=sprint*(1.28-.34*pump)+.16*walk*(1-run)+.45*tuck*air;
-   if(limb===3)pitch+=air*(-.54*tuck-side*drive*(1-.46*reach))-.22*landing-.34*lift;
-   if(limb===4)pitch+=air*(1.25*tuck-side*.31*sweep-.34*reach)+.44*landing+.39*lift;
-   if(limb===5)pitch+=air*(-.32*tuck+side*.24*sweep)-.22*landing+.09*lift;
+   if(limb===0)pitch+=(side*drive*.75-.24*tuck)*air-.18*landing;
+   if(limb===1)pitch-=.16*walk+.45*tuck*air;
+   if(limb===3)pitch+=air*(-.54*tuck-side*drive*(1-.46*reach))-.22*landing;
+   if(limb===4)pitch+=air*(1.25*tuck-side*.31*sweep-.34*reach)+.44*landing;
+   if(limb===5)pitch+=air*(-.32*tuck+side*.24*sweep)-.22*landing;
+  }
+  if(dash?.[k]){
+   // The run is drawn from its own footwork. Ease into it from the walk.
+   const q=dash[k],f=sprint*(q[0]*x+q[1]*y+q[2]*z+q[3]*w<0?-1:1),g=1-sprint;
+   x=x*g+q[0]*f;y=y*g+q[1]*f;z=z*g+q[2]*f;w=w*g+q[3]*f;
+   const l=Math.hypot(x,y,z,w);x/=l;y/=l;z/=l;w/=l
   }
   if(pitch){
    const c=Math.cos(pitch/2),s=Math.sin(pitch/2);
@@ -2257,10 +2344,10 @@ function stridePose(m,t,phase,walk,run,body=null){
    s*(x*y-z*w),1-s*(x*x+z*z),s*(y*z+x*w),0,
    s*(x*z+y*w),s*(y*z-x*w),1-s*(x*x+y*y),0,0,0,0,1]);
   const p=m.pivots[k];
-  for(let i=0;i<3;i++)local[12+i]=p[i]-local[i]*p[0]-local[i+4]*p[1]-local[i+8]*p[2]+(k===0?sample(n*4+i):0);
+  for(let i=0;i<3;i++)local[12+i]=p[i]-local[i]*p[0]-local[i+4]*p[1]-local[i+8]*p[2]+(k===0?sample(n*4+i)*(1-run*walk):0);
   if(k===0){
    // Interpolated knees straighten as the trainer starts or stops.
-   local[13]+=.009*walk*(1-walk)-.008*landing;
+   local[13]+=.009*walk*(1-walk)-.008*landing+(dash?dash.rise*run*walk:0);
    if(life)local[12]+=life.shift;
    out.set(local);continue
   }
@@ -2269,6 +2356,7 @@ function stridePose(m,t,phase,walk,run,body=null){
    out[16*k+j]=out[row]*local[col]+out[row+4]*local[col+1]+out[row+8]*local[col+2]+out[row+12]*local[col+3]
   }
  }
+ out.curl=.16+1.18*run*walk;
  return out
 }
 // Small two-handed work motion. It fades out before a greeting.
@@ -8880,17 +8968,45 @@ function makeLand(stage){
    tri([x,y,z],pt(j*tau/n),pt((j+1)*tau/n),col)
   }
  }
- function path(x,z,dx,dz,bend,col,w=.75,height=.014){
+ // Stones shade from one colour to the next, so a footing can melt into the ground around it.
+ const rgbOf=c=>{const n=parseInt(c.slice(1),16);return [n>>16,n>>8&255,n&255].map(v=>v/255)};
+ // Joint colour first, then the stones: warm basalt, moonlit slate, and frosted slate.
+ const hallStone=[null,null,['#a9764c','#b98d76','#a67d6b','#c79c80'],['#6d6bb0','#b5b0de','#a6a1d3','#c5c0e8'],['#8dc3d0','#a9bdcb','#97aebf','#bccdd6']];
+ const halfway=(a,b,f)=>'#'+[0,1,2].map(k=>Math.round(rgbOf(a)[k]*255*(1-f)+rgbOf(b)[k]*255*f).toString(16).padStart(2,'0')).join('');
+ function shade(points,colors){for(const j of [0,1,2,2,3,0])verts.push(...points[j],...rgbOf(colors[j]),fx)}
+ // A cut slab with a worn edge. Corners run around the top; the skirt drops to the ground.
+ function slab(corners,y,col,tone,bevel=.022){
+  const mid=[0,1].map(k=>corners.reduce((v,p)=>v+p[k],0)/4);
+  const top=corners.map(([X,Z])=>{const u=mid[0]-X,v=mid[1]-Z,l=Math.hypot(u,v)||1;return [X+u/l*bevel,y,Z+v/l*bevel]}),low=corners.map(([X,Z])=>[X,Math.max(.004,y-.034),Z]);
+  quad(...top,col,tone);
+  for(let j=0;j<4;j++){const k=(j+1)%4;quad(low[j],low[k],top[k],top[j],col,tone*(low[j][2]+low[k][2]>mid[1]*2?.80:.90))}
+ }
+ // Paving fitted between two edges: rows across the way, joints staggered from row to row.
+ function paving(at,rows,colors,seed,y){
+  const h=(a,b)=>{const v=S(a*127.1+b*311.7+seed*74.7)*43758.5453;return v-Math.floor(v)};
+  for(let r=0;r<rows;r++){
+   const n=3+(h(r,1)>.55),cuts=[-1];
+   for(let k=1;k<n;k++)cuts.push(-1+2*(k+(h(r,k+5)-.5)*.42+(r%2?.13:-.13))/n);
+   cuts.push(1);
+   for(let k=0;k<n;k++){
+    const gap=.016,a=(r+gap*1.6)/rows,b=(r+1-gap*1.6)/rows,l=cuts[k]+gap,q=cuts[k+1]-gap,j=(m,e)=>(h(r*7+k,m)-.5)*e;
+    slab([at(a+j(1,.012),l+j(2,.03)),at(a+j(3,.012),q+j(4,.03)),at(b+j(5,.012),q+j(6,.03)),at(b+j(7,.012),l+j(8,.03))],y(r/rows)+.005*h(r,k+20),colors[Math.floor(h(r,k+30)*colors.length)],.95+.09*h(r,k+40))
+   }
+  }
+ }
+ function path(x,z,dx,dz,bend,col,w=.75,height=.014,stones=null){
   const l=Math.hypot(dx,dz),u=dx/l,v=dz/l;
   const pt=(f,s,y)=>[x+dx*f-v*(bend*S(f*Math.PI)+s),y,z+dz*f+u*(bend*S(f*Math.PI)+s)];
   for(let j=0;j<14;j++){
    const a=j/14,b=(j+1)/14;
-   quad(pt(a,w,height),pt(a,-w,height),pt(b,-w,height),pt(b,w,height),col,.93+.06*rnd());
+   const tone=.93+.06*rnd();
+   quad(pt(a,w,height),pt(a,-w,height),pt(b,-w,height),pt(b,w,height),col,stones?.97:tone);
    for(let k=0;k<3;k++){
-    const [X,,Z]=pt(a+.06*rnd(),(rnd()-.5)*w*2,.018);
-    pool(X,Z,.09+.15*rnd(),.09,stone,.019,6)
+    const [X,,Z]=pt(a+.06*rnd(),(rnd()-.5)*w*2,.018),size=.09+.15*rnd();
+    if(!stones)pool(X,Z,size,.09,stone,.019,6)
    }
   }
+  if(stones)paving((f,s)=>{const [X,,Z]=pt(f,s*w*.86,0);return [X,Z]},Math.round(l/.44),stones,x+z,()=>height+.022);
  }
  function lavaQuad(A,B,D,E,l,r,t,u){
   const emit=(p,d,v)=>verts.push(...p,d,v,0,10);
@@ -9070,8 +9186,8 @@ function makeLand(stage){
    for(let n=0;n<280;n++)rnd(); // Same seeded draws as the two old paths.
   }else if(i!==1){
     const trail=['',stone,'#85534b','#6966a4','#d9f5f7'][i];
-    path(x,z,-3.65,-1.45,.48,trail,.56,.009);
-    path(x,z,-x*.34,-z*.34,-.45,trail,.86);
+    path(x,z,-3.65,-1.45,.48,trail,.56,.009,hallStone[i].slice(1));
+    path(x,z,-x*.34,-z*.34,-.45,trail,.86,.014,hallStone[i].slice(1));
     pool(x,z,1.28,1.12,trail,.024,12);
     if(i===3)for(let j=0;j<3;j++)pool(x+.64*j,z+.62*j,.39,.29,stone,.041,6);
   }
@@ -9266,15 +9382,25 @@ function makeLand(stage){
  });
  halls.forEach(({x,z},i)=>{
   if(i===1)return;
-  if(i!==0)pool(x+.23,z+.23,2.22,1.4,['#719461',ink,'#9f6844','#6f649f','#6ca1b4'][i],.035);
-  const stonework=['#bf7d61',stone,'#7e5045','#595792','#6392ab'][i];
   const radius=i===3?1.36:1.52;
   if(i===3)solid(x,z-.39,1.33);else solid(x,z-.39,.13,1.34,1.22);
   if(i===0){
    sceneryMesh('CottageSill',x,z);
    return
-  }else box(x,.01,z-.39,radius*2+.3,.054,2.97,stonework);
-  for(let k=0;k<3;k++)box(x,.047+k*.03,z+1.49-.2*k,1.43-.15*k,.032,.215,k===2?gold:stone);
+  }
+  // The buildings have their own doorsteps. Set the paving square to those, and let the footing fade into the ground.
+  const soil=i===4?'#b6eaec':palette[i][0],[dark,...slabs]=hallStone[i];
+  const [door,half,front,deep]=[null,null,[.17,.46,1.02,.62],[0,.44,.63,1.0],[.225,.47,1.03,.92]][i];
+  const wall=(a,grow)=>{const c=C(a),q=S(a),e=v=>Math.sign(v)*Math.abs(v)**.42;return [x+e(c)*(radius+.02+grow),.012,z-.39+e(q)*(1.40+grow)]};
+  for(let j=0;j<40;j++){
+   const a=j*tau/40,b=(j+1)*tau/40;
+   tri([x,.012,z-.39],wall(a,0),wall(b,0),dark);
+   shade([wall(a,0),wall(a,.2),wall(b,.2),wall(b,0)],[dark,halfway(dark,soil,.62),halfway(dark,soil,.62),dark]);
+   shade([wall(a,.2),wall(a,.55),wall(b,.55),wall(b,.2)],[halfway(dark,soil,.62),soil,soil,halfway(dark,soil,.62)])
+  }
+  const court=(f,s)=>[x+door+s*(half+.16+.34*f**.8),z+front-.06+f*deep*(1-.12*s*s)];
+  for(let j=0;j<8;j++){const p=(f,s,y=.017)=>{const [X,Z]=court(f,s);return [X,y,Z]},a=j/4-1,b=a+.25;quad(p(-.02,a*1.03),p(-.02,b*1.03),p(1.03,b*1.03),p(1.03,a*1.03),dark)}
+  paving(court,i===2?2:3,slabs,i*9.1,f=>.050-.010*f);
  });
  // Resolve roots after the water, lava and architecture have been laid out.
  // Bury the imported grass, earth and snow pads so the island shader
@@ -9750,7 +9876,7 @@ function step(dt){
   if(walking){
    const before=p.gait||0;
    // Match cadence to actual travel, including glancing off scenery.
-   const strideLength=1.36+.46*p.runMix;
+   const strideLength=1.36+(1.58*runLength-1.36)*p.runMix;
    p.gait=(before+moved*tau/strideLength)%tau;
    if((before<Math.PI)!==(p.gait<Math.PI)&&Math.abs(p.y-oldFloor)<.05){
     const along=Math.max(Math.abs(p.x),Math.abs(p.z));
@@ -10979,7 +11105,7 @@ const lab=(()=>{
   gl.uniform3f(u('origin'),(m.hi[0]+m.lo[0])/2,m.lo[1],(m.hi[2]+m.lo[2])/2);
   gl.uniform3f(u('base'),x-cam.x,y,z-cam.z);
   gl.uniform1f(u('scale'),h*arriving(m));gl.uniform1f(u('modelHeight'),H);
-  gl.uniformMatrix4fv(u('bones[0]'),false,bones);
+  gl.uniformMatrix4fv(u('bones[0]'),false,m.fingers&&bones!==identityBones?closeFingers(m,bones):bones);
   gl.vertexAttrib4f(3,0,0,0,0);gl.vertexAttrib4f(4,1,0,0,0);
   gl.uniform1f(u('yaw'),yaw);gl.uniform1f(u('flash'),0);
   if(m===studioAssets.mentor)gl.uniform1i(u('branded'),1);

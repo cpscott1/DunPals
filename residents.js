@@ -148,6 +148,92 @@ function standLife(m,t,k){
   yaw:{2:.09*look*k,3:.42*look*k},
   roll:{1:-.030*sway*k,2:.012*sway*k,3:.016*sway*k,4:.022*(1+breath)*k,10:-.022*(1+breath)*k,7:-shift/leg,13:-shift/leg,9:shift/leg,15:shift/leg}}
 }
+// How far one full running stride carries a trainer, in body heights. The step code moves by the same amount.
+const runLength=1.152,runStance=.29;
+// Points along the path of a running foot while it is in the air: time, ankle ahead of the hip, ankle height, foot pitch.
+const runSwing=[[0,-.176,.052,.56],[.22,-.236,.156,1.08],[.42,-.105,.196,1.05],[.62,.078,.158,.48],[.82,.182,.074,-.06],[1,.142,.0115,-.10]];
+function runFoot(s){
+ const reach=runLength*runStance;
+ if(s<runStance){
+  // The boots do not bend, so they roll over the front of the sole.
+  // On the ground that edge stays exactly where it landed. The heel peels up behind it.
+  const f=s/runStance,peel=.56*Math.max(0,(f-.42)/.58)**1.5-.10*Math.max(0,1-f/.2),ball=.116;
+  const z=.142+ball-reach*f;
+  // The ankle turns about the ball.
+  const high=.082,roll=Math.max(0,peel);
+  return [z-ball*C(roll)+high*S(roll),ball*S(roll)+high*(C(roll)-1)+.0095*Math.max(0,1-f/.2)+.002,peel]
+ }
+ const u=(s-runStance)/(1-runStance),start=runFoot(runStance-1e-4),K=runSwing.map((p,i)=>i?p:[0,...start]);
+ let i=0;while(i<K.length-2&&u>K[i+1][0])i++;
+ const a=K[i],b=K[i+1],h=b[0]-a[0],f=(u-a[0])/h,before=K[i-1],after=K[i+2];
+ // At both ends the foot moves with the ground, so it lands and leaves without a skid.
+ const slope=(c,p,q,r)=>!p?c===1?-runLength*(1-runStance):c===2?.25:1.2:!r?c===1?-runLength*(1-runStance):c===2?-.10:0:(r[c]-p[c])/(r[0]-p[0]);
+ return [1,2,3].map(c=>{
+  const m0=slope(c,before,a,b)*h,m1=slope(c,a,b,after)*h,f2=f*f,f3=f2*f;
+  return (2*f3-3*f2+1)*a[c]+(f3-2*f2+f)*m0+(3*f2-2*f3)*b[c]+(f3-f2)*m1
+ })
+}
+// One frame of the run: two legs solved from where the feet must be, arms swinging against them.
+function runStride(m,phase){
+ const p=m.pivots,out=[],s0=((phase/tau-.12)%1+1)%1,quat=(x,y,z)=>quatTimes([0,S(y/2),0,C(y/2)],quatTimes([0,0,S(z/2),C(z/2)],[S(x/2),0,0,C(x/2)]));
+ // Lowest just after each landing, highest between steps.
+ out.rise=-.030-.021*C(2*tau*(s0-runStance*.5));
+ const twist=C(tau*(s0-.02)),lean=.25;
+ out[0]=quat(0,-.10*twist,0);
+ out[1]=quat(lean,.06*twist,-.018*S(tau*s0));out[2]=quat(.05,.20*twist,0);out[3]=quat(-.23,-.15*twist,0);
+ for(const side of [0,1]){
+  const b=7+side*6,s=(s0+side*.5)%1,[fz,fy,foot]=runFoot(s);
+  const l1=Math.hypot(p[b][1]-p[b+1][1],p[b][2]-p[b+1][2]),l2=Math.hypot(p[b+1][1]-p[b+2][1],p[b+1][2]-p[b+2][2]);
+  const r1=Math.atan2(p[b][2]-p[b+1][2],p[b][1]-p[b+1][1]),r2=Math.atan2(p[b+1][2]-p[b+2][2],p[b+1][1]-p[b+2][1]);
+  const dy=p[b][1]+out.rise-p[b+2][1]-fy,dz=fz,d=Math.min((l1+l2)*.998,Math.max(.08,Math.hypot(dy,dz)));
+  // Angles are measured from straight down, positive toward the back.
+  const line=Math.atan2(-dz,dy),knee=Math.acos(Math.max(-1,Math.min(1,(l1*l1+d*d-l2*l2)/(2*l1*d))));
+  const thigh=line-knee,kz=-l1*S(thigh),ky=l1*C(thigh),shin=Math.atan2(kz-d*-S(line),d*C(line)-ky);
+  const a=thigh-r1,c=shin-r2;
+  out[b]=quat(a,.10*twist,0);out[b+1]=quat(c-a,0,0);out[b+2]=quat(foot-c,0,0);
+  // Arms swing against the leg on their own side: elbow back by the ribs, then hand up to the chest.
+  const arm=4+side*6,mirror=side?-1:1,swing=C(tau*(s-.02)),drop=m.clips.Idle[0],i=arm*4;
+  out[arm]=quatTimes([S((.05+.60*swing)/2),0,0,C((.05+.60*swing)/2)],[drop[i],drop[i+1],drop[i+2],drop[i+3]]);
+  const bend=-(1.52-.26*swing);
+  out[arm+1]=quatTimes([0,S(mirror*.20/2),0,C(.20/2)],[S(bend/2),0,0,C(bend/2)]);
+  out[arm+2]=[0,0,0,1]
+ }
+ return out
+}
+// The trainers' hands are one solid piece. Two soft hinges across the fingers let them close.
+function addFingers(m,rig,points){
+ const p=m.pivots,H=m.hi[1]-m.lo[1],o=[(m.lo[0]+m.hi[0])/2,m.lo[1],(m.lo[2]+m.hi[2])/2],n=points.length/3,hands=[];
+ const step=(x,a,b)=>{const u=Math.max(0,Math.min(1,(x-a)/(b-a)));return u*u*(3-2*u)};
+ for(const side of [0,1]){
+  const hand=6+side*6,w=p[hand],list=[],mid=[0,0,0];
+  for(let i=0;i<n;i++){
+   let c=-1;for(let j=0;j<4;j++)if(rig.joints[i*4+j]===hand&&rig.weights[i*4+j]>.5)c=j;
+   if(c<0)continue;
+   const v=[0,1,2].map(k=>(points[i*3+k]-o[k])/H);list.push([i,c,v]);for(let k=0;k<3;k++)mid[k]+=v[k]
+  }
+  if(list.length<20)return;
+  let d=mid.map((v,k)=>v/list.length-w[k]);const l=Math.hypot(...d);d=d.map(v=>v/l);
+  const along=v=>(v[0]-w[0])*d[0]+(v[1]-w[1])*d[1]+(v[2]-w[2])*d[2],far=list.map(q=>along(q[2])).sort((a,b)=>a-b)[Math.floor(list.length*.97)];
+  const joint=f=>w.map((v,k)=>v+d[k]*far*f),A=joint(.50),B=joint(.72);
+  for(const [i,c,v] of list){
+   const t=along(v)/far,a=step(t,.42,.58),b=step(t,.65,.79),whole=rig.weights[i*4+c];
+   const free=[0,1,2,3].filter(j=>j!==c&&rig.weights[i*4+j]<.001);
+   if(a<=0||free.length<2)continue;
+   const share=[whole*(1-a),whole*a*(1-b),whole*a*b];
+   [c,free[0],free[1]].forEach((slot,k)=>{rig.joints[i*4+slot]=k?15+side*2+k:hand;rig.weights[i*4+slot]=share[k]})
+  }
+  hands.push([A,B])
+ }
+ m.fingers=hands
+}
+function closeFingers(m,bones){
+ const out=new Float32Array(20*16),bend=(bones.curl??.22);out.set(bones);
+ m.fingers.forEach((joints,side)=>{
+  let from=6+side*6;
+  joints.forEach((at,k)=>{const to=16+side*2+k;matrixProduct(out.slice(from*16,from*16+16),rotation(...at,0,0,(side?-1:1)*bend*(k?1.05:.85)),out,to*16);from=to})
+ });
+ return out
+}
 function stridePose(m,t,phase,walk,run,body=null){
  const air=body?.airMix||0;
  const landing=Math.sin(Math.PI*(body?.landTime||0)/.16)**2;
@@ -164,15 +250,14 @@ function stridePose(m,t,phase,walk,run,body=null){
  const drive=.78*sweep+.18*tuck*(2*blend-1);
  walk*=1-air;
  const calm=still()?0:(1-walk)*(1-air),life=calm>.01?standLife(m,t,calm):null;
- const {Idle,Walk,Run}=m.clips,n=m.pivots.length;
+ const {Idle,Walk}=m.clips,n=m.pivots.length,dash=run*walk>.004?runStride(m,phase):null;
  const out=new Float32Array(n*16),local=new Float32Array(16);
  const idle=(t/3%1+1)%1*48,step=(phase/tau%1+1)%1*48;
  const a=Math.floor(idle),b=Math.floor(step);
  function sample(i){
   const rest=Idle[a][i]+(Idle[(a+1)%48][i]-Idle[a][i])*(idle-a);
   const w=Walk[b][i]+(Walk[(b+1)%48][i]-Walk[b][i])*(step-b);
-  const r=Run[b][i]+(Run[(b+1)%48][i]-Run[b][i])*(step-b);
-  return rest+(w+(r-w)*run-rest)*walk
+  return rest+(w-rest)*walk
  }
  for(let k=0;k<n;k++){
   let x=sample(k*4),y=sample(k*4+1),z=sample(k*4+2),w=sample(k*4+3);
@@ -180,21 +265,22 @@ function stridePose(m,t,phase,walk,run,body=null){
   // Emphasize the swing leg only, keeping the planted foot on the ground.
   const sprint=run*walk;
   let pitch=life?life.pitch[k]||0:0;
-  if(k===1)pitch+=.36*run*walk+.16*air+.19*landing;
-  if(k===3)pitch+=-.26*run*walk-.11*air-.13*landing;
+  if(k===1)pitch+=.16*air+.19*landing;
+  if(k===3)pitch+=-.11*air-.13*landing;
   if(k>=4){
    const limb=(k-4)%6,front=(k<10?1:-1)===lead;
    const side=front?1:-1;
-   // Run already swings each shoulder. Only offset the extra torso lean.
-   const lift=sprint*Math.max(0,(k<10?1:-1)*Math.cos(phase));
-   // Runners carry bent elbows and drive them back. The clip's own shoulder swing is small, so widen it
-   // to the front: a sleeve pulled far behind the shoulder comes away from the shirt.
-   const arm=limb<2?2*Math.atan2(sample((k-limb)*4),sample((k-limb)*4+3)):0,pump=Math.max(-1,Math.min(1,arm/.42));
-   if(limb===0)pitch+=(side*drive*.75-.24*tuck)*air-.18*landing+sprint*(.62*Math.min(0,arm-.73)-.14);
-   if(limb===1)pitch-=sprint*(1.28-.34*pump)+.16*walk*(1-run)+.45*tuck*air;
-   if(limb===3)pitch+=air*(-.54*tuck-side*drive*(1-.46*reach))-.22*landing-.34*lift;
-   if(limb===4)pitch+=air*(1.25*tuck-side*.31*sweep-.34*reach)+.44*landing+.39*lift;
-   if(limb===5)pitch+=air*(-.32*tuck+side*.24*sweep)-.22*landing+.09*lift;
+   if(limb===0)pitch+=(side*drive*.75-.24*tuck)*air-.18*landing;
+   if(limb===1)pitch-=.16*walk+.45*tuck*air;
+   if(limb===3)pitch+=air*(-.54*tuck-side*drive*(1-.46*reach))-.22*landing;
+   if(limb===4)pitch+=air*(1.25*tuck-side*.31*sweep-.34*reach)+.44*landing;
+   if(limb===5)pitch+=air*(-.32*tuck+side*.24*sweep)-.22*landing;
+  }
+  if(dash?.[k]){
+   // The run is drawn from its own footwork. Ease into it from the walk.
+   const q=dash[k],f=sprint*(q[0]*x+q[1]*y+q[2]*z+q[3]*w<0?-1:1),g=1-sprint;
+   x=x*g+q[0]*f;y=y*g+q[1]*f;z=z*g+q[2]*f;w=w*g+q[3]*f;
+   const l=Math.hypot(x,y,z,w);x/=l;y/=l;z/=l;w/=l
   }
   if(pitch){
    const c=Math.cos(pitch/2),s=Math.sin(pitch/2);
@@ -217,10 +303,10 @@ function stridePose(m,t,phase,walk,run,body=null){
    s*(x*y-z*w),1-s*(x*x+z*z),s*(y*z+x*w),0,
    s*(x*z+y*w),s*(y*z-x*w),1-s*(x*x+y*y),0,0,0,0,1]);
   const p=m.pivots[k];
-  for(let i=0;i<3;i++)local[12+i]=p[i]-local[i]*p[0]-local[i+4]*p[1]-local[i+8]*p[2]+(k===0?sample(n*4+i):0);
+  for(let i=0;i<3;i++)local[12+i]=p[i]-local[i]*p[0]-local[i+4]*p[1]-local[i+8]*p[2]+(k===0?sample(n*4+i)*(1-run*walk):0);
   if(k===0){
    // Interpolated knees straighten as the trainer starts or stops.
-   local[13]+=.009*walk*(1-walk)-.008*landing;
+   local[13]+=.009*walk*(1-walk)-.008*landing+(dash?dash.rise*run*walk:0);
    if(life)local[12]+=life.shift;
    out.set(local);continue
   }
@@ -229,6 +315,7 @@ function stridePose(m,t,phase,walk,run,body=null){
    out[16*k+j]=out[row]*local[col]+out[row+4]*local[col+1]+out[row+8]*local[col+2]+out[row+12]*local[col+3]
   }
  }
+ out.curl=.16+1.18*run*walk;
  return out
 }
 // Small two-handed work motion. It fades out before a greeting.

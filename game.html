@@ -934,6 +934,7 @@ async function load([id,m]){
  const buffer=gl.createBuffer();gl.bindBuffer(target,buffer);gl.bufferData(target,bytes,gl.STATIC_DRAW);
  if(i===0&&(m.rig||Object.hasOwn(data,id))){
   let rig=m.rig?{joints:unpack(m.rig[0]),weights:new Float32Array(unpack(m.rig[1]).buffer)}:bindRig(id,m,new Float32Array(bytes.buffer));
+  if(m.clips&&m.pivots.length===16)addFingers(m,rig,new Float32Array(bytes.buffer));
   [rig.joints,rig.weights].forEach((values,j)=>{
    gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,values,gl.STATIC_DRAW);
    gl.enableVertexAttribArray(j+3);gl.vertexAttribPointer(j+3,4,values instanceof Uint8Array?gl.UNSIGNED_BYTE:gl.FLOAT,false,0,0)
@@ -2303,17 +2304,45 @@ function makeLand(stage){
    tri([x,y,z],pt(j*tau/n),pt((j+1)*tau/n),col)
   }
  }
- function path(x,z,dx,dz,bend,col,w=.75,height=.014){
+ // Stones shade from one colour to the next, so a footing can melt into the ground around it.
+ const rgbOf=c=>{const n=parseInt(c.slice(1),16);return [n>>16,n>>8&255,n&255].map(v=>v/255)};
+ // Joint colour first, then the stones: warm basalt, moonlit slate, and frosted slate.
+ const hallStone=[null,null,['#a9764c','#b98d76','#a67d6b','#c79c80'],['#6d6bb0','#b5b0de','#a6a1d3','#c5c0e8'],['#8dc3d0','#a9bdcb','#97aebf','#bccdd6']];
+ const halfway=(a,b,f)=>'#'+[0,1,2].map(k=>Math.round(rgbOf(a)[k]*255*(1-f)+rgbOf(b)[k]*255*f).toString(16).padStart(2,'0')).join('');
+ function shade(points,colors){for(const j of [0,1,2,2,3,0])verts.push(...points[j],...rgbOf(colors[j]),fx)}
+ // A cut slab with a worn edge. Corners run around the top; the skirt drops to the ground.
+ function slab(corners,y,col,tone,bevel=.022){
+  const mid=[0,1].map(k=>corners.reduce((v,p)=>v+p[k],0)/4);
+  const top=corners.map(([X,Z])=>{const u=mid[0]-X,v=mid[1]-Z,l=Math.hypot(u,v)||1;return [X+u/l*bevel,y,Z+v/l*bevel]}),low=corners.map(([X,Z])=>[X,Math.max(.004,y-.034),Z]);
+  quad(...top,col,tone);
+  for(let j=0;j<4;j++){const k=(j+1)%4;quad(low[j],low[k],top[k],top[j],col,tone*(low[j][2]+low[k][2]>mid[1]*2?.80:.90))}
+ }
+ // Paving fitted between two edges: rows across the way, joints staggered from row to row.
+ function paving(at,rows,colors,seed,y){
+  const h=(a,b)=>{const v=S(a*127.1+b*311.7+seed*74.7)*43758.5453;return v-Math.floor(v)};
+  for(let r=0;r<rows;r++){
+   const n=3+(h(r,1)>.55),cuts=[-1];
+   for(let k=1;k<n;k++)cuts.push(-1+2*(k+(h(r,k+5)-.5)*.42+(r%2?.13:-.13))/n);
+   cuts.push(1);
+   for(let k=0;k<n;k++){
+    const gap=.016,a=(r+gap*1.6)/rows,b=(r+1-gap*1.6)/rows,l=cuts[k]+gap,q=cuts[k+1]-gap,j=(m,e)=>(h(r*7+k,m)-.5)*e;
+    slab([at(a+j(1,.012),l+j(2,.03)),at(a+j(3,.012),q+j(4,.03)),at(b+j(5,.012),q+j(6,.03)),at(b+j(7,.012),l+j(8,.03))],y(r/rows)+.005*h(r,k+20),colors[Math.floor(h(r,k+30)*colors.length)],.95+.09*h(r,k+40))
+   }
+  }
+ }
+ function path(x,z,dx,dz,bend,col,w=.75,height=.014,stones=null){
   const l=Math.hypot(dx,dz),u=dx/l,v=dz/l;
   const pt=(f,s,y)=>[x+dx*f-v*(bend*S(f*Math.PI)+s),y,z+dz*f+u*(bend*S(f*Math.PI)+s)];
   for(let j=0;j<14;j++){
    const a=j/14,b=(j+1)/14;
-   quad(pt(a,w,height),pt(a,-w,height),pt(b,-w,height),pt(b,w,height),col,.93+.06*rnd());
+   const tone=.93+.06*rnd();
+   quad(pt(a,w,height),pt(a,-w,height),pt(b,-w,height),pt(b,w,height),col,stones?.97:tone);
    for(let k=0;k<3;k++){
-    const [X,,Z]=pt(a+.06*rnd(),(rnd()-.5)*w*2,.018);
-    pool(X,Z,.09+.15*rnd(),.09,stone,.019,6)
+    const [X,,Z]=pt(a+.06*rnd(),(rnd()-.5)*w*2,.018),size=.09+.15*rnd();
+    if(!stones)pool(X,Z,size,.09,stone,.019,6)
    }
   }
+  if(stones)paving((f,s)=>{const [X,,Z]=pt(f,s*w*.86,0);return [X,Z]},Math.round(l/.44),stones,x+z,()=>height+.022);
  }
  function lavaQuad(A,B,D,E,l,r,t,u){
   const emit=(p,d,v)=>verts.push(...p,d,v,0,10);
@@ -2493,8 +2522,8 @@ function makeLand(stage){
    for(let n=0;n<280;n++)rnd(); // Same seeded draws as the two old paths.
   }else if(i!==1){
     const trail=['',stone,'#85534b','#6966a4','#d9f5f7'][i];
-    path(x,z,-3.65,-1.45,.48,trail,.56,.009);
-    path(x,z,-x*.34,-z*.34,-.45,trail,.86);
+    path(x,z,-3.65,-1.45,.48,trail,.56,.009,hallStone[i].slice(1));
+    path(x,z,-x*.34,-z*.34,-.45,trail,.86,.014,hallStone[i].slice(1));
     pool(x,z,1.28,1.12,trail,.024,12);
     if(i===3)for(let j=0;j<3;j++)pool(x+.64*j,z+.62*j,.39,.29,stone,.041,6);
   }
@@ -2689,15 +2718,25 @@ function makeLand(stage){
  });
  halls.forEach(({x,z},i)=>{
   if(i===1)return;
-  if(i!==0)pool(x+.23,z+.23,2.22,1.4,['#719461',ink,'#9f6844','#6f649f','#6ca1b4'][i],.035);
-  const stonework=['#bf7d61',stone,'#7e5045','#595792','#6392ab'][i];
   const radius=i===3?1.36:1.52;
   if(i===3)solid(x,z-.39,1.33);else solid(x,z-.39,.13,1.34,1.22);
   if(i===0){
    sceneryMesh('CottageSill',x,z);
    return
-  }else box(x,.01,z-.39,radius*2+.3,.054,2.97,stonework);
-  for(let k=0;k<3;k++)box(x,.047+k*.03,z+1.49-.2*k,1.43-.15*k,.032,.215,k===2?gold:stone);
+  }
+  // The buildings have their own doorsteps. Set the paving square to those, and let the footing fade into the ground.
+  const soil=i===4?'#b6eaec':palette[i][0],[dark,...slabs]=hallStone[i];
+  const [door,half,front,deep]=[null,null,[.17,.46,1.02,.62],[0,.44,.63,1.0],[.225,.47,1.03,.92]][i];
+  const wall=(a,grow)=>{const c=C(a),q=S(a),e=v=>Math.sign(v)*Math.abs(v)**.42;return [x+e(c)*(radius+.02+grow),.012,z-.39+e(q)*(1.40+grow)]};
+  for(let j=0;j<40;j++){
+   const a=j*tau/40,b=(j+1)*tau/40;
+   tri([x,.012,z-.39],wall(a,0),wall(b,0),dark);
+   shade([wall(a,0),wall(a,.2),wall(b,.2),wall(b,0)],[dark,halfway(dark,soil,.62),halfway(dark,soil,.62),dark]);
+   shade([wall(a,.2),wall(a,.55),wall(b,.55),wall(b,.2)],[halfway(dark,soil,.62),soil,soil,halfway(dark,soil,.62)])
+  }
+  const court=(f,s)=>[x+door+s*(half+.16+.34*f**.8),z+front-.06+f*deep*(1-.12*s*s)];
+  for(let j=0;j<8;j++){const p=(f,s,y=.017)=>{const [X,Z]=court(f,s);return [X,y,Z]},a=j/4-1,b=a+.25;quad(p(-.02,a*1.03),p(-.02,b*1.03),p(1.03,b*1.03),p(1.03,a*1.03),dark)}
+  paving(court,i===2?2:3,slabs,i*9.1,f=>.050-.010*f);
  });
  // Resolve roots after the water, lava and architecture have been laid out.
  // Bury the imported grass, earth and snow pads so the island shader
@@ -3173,7 +3212,7 @@ function step(dt){
   if(walking){
    const before=p.gait||0;
    // Match cadence to actual travel, including glancing off scenery.
-   const strideLength=1.36+.46*p.runMix;
+   const strideLength=1.36+(1.58*runLength-1.36)*p.runMix;
    p.gait=(before+moved*tau/strideLength)%tau;
    if((before<Math.PI)!==(p.gait<Math.PI)&&Math.abs(p.y-oldFloor)<.05){
     const along=Math.max(Math.abs(p.x),Math.abs(p.z));

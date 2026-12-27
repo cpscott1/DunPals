@@ -1,0 +1,15 @@
+exec(open('acc.py').read().split("W=int")[0])
+Z=dict(mentor=(3.0,0.855),Holly=(3.0,0.825),Apprentice=(3.0,0.825),Nick=(3.0,0.855),Otto=(2.75,.80),Noelle=(3.0,0.825),Nia=(3.0,0.815),Seller=(3.0,0.845),Astronomer=(3.0,0.815),Attendant=(3.0,0.845))
+T=dict(mentor=.4,Holly=-.3,Apprentice=.42,Nick=.42,Otto=-1.0,Noelle=.42,Nia=.42,Seller=.42,Astronomer=.45,Attendant=.45)
+import os;os.makedirs('ports',exist_ok=True)
+with game(width=900,height=900) as g:
+    g.start();g.tick(10);g.ev(HIDE)
+    for n,(k,f) in Z.items():
+        g.ev(f"(()=>{{env.time=1;const n='{n}',p=n==='mentor'?camGuide:n==='Otto'?otto:people.find(q=>q.id===n);if(window.PP){{PP.x=99;PP.z=99}}p.x=0;p.z=0;p.yaw={T[n]};window.PP=p;Object.assign(team[0],{{x:0,z:6}});if(team[1])Object.assign(team[1],{{x:0,z:7}})}})()")
+        g.ev(f"window.AA={1.1 if n=='Otto' else 0};blinkAt=()=>0;view=()=>{{const p=PP,h=p.h||1.58;p.yaw={T[n]};p.x=0;p.z=0;Object.assign(cam,{{x:0,z:0,c:C(AA),s:S(AA),up:1,down:0,dist:3,focus:(p.id&&p.id!=='Otto'?marketHeight(0,0):.04)+h*{f}}});unit=height*{k}/2}};0")
+        for _ in range(8):g.ev("view(0);render();0");time.sleep(.2)
+        Image.open(io.BytesIO(g.page.screenshot())).convert('RGB').save(f'ports/{n}.png')
+    print(g.errors)
+s=Image.new('RGB',(1750,700))
+for i,n in enumerate(Z):s.paste(Image.open(f'ports/{n}.png').resize((350,350),Image.LANCZOS),(i%5*350,i//5*350))
+s.save(sys.argv[2],quality=90)

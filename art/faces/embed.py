@@ -21,4 +21,8 @@ if __name__=='__main__':
     a=d.index('const hatRack={');b=d.index(';\n',a);hats=open(W0+'art/shop/hats.json').read()
     parts=sorted([(i,j,json.dumps(A)+end),(a,b,'const hatRack='+hats)]);o='';k=0
     for x,y,t in parts:o+=d[k:x]+t;k=y
-    d=o+d[k:];assert d.count(D0)==1;d=d.replace(D0,D);open(W0+'distance.js','w').write(D);open(p,'w',encoding='utf8',newline='').write(d);print('page',len(d))
+    d=o+d[k:]
+    import subprocess,glob   # dialogue card pictures
+    for f in glob.glob(W0+'art/portraits/*.jpg'):
+        n=f.split('/')[-1];old=base64.b64encode(subprocess.run(['git','show','01092d8:art/portraits/'+n],cwd=W0,capture_output=True,check=True).stdout).decode();new=base64.b64encode(open(f,'rb').read()).decode();assert d.count(old)==1 or d.count(new)==1,n;d=d.replace(old,new)
+    assert d.count(D0)==1;d=d.replace(D0,D);open(W0+'distance.js','w').write(D);open(p,'w',encoding='utf8',newline='').write(d);print('page',len(d))

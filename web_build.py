@@ -1,6 +1,6 @@
 """Derive the Pages payload from the validated standalone release, without source art."""
 from pathlib import Path
-import base64, gzip, hashlib, json, re, shutil, subprocess, tempfile
+import base64, gzip, hashlib, json, re, shutil, subprocess, tempfile, zlib
 
 ROOT = Path(__file__).resolve().parent
 REGIONS = {
@@ -33,16 +33,24 @@ def preview(texture, out):
         if shutil.which('sips'):
             cmd = ['sips','-Z','384','-s','formatOptions','70',target,'--out',small]
         else:
-            cmd = ['convert',target,'-thumbnail','384x384','-quality','80',small]
+            # Name every setting: newer ImageMagick saves these about 10 KB larger when left to choose.
+            cmd = ['convert',target,'-thumbnail','384x384','-strip','-sampling-factor','4:2:0','-interlace','JPEG','-quality','80',small]
         subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL)
         return url, prefix+','+base64.b64encode(small.read_bytes()).decode()
+
+def squeeze(raw):
+    # The best setting differs by file and by machine, so try them all and keep the smallest. Same contents either way.
+    def pack(level, strategy):
+        tool = zlib.compressobj(level, zlib.DEFLATED, 31, 9, strategy)
+        return tool.compress(raw)+tool.flush()
+    return min((pack(level, strategy) for level, strategy in (
+        (1,zlib.Z_DEFAULT_STRATEGY),(3,zlib.Z_DEFAULT_STRATEGY),(6,zlib.Z_DEFAULT_STRATEGY),(9,zlib.Z_DEFAULT_STRATEGY),
+        (6,zlib.Z_FILTERED),(9,zlib.Z_FILTERED),(6,zlib.Z_HUFFMAN_ONLY))), key=len)
 
 def split_game(source, out):
     out.mkdir(parents=True, exist_ok=True)
     sizes = {}
     pals = []
-    # macOS sips produces larger previews. Keep the opening under the same byte limit.
-    compression = 9 if shutil.which("sips") else 3
     def separate(match):
         name = match[1]
         models = json.loads(match[2])
@@ -56,7 +64,7 @@ def split_game(source, out):
             if area != 'pals' and not (area == 'trainers' and not key.endswith('Stride')):
                 model['detail'], payload['tex'] = preview(payload['tex'], out)
             raw = json.dumps(payload,separators=(',',':')).encode()
-            blob = gzip.compress(raw, compresslevel=compression, mtime=0)
+            blob = squeeze(raw)
             digest = hashlib.sha256(blob).hexdigest()[:16]
             path = f'packs/{area}/{key}-{digest}.bin'
             file = out/path
@@ -71,7 +79,7 @@ def split_game(source, out):
     # Hats load when one is first tried on or worn.
     def rack(match):
         raw = json.dumps(json.loads(match[1]),separators=(',',':')).encode()
-        blob = gzip.compress(raw, compresslevel=compression, mtime=0)
+        blob = squeeze(raw)
         path = 'packs/shop/hats-'+hashlib.sha256(blob).hexdigest()[:16]+'.bin'
         (out/path).parent.mkdir(parents=True,exist_ok=True)
         (out/path).write_bytes(blob)

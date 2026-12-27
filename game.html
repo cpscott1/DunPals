@@ -492,7 +492,8 @@ void main(){
   }
   vec3 shade=litColor(c,eye.z);
   // Lift the established trail ribbons at night without brightening the cliffs.
-  if(!interior&&materialId<.1&&pos.y>.008&&(pos.y<.025||(pos.x< -14.&&pos.y<.05)))
+  // Paving tops sit between .024 and .026. Joints and footings below them stay darker.
+  if(!interior&&materialId<.1&&((pos.y>.019&&pos.y<.029)||(pos.x< -14.&&pos.y>.008&&pos.y<.05)))
    shade+=night*(c*.23+vec3(.085,.077,.058));
   if(pos.y>.63&&pos.y<1.55){
    vec2 lane=abs(pos.xz);

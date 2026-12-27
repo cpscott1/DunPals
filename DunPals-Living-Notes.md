@@ -578,6 +578,12 @@ Cam asked for a character who loads the Courier and a building that explains the
 - **New checks:** `verify-maya.cjs` now tests the run for all six trainers: both boots leave the ground, they settle again, and a planted boot matches the ground speed (within about 1%).
 - **Evidence:** `qa/clean-check.sh` copies the committed files, confirms the build matches, and runs what GitHub runs. 41 of 41 and `production.py` passed on the build that went live.
 
+### 2026-12-27 Stone paths at night
+
+- **Why:** While filming the Adventure trailer, the new stone paths showed a scratchy striped pattern after dark. The night glow stopped partway through the height of the stones, so some spots lit up and others did not.
+- **Change:** The glow in `game.html` now covers the whole top of each stone, and the joints below stay darker.
+- **Evidence:** Pictures at dusk and at night. 41 of 41 and `production.py` passed. The live game does not have this fix yet. Not tested on a real Chromebook.
+
 ### New entry template
 
 - **Date / build:**

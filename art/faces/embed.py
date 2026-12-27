@@ -8,7 +8,7 @@ def asset(n,old):
     # a trainer's picture is part of the opening download, so it stays about the size it was
     lim=len(t['o']['tex'])*3//4 if n.endswith('Stride') else 1<<30;at=cv2.imread(f'faces/{n}_atlas.png')
     for Q in range(91,70,-1):
-        ok,q=cv2.imencode('.jpg',at,[cv2.IMWRITE_JPEG_QUALITY,Q,cv2.IMWRITE_JPEG_SAMPLING_FACTOR,cv2.IMWRITE_JPEG_SAMPLING_FACTOR_444 if Q>86 else cv2.IMWRITE_JPEG_SAMPLING_FACTOR_420])
+        ok,q=cv2.imencode('.jpg',at,[cv2.IMWRITE_JPEG_QUALITY,Q,cv2.IMWRITE_JPEG_SAMPLING_FACTOR,cv2.IMWRITE_JPEG_SAMPLING_FACTOR_444 if Q>86 else cv2.IMWRITE_JPEG_SAMPLING_FACTOR_420]+[cv2.IMWRITE_JPEG_OPTIMIZE,1,cv2.IMWRITE_JPEG_PROGRESSIVE,1])
         if len(q)<lim*1.02:break
     a['tex']='data:image/jpeg;base64,'+base64.b64encode(q.tobytes()).decode();return a,v,z['f'].astype(np.uint32),len(q)
 def far(P,I,target=4600,err=.0144):

@@ -506,6 +506,13 @@ Cam asked for a character who loads the Courier and a building that explains the
 - **Evidence:** 90 pose pictures, every speaker from six sides, wide, tablet and phone sizes, and real key presses.
 - **Open issue or idea:** Not tested on a real Chromebook or tablet. Pals bounce and nod but have no moving mouths.
 
+### 2026-12-26 Trainer accessories
+
+- Kai, Leo, Maya, Sora and Zuri now wear the same brass compass as Hana (art/faces/gear.py). Sora has a new belt loop, links and star pin; Zuri has new cuffs, cords and earrings.
+- Paint cleaned: Maya's visor, ribbon and sleeves, the back of Kai's shirt and his cap.
+- Shop hats hide the star, cuffs and visor compass (art/faces/hats.py adds them to each hat's cut list).
+- Opening download estimate 19.83 MB of the 20 MB limit. Not tested on a real Chromebook. Waiting for Cam's OK on the pictures.
+
 ### 2026-12-26 Trainers, three pairs of glasses, and Otto's chin
 
 - The six trainers now carry the same sharp face picture as the people who talk. art/shop/hats.json was renumbered to match, and shop.js keeps the wider picture shape when a hat is worn.

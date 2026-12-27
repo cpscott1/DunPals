@@ -1,6 +1,7 @@
 """Give a talking character a sharp face: tidy paint, new parts, and a high detail picture for the head."""
 from kitview import *
 from face2 import membrane,texel,smile,rr,SMILE,AREA
+import gear
 sys.path.insert(0,'/home/claude/talk/sr')
 from sr import up4
 from face2 import WW,smooth
@@ -43,7 +44,7 @@ def capclean(t):
     p=t['n'];f=t['idx'];h,w=t['im'].shape[:2];fn=np.cross(p[f[:,1]]-p[f[:,0]],p[f[:,2]]-p[f[:,0]]);fn/=np.linalg.norm(fn,axis=1,keepdims=True)+1e-12;m=p[f].mean(1);tr=np.where((m[:,1]>.885)&(fn[:,1]>-.12)&(m[:,2]>-.02)&(p[f][:,:,1].min(1)>.876))[0];M,T=texel(t,tr,h,w);on=T>=0;v=t['im'].astype(int);c=v.max(2);bad=on&(M[...,1]>.8)&~((np.abs(M[...,0])<.076)&(M[...,1]<.897)&(M[...,2]<.082))&~((v[...,0]>v[...,2]+35)&(M[...,1]<.905))&~((v[...,1]>v[...,0]+18)&(fn[np.maximum(T,0),1]<.05)&(M[...,1]<.905))
     bad=cv2.dilate(bad.astype(np.uint8),np.ones((5,5)))>0;bad&=on;im=t['im'].copy();rng=np.random.default_rng(3).normal(0,.8,bad.sum());t['crown']=np.isin(np.arange(len(f)),tr)&(np.median(v[(t['uv'][f].mean(1)[:,1]*h).astype(int)%h,(t['uv'][f].mean(1)[:,0]*w).astype(int)%w],1)<400);im[bad]=np.clip(np.array([14,14,17])+rng[:,None],0,40);print('cap paint cleaned',bad.sum());t['im']=im
 def build(n):
-    t=load2(n);t['j']=np.array(t['j']);kitn=None
+    rest0=load2(n)['n'].copy();new=n in gear.DIAL;t=gear.dress(n) if new else load2(n);worn=t.get('tucked',np.zeros(len(rest0),bool));t['j']=np.array(t['j']);kitn=None
     if n=='mentor':capclean(t)
     t['freck']=n if n in FRECK else None;p=t['n'];kn=knit(n,t)
     if n in KIT:
@@ -59,7 +60,7 @@ def build(n):
     # charts: straight on, a second layer for what sits behind, and both sides
     B=BOX[n];w=B[1]-B[0];cx=0;hh=.21 if n!='Holly' else .235;y0=B[2]-.012;charts=[('front',0,B,CELL,0,0,.50),('left',1.15,None,384,0,768,.42),('right',-1.15,None,384,384,768,.42),('under',0,B,384,0,1152,.42)]
     fn=np.cross(p[f[:,1]]-p[f[:,0]],p[f[:,2]]-p[f[:,0]]);fn/=np.linalg.norm(fn,axis=1,keepdims=True)+1e-12;left=(p[f][:,:,1].min(1)>B[2]-.02);out=[];side=np.zeros((CELL*2,CELL,3),np.uint8);W2=BODY+CELL;H2=BODY
-    if n in KIT:left&=~t['tucked'][f].all(1)
+    t['tucked']=(t['tucked']|worn) if n in KIT else worn;left&=~t['tucked'][f].all(1)
     if n=='mentor':left&=~t['crown']
     left&=~kn
     if os.path.exists(f'faces/{n}_hands_off.npy'):left&=~np.load(f'faces/{n}_hands_off.npy')
@@ -85,7 +86,12 @@ def build(n):
             for s_ in(-1,1):
                 X_,Y_=np.meshgrid(np.linspace(.0165,.037,12),np.linspace(.8125,.8205,5));q_=np.stack([s_*X_.ravel(),Y_.ravel()],1);P_=np.column_stack([q_,R(q_)-.0070]);N_=np.tile([0,.12,.99],(len(P_),1));U_=np.tile([.5,(4*24+12)/384],(len(P_),1));F_=kit.fix(P_,N_,kit.grid_faces(5,12,False,False));ff=np.vstack([ff,F_+len(v)]);v=np.vstack([v,P_]);nn=np.vstack([nn,N_]);u=np.vstack([u,U_])
         atlas[1152:1536,BODY+384:]=(kit.kitpic()*255+.5).astype(np.uint8);dom=t['j'][np.arange(len(p)),t['w'].argmax(1)];hd=np.bincount(dom[p[:,1]>.86]).argmax();U=np.vstack([U,(u*384+[BODY+384,1152])/[W2,H2]]);F2=np.vstack([F2,ff+len(P)]);P=np.vstack([P,v]);N=np.vstack([N,nn]);j=np.zeros((len(v),4),J.dtype);j[:]=hd;ww=np.zeros((len(v),4),np.float32);ww[:,0]=1;J=np.vstack([J,j]);Wt=np.vstack([Wt,ww]);SRC=np.concatenate([SRC,np.full(len(v),-1)])
+    tag=np.array(['']*len(P),dtype='U10')
+    if new:
+        atlas[1152:1536,BODY+384:]=(gear.swatches(kit.kitpic())*255+.5).astype(np.uint8)
+        for (v,nn,u,ff),name in gear.pieces(n,t):
+            j,ww=gear.bones(t,rest0,t['j'],t['w'],v,not(name=='compass' and n in gear.HANG and len(v)<400));U=np.vstack([U,(u*384+[BODY+384,1152])/[W2,H2]]);F2=np.vstack([F2,ff+len(P)]);P=np.vstack([P,v]);N=np.vstack([N,nn]);J=np.vstack([J,j]);Wt=np.vstack([Wt,ww]);SRC=np.concatenate([SRC,np.full(len(v),-1)]);tag=np.concatenate([tag,np.full(len(v),name)])
     # drop points nothing uses any more
-    us,i=np.unique(F2,return_inverse=True);F2=i.reshape(-1,3);np.savez(f'faces/{n}_final.npz',p=P[us],N=N[us],uv=U[us],j=J[us],w=Wt[us],f=F2,src=SRC[us]);cv2.imwrite(f'faces/{n}_atlas.png',atlas[...,::-1]);print(n,'done',len(us),len(F2),flush=True)
+    us,i=np.unique(F2,return_inverse=True);F2=i.reshape(-1,3);np.savez(f'faces/{n}_final.npz',p=P[us],N=N[us],uv=U[us],j=J[us],w=Wt[us],f=F2,src=SRC[us],tag=tag[us]);cv2.imwrite(f'faces/{n}_atlas.png',atlas[...,::-1]);print(n,'done',len(us),len(F2),flush=True)
 if __name__=='__main__':
     for n in sys.argv[1:]:build(n)

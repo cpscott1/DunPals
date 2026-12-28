@@ -609,6 +609,14 @@ Cam asked for a character who loads the Courier and a building that explains the
 - **Checks:** `verify-maya.cjs` now fails if the hands stop short or the elbows curl up. 41 of 41 and `production.py` passed. All six looked at from the side or front. Cam has not approved the look yet.
 - **Next, if Cam wants it:** The guide's appendix says the Pals' feet slide too. That is a separate rig and was not touched.
 
+### 2026-12-27 A looser, longer run
+
+- **Why:** Cam tried the run and it still looked awkward. He asked for the run in Pokemon Legends, using a Legends: Arceus walkthrough (youtube 0VE-XviiLWk).
+- **Studied:** The whole 70 minutes scanned every 26 seconds, then the runs at 16:56, 38:32, 38:57 and 44:59 a few frames at a time. Loose arms nearly straight behind and held clear of the ribs, strong shoulder turn, a long push off the back foot, a clear leap and open hands. No frames or motion data were copied. This is our own motion built on the same ideas.
+- **Change:** `runFoot()`, `runSwing` and `runStride()` in `residents.js`. Stride 1.24 body heights (was 1.152), down .32 of the cycle each side (was .29), heel peel .92 (was .56), bounce .034 (was .021), chest turn .34 (was .20), true elbow angle 21 to 45 degrees (was 53 to 70). This replaces the running arm settings from the entry above. The guide's 62 to 90 degree elbow was part of what looked stiff.
+- **Same:** Sprint speed 3.15, the walk, stops and turns.
+- **Evidence:** 41 of 41 and `production.py`. Boot slide under 3 percent. All six looked at from the front three-quarter view, Maya and Kai from the side. Not tested on a real Chromebook. Cam has not approved the look yet.
+
 ### New entry template
 
 - **Date / build:**

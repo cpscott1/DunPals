@@ -3,8 +3,8 @@ const html=fs.readFileSync(__dirname+'/DunPals.html','utf8')
 const models=JSON.parse(html.split('const studioAssets=')[1].split(';\n')[0])
 // The pose uses a few one-line helpers from other parts of the game. Take the real ones.
 const line=start=>{const i=html.indexOf('\n'+start)+1;assert(i>0,start);return html.slice(i,html.indexOf('\n',i))+'\n'}
-const [pose,runLength,walkCycle]=new Function('tau','C','S','still',line('const smooth=(t')+line('const quatTimes=')+
- html.slice(html.indexOf('function standLife('),html.indexOf('function residentPose('))+';return [stridePose,runLength,walkCycle]')(2*Math.PI,Math.cos,Math.sin,()=>false)
+const [pose,runLength,walkCycle,runStance]=new Function('tau','C','S','still',line('const smooth=(t')+line('const quatTimes=')+
+ html.slice(html.indexOf('function standLife('),html.indexOf('function residentPose('))+';return [stridePose,runLength,walkCycle,runStance]')(2*Math.PI,Math.cos,Math.sin,()=>false)
 const floats=s=>new Float32Array(Uint8Array.from(Buffer.from(s,'base64')).buffer)
 for(const id of ['maya','hana','kai','leo','sora','zuri']){
 const m=models[id+'Stride']
@@ -74,7 +74,7 @@ const report=[]
   }
  }
 }
-// Running arms: each hand passes behind the hip, then reaches out in front. The elbow never curls up tight.
+// Running arms: each hand passes behind the hip, then reaches out in front. The arm behind is nearly straight and the elbow never curls up tight.
 for(const [arm,hip] of [[4,7],[10,13]]){
  const reach=[],folds=[]
  for(let f=0;f<48;f++){
@@ -85,8 +85,8 @@ for(const [arm,hip] of [[4,7],[10,13]]){
  const back=Math.min(...reach),front=Math.max(...reach),open=Math.min(...folds),shut=Math.max(...folds)
  report.push('run hand '+back.toFixed(3)+' to '+front.toFixed(3)+' elbow '+open.toFixed(0)+' to '+shut.toFixed(0))
  if(!process.env.MEASURE_ONLY){
-  assert(back<-.03&&front>.095,id+' running hand reaches from '+back+' to '+front)
-  assert(shut<78&&shut-open>14,id+' running elbow '+open+' to '+shut)
+  assert(back<-.035&&front>.05,id+' running hand reaches from '+back+' to '+front)
+  assert(open<30&&shut<60&&shut-open>14,id+' running elbow '+open+' to '+shut)
  }
 }
 let count=0
@@ -121,10 +121,10 @@ for(const [walk,run] of [[0,0],[1,0],[1,1],[.5,.5]]){
   assert(Math.max(...lows)>.03,id+' never leaves the ground')
   assert(lows.filter(v=>v<.012).length>=18,id+' boots do not settle on the ground')
   // While a boot is flat it must travel back exactly as fast as the body moves forward.
-  // It lands at .12 of the cycle and the heel starts to peel at .42 of the .29 it spends down.
+  // It lands at .12 of the cycle and the heel starts to peel at .42 of the time it spends down.
   const at=f=>{const M=pose(m,1,f*2*Math.PI,1,1);return m.pivots[9].reduce((v,x,j)=>v+x*M[16*9+4*j+2],M[16*9+14])}
   let worst=[0,0]
-  for(let f=.12+.29*.21;f+.01<=.12+.29*.42;f+=.005){
+  for(let f=.12+runStance*.21;f+.01<=.12+runStance*.42;f+=.005){
    const slide=Math.abs((at(f+.01)-at(f))/.01+runLength)/runLength
    if(slide>worst[0])worst=[slide,f]
   }

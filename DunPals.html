@@ -2206,25 +2206,25 @@ function standLife(m,t,k){
 }
 // How far one full running stride carries a trainer, in body heights. The step code moves by the same amount.
 // The walk's length is set in art/maya/stride/walk.py. A test checks that the two agree.
-const runLength=1.152,runStance=.29,walkCycle=.80,armLag=.05;
+const runLength=1.24,runStance=.32,walkCycle=.80,armLag=.06;
 // Points along the path of a running foot while it is in the air: time, ankle ahead of the hip, ankle height, foot pitch.
-const runSwing=[[0,-.176,.052,.56],[.22,-.236,.156,1.08],[.42,-.105,.196,1.05],[.62,.078,.158,.48],[.82,.182,.074,-.06],[1,.142,.0115,-.10]];
+const runSwing=[[0,-.16,.055,.92],[.17,-.262,.150,1.28],[.40,-.130,.172,1.12],[.61,.062,.128,.42],[.81,.190,.088,-.02],[1,.120,.0115,-.10]];
 function runFoot(s){
  const reach=runLength*runStance;
  if(s<runStance){
   // The boots do not bend, so they roll over the front of the sole.
   // On the ground that edge stays exactly where it landed. The heel peels up behind it.
-  const f=s/runStance,peel=.56*Math.max(0,(f-.42)/.58)**1.5-.10*Math.max(0,1-f/.2),ball=.116;
-  const z=.142+ball-reach*f;
+  const f=s/runStance,peel=.92*Math.max(0,(f-.42)/.58)**1.5-.10*Math.max(0,1-f/.2),ball=.116;
+  const z=.120+ball-reach*f;
   // The ankle turns about the ball.
   const high=.082,roll=Math.max(0,peel);
-  return [z-ball*C(roll)+high*S(roll),ball*S(roll)+high*(C(roll)-1)+.0095*Math.max(0,1-f/.2)+.002,peel]
+  return [z-ball*C(roll)+high*S(roll),(ball+.012)*S(roll)+high*(C(roll)-1)+.0095*Math.max(0,1-f/.2)+.002,peel]
  }
  const u=(s-runStance)/(1-runStance),start=runFoot(runStance-1e-4),K=runSwing.map((p,i)=>i?p:[0,...start]);
  let i=0;while(i<K.length-2&&u>K[i+1][0])i++;
  const a=K[i],b=K[i+1],h=b[0]-a[0],f=(u-a[0])/h,before=K[i-1],after=K[i+2];
  // At both ends the foot moves with the ground, so it lands and leaves without a skid.
- const slope=(c,p,q,r)=>!p?c===1?-runLength*(1-runStance):c===2?.25:1.2:!r?c===1?-runLength*(1-runStance):c===2?-.10:0:(r[c]-p[c])/(r[0]-p[0]);
+ const slope=(c,p,q,r)=>!p?c===1?-runLength*(1-runStance):c===2?.62:2.4:!r?c===1?-runLength*(1-runStance):c===2?-.10:0:(r[c]-p[c])/(r[0]-p[0]);
  return [1,2,3].map(c=>{
   const m0=slope(c,before,a,b)*h,m1=slope(c,a,b,after)*h,f2=f*f,f3=f2*f;
   return (2*f3-3*f2+1)*a[c]+(f3-2*f2+f)*m0+(3*f2-2*f3)*b[c]+(f3-f2)*m1
@@ -2234,10 +2234,11 @@ function runFoot(s){
 function runStride(m,phase){
  const p=m.pivots,out=[],s0=((phase/tau-.12)%1+1)%1,quat=(x,y,z)=>quatTimes([0,S(y/2),0,C(y/2)],quatTimes([0,0,S(z/2),C(z/2)],[S(x/2),0,0,C(x/2)]));
  // Lowest just after each landing, highest between steps.
- out.rise=-.030-.021*C(2*tau*(s0-runStance*.5));
- const twist=C(tau*(s0-.02)),lean=.25;
- out[0]=quat(0,-.10*twist,0);
- out[1]=quat(lean,.06*twist,-.018*S(tau*s0));out[2]=quat(.05,.20*twist,0);out[3]=quat(-.23,-.15*twist,0);
+ out.rise=-.024-.034*C(2*tau*(s0-runStance*.5));
+ const twist=C(tau*(s0-.02)),lean=.21;
+ // The hips lead a little and the shoulders turn hard against them. The head stays on the road.
+ out[0]=quat(0,-.13*twist,0);
+ out[1]=quat(lean,.12*twist,-.022*S(tau*s0));out[2]=quat(.05,.34*twist,0);out[3]=quat(-.20,-.31*twist,0);
  for(const side of [0,1]){
   const b=7+side*6,s=(s0+side*.5)%1,[fz,fy,foot]=runFoot(s);
   const l1=Math.hypot(p[b][1]-p[b+1][1],p[b][2]-p[b+1][2]),l2=Math.hypot(p[b+1][1]-p[b+2][1],p[b+1][2]-p[b+2][2]);
@@ -2247,13 +2248,13 @@ function runStride(m,phase){
   const line=Math.atan2(-dz,dy),knee=Math.acos(Math.max(-1,Math.min(1,(l1*l1+d*d-l2*l2)/(2*l1*d))));
   const thigh=line-knee,kz=-l1*S(thigh),ky=l1*C(thigh),shin=Math.atan2(kz-d*-S(line),d*C(line)-ky);
   const a=thigh-r1,c=shin-r2;
-  out[b]=quat(a,.10*twist,0);out[b+1]=quat(c-a,0,0);out[b+2]=quat(foot-c,0,0);
-  // Arms swing against the leg on their own side: hand back past the hip, then up to the lower chest.
-  // The elbow follows the shoulder a moment later. It opens behind the body and closes in front.
+  out[b]=quat(a,.13*twist,0);out[b+1]=quat(c-a,0,0);out[b+2]=quat(foot-c,0,0);
+  // Loose arms, held a little clear of the ribs. The arm behind trails almost straight,
+  // and the elbow folds only as the hand comes through in front.
   const arm=4+side*6,mirror=side?-1:1,swing=C(tau*(s-.02)),follow=C(tau*(s-.02-armLag)),drop=m.clips.Idle[0],i=arm*4;
-  const pitch=-.02+.75*swing,bend=-(1.26-.28*follow),inward=mirror*.10;
-  out[arm]=quatTimes([S(pitch/2),0,0,C(pitch/2)],[drop[i],drop[i+1],drop[i+2],drop[i+3]]);
-  out[arm+1]=quatTimes([0,S(inward/2),0,C(inward/2)],[S(bend/2),0,0,C(bend/2)]);
+  const pitch=.04+.70*swing,bend=-(.52-.33*follow),clear=-mirror*(.13+.05*swing);
+  out[arm]=quatTimes([0,0,S(clear/2),C(clear/2)],quatTimes([S(pitch/2),0,0,C(pitch/2)],[drop[i],drop[i+1],drop[i+2],drop[i+3]]));
+  out[arm+1]=[S(bend/2),0,0,C(bend/2)];
   out[arm+2]=[0,0,0,1]
  }
  return out
@@ -2364,7 +2365,7 @@ function stridePose(m,t,phase,walk,run,body=null){
   for(let i=0;i<3;i++)local[12+i]=p[i]-local[i]*p[0]-local[i+4]*p[1]-local[i+8]*p[2]+(k===0?sample(n*4+i)*(1-run*walk):0);
   if(k===0){
    // Interpolated knees straighten as the trainer starts or stops.
-   local[13]+=.009*walk*(1-walk)-.008*landing+(dash?dash.rise*run*walk+.056*run*(1-run)*walk:0);
+   local[13]+=.009*walk*(1-walk)-.008*landing+(dash?dash.rise*run*walk+.085*run*(1-run)*walk:0);
    if(life)local[12]+=life.shift;
    out.set(local);continue
   }
@@ -2373,7 +2374,7 @@ function stridePose(m,t,phase,walk,run,body=null){
    out[16*k+j]=out[row]*local[col]+out[row+4]*local[col+1]+out[row+8]*local[col+2]+out[row+12]*local[col+3]
   }
  }
- out.curl=.16+1.18*run*walk;
+ out.curl=.16+.22*run*walk;
  return out
 }
 // Small two-handed work motion. It fades out before a greeting.

@@ -89,7 +89,7 @@ function launchPose(p,bones,height=2){
  if(!g&&!held)return strikeMotion(p,windMotion(p,bones),height);
  const style=palStyles[p.id],calm=still();
  let ux=0,uz=1;if(g){ux=g.ux;uz=g.uz}else{const d=distance(held.a,p)||1;ux=(p.x-held.a.x)/d;uz=(p.z-held.a.z)/d}
- const c=C(p.yaw),s=S(p.yaw),lx=ux*c-uz*s,lz=ux*s+uz*c;
+ const face=duelYaw(p),c=C(face),s=S(face),lx=ux*c-uz*s,lz=ux*s+uz*c;
  if(calm)return bones;
  if(held)return bodyMotion(bones,lx,lz,[0,0,0],{tall:style.hit[0],wide:style.hit[1],pivot:0,shake:held.shake*(held.left/held.total)*S(held.left*180)});
  const u=Math.min(1,g.time/g.air),turns=[...g.turns];

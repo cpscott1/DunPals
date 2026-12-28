@@ -177,6 +177,49 @@ function bendLegs(p,bones){
  }
  return bones
 }
+// A pose part of the way from one to another. Averaging two directions would squash the body flat when a fighter
+// spins round, so this finds the turn between the two bodies, blends them facing the same way, then turns the
+// whole body through what is left. `yaw` is how far the fighter itself has turned since the old pose.
+const poseCore=[0,.42,0];
+function turnBetween(from,to,yaw,k){
+ const middle=b=>[0,1,2].map(r=>b[r]*poseCore[0]+b[4+r]*poseCore[1]+b[8+r]*poseCore[2]+b[12+r]);
+ const unit=b=>{const n=v=>{const l=Math.hypot(...v)||1;return v.map(x=>x/l)},x=n([b[0],b[1],b[2]]),d=x[0]*b[4]+x[1]*b[5]+x[2]*b[6],y=n([b[4]-d*x[0],b[5]-d*x[1],b[6]-d*x[2]]);return [x,y,[x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]]]};
+ // Turn every bone by a rotation about one point, then carry that point to another.
+ const turned=(b,R,at,to)=>{const o=b.slice();for(let i=0;i<b.length;i+=4){const w=i%16===12,v=w?[b[i]-at[0],b[i+1]-at[1],b[i+2]-at[2]]:[b[i],b[i+1],b[i+2]];for(let r=0;r<3;r++)o[i+r]=R[r][0]*v[0]+R[r][1]*v[1]+R[r][2]*v[2]+(w?to[r]:0)}return o};
+ const about=([x,y,z],a)=>{const c=C(a),s=S(a),t=1-c;return [[t*x*x+c,t*x*y-s*z,t*x*z+s*y],[t*x*y+s*z,t*y*y+c,t*y*z-s*x],[t*x*z-s*y,t*y*z+s*x,t*z*z+c]]};
+ const old=turned(from,about([0,1,0],yaw),[0,0,0],[0,0,0]),A=unit(old),B=unit(to),R=[0,1,2].map(r=>[0,1,2].map(c=>A[0][r]*B[0][c]+A[1][r]*B[1][c]+A[2][r]*B[2][c]));
+ const angle=Math.acos(Math.max(-1,Math.min(1,(R[0][0]+R[1][1]+R[2][2]-1)/2)));let axis=[R[2][1]-R[1][2],R[0][2]-R[2][0],R[1][0]-R[0][1]],size=Math.hypot(...axis);
+ // An exact half turn gives no axis of its own, so read it from the largest column.
+ if(size<1e-4){if(angle<1){axis=[0,1,0];size=1}else{const q=[0,1,2].reduce((a,b)=>R[b][b]>R[a][a]?b:a);axis=[0,1,2].map(r=>R[r][q]+(r===q?1:0));size=Math.hypot(...axis)}}
+ axis=axis.map(v=>v/size);
+ const a=middle(old),b=middle(to),level=turned(old,about(axis,-angle),a,b);
+ return turned(to.map((v,i)=>level[i]+(v-level[i])*k),about(axis,angle*(1-k)),b,a.map((v,i)=>v+(b[i]-v)*k))
+}
+// When a fighter is knocked out of one move and into another, the body eases across for a few frames instead of jumping.
+// Only the picture eases. Hits, timing and movement are untouched.
+function easePose(p,bones){
+ if(!inDuel()||still()||knockout||victory){p.ease=null;return inDuel()?standOn(p,bones):bones}
+ const m=p.ease??={key:'',hit:0},yaw=duelYaw(p);
+ if(p.hit>m.hit+.01)m.again=(m.again||0)+1;m.hit=p.hit;
+ if(p.launch&&p.launch!==m.launch)m.thrown=(m.thrown||0)+1;m.launch=p.launch;
+ const key=charging?.a===p?'charge':p.launch?'launch'+m.thrown:p.hit>0?'hit'+m.again:showing(p)?'show'+p.show.at:striking(p)?'strike'+p.swungAt:p.dodge>0?'dodge':p.windup>0?'wind':p.settle?'strike'+p.swungAt:'';
+ if(m.key!==key){m.from=clock-m.seen<.12?m.last:null;m.yaw=m.lastYaw;m.at=clock;m.span=key.startsWith('strike')?.034:.075;m.key=key}
+ const t=(clock-m.at)/m.span;let out=bones;
+ if(t<1&&t>=0&&m.from?.length===bones.length){
+  out=turnBetween(m.from,bones,Math.atan2(S(m.yaw-yaw),C(m.yaw-yaw)),smooth(t,-.25,1))
+ }
+ out=standOn(p,out);m.last=out.slice();m.lastYaw=yaw;m.seen=clock;return out
+}
+// Keep a grounded fighter's body on the floor. A deep crouch or lean lifts just enough that nothing sinks in.
+function standOn(p,bones){
+ if(p.launch||p.y-marketHeight(p.x,p.z)>.05)return bones;
+ const under=underside(p.id);if(!under)return bones;
+ let low=0;
+ for(const {at,joints,weights} of under){let y=0;for(let j=0;j<4;j++)if(weights[j]){const b=joints[j]*16;y+=weights[j]*(bones[b+1]*at[0]+bones[b+5]*at[1]+bones[b+9]*at[2]+bones[b+13])}low=Math.min(low,y)}
+ if(low>-.02)return bones;
+ const out=bones.slice();for(let b=13;b<out.length;b+=16)out[b]-=low+.02;return out
+}
+const underside=id=>data[id]?.under;
 // Tapered shape along a list of [x, y, half width] points.
 function taper(points,fill,edge){
  const side=s=>points.map(([x,y,r],i)=>{
@@ -261,6 +304,6 @@ function duelYaw(p){
  const goal=free||distance(p,b)<.05?p.yaw:Math.atan2(b.x-p.x,b.z-p.z);
  if(p.look===undefined||clock<p.lookAt)p.look=goal;
  const turn=Math.atan2(S(goal-p.look),C(goal-p.look));
- p.look+=turn*(free&&(p.attack||p.launch||p.hit)?1:1-Math.exp(-Math.min(.1,clock-(p.lookAt??clock))*12));p.lookAt=clock;
+ p.look+=turn*(free&&p.attack?1:1-Math.exp(-Math.min(.05,clock-(p.lookAt??clock))*(free&&(p.launch||p.hit)?15:12)));p.lookAt=clock;
  return p.look
 }

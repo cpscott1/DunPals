@@ -8,7 +8,7 @@ REGIONS = {
     'emberwatch': 'Ember KilnHouse Apprentice OreCart BrassKiln',
     'astral': 'Astral StarDome Astronomer StarPillar',
     'frostveil': 'Frost SnowLodge Attendant Holly IceSpire',
-    'sunspire': 'Laurel ClockWorkshop Nia Noelle Nick Otto PostOffice PostStock PostTrunk PostSeal PostRibbon PostBox LiftFrame LiftPlate SunspireHats mentor guild merchant fountain bridge',
+    'sunspire': 'Laurel ClockWorkshop Nia Noelle Nick Otto PostOffice PostStock PostTrunk PostSeal PostRibbon PostBox LiftFrame LiftPlate SunChest SunspireHats mentor guild merchant fountain bridge',
     'workshop': 'VaultHatch VaultDummy VaultGate',
 }
 AREA = {key: area for area, keys in REGIONS.items() for key in keys.split()}

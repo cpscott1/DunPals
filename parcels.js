@@ -205,7 +205,7 @@ function postScenery(){
  // The next parcel rolls to the end of the belt while the Courier is away.
  const lap=Math.floor(routeTime/courierLap),q=routeTime-lap*courierLap,held=heldParcel(),show=(b,look)=>{const m=A[parcelLooks[look][0]],[k,h]=parcelLooks[m.pack&&!m.texture?0:look];list.push([A[k],b.x,b.y,b.z,h,b.yaw])};
  if(held){const next=q>=ottoGives,roll=next?1-smooth(q,postTimes.load+1.2,postTimes.load+2.4):0;show({...held,z:held.z-.5*roll},((next?lap+1:lap)%3+3)%3)}
- if(pip.box&&(!conversationFocus||pip.grounded))show(pip.box,pip.box.look);
+ if(pip.box&&(!conversationFocus||pip.grounded)&&(pip.grounded||!blocksChest(pip.box)&&!blocksChest(pip)))show(pip.box,pip.box.look);
  return list
 }
 function meetOtto(){
@@ -213,4 +213,75 @@ function meetOtto(){
  const route=()=>talk('Otto','Oh, it’s simple! I load him up, he trots it over, drops it off, and comes right back. Then we go again! We keep looping until all the parcels are delivered!',[['What if the shelf is empty?',()=>talk('Otto','Then we’re done! I check the shelf before every trip. If it’s empty, the loop stops, and we both get a snack.',[['What is in the box?',inside]])]]);
  const inside=()=>talk('Otto','Springs and gears for Mr. Cam, mostly. The lift by his door lowers each parcel into the workshop.',[['How does the route work?',route]]);
  talk('Otto',first?'Welcome to Sunspire Post! I’m Otto. I load the parcels and my Courier runs them to Mr. Cam’s Workshop. Best partner I ever had.':'Another fine day for parcels! Mind the Courier. He never slows down for anybody.',[['How does the route work?',route],['What is in the box?',inside]])
+}
+// The Sunspire chest. Opening it swings the lid up on its hinges, and the Sunspire charm rises out and flies to the
+// trainer. After that the lid stays open. art/chest makes the model: joint 0 is the box, 1 the lid and 2 the charm.
+const chestTime=3.3,chestYaw=-1.3;
+let chestAt=null,chestSide=0;
+const chestShowing=()=>chestAt!==null&&exploring&&clock-chestAt<chestTime;
+const sunChestModel=()=>{const m=studioAssets.SunChest;return m?.texture||!studioAssets.PostTrunk.texture?m:(m.pack&&readyModel(m,true),m.texture?m:studioAssets.PostTrunk)};
+function openChest(){
+ chestAt=clock;keys.clear();
+ const a=team[0];
+ // The view cuts here, so the trainer can take a spot beside the lock, clear of the shop's low awning.
+ const mark={x:sunChest.x+1.22*S(chestYaw+.55),z:sunChest.z+1.22*C(chestYaw+.55)};
+ if(clearPath(mark.x,mark.z,.2))Object.assign(a,mark,{vx:0,vz:0});
+ a.yaw=Math.atan2(sunChest.x-a.x,sunChest.z-a.z);
+ // Look from the front, on whichever side the trainer is not standing.
+ const from=Math.atan2(a.x-sunChest.x,a.z-sunChest.z),apart=v=>Math.abs(Math.atan2(S(v-from),C(v-from)));
+ chestSide=[-.75,-.35,.1,.45].map(v=>chestYaw+v).sort((p,q)=>apart(q)-apart(p))[0]
+}
+// Anyone standing between the camera and the chest is left out of the shot, as in a conversation.
+const blocksChest=p=>{
+ if(!chestShowing())return false;
+ const dx=p.x-sunChest.x,dz=p.z-sunChest.z,front=dx*S(chestSide)+dz*C(chestSide),side=Math.abs(dx*C(chestSide)-dz*S(chestSide));
+ return front>.15&&side<1.7||Math.hypot(dx,dz)<.95
+};
+function closeChestShow(){chestAt=clock-chestTime}
+// Any key ends the show once the charm is out. Until then, held keys wait.
+function stepChest(){
+ if(!chestShowing())return;
+ if(keys.size&&clock-chestAt>1.1)return closeChestShow();
+ keys.clear()
+}
+// Lid angle and charm for a moment t seconds after opening.
+function chestPose(t){
+ if(!progress.has('sun-chest'))return {lid:0,rise:0,turn:0,size:1,fly:0};
+ if(t>=chestTime||chestAt===null)return {lid:1.78,rise:0,turn:0,size:0,fly:1};
+ if(still())return {lid:1.78,rise:.62,turn:0,size:t<2.6?1:0,fly:0};
+ // The latch gives, the lid swings past its stop and settles back.
+ const jolt=.05*S(Math.PI*smooth(t,.10,.30)),swing=smooth(t,.30,.80),rock=t>.80?Math.exp(-(t-.80)*6)*S((t-.80)*17)*.11:0;
+ const up=smooth(t,.55,1.45),fly=smooth(t,2.45,3.05);
+ return {lid:jolt+1.78*swing**1.35+rock,rise:.62*up+.025*S((t-1.4)*3.2)*up*(1-fly),turn:tau*1.5*(1-(1-smooth(t,.55,2.1))**2)+.5*S(t*1.7)*up*(1-fly),size:(.72+.45*up)*(1-fly),fly}
+}
+const chestMatrix=new Float32Array(48);
+function chestBones(){
+ const m=studioAssets.SunChest,q=chestPose(clock-(chestAt??0));
+ chestMatrix.set(identityBones.subarray(0,16));chestMatrix.set(rotation(...m.hinge,-q.lid,0,0),16);
+ const [x,y,z]=m.charm,b=rotation(x,y,z,0,q.turn,0,1.5*q.rise);
+ for(let c=0;c<3;c++)for(let r=0;r<3;r++)b[c*4+r]*=q.size;
+ b[12]=x-(b[0]*x+b[4]*y+b[8]*z);b[13]=y+1.5*q.rise-(b[1]*x+b[5]*y+b[9]*z);b[14]=z-(b[2]*x+b[6]*y+b[10]*z);
+ // On its way to the trainer, the charm leaves the chest behind.
+ if(q.fly>0&&q.size>0){const a=team[0],dx=(a.x-sunChest.x)/.55,dz=(a.z-sunChest.z)/.55,c=C(chestYaw),s=S(chestYaw);b[12]+=(dx*c-dz*s)*q.fly;b[14]+=(dx*s+dz*c)*q.fly;b[13]+=.55*q.fly}
+ chestMatrix.set(b,32);return chestMatrix
+}
+function chestView(){
+ const a=team[0],near=.30;
+ unit=Math.min(height*.37,width*.34);
+ Object.assign(cam,{x:sunChest.x+(a.x-sunChest.x)*near,z:sunChest.z+(a.z-sunChest.z)*near,c:C(chestSide),s:S(chestSide),up:C(.34),down:S(.34),focus:.72,dist:cam.classic?0:height*1.11/unit})
+}
+// Warm light from inside and a few sparkles. Reduced motion keeps a steady glow.
+function drawChestGlow(){
+ if(!chestShowing())return;
+ const t=clock-chestAt,calm=still(),q=chestPose(t),[x,y,p]=project(sunChest.x,sunChest.z,.42);if(!(p>0))return;
+ const on=(calm?1:smooth(t,.42,.95))*(1-smooth(t,2.7,chestTime));if(on<=0)return;
+ ctx.save();ctx.globalCompositeOperation='lighter';
+ const [cx,cy]=project(sunChest.x,sunChest.z,.44+.82*q.rise),halo=(r,X,Y,k)=>{const g=ctx.createRadialGradient(X,Y,0,X,Y,r);g.addColorStop(0,'rgba(255,226,140,'+k+')');g.addColorStop(.45,'rgba(255,196,84,'+k*.35+')');g.addColorStop(1,'rgba(255,180,60,0)');ctx.fillStyle=g;ctx.fillRect(X-r,Y-r,2*r,2*r)};
+ halo(p*.62,x,y,.42*on);halo(p*.46,cx,cy,.55*on*(1-q.fly));
+ ctx.globalCompositeOperation='source-over';
+ if(!calm)for(let i=0;i<11;i++){
+  const life=(t*.62+i*.37)%1,born=smooth(t,.6,.9),w=i*2.4+t*.5,r=p*(.16+.30*((i*7)%5)/5),size=p*.034*S(Math.PI*life)*born*on*(1+.5*(i%3));
+  if(size>.5)drawStar(x+r*C(w),y-p*(.05+.85*life),size,4,'#fff2b8','#ffc94d',.36,w)
+ }
+ ctx.restore()
 }

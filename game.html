@@ -784,7 +784,17 @@ function bindRig(id,m,points){
    for(let k of g){joints[k*4]=bone;weights.set([1,0,0,0],k*4)}
   }
  }
+ m.under=lowPoints(points,joints,weights,center,h);
  return {joints,weights,center,h}
+}
+// A few points that could touch the floor first, spread around the body, so battle poses can check their footing.
+function lowPoints(points,joints,weights,center,h){
+ const best=new Map();
+ for(let i=0;i<points.length;i+=3){
+  const at=[0,1,2].map(k=>(points[i+k]-center[k])/h);if(at[1]>.3)continue;
+  for(let d=0;d<10;d++)for(const steep of [6,1.4]){const a=d*Math.PI/5,score=at[0]*Math.cos(a)+at[2]*Math.sin(a)-steep*at[1],key=d+'/'+steep;if(!(best.get(key)?.score>=score))best.set(key,{score,i:i/3,at})}
+ }
+ return [...new Map([...best.values()].map(q=>[q.i,q])).values()].map(q=>({at:q.at,joints:Array.from(joints.subarray(q.i*4,q.i*4+4)),weights:Array.from(weights.subarray(q.i*4,q.i*4+4))}))
 }
 // Column-major rigid transforms, with child joints relative to the torso.
 function rotation(x,y,z,rx,ry,rz,lift=0){
@@ -1204,6 +1214,7 @@ function centerView(){
 }
 function view(dt){
  if(ending)return endingView();
+ if(chestShowing()&&!conversationFocus)return chestView();
  if(conversationFocus&&exploring){
   if(conversationFocus.p.shop)return shopView(conversationFocus.p);
   if(conversationFocus.close!==undefined&&!cam.classic)return faceView();
@@ -1515,7 +1526,7 @@ function interact(){
   ['Give space',()=>{closeTalk();say('Rune Turtle relaxes. The path is open.',3)}]]);
  if(near.sky)return greetSky(near.sky);
  if(near.chest){
-  mark('sun-chest');gameSound('chest');
+  mark('sun-chest');gameSound('chest');openChest();
   say('Sunspire charm found! +5 starting charge in boss battles.',4);return
  }
  if(near.story)return near.person?tellStory(near.story):inspectStory(near.story);
@@ -3274,6 +3285,7 @@ function moveBody(p,dx,dz,steer=false){
 }
 function step(dt){
  if(stepEnding())return;
+ stepChest();
  if(koUntil&&clock>=koUntil){$('ko').innerHTML='';koUntil=0}
  if(!boss&&until&&clock>=until){retryBoss=0;msg.textContent='';until=0}
  if(stepVictory()||stepCharge(dt)||stepKnockout(dt))return;
@@ -3601,6 +3613,7 @@ function render(){
    const [x,y,p]=project(s.x,s.z,marketHeight(s.x,s.z)+.44);
    if(p>0){ctx.save();ctx.textAlign='center';ctx.font='bold 23px system-ui';ctx.fillStyle='#fff1ac';ctx.shadowColor='#532900';ctx.shadowBlur=5;ctx.fillText('✦',x,y);ctx.restore()}
   }
+  drawChestGlow();
   if(!progress.has('sun-chest')&&distance(team[0],sunChest)<6){
    const [x,y,p]=project(sunChest.x,sunChest.z,1+(still()?0:.07*S(clock*3)));
    if(p>0){ctx.save();ctx.font='bold 21px system-ui';ctx.textAlign='center';ctx.fillStyle='#ffe46e';ctx.shadowColor='#452000';ctx.shadowBlur=5;ctx.fillText('✦',x,y);ctx.restore()}
@@ -3658,7 +3671,7 @@ function render(){
  drawValve();drawOrchard();drawOre();drawScope();drawIce();drawPost();
  gl.uniform1i(u('land'),0);
  const fighting=(playing||victory)&&!exploring&&!demo&&!trialState;
- for(const [model,x,y,z,h,yaw] of [[studioAssets.ClockWorkshop,workshopSite.x,.08,workshopSite.z,studioAssets.ClockWorkshop.worldHeight,workshopSite.yaw],[guild,-3.99,.08,-4.17,4.09,0],...marketStall(),[studioAssets.PostOffice,postAt.x,-.07,postAt.z,postAt.h,0],[studioAssets.PostTrunk,sunChest.x,.02,sunChest.z,.55,-1.3],[fountain,spring.x,.055,spring.z,spring.h,0],...roads.map(({u,v})=>[bridge,11*u,bridge.lo[1],11*v,bridge.hi[1]-bridge.lo[1],v?Math.PI/2:0]),...outer.map(i=>{const m=buildings[houses[i]],p=halls[i];return [m,p.x,.064,p.z-.39,m.hi[1]-m.lo[1],rotations[i]]}),...plantings,...postScenery(),...regionalProps,...landDetails,...bloomModels()]){
+ for(const [model,x,y,z,h,yaw] of [[studioAssets.ClockWorkshop,workshopSite.x,.08,workshopSite.z,studioAssets.ClockWorkshop.worldHeight,workshopSite.yaw],[guild,-3.99,.08,-4.17,4.09,0],...marketStall(),[studioAssets.PostOffice,postAt.x,-.07,postAt.z,postAt.h,0],[sunChestModel(),sunChest.x,.02,sunChest.z,.55,-1.3],[fountain,spring.x,.055,spring.z,spring.h,0],...roads.map(({u,v})=>[bridge,11*u,bridge.lo[1],11*v,bridge.hi[1]-bridge.lo[1],v?Math.PI/2:0]),...outer.map(i=>{const m=buildings[houses[i]],p=halls[i];return [m,p.x,.064,p.z-.39,m.hi[1]-m.lo[1],rotations[i]]}),...plantings,...postScenery(),...regionalProps,...landDetails,...bloomModels()]){
   if(model!==fountain&&openingStep==='selection'&&!$('home').hidden&&z>1&&Math.abs(x)<8)continue;
   const m=typeof model==='string'?grove[model]:model;
   if(typeof model==='string'&&Math.hypot(cam.x-x,cam.z-z)>(env.low?15:36))continue;
@@ -3693,7 +3706,7 @@ function render(){
   gl.uniform3f(u('origin'),(m.hi[0]+m.lo[0])/2,m.lo[1],(m.hi[2]+m.lo[2])/2);
   gl.uniform3f(u('base'),x-cam.x,y,z-cam.z);
   gl.uniform1f(u('scale'),h*arriving(m));gl.uniform1f(u('modelHeight'),H);
-  gl.uniformMatrix4fv(u('bones[0]'),false,identityBones);
+  gl.uniformMatrix4fv(u('bones[0]'),false,m===studioAssets.SunChest?chestBones():identityBones);
   gl.vertexAttrib4f(3,0,0,0,0);gl.vertexAttrib4f(4,1,0,0,0);
   gl.uniform1f(u('yaw'),yaw);gl.uniform1f(u('flash'),0);
   drawModel(m,farAway(x,z))
@@ -3713,14 +3726,15 @@ function render(){
   outlineNext=false;
   ctx.fillStyle=colors[0];ctx.font='bold 14px system-ui';ctx.textAlign='center';
   const [lx,ly]=project(lead.x,lead.z,lead.y+1.86);
-  if(!conversationFocus){ctx.save();ctx.fillStyle='#0d2339eb';ctx.fillRect(lx-29,ly-15,58,21);
+  if(!conversationFocus&&!chestShowing()){ctx.save();ctx.fillStyle='#0d2339eb';ctx.fillRect(lx-29,ly-15,58,21);
   ctx.fillStyle='#8affef';ctx.fillText('YOU ▼',lx,ly);ctx.restore()}
  }
- if(exploring&&!ending&&(!conversationFocus||conversationFocus.p===camGuide)&&distance(team[0],camGuide)<11)lab.guide(clock);
- if(exploring&&!ending&&(!conversationFocus||conversationFocus.p===otto)&&distance(team[0],otto)<13)drawOtto();
- if(exploring&&!ending)for(const p of people)if((!conversationFocus||conversationFocus.p===p)&&distance(p,team[0])<12)lab.resident(p,clock);
+ if(exploring&&!ending&&(!conversationFocus||conversationFocus.p===camGuide)&&distance(team[0],camGuide)<11&&!blocksChest(camGuide))lab.guide(clock);
+ if(exploring&&!ending&&(!conversationFocus||conversationFocus.p===otto)&&distance(team[0],otto)<13&&!blocksChest(otto))drawOtto();
+ if(exploring&&!ending)for(const p of people)if((!conversationFocus||conversationFocus.p===p)&&distance(p,team[0])<12&&!blocksChest(p))lab.resident(p,clock);
  for(let a of ending?endingPals():exploring?[...meadowVisitor(team[0]),...returningPals(),...(distance(pip,team[0])<13?[pip]:[]),...keepers.filter(k=>distance(k,team[0])<13),...team]:titleOn()?titleCast():team){
  if(conversationFocus&&(conversationFocus.p.shop||a!==team[0]&&a!==conversationFocus.p))continue;
+  if(blocksChest(a===team[0]&&escort||a))continue;
  if(preview||openingStep==='warning'||!a.lives||(!$('home').hidden&&a.side&&!demo&&!a.titled))continue;
  if(exploring&&trainer&&a===team[0]){
   if(!escort)continue;
@@ -3760,7 +3774,7 @@ function render(){
  gl.uniform3f(u('origin'),(m.hi[0]+m.lo[0])/2,m.lo[1],(m.hi[2]+m.lo[2])/2);
  gl.uniform3f(u('base'),a.x-cam.x,a.y+.025,a.z-cam.z);
  gl.uniform1f(u('scale'),h);gl.uniform1f(u('modelHeight'),m.hi[1]-m.lo[1]);
- gl.uniformMatrix4fv(u('bones[0]'),false,dummy?identityBones:bendLegs(a,a.pose?a.pose(a,pose(a,clock+(a.beat||0)),h):launchPose(a,turnTail(a,pose(showFree(a),clock+a.side)),h)));
+ gl.uniformMatrix4fv(u('bones[0]'),false,dummy?identityBones:a.pose?bendLegs(a,a.pose(a,pose(a,clock+(a.beat||0)),h)):easePose(a,bendLegs(a,launchPose(a,turnTail(a,pose(showFree(a),clock+a.side)),h))));
 
  gl.uniform1f(u('yaw'),dummy?-.35+(still()?0:.28*S((1-a.hit/.26)*tau)*a.hit/.26):a.titled?a.yaw:!$('home').hidden&&!demo?-.24+.22*S(clock*.95):duelYaw(a));
  gl.uniform1f(u('flash'),hitLight(a));

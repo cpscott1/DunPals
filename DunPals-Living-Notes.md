@@ -651,3 +651,10 @@ Cam asked for a character who loads the Courier and a building that explains the
 - **Swipes rebuilt:** Rune Turtle and Mist Kitty now sweep a paw from out wide to across the front, and the body turns with it. Before, the paw only lifted and dropped. Turtle's four legs are bound as solid stumps with the shell and belly still. Only Mist Kitty's forearms move, never her belly or chin. Her second move is a pounce.
 - **Kitty's waist:** Mist Kitty bends in the middle (bone 6, bendWaist in strikes.js). She crouches, winds up, then throws her head and shoulders across with the paw. Her back end stays planted.
 - **Pounce:** Moves in a wave (marks in strikes.js): crouch, long stretch with the back feet kicking, front paws land, then rump and tail catch up. It settles for .16 seconds after the strike. The settle is only for show and stops if anything else begins. Only her four paws follow the leg bones now, not her belly.
+
+## Full fights and the Sunspire chest (Dec 28)
+- Played 40 full fights start to finish (each Pal against both bosses and two other Pals). All end with a winner.
+- `easePose` eases a fighter from one move into the next. `turnBetween` turns the body through an about-face or a tumble instead of averaging directions, which had squashed Puddle Imp flat. `verify-ease.cjs` guards it.
+- `standOn` keeps a grounded body on the floor. Launched Pals tumble relative to the way they are drawn (`duelYaw`).
+- The chest by the lift opens. `art/chest/build_chest.py` cuts the post office trunk along its lid line and adds a lined inside, a cushion, hinges and the Sunspire charm. Three joints: box, lid, charm.
+- `parcels.js` holds the opening: `openChest`, `chestPose`, `chestView`, `drawChestGlow`. It lasts 3.3 seconds, any key skips it after 1.1, and the lid stays open in a saved game. Reduced motion shows it open at once with no spin or sparkles. `verify-chest.cjs` guards it.

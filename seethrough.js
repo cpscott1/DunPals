@@ -21,6 +21,7 @@ function hidesFriend(m,x,y,z,h,yaw){
 }
 // Returns true when this prop is drawn here instead of by the normal loop.
 function veilScenery(m,x,y,z,h,yaw){
+ if(chestShowing()){veils.clear();return false}
  if(m===fountain||m===bridge)return false;
  const key=x.toFixed(2)+z.toFixed(2),hide=hidesFriend(m,x,y,z,h,yaw),was=veils.get(key);
  if(!hide&&!was)return false;
@@ -49,7 +50,7 @@ function outlined(a){
  return false
 }
 function beginActors(){
- outlineOn=outlined(team[0])||outlined(escort);
+ outlineOn=!chestShowing()&&(outlined(team[0])||outlined(escort));
  gl.enable(gl.STENCIL_TEST);gl.stencilFunc(gl.ALWAYS,1,255);gl.stencilOp(gl.KEEP,gl.KEEP,gl.REPLACE)
 }
 // Second pass over the model that was just drawn: only where scenery stands in front.

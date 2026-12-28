@@ -648,3 +648,4 @@ Cam asked for a character who loads the Courier and a building that explains the
 - **Changed:** Puddle Imp's wings stay on his back, and his punch now swings to the front. Slime Bun's mitts move as one piece. Hands and feet of Cog Critter, Puddle Imp, Slime Bun, Fluffel Golem, Mist Kitty and Rune Turtle swell far less (limbGrowth in strikes.js). Cog Critter kicks lower. Mist Kitty's paws stop short of her face.
 - **Unchanged:** Shadow Puff, Bone Pup, Gem Muncher and Lantern Wisp. Damage, range and timing for everyone.
 - **Test:** verify-limbs.cjs. The version before this pass fails it.
+- **Swipes rebuilt:** Rune Turtle and Mist Kitty now sweep a paw from out wide to across the front, and the body turns with it. Before, the paw only lifted and dropped. Turtle's four legs are bound as solid stumps with the shell and belly still. Only Mist Kitty's forearms move, never her belly or chin. Her second move is a pounce.

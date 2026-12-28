@@ -55,7 +55,7 @@ const palStyles={
 function limbJoint(id,i){
  const [kind,hip,sh,arm,neck]=rigs[id],side=i%2?-1:1,quad=kind==='quad';
  if(i===5)return kind==='flame'?[0,.3,0]:kind==='tail'?[0,.32,-.21]:[0,neck,0];
- if(i<3)return kind==='wing'?wingRoots[i-1]:kind==='tail'?[side*.1,hip,.2]:quad?[side*.13,hip,.18]:[side*arm,sh,0];
+ if(i<3)return kind==='wing'?wingRoots[i-1]:kind==='tail'?[side*.1,hip,.2]:quad?[side*(id==='runturtle'?.16:.13),hip,id==='runturtle'?.10:.18]:[side*arm,sh,0];
  return [side*.1,hip,quad?-.14:0]
 }
 // Move one part about its own joint, after the shared pose is built.

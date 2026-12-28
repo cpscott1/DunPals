@@ -738,7 +738,10 @@ function bindRig(id,m,points){
    const edge=.19-.03*ramp(y,.2,.26);
    hand=Math.max(hand*ramp(y,.105,.175),ramp(d,edge-.05,edge+.025)*ramp(y,.088,.10)*(1-ramp(y,.33,.40)))
   }
-  if(id==='runturtle')leg*=ramp(Math.abs(z),0,.125);
+  // Rune Turtle's legs are four solid stumps. The belly and shell between them stay still.
+  if(id==='runturtle'){limb=z>-.07?1+side:3+side;leg=(1-ramp(y,.10,.23))*ramp(d,.065,.105)*(limb<3?ramp(z,-.05,-.02+.09*ramp(y,.07,.14)):1-ramp(z,-.15,-.10))}
+  // Mist Kitty's forearms are tucked under her. Only they follow her front paws, not her belly or chin.
+  if(id==='mistkitty'){hand=(1-ramp(y,.055,.095))*ramp(d,.022,.055)*(1-ramp(d,.185,.215))*ramp(z,.11,.26);leg*=1-hand}
   if(kind!=='quad'&&kind!=='tail')leg*=1-hand;
   head*=Math.max(0,1-hand-leg);
   joints.set([0,limb,kind==='quad'?5:1+side,5],j);
@@ -924,7 +927,7 @@ function pose(a,t){
    const sweep=veiling?Math.sin(Math.PI*time)**2:0;
    child(1+s,rotation(...wingRoots[s],0,yaw+side*.13*sweep,flap+side*(.21*sweep+fan)))
   }
-  else if(kind==='quad')child(1+s,rotation(side*.13,hip,.18,walk-.56*air-.28*swing,0,0,squat+.055*Math.max(0,-side*glide)));
+  else if(kind==='quad')child(1+s,rotation(side*(a.id==='runturtle'?.16:.13),hip,a.id==='runturtle'?.10:.18,walk-.56*air-.28*swing,0,0,squat+.055*Math.max(0,-side*glide)));
   else if(kind==='tail')child(1+s,rotation(side*.1,hip,0,-walk+(s?-kick:kick*.29)+side*air*.27+.3*roll,0,0,squat+.055*Math.max(0,side*glide)));
   // The staff stands on the ground while he breathes, and lifts off it on the way forward as he walks.
   else if(staff)child(1,rotation(-arm,sh,0,pitch,0,-.1*staffUp-.24*duck,squat+.085*staffUp+.05*Math.max(0,glide)));

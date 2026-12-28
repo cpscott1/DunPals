@@ -18,5 +18,7 @@ const context=vm.createContext({console,document:{getElementById:get},innerWidth
    if(id==='puddleimp')for(let k=0;k<P.length/3;k++){const [x,y,z]=q(k);if(z<-.13&&y>.4&&y<.5)out[id].wing=Math.max(out[id].wing,gap(skin(B,k),skin(rest,k)))}})
  }return out})())`))
  for(const [id,r] of Object.entries(R)){assert(Math.max(...r.pull)<.12,id+' skin pulled '+r.pull);assert(r.grow<1.5,id+' limb grows '+r.grow.toFixed(2));assert(r.wing<.05,id+' wing dragged '+r.wing.toFixed(2))}
+ // A swipe crosses from one side to the other, and the pounce comes down on its paws.
+ for(const id of ['runturtle','mistkitty']){const side=k=>run(`strikeMoves['${id}'][0].move(1,${k},Object.assign(fighter('${id}',0),{yaw:0})).limbs[0][2]`);assert(side(.12)*side(.45)<0,id+' does not sweep across')}
  console.log('Every strike by all eleven fighters keeps hands, feet and wings in shape')
 })().catch(e=>{console.error(e);process.exit(1)})

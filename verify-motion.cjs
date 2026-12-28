@@ -22,8 +22,8 @@ assert.deepEqual(Object.keys(rigs).sort(),Object.keys(data).sort());
 for(let [id,m] of Object.entries(data)){
  const points=new Float32Array(Uint8Array.from(Buffer.from(m.mesh[0],'base64')).buffer);
  const {weights,joints}=bindRig(id,m,points);
- // Only the Crown Regent has knees and ankles, on four more bones.
- const limbs=id==='cuddlecrown'?10:6;
+ // Only the Crown Regent has knees and ankles, on four more bones, and only Mist Kitty has a waist.
+ const limbs=id==='cuddlecrown'?10:id==='mistkitty'?7:6;
  assert(joints.every(j=>j>=0&&j<limbs&&Number.isInteger(j)));
  assert(weights.every(w=>w>=0&&w<=1));
  for(let i=0;i<weights.length;i+=4)assert(Math.abs(weights.slice(i,i+4).reduce((a,b)=>a+b,0)-1)<.00001);

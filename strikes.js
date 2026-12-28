@@ -27,8 +27,10 @@ const swipe=(s,size=1.6)=>({fx:'claw',at:.45,move:(w,k)=>{
 // Lean the tail away from the rival, within the plane of its curl.
 const tailBack=(p,w)=>[5,0,0,-.4*S(p?.tailTurn||0)*w,1];
 const pawSwipe=(size=1.8)=>({fx:'claw',at:.42,move:(w,k,p)=>{
- const s=p&&S(cam.angle-p.yaw)<0?0:1,q=sweep(k);
- return {limbs:[[1+s,-.16*w,-lead(s)*(.08+.72*q)*w,0,1+(size-1)*w],tailBack(p,w)],spin:[-.05*w,0,-lead(s)*.055*q*w],hop:.07*w,shift:.03*w}
+ // Crouch and wind the shoulders out to one side, then throw head, shoulders and paw across while the back end stays down.
+ const s=p&&S(cam.angle-p.yaw)<0?0:1,q=sweep(k),coil=S(Math.PI*Math.min(1,k/.2)),reach=smooth(k,.08,.32)*w;
+ return {limbs:[[1+s,-.16*w,-lead(s)*(.08+.62*q)*w,0,1+(size-1)*w],tailBack(p,w)],waist:[-.20*reach,-lead(s)*.62*q*w,lead(s)*.16*q*w],
+  spin:[-.022*reach,0,lead(s)*.022*q*w],hop:.03*reach,tall:1-.09*coil+.05*reach,wide:1+.05*coil-.03*reach,shift:-.07*coil*(1-reach)+.10*reach}
 }});
 const flap=sides=>({fx:'gust',at:.5,move:(w,k)=>{
  // Pull back for an instant, then clap the wings forward.
@@ -49,7 +51,7 @@ const strikeMoves={
  // Her second move is a pounce: up with both paws apart, then down on the rival.
  mistkitty:[pawSwipe(),{fx:'claw',at:.5,move:(w,k,p)=>{
   const down=smooth(k,.12,.36),up=w*(1-down),arc=S(Math.PI*Math.min(1,k/.62));
-  return {limbs:[[1,-.2*up,-.42*up+.05*down*w,0,1+.8*w],[2,-.2*up,.42*up-.05*down*w,0,1+.8*w],tailBack(p,w)],spin:[-.075*up+.022*down*w,0,0],hop:.05*up+.05*down*w+.12*arc,tall:1+.08*up-.07*down*w,wide:1-.03*up+.05*down*w,shift:.09*w}
+  return {limbs:[[1,-.2*up,-.42*up+.05*down*w,0,1+.8*w],[2,-.2*up,.42*up-.05*down*w,0,1+.8*w],tailBack(p,w)],waist:[-.34*up+.26*down*w,0,0],spin:[-.05*up+.012*down*w,0,0],hop:.05*up+.145*down*w+.09*arc,tall:1+.08*up-.07*down*w,wide:1-.03*up+.05*down*w,shift:.09*w}
  }}],
  gemmuncher:[{fx:'jab',at:.55,move:w=>({limbs:[[1,.3*w,0,0,1]],spin:[.13*w,0,-.06*w],hop:.08*w})},{fx:'arc',at:.4,move:(w,k)=>({spin:[-.03*w,0,.5*smooth(k,0,.24)+.5*smooth(k,.55,1)],hop:.06*w})},{fx:'slam',at:.45,move:w=>({spin:[.10*w,0,0],hop:.24*w,tall:1-.1*w,wide:1+.1*w})}],
  lanternwhisp:[{fx:'arc',at:.3,flame:true,move:w=>({limbs:[[5,-1.15*w,0,0,1+.8*w]],spin:[-.13*w,0,0],hop:.1*w})},{fx:'arc',at:.5,flame:true,move:(w,k)=>({limbs:[[5,-.8*w,0,0,1+.7*w]],spin:[.09*w,0,smooth(k,0,.6)],hop:.08*w})}],
@@ -86,7 +88,7 @@ function contactShift(p,height,reach,most){
 }
 // Measured from the posed models: how far each move reaches forward, in model heights.
 const moveReach={
- strike:{shadowpuff:[0.49,0.52,0.49],bonepup:[0.7,0.51,0.65],cogcritter:[0.57,0.57,0.41],cuddlecrown:[0.55,0.48,0.25],runturtle:[0.47,0.47,0.52],flufflelgolem:[0.47,0.47,0.48],gemmuncher:[0.53,0.51,0.52],lanternwhisp:[0.49,0.53],mistkitty:[0.54,0.45],puddleimp:[0.41,0.41,0.43],slimebun:[0.45,0.26,0.35]},
+ strike:{shadowpuff:[0.49,0.52,0.49],bonepup:[0.7,0.51,0.65],cogcritter:[0.57,0.57,0.41],cuddlecrown:[0.55,0.48,0.25],runturtle:[0.47,0.47,0.52],flufflelgolem:[0.47,0.47,0.48],gemmuncher:[0.53,0.51,0.52],lanternwhisp:[0.49,0.53],mistkitty:[0.48,0.44],puddleimp:[0.41,0.41,0.43],slimebun:[0.45,0.26,0.35]},
  special:{shadowpuff:0.66,bonepup:0.51,cogcritter:0.56,cuddlecrown:0.46,runturtle:0.52,flufflelgolem:0.52,gemmuncher:0.53,lanternwhisp:0.45,mistkitty:0.54,puddleimp:0.23,slimebun:0.24},
  finish:{shadowpuff:0.52,bonepup:0.72,cogcritter:0.75,cuddlecrown:0.45,runturtle:0.52,flufflelgolem:0.41,gemmuncher:0.56,lanternwhisp:0.6,mistkitty:0.56,puddleimp:0.23,slimebun:0.29}
 };
@@ -123,10 +125,24 @@ function strikeMotion(p,bones,height=2.2){
  const step=contactShift(p,height,moveReach.strike[p.id][(p.combo||0)%strikeMoves[p.id].length],q.near??.42);
  return bodyMotion(bones,0,1,q.spin||[0,0,0],{...q,shift:(q.shift||0)+step*w})
 }
+// Mist Kitty's waist, also worked out last. Head and shoulders turn as one, and the front paws go with them.
+function bendWaist(p,bones){
+ const T=bones.slice(0,16),k=1-Math.min(1,p.attack/.23),turn=striking(p)&&strikeMove(p).move(smooth(k,0,.24)*(1-smooth(k,.52,1)),k,p).waist;
+ bones.set(T,96);if(!turn)return bones;
+ const front=[];matrixProduct(T,rotation(0,.17,-.08,...turn),front);bones.set(front,96);
+ // Undo the body for each paw, then place it again from the turned shoulders.
+ const [a,b,c,,d,e,f,,g,h,i]=T,A=e*i-f*h,B=f*g-d*i,D=d*h-e*g,n=1/(a*A+b*B+c*D);
+ const v=[A*n,(c*h-b*i)*n,(b*f-c*e)*n,0,B*n,(a*i-c*g)*n,(c*d-a*f)*n,0,D*n,(b*g-a*h)*n,(a*e-b*d)*n,0,0,0,0,1];
+ for(let r=0;r<3;r++)v[12+r]=-(v[r]*T[12]+v[4+r]*T[13]+v[8+r]*T[14]);
+ const change=[];matrixProduct(front,v,change);
+ for(const s of [1,2]){const paw=[];matrixProduct(change,bones.slice(s*16,s*16+16),paw);bones.set(paw,s*16)}
+ return bones
+}
 // The Crown Regent's knees and ankles, worked out last so they follow whatever the hips are doing.
 // A knee folds as its foot swings forward. An ankle keeps the sole level, or points the toes in a kick.
 const crownKnee=[[-.115,.122,-.005],[.08,.122,-.005]],crownAnkle=[[-.115,.046,-.03],[.08,.046,-.03]];
 function bendLegs(p,bones){
+ if(p.id==='mistkitty')return bendWaist(p,bones);
  if(p.id!=='cuddlecrown')return bones;
  const glide=C(p.phase||0)*(p.motion||0),up=p.launch||p.y>.12&&!p.onFoot?1:0,swing=striking(p)?strikeMove(p):null;
  const k=swing?1-Math.min(1,p.attack/.23):0,w=swing?smooth(k,0,.24)*(1-smooth(k,.52,1)):0;

@@ -649,3 +649,4 @@ Cam asked for a character who loads the Courier and a building that explains the
 - **Unchanged:** Shadow Puff, Bone Pup, Gem Muncher and Lantern Wisp. Damage, range and timing for everyone.
 - **Test:** verify-limbs.cjs. The version before this pass fails it.
 - **Swipes rebuilt:** Rune Turtle and Mist Kitty now sweep a paw from out wide to across the front, and the body turns with it. Before, the paw only lifted and dropped. Turtle's four legs are bound as solid stumps with the shell and belly still. Only Mist Kitty's forearms move, never her belly or chin. Her second move is a pounce.
+- **Kitty's waist:** Mist Kitty bends in the middle (bone 6, bendWaist in strikes.js). She crouches, winds up, then throws her head and shoulders across with the paw. Her back end stays planted.

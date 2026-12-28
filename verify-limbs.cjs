@@ -20,5 +20,7 @@ const context=vm.createContext({console,document:{getElementById:get},innerWidth
  for(const [id,r] of Object.entries(R)){assert(Math.max(...r.pull)<.12,id+' skin pulled '+r.pull);assert(r.grow<1.5,id+' limb grows '+r.grow.toFixed(2));assert(r.wing<.05,id+' wing dragged '+r.wing.toFixed(2))}
  // A swipe crosses from one side to the other, and the pounce comes down on its paws.
  for(const id of ['runturtle','mistkitty']){const side=k=>run(`strikeMoves['${id}'][0].move(1,${k},Object.assign(fighter('${id}',0),{yaw:0})).limbs[0][2]`);assert(side(.12)*side(.45)<0,id+' does not sweep across')}
+ // Mist Kitty throws her head and shoulders into the swipe while her back end stays put.
+ const turn=run(`(()=>{const at=(k,b)=>{const c=Object.assign(fighter('mistkitty',0),{yaw:0,attack:.23*(1-k),move:0,combo:0}),B=bendLegs(c,pose(c,1));return Math.atan2(B[b*16+8],B[b*16+10])};return [Math.abs(at(.14,6)-at(.45,6)),Math.abs(at(.14,0)-at(.45,0))]})()`);assert(turn[0]>.6&&turn[1]<.1,'body turn '+[...turn])
  console.log('Every strike by all eleven fighters keeps hands, feet and wings in shape')
 })().catch(e=>{console.error(e);process.exit(1)})

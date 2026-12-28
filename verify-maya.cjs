@@ -86,8 +86,22 @@ for(const [arm,hip] of [[4,7],[10,13]]){
  report.push('run hand '+back.toFixed(3)+' to '+front.toFixed(3)+' elbow '+open.toFixed(0)+' to '+shut.toFixed(0))
  if(!process.env.MEASURE_ONLY){
   assert(back<-.035&&front>.05,id+' running hand reaches from '+back+' to '+front)
-  assert(open<30&&shut<60&&shut-open>14,id+' running elbow '+open+' to '+shut)
+  assert(open<30&&shut<72&&shut-open>14,id+' running elbow '+open+' to '+shut)
  }
+}
+// Seen from behind. The shoulders must turn with the arms and against the legs, or the arms look like
+// they hang out to both sides. The boots must land near one line, or the trainer waddles.
+for(const run of [1,0]){
+ let turn=0,spread=0,wide=0
+ for(let f=0;f<48;f++){
+  const M=pose(m,1,f*Math.PI/24,1,run),at=k=>[0,1,2].map(r=>m.pivots[k].reduce((v,x,j)=>v+x*M[16*k+4*j+r],M[16*k+12+r]))
+  const shoulders=at(4)[2]-at(10)[2],hands=at(6)[2]-at(12)[2],feet=at(9)[2]-at(15)[2]
+  turn+=shoulders*hands;spread-=shoulders*feet
+  wide=Math.max(wide,Math.abs(at(9)[1]<at(15)[1]?at(9)[0]:at(15)[0]))
+ }
+ assert(turn>0&&spread>0,id+(run?' running':' walking')+' shoulders turn the wrong way')
+ assert(wide<.056,id+(run?' running':' walking')+' boots land '+wide+' from the middle')
+ report.push((run?'run':'walk')+' track '+wide.toFixed(3))
 }
 let count=0
 for(const [walk,run] of [[0,0],[1,0],[1,1],[.5,.5]]){
@@ -132,8 +146,9 @@ for(const [walk,run] of [[0,0],[1,0],[1,1],[.5,.5]]){
   report.push('sprint '+(100*worst[0]).toFixed(1)+'%')
  }
  if(walk) for(let s=0;s<2;s++){
-  // Running hands come in toward the chest. Walking hands swing straight.
-  assert(Math.max(...lateral[s])-Math.min(...lateral[s])<(run?.07:.024),"excess lateral hand travel")
+  // Walking hands swing straight. A running hand trails clear of the ribs, then comes in across the body.
+  const across=Math.max(...lateral[s])-Math.min(...lateral[s])
+  assert(across<(run?.125:.024),id+' hands travel sideways '+across)
   const mean=a=>a.reduce((x,y)=>x+y)/48
   assert(arms[s].reduce((v,x,i)=>v+(x-mean(arms[s]))*(feet[s][i]-mean(feet[s])),0)<0)
  }

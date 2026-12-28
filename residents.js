@@ -180,25 +180,30 @@ function runStride(m,phase){
  // Lowest just after each landing, highest between steps.
  out.rise=-.024-.034*C(2*tau*(s0-runStance*.5));
  const twist=C(tau*(s0-.02)),lean=.21;
- // The hips lead a little and the shoulders turn hard against them. The head stays on the road.
- out[0]=quat(0,-.13*twist,0);
- out[1]=quat(lean,.12*twist,-.022*S(tau*s0));out[2]=quat(.05,.34*twist,0);out[3]=quat(-.20,-.31*twist,0);
+ // Seen from behind: the hip goes forward with its own leg and the shoulders turn the other way, with the arms.
+ // The body leans over the boot that is down, and the free hip dips.
+ const over=C(tau*(s0-runStance*.5)),yaw=.12*twist,dip=-.055*over;out.sway=-.016*over;
+ out[0]=quat(0,yaw,dip);
+ out[1]=quat(lean,-.12*twist,.075*over);out[2]=quat(.05,-.24*twist,.030*over);out[3]=quat(-.20,.24*twist,-.045*over);
  for(const side of [0,1]){
   const b=7+side*6,s=(s0+side*.5)%1,[fz,fy,foot]=runFoot(s);
   const l1=Math.hypot(p[b][1]-p[b+1][1],p[b][2]-p[b+1][2]),l2=Math.hypot(p[b+1][1]-p[b+2][1],p[b+1][2]-p[b+2][2]);
   const r1=Math.atan2(p[b][2]-p[b+1][2],p[b][1]-p[b+1][1]),r2=Math.atan2(p[b+1][2]-p[b+2][2],p[b+1][1]-p[b+2][1]);
-  const dy=p[b][1]+out.rise-p[b+2][1]-fy,dz=fz,d=Math.min((l1+l2)*.998,Math.max(.08,Math.hypot(dy,dz)));
+  const dy=p[b][1]+out.rise-p[b+2][1]-fy,dz=fz+p[b][0]*S(yaw),d=Math.min((l1+l2)*.998,Math.max(.08,Math.hypot(dy,dz)));
   // Angles are measured from straight down, positive toward the back.
   const line=Math.atan2(-dz,dy),knee=Math.acos(Math.max(-1,Math.min(1,(l1*l1+d*d-l2*l2)/(2*l1*d))));
   const thigh=line-knee,kz=-l1*S(thigh),ky=l1*C(thigh),shin=Math.atan2(kz-d*-S(line),d*C(line)-ky);
   const a=thigh-r1,c=shin-r2;
-  out[b]=quat(a,.13*twist,0);out[b+1]=quat(c-a,0,0);out[b+2]=quat(foot-c,0,0);
-  // Loose arms, held a little clear of the ribs. The arm behind trails almost straight,
-  // and the elbow folds only as the hand comes through in front.
+  // The boots land close to one line under the body. The free leg swings a little wider to clear the other.
+  const way=Math.sign(p[b][0]),free=s<runStance?0:S(Math.PI*(s-runStance)/(1-runStance)),track=way*(.033+.024*free);
+  const tilt=Math.atan2(track-p[b+2][0]-out.sway,Math.max(.2,dy)),level=quat(0,0,-tilt);
+  out[b]=quatTimes([0,0,S((tilt-dip)/2),C((tilt-dip)/2)],quat(a,-yaw,0));out[b+1]=quat(c-a,0,0);out[b+2]=quatTimes(quat(foot-c,0,0),level);
+  // Loose arms. The one behind trails almost straight and a little clear of the ribs.
+  // The one in front folds at the elbow and comes in across the body.
   const arm=4+side*6,mirror=side?-1:1,swing=C(tau*(s-.02)),follow=C(tau*(s-.02-armLag)),drop=m.clips.Idle[0],i=arm*4;
-  const pitch=.04+.70*swing,bend=-(.52-.33*follow),clear=-mirror*(.13+.05*swing);
+  const pitch=.02+.66*swing,bend=-(.56-.36*follow),clear=-mirror*(.05+.07*swing),inward=mirror*(.20-.20*follow);
   out[arm]=quatTimes([0,0,S(clear/2),C(clear/2)],quatTimes([S(pitch/2),0,0,C(pitch/2)],[drop[i],drop[i+1],drop[i+2],drop[i+3]]));
-  out[arm+1]=[S(bend/2),0,0,C(bend/2)];
+  out[arm+1]=quatTimes([0,S(inward/2),0,C(inward/2)],[S(bend/2),0,0,C(bend/2)]);
   out[arm+2]=[0,0,0,1]
  }
  return out
@@ -311,6 +316,7 @@ function stridePose(m,t,phase,walk,run,body=null){
    // Interpolated knees straighten as the trainer starts or stops.
    local[13]+=.009*walk*(1-walk)-.008*landing+(dash?dash.rise*run*walk+.085*run*(1-run)*walk:0);
    if(life)local[12]+=life.shift;
+   if(dash)local[12]+=dash.sway*run*walk;
    out.set(local);continue
   }
   for(let j=0;j<16;j++){

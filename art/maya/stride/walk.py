@@ -13,6 +13,7 @@ import numpy as np
 
 CYCLE = .80      # ground covered by one full cycle (two steps)
 STANCE = .56     # share of the cycle each shoe is down
+TRACK = .044     # how far each shoe lands from the middle line
 LEAN = .070      # forward lean of the spine, about 4 degrees
 DROP, BOB = .031, .015   # how far the hips sink, and how much they rise and fall
 IN = .026         # the shoe reaches a little past its landing spot, then comes back with the ground
@@ -87,7 +88,9 @@ def walk(joints, shoes, spread):
             thigh = line-np.arccos((l1*l1+d*d-l2*l2)/(2*l1*d))
             shin = np.arctan2(-l1*np.sin(thigh)+d*np.sin(line), d*np.cos(line)-l1*np.cos(thigh))
             A, C = thigh-rest_angle(b, b+1), shin-rest_angle(b+1, b+2)
-            tilt = -shift/(l1+l2)
+            # Shoes land near one line under the body. The free one swings a little wider to clear the other.
+            phase = (i % 48/48+side*.5) % 1; free = np.sin(np.pi*(phase-STANCE)/(1-STANCE)) if phase > STANCE else 0
+            tilt = np.arctan2(s*(TRACK+.016*free)-J[b+2][0]-shift, down)
             # Arms swing against the leg on their own side. The elbow follows a moment later.
             # Lower the A-pose first, then swing in the body's forward plane, countering the chest twist.
             back = -s*c; rest = quat(rz=-s*spread)

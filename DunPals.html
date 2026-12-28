@@ -1403,12 +1403,15 @@ function bindRig(id,m,points){
    hand=leg*ramp(z,.13,.25);leg-=hand;head=ramp(y,.32,.54)*(1-ramp(z,-.04,.19))
   }else if(kind==='hop'){hand=0;head=0;leg*=ramp(z,-.18,-.04)*(1-ramp(z,.09,.15))}
   else if(id==='cuddlecrown'){
+   // His body sits a little left of center, so split the legs on their own middle line. Both feet belong wholly to a leg.
+   const apart=ramp(Math.abs(x+.02),.006,.02+.035*ramp(y,.12,.2));
+   leg=(1-ramp(y,hip*.58,hip*1.14))*apart;limb=x>-.02?4:3;
    // His right arm carries the staff as one solid piece. It runs up beside his leg and ear, so pick it out by its own line.
    if(x<-.1){
-    const staff=Math.hypot(x+.222+.15*y,z-.127-.11*y)<(y>.58?.092:.05);
+    const staff=Math.hypot(x+.222+.15*y,z-.127-.11*y)<(y>.58?.092:y>.3?.05:.036);
     const along=Math.min(1.35,Math.max(0,((x+.17)*-.11+(y-.49)*-.07+z*.175)/.047625));
     const off=Math.hypot(x+.17+.11*along,y-.49+.07*along,z-.175*along),room=.07+.045*ramp(along,.55,.8);
-    hand=staff?1:ramp(along,.12,.7)*(1-ramp(off,room,room+.035)*(1-ramp(-x,.19,.215)))
+    hand=staff?1:ramp(along,.12,.7)*(1-ramp(off,room,room+.035)*(1-ramp(-x,.19,.215)))*ramp(y,.29,.32)
    }
    // His open hand hangs low beside his hip. Keep the fingertips with it.
    else if(x>.1&&y<.3)hand=Math.max(hand,ramp(x,.178,.2)*ramp(y,.15,.18));
@@ -1426,7 +1429,12 @@ function bindRig(id,m,points){
   if(kind!=='quad'&&kind!=='tail')leg*=1-hand;
   head*=Math.max(0,1-hand-leg);
   joints.set([0,limb,kind==='quad'?5:1+side,5],j);
-  weights.set([Math.max(0,1-leg-hand-head),leg,hand,head],j)
+  weights.set([Math.max(0,1-leg-hand-head),leg,hand,head],j);
+  // The Crown Regent also has knees and ankles. Nothing else reaches down there, so they take the arm and head places.
+  if(id==='cuddlecrown'&&y<.155&&!hand&&!head){
+   const knee=1-ramp(y,.095,.15),foot=1-ramp(y,.03,.062);
+   joints.set([0,limb,limb+3,limb+5],j);weights.set([1-leg,leg*(1-knee),leg*(knee-foot),leg*foot],j)
+  }
  }
  // Weld UV seams virtually, then bind mechanical pieces and detached wings as units.
  if(['cogcritter','shadowpuff','lanternwhisp','bonepup'].includes(id)){
@@ -1490,7 +1498,7 @@ function pose(a,t){
  // A quick extension meets the impact cue, then eases back into the stance.
  const swing=veiling?0:ramp(attack,0,.25)*(1-ramp(attack,.29,1));
  const float=kind==='wing'||kind==='flame',hop=kind==='hop'||kind==='tail';
- let rise=float?.11+.043*Math.sin(t*4):beat*(hop?.095:.035);
+ let rise=float?.11+.043*Math.sin(t*4):a.id==='cuddlecrown'?-.022*cycle*cycle:beat*(hop?.095:.035);
  const time=signatureTime(a);
  let staffUp=0;
  let bow=0,spin=0,lean=0,lift=0,arms=0,headTilt=0,kick=0;
@@ -1588,7 +1596,7 @@ function pose(a,t){
  lean+=.026*rest*Math.sin(tempo*.5);arms-=.07*rest*Math.sin(tempo);
  const torso=rotation(0,.37,0,bow+.018*Math.sin(3*t)+run*.065+duck*.22+swing*.15-hit*.27+roll*.36,
    spin+swing*(a.range>3?.49:.34)+(quiet?0:dodge*Math.PI*2),lean+cycle*.04+hit*.13,lift+rise+sole-squat+.08*roll+.05*swing);
- const bones=new Float32Array(96);bones.set(torso);
+ const bones=new Float32Array(a.id==='cuddlecrown'?160:96);bones.set(torso);
  function child(index,m){
   for(let j=0;j<16;j++){let i=j%4,k=j-i;bones[index*16+j]=torso[i]*m[k]+torso[i+4]*m[k+1]+torso[i+8]*m[k+2]+torso[i+12]*m[k+3]}
  }
@@ -1613,6 +1621,8 @@ function pose(a,t){
  if(kind==='flame')child(5,rotation(0,.3,0,.15*Math.sin(t*6),.35*Math.sin(t*4),.26*Math.sin(t*7)));
  else if(kind==='tail')child(5,rotation(0,.32,-.21,.12*Math.sin(4*t),.4*Math.sin(3*t),.20*Math.cos(4*t)));
  else child(5,rotation(0,neck,0,headTilt-.07*run-.13*duck+.04*Math.sin(t*3),.09*Math.sin(t*2)+.14*rest*Math.sin(t*.8)*Math.abs(Math.sin(t*.37))-swing*.26,-cycle*.045));
+ // Shins and feet start out straight. bendLegs folds them once the hips are final.
+ if(a.id==='cuddlecrown')for(let i=6;i<10;i++)bones.copyWithin(i*16,(i%2?4:3)*16,(i%2?4:3)*16+16);
  return bones
 }
 
@@ -4217,7 +4227,10 @@ const strikeMoves={
  puddleimp:[punch(1,1.9),punch(0,1.9),punch(1,2.15,{hop:.13})],
  flufflelgolem:[punch(1,1.5),punch(0,1.5),{fx:'slam',at:.5,move:w=>({limbs:[[1,-1.4*w,0,0,1+.6*w],[2,-1.4*w,0,0,1+.6*w]],spin:[.10*w,0,0],hop:.05*w})}],
  slimebun:[punch(1,2.1,{shift:.03}),{fx:'slam',at:.38,move:w=>({limbs:[[1,.5*w,0,-.2*w,1],[2,.5*w,0,.2*w,1]],spin:[.045*w,0,.03*w],tall:1-.2*w,wide:1+.2*w,hop:.13*w})},{fx:'jab',at:.42,move:w=>({limbs:[[1,.9*w,0,-.4*w,1],[2,.9*w,0,.4*w,1]],spin:[.12*w,0,0],tall:1+.3*w,wide:1-.1*w,hop:.08*w})}],
- cuddlecrown:[{fx:'arc',at:.34,move:w=>({limbs:[[1,1.05*w,0,.12*w,1+.2*w],[2,-.4*w,0,.3*w,1]],spin:[.03*w,0,.05*w],hop:.05*w})},{fx:'jab',at:.55,move:w=>({limbs:[[2,-1.9*w,-.25*w,0,1+.45*w],[1,.4*w,0,0,1]],spin:[.03*w,0,-.085*w]})},kick(0,1.6)],
+ cuddlecrown:[
+  {fx:'arc',at:.34,bend:[.1,.35],move:w=>({limbs:[[1,1.05*w,0,.12*w,1+.2*w],[2,-.4*w,0,.3*w,1],[3,.25*w,0,0,1],[4,-.42*w,0,0,1]],spin:[.025*w,0,.03*w],pivot:0})},
+  {fx:'jab',at:.55,bend:[.35,.1],move:w=>({limbs:[[2,-1.6*w,-.2*w,0,1+.22*w],[1,.3*w,0,0,1],[3,-.42*w,0,0,1],[4,.25*w,0,0,1]],spin:[.02*w,0,-.06*w],pivot:0})},
+  {fx:'arc',at:.34,kick:0,bend:[0,.12],move:w=>({limbs:[[3,-1.42*w,0,0,1+.14*w],[1,.25*w,0,-.3*w,1],[2,.5*w,0,.45*w,1]],spin:[-.035*w,0,-.03*w],pivot:0})}],
  bonepup:[{fx:'jab',at:.55,move:w=>({limbs:[[5,.45*w,0,0,1+.2*w]],spin:[.05*w,0,0],hop:.07*w})},{fx:'claw',at:.5,move:w=>({limbs:[[1,-.3*w,0,0,1],[2,-.3*w,0,0,1],[5,-.3*w,0,0,1+.2*w]],spin:[-.10*w,0,-.05*w],hop:.2*w})},{fx:'arc',at:.55,move:w=>({limbs:[[5,.2*w,-.9*w,.3*w,1+.2*w]],spin:[.02*w,.03*w,.08*w],hop:.09*w})}],
  runturtle:[swipe(1,1.9),swipe(0,1.9),{fx:'arc',at:.4,move:(w,k)=>({tuck:.3*w,tall:1-.12*w,spin:[0,0,2*smooth(k,0,.8)],hop:.06*w})}],
  mistkitty:[pawSwipe(),{fx:'claw',at:.5,move:(w,k,p)=>({limbs:[[1,-.8*w,0,0,1+.9*w],[2,-.8*w,0,0,1+.9*w],tailBack(p,w)],spin:[-.09*w,.02*w,-.05*w],hop:.16*w,tall:1+.1*w,wide:1-.04*w,shift:.06*w})}],
@@ -4256,7 +4269,7 @@ function contactShift(p,height,reach,most){
 }
 // Measured from the posed models: how far each move reaches forward, in model heights.
 const moveReach={
- strike:{shadowpuff:[0.49,0.52,0.49],bonepup:[0.7,0.51,0.65],cogcritter:[0.55,0.55,0.46],cuddlecrown:[0.51,0.49,0.51],runturtle:[0.57,0.56,0.52],flufflelgolem:[0.47,0.47,0.48],gemmuncher:[0.53,0.51,0.52],lanternwhisp:[0.49,0.53],mistkitty:[0.64,0.62],puddleimp:[0.5,0.5,0.53],slimebun:[0.45,0.26,0.35]},
+ strike:{shadowpuff:[0.49,0.52,0.49],bonepup:[0.7,0.51,0.65],cogcritter:[0.55,0.55,0.46],cuddlecrown:[0.55,0.48,0.25],runturtle:[0.57,0.56,0.52],flufflelgolem:[0.47,0.47,0.48],gemmuncher:[0.53,0.51,0.52],lanternwhisp:[0.49,0.53],mistkitty:[0.64,0.62],puddleimp:[0.5,0.5,0.53],slimebun:[0.45,0.26,0.35]},
  special:{shadowpuff:0.66,bonepup:0.51,cogcritter:0.62,cuddlecrown:0.4,runturtle:0.52,flufflelgolem:0.52,gemmuncher:0.53,lanternwhisp:0.45,mistkitty:0.54,puddleimp:0.23,slimebun:0.24},
  finish:{shadowpuff:0.52,bonepup:0.72,cogcritter:0.77,cuddlecrown:0.38,runturtle:0.52,flufflelgolem:0.41,gemmuncher:0.56,lanternwhisp:0.6,mistkitty:0.56,puddleimp:0.23,slimebun:0.29}
 };
@@ -4292,6 +4305,22 @@ function strikeMotion(p,bones,height=2.2){
  // Step in far enough for the hit to reach the rival.
  const step=contactShift(p,height,moveReach.strike[p.id][(p.combo||0)%strikeMoves[p.id].length],q.near??.42);
  return bodyMotion(bones,0,1,q.spin||[0,0,0],{...q,shift:(q.shift||0)+step*w})
+}
+// The Crown Regent's knees and ankles, worked out last so they follow whatever the hips are doing.
+// A knee folds as its foot swings forward. An ankle keeps the sole level, or points the toes in a kick.
+const crownKnee=[[-.115,.122,-.005],[.08,.122,-.005]],crownAnkle=[[-.115,.046,-.03],[.08,.046,-.03]];
+function bendLegs(p,bones){
+ if(p.id!=='cuddlecrown')return bones;
+ const glide=C(p.phase||0)*(p.motion||0),up=p.launch||p.y>.12&&!p.onFoot?1:0,swing=striking(p)?strikeMove(p):null;
+ const k=swing?1-Math.min(1,p.attack/.23):0,w=swing?smooth(k,0,.24)*(1-smooth(k,.52,1)):0;
+ const chain=(i,from,at,rx)=>{const out=[];matrixProduct(bones.slice(from*16,from*16+16),rotation(...at,rx,0,0),out);bones.set(out,i*16)};
+ for(const s of [0,1]){
+  const kick=swing?.kick===s,knee=kick?1.15*S(Math.PI*w)*.8+.12*w:.85*Math.max(0,(s?1:-1)*glide)+.55*up+(swing?.bend?.[s]||0)*w;
+  chain(6+s,3+s,crownKnee[s],knee);
+  const tilt=Math.atan2(bones[(6+s)*16+6],bones[(6+s)*16+5]),level=Math.max(-.75,Math.min(.75,-tilt));
+  chain(8+s,6+s,crownAnkle[s],kick?level*(1-w)+.62*w:up?.35:level)
+ }
+ return bones
 }
 // Tapered shape along a list of [x, y, half width] points.
 function taper(points,fill,edge){
@@ -10737,7 +10766,7 @@ function render(){
  gl.uniform3f(u('origin'),(m.hi[0]+m.lo[0])/2,m.lo[1],(m.hi[2]+m.lo[2])/2);
  gl.uniform3f(u('base'),a.x-cam.x,a.y+.025,a.z-cam.z);
  gl.uniform1f(u('scale'),h);gl.uniform1f(u('modelHeight'),m.hi[1]-m.lo[1]);
- gl.uniformMatrix4fv(u('bones[0]'),false,dummy?identityBones:a.pose?a.pose(a,pose(a,clock+(a.beat||0)),h):launchPose(a,turnTail(a,pose(showFree(a),clock+a.side)),h));
+ gl.uniformMatrix4fv(u('bones[0]'),false,dummy?identityBones:bendLegs(a,a.pose?a.pose(a,pose(a,clock+(a.beat||0)),h):launchPose(a,turnTail(a,pose(showFree(a),clock+a.side)),h)));
 
  gl.uniform1f(u('yaw'),dummy?-.35+(still()?0:.28*S((1-a.hit/.26)*tau)*a.hit/.26):a.titled?a.yaw:!$('home').hidden&&!demo?-.24+.22*S(clock*.95):duelYaw(a));
  gl.uniform1f(u('flash'),hitLight(a));

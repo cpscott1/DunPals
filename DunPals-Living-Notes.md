@@ -639,4 +639,5 @@ Cam asked for a character who loads the Courier and a building that explains the
 - **Surface:** crown_fit.py removes that piece and a paper-thin flap from belly to foot, and closes a pinhole behind the left wing. art/boss holds his paint with one dark nick filled. The saved model and its lock are unchanged.
 - **Rig:** The staff and right arm move as one. The legs no longer share a zone with the staff, so his kick lifts one leg. The wings no longer follow his punch or his head, which had stretched them into green lines.
 - **Motion:** He raises the staff through the pulse warning, strikes the ground, and opens his combo with a staff swing. Timing, damage and range are unchanged. moveReach was measured again.
+- **Legs:** He now has knees and ankles (bones 6 to 9, bendLegs in strikes.js). The kick is belly high at nearly normal foot size, soles stay level, and one foot is always down while he walks. No other Pal uses these bones.
 - **Test:** verify-crown.cjs checks loose pieces, staff height, stretching and reach. The old build fails it.

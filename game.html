@@ -711,12 +711,15 @@ function bindRig(id,m,points){
    hand=leg*ramp(z,.13,.25);leg-=hand;head=ramp(y,.32,.54)*(1-ramp(z,-.04,.19))
   }else if(kind==='hop'){hand=0;head=0;leg*=ramp(z,-.18,-.04)*(1-ramp(z,.09,.15))}
   else if(id==='cuddlecrown'){
+   // His body sits a little left of center, so split the legs on their own middle line. Both feet belong wholly to a leg.
+   const apart=ramp(Math.abs(x+.02),.006,.02+.035*ramp(y,.12,.2));
+   leg=(1-ramp(y,hip*.58,hip*1.14))*apart;limb=x>-.02?4:3;
    // His right arm carries the staff as one solid piece. It runs up beside his leg and ear, so pick it out by its own line.
    if(x<-.1){
-    const staff=Math.hypot(x+.222+.15*y,z-.127-.11*y)<(y>.58?.092:.05);
+    const staff=Math.hypot(x+.222+.15*y,z-.127-.11*y)<(y>.58?.092:y>.3?.05:.036);
     const along=Math.min(1.35,Math.max(0,((x+.17)*-.11+(y-.49)*-.07+z*.175)/.047625));
     const off=Math.hypot(x+.17+.11*along,y-.49+.07*along,z-.175*along),room=.07+.045*ramp(along,.55,.8);
-    hand=staff?1:ramp(along,.12,.7)*(1-ramp(off,room,room+.035)*(1-ramp(-x,.19,.215)))
+    hand=staff?1:ramp(along,.12,.7)*(1-ramp(off,room,room+.035)*(1-ramp(-x,.19,.215)))*ramp(y,.29,.32)
    }
    // His open hand hangs low beside his hip. Keep the fingertips with it.
    else if(x>.1&&y<.3)hand=Math.max(hand,ramp(x,.178,.2)*ramp(y,.15,.18));
@@ -734,7 +737,12 @@ function bindRig(id,m,points){
   if(kind!=='quad'&&kind!=='tail')leg*=1-hand;
   head*=Math.max(0,1-hand-leg);
   joints.set([0,limb,kind==='quad'?5:1+side,5],j);
-  weights.set([Math.max(0,1-leg-hand-head),leg,hand,head],j)
+  weights.set([Math.max(0,1-leg-hand-head),leg,hand,head],j);
+  // The Crown Regent also has knees and ankles. Nothing else reaches down there, so they take the arm and head places.
+  if(id==='cuddlecrown'&&y<.155&&!hand&&!head){
+   const knee=1-ramp(y,.095,.15),foot=1-ramp(y,.03,.062);
+   joints.set([0,limb,limb+3,limb+5],j);weights.set([1-leg,leg*(1-knee),leg*(knee-foot),leg*foot],j)
+  }
  }
  // Weld UV seams virtually, then bind mechanical pieces and detached wings as units.
  if(['cogcritter','shadowpuff','lanternwhisp','bonepup'].includes(id)){
@@ -798,7 +806,7 @@ function pose(a,t){
  // A quick extension meets the impact cue, then eases back into the stance.
  const swing=veiling?0:ramp(attack,0,.25)*(1-ramp(attack,.29,1));
  const float=kind==='wing'||kind==='flame',hop=kind==='hop'||kind==='tail';
- let rise=float?.11+.043*Math.sin(t*4):beat*(hop?.095:.035);
+ let rise=float?.11+.043*Math.sin(t*4):a.id==='cuddlecrown'?-.022*cycle*cycle:beat*(hop?.095:.035);
  const time=signatureTime(a);
  let staffUp=0;
  let bow=0,spin=0,lean=0,lift=0,arms=0,headTilt=0,kick=0;
@@ -896,7 +904,7 @@ function pose(a,t){
  lean+=.026*rest*Math.sin(tempo*.5);arms-=.07*rest*Math.sin(tempo);
  const torso=rotation(0,.37,0,bow+.018*Math.sin(3*t)+run*.065+duck*.22+swing*.15-hit*.27+roll*.36,
    spin+swing*(a.range>3?.49:.34)+(quiet?0:dodge*Math.PI*2),lean+cycle*.04+hit*.13,lift+rise+sole-squat+.08*roll+.05*swing);
- const bones=new Float32Array(96);bones.set(torso);
+ const bones=new Float32Array(a.id==='cuddlecrown'?160:96);bones.set(torso);
  function child(index,m){
   for(let j=0;j<16;j++){let i=j%4,k=j-i;bones[index*16+j]=torso[i]*m[k]+torso[i+4]*m[k+1]+torso[i+8]*m[k+2]+torso[i+12]*m[k+3]}
  }
@@ -921,6 +929,8 @@ function pose(a,t){
  if(kind==='flame')child(5,rotation(0,.3,0,.15*Math.sin(t*6),.35*Math.sin(t*4),.26*Math.sin(t*7)));
  else if(kind==='tail')child(5,rotation(0,.32,-.21,.12*Math.sin(4*t),.4*Math.sin(3*t),.20*Math.cos(4*t)));
  else child(5,rotation(0,neck,0,headTilt-.07*run-.13*duck+.04*Math.sin(t*3),.09*Math.sin(t*2)+.14*rest*Math.sin(t*.8)*Math.abs(Math.sin(t*.37))-swing*.26,-cycle*.045));
+ // Shins and feet start out straight. bendLegs folds them once the hips are final.
+ if(a.id==='cuddlecrown')for(let i=6;i<10;i++)bones.copyWithin(i*16,(i%2?4:3)*16,(i%2?4:3)*16+16);
  return bones
 }
 
@@ -3735,7 +3745,7 @@ function render(){
  gl.uniform3f(u('origin'),(m.hi[0]+m.lo[0])/2,m.lo[1],(m.hi[2]+m.lo[2])/2);
  gl.uniform3f(u('base'),a.x-cam.x,a.y+.025,a.z-cam.z);
  gl.uniform1f(u('scale'),h);gl.uniform1f(u('modelHeight'),m.hi[1]-m.lo[1]);
- gl.uniformMatrix4fv(u('bones[0]'),false,dummy?identityBones:a.pose?a.pose(a,pose(a,clock+(a.beat||0)),h):launchPose(a,turnTail(a,pose(showFree(a),clock+a.side)),h));
+ gl.uniformMatrix4fv(u('bones[0]'),false,dummy?identityBones:bendLegs(a,a.pose?a.pose(a,pose(a,clock+(a.beat||0)),h):launchPose(a,turnTail(a,pose(showFree(a),clock+a.side)),h)));
 
  gl.uniform1f(u('yaw'),dummy?-.35+(still()?0:.28*S((1-a.hit/.26)*tau)*a.hit/.26):a.titled?a.yaw:!$('home').hidden&&!demo?-.24+.22*S(clock*.95):duelYaw(a));
  gl.uniform1f(u('flash'),hitLight(a));

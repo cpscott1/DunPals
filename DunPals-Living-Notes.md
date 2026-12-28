@@ -601,6 +601,14 @@ Cam asked for a character who loads the Courier and a building that explains the
 - **Left alone:** Nia and Mr. Cam use a separate walk. The baked Run clip is unused and takes 152 KB. Remove it only if Cam agrees. Material Maker is optional and was not needed.
 - **Evidence:** 41 of 41 and `production.py` passed. Ten fixed views scored ssim .997 or better and edges .97 or better, three of them held back until the end. Not tested on a real Chromebook. Cam has not approved the look yet.
 
+### 2026-12-27 Running arms
+
+- **Why:** Revision 3 of the Trainer Walk and Run guide (volume 13) adds a fifth prompt. The running hands tucked in against the stomach.
+- **Change:** `runStride()` in `residents.js`, arms only. The shoulder swings further (.75, was .60), the elbow opens more behind the body and follows the shoulder by .05 of a cycle (`armLag`), and the forearm turns in half as much. Legs, lean and speed are the same.
+- **Measured:** The hand now reaches .037 to .050 body heights behind the hip (was .005 to .017) and .109 to .117 in front (was .086 to .090). The elbow's true angle runs from 53 to 70 degrees (was 66 to 80). The guide's 62 to 90 are the settings in the code, and these sit at 56 to 88.
+- **Checks:** `verify-maya.cjs` now fails if the hands stop short or the elbows curl up. 41 of 41 and `production.py` passed. All six looked at from the side or front. Cam has not approved the look yet.
+- **Next, if Cam wants it:** The guide's appendix says the Pals' feet slide too. That is a separate rig and was not touched.
+
 ### New entry template
 
 - **Date / build:**

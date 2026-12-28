@@ -74,6 +74,21 @@ const report=[]
   }
  }
 }
+// Running arms: each hand passes behind the hip, then reaches out in front. The elbow never curls up tight.
+for(const [arm,hip] of [[4,7],[10,13]]){
+ const reach=[],folds=[]
+ for(let f=0;f<48;f++){
+  const M=pose(m,1,f*Math.PI/24,1,1),at=k=>[0,1,2].map(r=>m.pivots[k].reduce((v,x,j)=>v+x*M[16*k+4*j+r],M[16*k+12+r]))
+  const [a,b,c,h]=[at(arm),at(arm+1),at(arm+2),at(hip)],u=a.map((v,i)=>v-b[i]),w=c.map((v,i)=>v-b[i])
+  reach.push(c[2]-h[2]);folds.push(180-Math.acos((u[0]*w[0]+u[1]*w[1]+u[2]*w[2])/Math.hypot(...u)/Math.hypot(...w))*180/Math.PI)
+ }
+ const back=Math.min(...reach),front=Math.max(...reach),open=Math.min(...folds),shut=Math.max(...folds)
+ report.push('run hand '+back.toFixed(3)+' to '+front.toFixed(3)+' elbow '+open.toFixed(0)+' to '+shut.toFixed(0))
+ if(!process.env.MEASURE_ONLY){
+  assert(back<-.03&&front>.095,id+' running hand reaches from '+back+' to '+front)
+  assert(shut<78&&shut-open>14,id+' running elbow '+open+' to '+shut)
+ }
+}
 let count=0
 for(const [walk,run] of [[0,0],[1,0],[1,1],[.5,.5]]){
  let arms=[[],[]],feet=[[],[]],lateral=[[],[]],lows=[]

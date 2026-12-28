@@ -150,7 +150,7 @@ function standLife(m,t,k){
 }
 // How far one full running stride carries a trainer, in body heights. The step code moves by the same amount.
 // The walk's length is set in art/maya/stride/walk.py. A test checks that the two agree.
-const runLength=1.152,runStance=.29,walkCycle=.80;
+const runLength=1.152,runStance=.29,walkCycle=.80,armLag=.05;
 // Points along the path of a running foot while it is in the air: time, ankle ahead of the hip, ankle height, foot pitch.
 const runSwing=[[0,-.176,.052,.56],[.22,-.236,.156,1.08],[.42,-.105,.196,1.05],[.62,.078,.158,.48],[.82,.182,.074,-.06],[1,.142,.0115,-.10]];
 function runFoot(s){
@@ -192,11 +192,12 @@ function runStride(m,phase){
   const thigh=line-knee,kz=-l1*S(thigh),ky=l1*C(thigh),shin=Math.atan2(kz-d*-S(line),d*C(line)-ky);
   const a=thigh-r1,c=shin-r2;
   out[b]=quat(a,.10*twist,0);out[b+1]=quat(c-a,0,0);out[b+2]=quat(foot-c,0,0);
-  // Arms swing against the leg on their own side: elbow back by the ribs, then hand up to the chest.
-  const arm=4+side*6,mirror=side?-1:1,swing=C(tau*(s-.02)),drop=m.clips.Idle[0],i=arm*4;
-  out[arm]=quatTimes([S((.05+.60*swing)/2),0,0,C((.05+.60*swing)/2)],[drop[i],drop[i+1],drop[i+2],drop[i+3]]);
-  const bend=-(1.52-.26*swing);
-  out[arm+1]=quatTimes([0,S(mirror*.20/2),0,C(.20/2)],[S(bend/2),0,0,C(bend/2)]);
+  // Arms swing against the leg on their own side: hand back past the hip, then up to the lower chest.
+  // The elbow follows the shoulder a moment later. It opens behind the body and closes in front.
+  const arm=4+side*6,mirror=side?-1:1,swing=C(tau*(s-.02)),follow=C(tau*(s-.02-armLag)),drop=m.clips.Idle[0],i=arm*4;
+  const pitch=-.02+.75*swing,bend=-(1.26-.28*follow),inward=mirror*.10;
+  out[arm]=quatTimes([S(pitch/2),0,0,C(pitch/2)],[drop[i],drop[i+1],drop[i+2],drop[i+3]]);
+  out[arm+1]=quatTimes([0,S(inward/2),0,C(inward/2)],[S(bend/2),0,0,C(bend/2)]);
   out[arm+2]=[0,0,0,1]
  }
  return out

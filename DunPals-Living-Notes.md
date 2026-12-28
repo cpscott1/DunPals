@@ -623,7 +623,7 @@ Cam asked for a character who loads the Courier and a building that explains the
 - **Found:** The shoulders and hips turned the wrong way in `runStride()`. The right shoulder went forward with the right leg, so the twist canceled the arm swing and both arms hung out to the sides. The entry above made that twist stronger. The boots also landed .085 body heights from the middle, which looked like a waddle, and the body never leaned over the boot on the ground. The walk turned the right way but landed just as wide.
 - **Change:** Shoulders now turn with the arms and against the legs. The hand in front comes in across the body and the one behind trails. The body shifts and leans over the boot that is down, and the free hip dips. Boots land about .05 from the middle in the run and the walk (`track` in `residents.js`, `TRACK` in `walk.py`). Hands now reach .165 behind the hip and .195 in front.
 - **Checks:** `verify-maya.cjs` fails if the shoulders turn the wrong way or the boots land wide, and it does fail on the last version. Sideways hand travel in the run may reach .125 (was .07) because the front hand now crosses in on purpose. The walk limit is unchanged at .024.
-- **Evidence:** 41 of 41 and `production.py`. Seen from behind, in front and the side, plus real play going north and south. Not tested on a real Chromebook. Cam has not approved the look yet.
+- **Evidence:** 41 of 41 and `production.py`. Seen from behind, in front and the side, plus real play going north and south. Not tested on a real Chromebook. Cam tried it and approved it, and it went live on December 27 with the walk and path wear.
 
 ### New entry template
 

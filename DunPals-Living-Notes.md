@@ -632,3 +632,11 @@ Cam asked for a character who loads the Courier and a building that explains the
 - **Observed result / evidence:**
 - **Open issue or idea:**
 - **Next test / status:**
+
+## Crown Regent audit · December 27, 2026
+
+- **Cause:** His reference picture (input/cuddlecrown.png) shows part of a second staff at its right edge. The model turned it into a loose ball beside his left ear.
+- **Surface:** crown_fit.py removes that piece and a paper-thin flap from belly to foot, and closes a pinhole behind the left wing. art/boss holds his paint with one dark nick filled. The saved model and its lock are unchanged.
+- **Rig:** The staff and right arm move as one. The legs no longer share a zone with the staff, so his kick lifts one leg. The wings no longer follow his punch or his head, which had stretched them into green lines.
+- **Motion:** He raises the staff through the pulse warning, strikes the ground, and opens his combo with a staff swing. Timing, damage and range are unchanged. moveReach was measured again.
+- **Test:** verify-crown.cjs checks loose pieces, staff height, stretching and reach. The old build fails it.

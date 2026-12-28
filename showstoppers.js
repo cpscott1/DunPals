@@ -21,7 +21,7 @@ const specialMoves={
  mistkitty:t=>{const w=held(t,.05,.35,.65);return {spin:[-.09*w,.02*w,-.05*w],hop:.18*w,tall:1+.1*w,wide:1-.04*w,step:w}},
  puddleimp:t=>{const w=held(t,.06,.45,.8);return {limbs:[1,2].map(i=>[i,-1.3*w,0,0,1+.2*w]),spin:[-.05*w,0,0],tall:1-.1*w,wide:1+.05*w,step:.1}},
  slimebun:t=>{const w=held(t,.05,.35,.7),b=Math.exp(-t*5)*S(t*26);return {limbs:[3,4].map(i=>[i,-.4*w,0,0,1+.15*w]),spin:[-.02*w,0,0],hop:.26*w,tall:1+.12*w+.08*b,wide:1-.05*w-.04*b,step:w}},
- cuddlecrown:t=>{const w=held(t,.06,.45,.8);return {limbs:[[2,-1.4*w,0,.2*w,1+.35*w]],spin:[-.03*w,0,-.06*w],hop:.08*w,step:.5*w}}
+ cuddlecrown:t=>{const w=held(t,.06,.45,.8);return {limbs:[[1,-.4*w,0,-.12*w,1],[2,-1.4*w,0,.2*w,1+.35*w]],spin:[-.03*w,0,-.06*w],hop:.08*w,step:.5*w}}
 };
 // t is seconds since U was pressed.
 const chargeMoves={
@@ -49,7 +49,7 @@ const finishMoves={
  mistkitty:t=>{const w=held(t,.05,.45,.8);return {spin:[-.10*w,.03*S(t*30)*w,-.05*w],hop:.34*w,tall:1+.14*w,wide:1-.05*w,step:w*1.2}},
  puddleimp:t=>{const w=held(t,.07,.6,.95),b=Math.exp(-t*4)*S(t*20);return {tall:1+.24*w+.08*b,wide:1-.08*w-.05*b,hop:.3*w,limbs:[[1,-.6*w,0,-.7*w,1.1],[2,-.6*w,0,.7*w,1.1]],step:0}},
  slimebun:t=>{const j=hopAt(t,0,.42,.62),land=t>.42?Math.exp(-(t-.42)*6)*C((t-.42)*19):0;return {hop:j,tall:1+.3*Math.min(1,j*2)-.34*land,wide:1-.14*Math.min(1,j*2)+.22*land,spin:[0,0,smooth(t,.02,.42)],step:held(t,.1,.5,.85)}},
- cuddlecrown:t=>{const w=held(t,.06,.5,.9);return {limbs:[[2,-1.4*w,0,0,1+.5*w]],hop:.25*(1-smooth(t,.2,.7)),step:.4*w}}
+ cuddlecrown:t=>{const w=held(t,.06,.5,.9);return {limbs:[[1,-.4*w,0,-.12*w,1],[2,-1.4*w,0,0,1+.5*w]],hop:.25*(1-smooth(t,.2,.7)),step:.4*w}}
 };
 // Pals that work from a distance do not step in.
 const specialStep={shadowpuff:0,mistkitty:.1,bonepup:.15,lanternwhisp:.3,puddleimp:0,cuddlecrown:.4};

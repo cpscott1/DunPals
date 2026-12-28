@@ -6,6 +6,7 @@ sites, rooms = validate()
 cast_report = []
 from key_geometry import fit_key
 from wing_fit import seat_wings
+from crown_fit import fit_crown
 import base64, json, struct
 from pathlib import Path
 here=Path(__file__).resolve().parent
@@ -87,6 +88,7 @@ for name,job in {**jobs,**{n:'local' for n in workshopFiles},**siteJobs,**treeJo
     if name.endswith('Stride'): assets[name]['clips']=extract(doc,view)
     if name=='cogcritter': fit_key(assets[name])
     if name=='shadowpuff': seat_wings(assets[name])
+    if name=='cuddlecrown': fit_crown(assets[name])
     print(name,len(base64.b64decode(assets[name]['mesh'][3]))//12,'triangles')
 workshopModels={n:assets.pop(n) for n in workshopFiles}
 buildings={name:assets.pop(name) for name in sizes}

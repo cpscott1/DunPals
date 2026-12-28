@@ -29,7 +29,7 @@ const strikeMoves={
  puddleimp:[punch(1,1.9),punch(0,1.9),punch(1,2.15,{hop:.13})],
  flufflelgolem:[punch(1,1.5),punch(0,1.5),{fx:'slam',at:.5,move:w=>({limbs:[[1,-1.4*w,0,0,1+.6*w],[2,-1.4*w,0,0,1+.6*w]],spin:[.10*w,0,0],hop:.05*w})}],
  slimebun:[punch(1,2.1,{shift:.03}),{fx:'slam',at:.38,move:w=>({limbs:[[1,.5*w,0,-.2*w,1],[2,.5*w,0,.2*w,1]],spin:[.045*w,0,.03*w],tall:1-.2*w,wide:1+.2*w,hop:.13*w})},{fx:'jab',at:.42,move:w=>({limbs:[[1,.9*w,0,-.4*w,1],[2,.9*w,0,.4*w,1]],spin:[.12*w,0,0],tall:1+.3*w,wide:1-.1*w,hop:.08*w})}],
- cuddlecrown:[{fx:'arc',at:.34,move:(w,k)=>({limbs:[[4,-1.5*w,0,.3*w,1+.7*w]],spin:[-.05*w,0,smooth(k,0,.24)],hop:.08*w})},{fx:'jab',at:.55,move:w=>({limbs:[[2,-1.9*w,-.25*w,0,1+.45*w],[1,.4*w,0,0,1]],spin:[.03*w,0,-.085*w]})},kick(0,1.6)],
+ cuddlecrown:[{fx:'arc',at:.34,move:w=>({limbs:[[1,1.05*w,0,.12*w,1+.2*w],[2,-.4*w,0,.3*w,1]],spin:[.03*w,0,.05*w],hop:.05*w})},{fx:'jab',at:.55,move:w=>({limbs:[[2,-1.9*w,-.25*w,0,1+.45*w],[1,.4*w,0,0,1]],spin:[.03*w,0,-.085*w]})},kick(0,1.6)],
  bonepup:[{fx:'jab',at:.55,move:w=>({limbs:[[5,.45*w,0,0,1+.2*w]],spin:[.05*w,0,0],hop:.07*w})},{fx:'claw',at:.5,move:w=>({limbs:[[1,-.3*w,0,0,1],[2,-.3*w,0,0,1],[5,-.3*w,0,0,1+.2*w]],spin:[-.10*w,0,-.05*w],hop:.2*w})},{fx:'arc',at:.55,move:w=>({limbs:[[5,.2*w,-.9*w,.3*w,1+.2*w]],spin:[.02*w,.03*w,.08*w],hop:.09*w})}],
  runturtle:[swipe(1,1.9),swipe(0,1.9),{fx:'arc',at:.4,move:(w,k)=>({tuck:.3*w,tall:1-.12*w,spin:[0,0,2*smooth(k,0,.8)],hop:.06*w})}],
  mistkitty:[pawSwipe(),{fx:'claw',at:.5,move:(w,k,p)=>({limbs:[[1,-.8*w,0,0,1+.9*w],[2,-.8*w,0,0,1+.9*w],tailBack(p,w)],spin:[-.09*w,.02*w,-.05*w],hop:.16*w,tall:1+.1*w,wide:1-.04*w,shift:.06*w})}],
@@ -68,7 +68,7 @@ function contactShift(p,height,reach,most){
 }
 // Measured from the posed models: how far each move reaches forward, in model heights.
 const moveReach={
- strike:{shadowpuff:[0.49,0.52,0.49],bonepup:[0.7,0.51,0.65],cogcritter:[0.55,0.55,0.46],cuddlecrown:[0.4,0.48,0.39],runturtle:[0.57,0.56,0.52],flufflelgolem:[0.47,0.47,0.48],gemmuncher:[0.53,0.51,0.52],lanternwhisp:[0.49,0.53],mistkitty:[0.64,0.62],puddleimp:[0.5,0.5,0.53],slimebun:[0.45,0.26,0.35]},
+ strike:{shadowpuff:[0.49,0.52,0.49],bonepup:[0.7,0.51,0.65],cogcritter:[0.55,0.55,0.46],cuddlecrown:[0.51,0.49,0.51],runturtle:[0.57,0.56,0.52],flufflelgolem:[0.47,0.47,0.48],gemmuncher:[0.53,0.51,0.52],lanternwhisp:[0.49,0.53],mistkitty:[0.64,0.62],puddleimp:[0.5,0.5,0.53],slimebun:[0.45,0.26,0.35]},
  special:{shadowpuff:0.66,bonepup:0.51,cogcritter:0.62,cuddlecrown:0.4,runturtle:0.52,flufflelgolem:0.52,gemmuncher:0.53,lanternwhisp:0.45,mistkitty:0.54,puddleimp:0.23,slimebun:0.24},
  finish:{shadowpuff:0.52,bonepup:0.72,cogcritter:0.77,cuddlecrown:0.38,runturtle:0.52,flufflelgolem:0.41,gemmuncher:0.56,lanternwhisp:0.6,mistkitty:0.56,puddleimp:0.23,slimebun:0.29}
 };

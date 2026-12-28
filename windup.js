@@ -12,7 +12,7 @@ const windStyles={
  runturtle:w=>({spin:[0,0,-.25*w],tuck:1-.5*w,shift:-.15*w}),
  lanternwhisp:w=>({hop:.28*w,tall:1+.14*w,wide:1-.12*w,spin:[-.08*w,0,0]}),
  puddleimp:w=>({tall:1+.28*w,wide:1-.15*w,arm:[-1.3*w,.3*w],shift:-.15*w}),
- cuddlecrown:w=>({spin:[0,.03*w,-.14*w],arm:[-.3*w,.9*w],tall:1-.07*w})
+ cuddlecrown:w=>({spin:[-.02*w,0,-.05*w],arm:[-.55*w,.3*w],tall:1-.05*w})
 };
 const windLength=p=>p.practiceStrike?1.1:p.queuedMove?.55:.45;
 const windProgress=p=>Math.max(0,Math.min(1,1-p.windup/windLength(p)));

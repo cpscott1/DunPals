@@ -710,8 +710,19 @@ function bindRig(id,m,points){
    // Front paws get their own bones, so they can swipe. They still walk with the back ones.
    hand=leg*ramp(z,.13,.25);leg-=hand;head=ramp(y,.32,.54)*(1-ramp(z,-.04,.19))
   }else if(kind==='hop'){hand=0;head=0;leg*=ramp(z,-.18,-.04)*(1-ramp(z,.09,.15))}
-  else if(id==='cuddlecrown'&&x<-.15){
-    hand=0;leg*=1-ramp(-x,.155,.20);head*=1-ramp(-x,.20,.26)
+  else if(id==='cuddlecrown'){
+   // His right arm carries the staff as one solid piece. It runs up beside his leg and ear, so pick it out by its own line.
+   if(x<-.1){
+    const staff=Math.hypot(x+.222+.15*y,z-.127-.11*y)<(y>.58?.092:.05);
+    const along=Math.min(1.35,Math.max(0,((x+.17)*-.11+(y-.49)*-.07+z*.175)/.047625));
+    const off=Math.hypot(x+.17+.11*along,y-.49+.07*along,z-.175*along),room=.07+.045*ramp(along,.55,.8);
+    hand=staff?1:ramp(along,.12,.7)*(1-ramp(off,room,room+.035)*(1-ramp(-x,.19,.215)))
+   }
+   // His open hand hangs low beside his hip. Keep the fingertips with it.
+   else if(x>.1&&y<.3)hand=Math.max(hand,ramp(x,.178,.2)*ramp(y,.15,.18));
+   // The wings hang from his back, so neither an arm nor a turn of the head pulls them.
+   const wing=ramp(-z,.10,.16)*ramp(d,.10,.16)*(1-ramp(y,.62,.66))*ramp(y,.34,.40);
+   hand*=1-wing;head*=1-wing
   }
   if(id==='cogcritter'){
    hand=ramp(d,.138,.17)*ramp(y,.13,.165)*(1-ramp(y,.465,.55));
@@ -789,6 +800,7 @@ function pose(a,t){
  const float=kind==='wing'||kind==='flame',hop=kind==='hop'||kind==='tail';
  let rise=float?.11+.043*Math.sin(t*4):beat*(hop?.095:.035);
  const time=signatureTime(a);
+ let staffUp=0;
  let bow=0,spin=0,lean=0,lift=0,arms=0,headTilt=0,kick=0;
  if(onFoot){
   const bank=a.bank||0,drive=run*(1-air);
@@ -841,7 +853,7 @@ function pose(a,t){
    case 'slimebun':
     lift=.4*arc;bow=-.34*release+.23*settle;kick=1.23*release;arms=-.86*arc;break;
    case 'cuddlecrown':
-    lift=.18*arc;bow=-.15*release;spin=.29*twist;headTilt=.14*settle;break
+    lift=.18*arc;bow=-.15*release;spin=.29*twist;headTilt=.14*settle;staffUp=arc;break
   }
  }else if(time!==null){
   const pulse=Math.sin(Math.PI*time),snap=Math.sin(Math.PI*Math.min(1,time*1.65));
@@ -864,7 +876,7 @@ function pose(a,t){
   else if(kind==='wing'){fan=-.19*swing;lift+=.08*swing}
   else if(kind==='flame'){lean-=.19*swing;lift+=.14*swing}
   else if(kind==='tail'||kind==='hop'){lift+=.12*swing;bow+=.14*swing}
-  else if(a.id==='cuddlecrown'&&a.move===1){headTilt=-.22*swing;lift=.15*swing;lean=-.15*swing}
+  else if(a.id==='cuddlecrown'&&a.move===1){headTilt=-.22*swing;lift=.05*swing;lean=-.15*swing;staffUp=swing}
   else if(a.id==='slimebun'){kick=.96*swing;lift=.12*swing}
  }
  // Carry a telegraphed pose through contact instead of snapping to idle.
@@ -873,7 +885,8 @@ function pose(a,t){
   const prep=Math.max(a.tell||0,a.windPose*(1-ramp(attack,0,.32))||0,ramp(wave,.67,1));
   const slam=ramp(wave,0,.6)*(1-ramp(wave,.67,1));
   if(a.id==='flufflelgolem'){arms+=-2*prep+.31*slam;bow+=-.23*prep+.46*slam;lift+=.09*prep}
-  else if(a.id==='cuddlecrown'){lift+=.18*prep;lean-=.12*prep;bow+=.24*slam;headTilt+=.14*prep}
+  // He raises the staff through the warning, then strikes the ground with it as the pulse goes out.
+  else if(a.id==='cuddlecrown'){lift+=.05*prep;lean-=.06*prep;bow-=.05*prep;bow+=.10*slam;headTilt+=.14*prep;staffUp=prep}
   else {lift+=.11*prep;lean-=.13*prep;arms-=.92*prep}
  }
  if(quiet){spin=0;lean*=.4;lift*=.45;fan*=.4}
@@ -890,7 +903,8 @@ function pose(a,t){
  for(let s=0;s<2;s++){
   let side=s?1:-1,walk=side*cycle*stride*(1-.68*swing)*(1-air);
   let reach=(s||a.range>3)?swing:0;
-  let pitch=(a.id==="cuddlecrown"&&!s)?0:walk-.9*duck-1.16*reach-.4*air;
+  const staff=a.id==='cuddlecrown'&&!s;
+  let pitch=staff?-.44*staffUp-.16*cycle*(1-air)-.2*air:walk-.9*duck-1.16*reach-.4*air;
   if(kind==='wing'){
    // The tail offsets the bounding box. Bind each wing to its own root.
    const [yaw,flap]=wingAngles(s,t,run,air,duck);
@@ -899,6 +913,8 @@ function pose(a,t){
   }
   else if(kind==='quad')child(1+s,rotation(side*.13,hip,.18,walk-.56*air-.28*swing,0,0,squat+.055*Math.max(0,-side*glide)));
   else if(kind==='tail')child(1+s,rotation(side*.1,hip,0,-walk+(s?-kick:kick*.29)+side*air*.27+.3*roll,0,0,squat+.055*Math.max(0,side*glide)));
+  // The staff stands on the ground while he breathes, and lifts off it on the way forward as he walks.
+  else if(staff)child(1,rotation(-arm,sh,0,pitch,0,-.1*staffUp-.24*duck,squat+.085*staffUp+.05*Math.max(0,glide)));
   else child(1+s,rotation(side*arm,sh,0,pitch+arms,0,side*(.1*air+.05*Math.sin(t*3)+.24*duck)));
   child(3+s,rotation(side*.1,hip,kind==='quad'?-.14:0,-walk*(a.id==='bonepup'?.72:1)+(s?-kick:kick*.29)+side*air*.27+.3*roll,0,0,squat+(a.id==='bonepup'?.04:.055)*Math.max(0,side*glide)))
  }

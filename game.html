@@ -731,8 +731,13 @@ function bindRig(id,m,points){
    hand=ramp(d,.138,.17)*ramp(y,.13,.165)*(1-ramp(y,.465,.55));
    leg*=1-ramp(d,.128,.158)
   }
-  if(id==='puddleimp')hand*=ramp(y,.27,.335);
-  if(id==='slimebun')hand*=ramp(y,.105,.175);
+  // Puddle Imp's wings sit behind his arms. They stay on his back when he punches.
+  if(id==='puddleimp'){hand*=ramp(y,.27,.335)*(1-ramp(-z,.07,.12));head*=1-ramp(-z,.10,.16)*(1-ramp(y,.5,.56))}
+  // Slime Bun's mitts hang beside his hips. Each moves as one solid piece.
+  if(id==='slimebun'){
+   const edge=.19-.03*ramp(y,.2,.26);
+   hand=Math.max(hand*ramp(y,.105,.175),ramp(d,edge-.05,edge+.025)*ramp(y,.088,.10)*(1-ramp(y,.33,.40)))
+  }
   if(id==='runturtle')leg*=ramp(Math.abs(z),0,.125);
   if(kind!=='quad'&&kind!=='tail')leg*=1-hand;
   head*=Math.max(0,1-hand-leg);

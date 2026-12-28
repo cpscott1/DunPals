@@ -1,7 +1,10 @@
 // Real strikes. Each Pal hits with what its body has: fists, feet, paws, a tail,
 // a flame or wings. Three moves play in turn when hits come quickly.
 // Damage, reach, cooldown and the moment of contact are unchanged.
+// A limb swells a little on impact. How much of that each Pal keeps, so hands and feet hold their shape.
+const limbGrowth={cogcritter:.68,puddleimp:.38,slimebun:.35,flufflelgolem:.5,mistkitty:.38,runturtle:.4};
 function swingLimb(id,bones,i,rx,ry,rz,size=1){
+ if(size>1)size=1+(size-1)*(i>2&&id==='cogcritter'?.2:limbGrowth[id]??1);
  const j=limbJoint(id,i),m=rotation(...j,rx,ry,rz),out=[];
  for(let c=0;c<3;c++)for(let r=0;r<3;r++)m[c*4+r]*=size;
  for(let r=0;r<3;r++)m[12+r]=j[r]-m[r]*j[0]-m[4+r]*j[1]-m[8+r]*j[2];
@@ -10,14 +13,16 @@ function swingLimb(id,bones,i,rx,ry,rz,size=1){
 // s is 0 or 1 for left or right. w runs 0 to 1 to 0. k is time through the strike.
 const lead=s=>s?-1:1;
 const punch=(s,size=1.7,body={})=>({fx:'jab',at:.5,move:w=>({limbs:[[1+s,-1.5*w,lead(s)*.22*w,0,1+(size-1)*w],[2-s,.75*w,0,0,1]],spin:[.035*w,0,lead(s)*.085*w],...Object.fromEntries(Object.entries(body).map(([n,v])=>[n,v*w]))})});
-const kick=(s,size=1.75,back=.075)=>({fx:'arc',at:.34,move:w=>({limbs:[[3+s,-1.6*w,0,0,1+(size-1)*w],[4-s,.22*w,0,0,1],[1,.6*w,0,-.5*w,1],[2,.6*w,0,.5*w,1]],spin:[-back*w,0,lead(s)*.05*w],hop:.05*w})});
+// Puddle Imp's arms point out to his sides, so his punch swings around to the front.
+const jab=(s,size,hop=0)=>({fx:'jab',at:.5,move:w=>({limbs:[[1+s,-.2*w,lead(s)*1.35*w,0,1+(size-1)*w],[2-s,.2*w,lead(s)*.35*w,0,1]],spin:[-.018*w,0,lead(s)*.06*w],hop:hop*w})});
+const kick=(s,size=1.75,back=.075)=>({fx:'arc',at:.34,move:w=>({limbs:[[3+s,-1.35*w,0,0,1+(size-1)*w],[4-s,.22*w,0,0,1],[1,.6*w,0,-.5*w,1],[2,.6*w,0,.5*w,1]],spin:[-back*w,0,lead(s)*.05*w],hop:.05*w})});
 const swipe=(s,size=1.7)=>({fx:'claw',at:.45,move:w=>({limbs:[[1+s,-1.75*w,0,lead(s)*.2*w,1+(size-1)*w],[2-s,-.35*w,0,0,1]],spin:[-.055*w,0,lead(s)*.06*w],hop:.05*w})});
 // Mist Kitty rears up and bats with the front paw nearest the camera. The tail stays back and low.
 // Lean the tail away from the rival, within the plane of its curl.
 const tailBack=(p,w)=>[5,0,0,-.4*S(p?.tailTurn||0)*w,1];
 const pawSwipe=(size=1.75)=>({fx:'claw',at:.42,move:(w,k,p)=>{
  const s=p&&S(cam.angle-p.yaw)<0?0:1;
- return {limbs:[[1+s,-.7*w,-lead(s)*.35*w,0,1+(size-1)*w],[2-s,-.25*w,0,0,1],tailBack(p,w)],spin:[-.05*w,0,lead(s)*.05*w],hop:.07*w,shift:.03*w}
+ return {limbs:[[1+s,-.42*w,-lead(s)*.2*w,0,1+(size-1)*w],[2-s,-.1*w,0,0,1],tailBack(p,w)],spin:[-.05*w,0,lead(s)*.05*w],hop:.07*w,shift:.03*w}
 }});
 const flap=sides=>({fx:'gust',at:.5,move:(w,k)=>{
  // Pull back for an instant, then clap the wings forward.
@@ -26,7 +31,7 @@ const flap=sides=>({fx:'gust',at:.5,move:(w,k)=>{
 }});
 const strikeMoves={
  cogcritter:[punch(1),punch(0),kick(1)],
- puddleimp:[punch(1,1.9),punch(0,1.9),punch(1,2.15,{hop:.13})],
+ puddleimp:[jab(1,1.9),jab(0,1.9),jab(1,2.15,.13)],
  flufflelgolem:[punch(1,1.5),punch(0,1.5),{fx:'slam',at:.5,move:w=>({limbs:[[1,-1.4*w,0,0,1+.6*w],[2,-1.4*w,0,0,1+.6*w]],spin:[.10*w,0,0],hop:.05*w})}],
  slimebun:[punch(1,2.1,{shift:.03}),{fx:'slam',at:.38,move:w=>({limbs:[[1,.5*w,0,-.2*w,1],[2,.5*w,0,.2*w,1]],spin:[.045*w,0,.03*w],tall:1-.2*w,wide:1+.2*w,hop:.13*w})},{fx:'jab',at:.42,move:w=>({limbs:[[1,.9*w,0,-.4*w,1],[2,.9*w,0,.4*w,1]],spin:[.12*w,0,0],tall:1+.3*w,wide:1-.1*w,hop:.08*w})}],
  cuddlecrown:[
@@ -35,7 +40,7 @@ const strikeMoves={
   {fx:'arc',at:.34,kick:0,bend:[0,.12],move:w=>({limbs:[[3,-1.42*w,0,0,1+.14*w],[1,.25*w,0,-.3*w,1],[2,.5*w,0,.45*w,1]],spin:[-.035*w,0,-.03*w],pivot:0})}],
  bonepup:[{fx:'jab',at:.55,move:w=>({limbs:[[5,.45*w,0,0,1+.2*w]],spin:[.05*w,0,0],hop:.07*w})},{fx:'claw',at:.5,move:w=>({limbs:[[1,-.3*w,0,0,1],[2,-.3*w,0,0,1],[5,-.3*w,0,0,1+.2*w]],spin:[-.10*w,0,-.05*w],hop:.2*w})},{fx:'arc',at:.55,move:w=>({limbs:[[5,.2*w,-.9*w,.3*w,1+.2*w]],spin:[.02*w,.03*w,.08*w],hop:.09*w})}],
  runturtle:[swipe(1,1.9),swipe(0,1.9),{fx:'arc',at:.4,move:(w,k)=>({tuck:.3*w,tall:1-.12*w,spin:[0,0,2*smooth(k,0,.8)],hop:.06*w})}],
- mistkitty:[pawSwipe(),{fx:'claw',at:.5,move:(w,k,p)=>({limbs:[[1,-.8*w,0,0,1+.9*w],[2,-.8*w,0,0,1+.9*w],tailBack(p,w)],spin:[-.09*w,.02*w,-.05*w],hop:.16*w,tall:1+.1*w,wide:1-.04*w,shift:.06*w})}],
+ mistkitty:[pawSwipe(),{fx:'claw',at:.5,move:(w,k,p)=>({limbs:[[1,-.45*w,0,0,1+.9*w],[2,-.45*w,0,0,1+.9*w],tailBack(p,w)],spin:[-.09*w,.02*w,-.05*w],hop:.16*w,tall:1+.1*w,wide:1-.04*w,shift:.06*w})}],
  gemmuncher:[{fx:'jab',at:.55,move:w=>({limbs:[[1,.3*w,0,0,1]],spin:[.13*w,0,-.06*w],hop:.08*w})},{fx:'arc',at:.4,move:(w,k)=>({spin:[-.03*w,0,.5*smooth(k,0,.24)+.5*smooth(k,.55,1)],hop:.06*w})},{fx:'slam',at:.45,move:w=>({spin:[.10*w,0,0],hop:.24*w,tall:1-.1*w,wide:1+.1*w})}],
  lanternwhisp:[{fx:'arc',at:.3,flame:true,move:w=>({limbs:[[5,-1.15*w,0,0,1+.8*w]],spin:[-.13*w,0,0],hop:.1*w})},{fx:'arc',at:.5,flame:true,move:(w,k)=>({limbs:[[5,-.8*w,0,0,1+.7*w]],spin:[.09*w,0,smooth(k,0,.6)],hop:.08*w})}],
  shadowpuff:[flap([1]),flap([0]),flap([0,1])]
@@ -71,9 +76,9 @@ function contactShift(p,height,reach,most){
 }
 // Measured from the posed models: how far each move reaches forward, in model heights.
 const moveReach={
- strike:{shadowpuff:[0.49,0.52,0.49],bonepup:[0.7,0.51,0.65],cogcritter:[0.55,0.55,0.46],cuddlecrown:[0.55,0.48,0.25],runturtle:[0.57,0.56,0.52],flufflelgolem:[0.47,0.47,0.48],gemmuncher:[0.53,0.51,0.52],lanternwhisp:[0.49,0.53],mistkitty:[0.64,0.62],puddleimp:[0.5,0.5,0.53],slimebun:[0.45,0.26,0.35]},
- special:{shadowpuff:0.66,bonepup:0.51,cogcritter:0.62,cuddlecrown:0.4,runturtle:0.52,flufflelgolem:0.52,gemmuncher:0.53,lanternwhisp:0.45,mistkitty:0.54,puddleimp:0.23,slimebun:0.24},
- finish:{shadowpuff:0.52,bonepup:0.72,cogcritter:0.77,cuddlecrown:0.38,runturtle:0.52,flufflelgolem:0.41,gemmuncher:0.56,lanternwhisp:0.6,mistkitty:0.56,puddleimp:0.23,slimebun:0.29}
+ strike:{shadowpuff:[0.49,0.52,0.49],bonepup:[0.7,0.51,0.65],cogcritter:[0.57,0.57,0.41],cuddlecrown:[0.55,0.48,0.25],runturtle:[0.57,0.56,0.52],flufflelgolem:[0.47,0.47,0.48],gemmuncher:[0.53,0.51,0.52],lanternwhisp:[0.49,0.53],mistkitty:[0.57,0.6],puddleimp:[0.41,0.41,0.43],slimebun:[0.45,0.26,0.35]},
+ special:{shadowpuff:0.66,bonepup:0.51,cogcritter:0.56,cuddlecrown:0.46,runturtle:0.52,flufflelgolem:0.52,gemmuncher:0.53,lanternwhisp:0.45,mistkitty:0.54,puddleimp:0.23,slimebun:0.24},
+ finish:{shadowpuff:0.52,bonepup:0.72,cogcritter:0.75,cuddlecrown:0.45,runturtle:0.52,flufflelgolem:0.41,gemmuncher:0.56,lanternwhisp:0.6,mistkitty:0.56,puddleimp:0.23,slimebun:0.29}
 };
 // Mist Kitty's curled tail is flat, so from the side it looks like a stick. In a duel,
 // turn the curl toward the camera. This moves the model only.

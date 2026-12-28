@@ -641,3 +641,10 @@ Cam asked for a character who loads the Courier and a building that explains the
 - **Motion:** He raises the staff through the pulse warning, strikes the ground, and opens his combo with a staff swing. Timing, damage and range are unchanged. moveReach was measured again.
 - **Legs:** He now has knees and ankles (bones 6 to 9, bendLegs in strikes.js). The kick is belly high at nearly normal foot size, soles stay level, and one foot is always down while he walks. No other Pal uses these bones.
 - **Test:** verify-crown.cjs checks loose pieces, staff height, stretching and reach. The old build fails it.
+
+## Battle limbs, all Pals · December 27, 2026
+
+- **Checked:** Every strike, special and ultimate for all ten Pals, measured and seen up close.
+- **Changed:** Puddle Imp's wings stay on his back, and his punch now swings to the front. Slime Bun's mitts move as one piece. Hands and feet of Cog Critter, Puddle Imp, Slime Bun, Fluffel Golem, Mist Kitty and Rune Turtle swell far less (limbGrowth in strikes.js). Cog Critter kicks lower. Mist Kitty's paws stop short of her face.
+- **Unchanged:** Shadow Puff, Bone Pup, Gem Muncher and Lantern Wisp. Damage, range and timing for everyone.
+- **Test:** verify-limbs.cjs. The version before this pass fails it.

@@ -32,6 +32,21 @@ const pawSwipe=(size=1.8)=>({fx:'claw',at:.42,move:(w,k,p)=>{
  return {limbs:[[1+s,-.16*w,-lead(s)*(.08+.62*q)*w,0,1+(size-1)*w],tailBack(p,w)],waist:[-.20*reach,-lead(s)*.62*q*w,lead(s)*.16*q*w],
   spin:[-.022*reach,0,lead(s)*.022*q*w],hop:.03*reach,tall:1-.09*coil+.05*reach,wide:1+.05*coil-.03*reach,shift:-.07*coil*(1-reach)+.10*reach}
 }});
+// Follow [time, value] marks with an ease between each pair.
+const marks=(k,...m)=>{for(let i=1;i<m.length;i++)if(k<m[i][0])return m[i-1][1]+(m[i][1]-m[i-1][1])*smooth(k,m[i-1][0],m[i][0]);return m.at(-1)[1]};
+// A pounce travels through her in a wave. Rump up, then she stretches out long with her back feet kicking. The front
+// paws land first, and the back end and tail catch up. Past k = 1 the strike is over and she settles.
+const pounce={fx:'claw',at:.5,after:.68,move:(w,k,p)=>{
+ const tall=marks(k,[0,1],[.10,.87],[.29,1.07],[.50,1.02],[.70,.85],[.98,1.05],[1.3,.985],[1.65,1]);
+ const paw=marks(k,[0,0],[.09,.12],[.28,-.25],[.52,-.06],[.68,.05],[1.05,0]),splay=marks(k,[0,0],[.26,.46],[.52,.12],[.70,.26],[1.2,0]);
+ const size=1+.75*marks(k,[0,0],[.24,1],[.55,.8],[.9,0]),back=marks(k,[0,0],[.10,-.18],[.31,.85],[.56,.6],[.80,-.40],[1.1,-.08],[1.4,0]);
+ const tail=marks(k,[0,0],[.12,.14],[.37,-.38],[.62,-.12],[.86,.42],[1.18,-.16],[1.45,.05],[1.65,0]);
+ return {limbs:[[1,paw,-splay,0,size],[2,paw,splay,0,size],[3,back,0,0,1],[4,back,0,0,1],[5,tail,0,0,1],tailBack(p,w)],
+  waist:[marks(k,[0,0],[.10,.17],[.28,-.34],[.50,.06],[.67,.34],[.92,.10],[1.25,-.07],[1.65,0]),0,0,marks(k,[0,0],[.10,-.05],[.31,.13],[.54,.08],[.72,-.055],[1.05,.015],[1.45,0])],
+  spin:[marks(k,[0,0],[.10,.020],[.28,-.045],[.52,.018],[.72,.050],[1.02,.010],[1.35,-.008],[1.65,0]),0,0],
+  hop:marks(k,[0,0],[.07,.08],[.12,.06],[.32,.19],[.52,.17],[.65,.205],[.73,.185],[.88,.10],[1.05,.03],[1.35,.012],[1.6,0]),tall,wide:1+(1-tall)*.55,
+  shift:marks(k,[0,0],[.10,-.09],[.34,.10],[.62,.13],[1.05,.05],[1.5,0])}
+}};
 const flap=sides=>({fx:'gust',at:.5,move:(w,k)=>{
  // Pull back for an instant, then clap the wings forward.
  const go=w-.35*S(Math.PI*ramp(k,0,.16))*(1-w);
@@ -48,11 +63,7 @@ const strikeMoves={
   {fx:'arc',at:.34,kick:0,bend:[0,.12],move:w=>({limbs:[[3,-1.42*w,0,0,1+.14*w],[1,.25*w,0,-.3*w,1],[2,.5*w,0,.45*w,1]],spin:[-.035*w,0,-.03*w],pivot:0})}],
  bonepup:[{fx:'jab',at:.55,move:w=>({limbs:[[5,.45*w,0,0,1+.2*w]],spin:[.05*w,0,0],hop:.07*w})},{fx:'claw',at:.5,move:w=>({limbs:[[1,-.3*w,0,0,1],[2,-.3*w,0,0,1],[5,-.3*w,0,0,1+.2*w]],spin:[-.10*w,0,-.05*w],hop:.2*w})},{fx:'arc',at:.55,move:w=>({limbs:[[5,.2*w,-.9*w,.3*w,1+.2*w]],spin:[.02*w,.03*w,.08*w],hop:.09*w})}],
  runturtle:[swipe(1),swipe(0),{fx:'arc',at:.4,move:(w,k)=>({tuck:.3*w,tall:1-.12*w,spin:[0,0,2*smooth(k,0,.8)],hop:.06*w})}],
- // Her second move is a pounce: up with both paws apart, then down on the rival.
- mistkitty:[pawSwipe(),{fx:'claw',at:.5,move:(w,k,p)=>{
-  const down=smooth(k,.12,.36),up=w*(1-down),arc=S(Math.PI*Math.min(1,k/.62));
-  return {limbs:[[1,-.2*up,-.42*up+.05*down*w,0,1+.8*w],[2,-.2*up,.42*up-.05*down*w,0,1+.8*w],tailBack(p,w)],waist:[-.34*up+.26*down*w,0,0],spin:[-.05*up+.012*down*w,0,0],hop:.05*up+.145*down*w+.09*arc,tall:1+.08*up-.07*down*w,wide:1-.03*up+.05*down*w,shift:.09*w}
- }}],
+ mistkitty:[pawSwipe(),pounce],
  gemmuncher:[{fx:'jab',at:.55,move:w=>({limbs:[[1,.3*w,0,0,1]],spin:[.13*w,0,-.06*w],hop:.08*w})},{fx:'arc',at:.4,move:(w,k)=>({spin:[-.03*w,0,.5*smooth(k,0,.24)+.5*smooth(k,.55,1)],hop:.06*w})},{fx:'slam',at:.45,move:w=>({spin:[.10*w,0,0],hop:.24*w,tall:1-.1*w,wide:1+.1*w})}],
  lanternwhisp:[{fx:'arc',at:.3,flame:true,move:w=>({limbs:[[5,-1.15*w,0,0,1+.8*w]],spin:[-.13*w,0,0],hop:.1*w})},{fx:'arc',at:.5,flame:true,move:(w,k)=>({limbs:[[5,-.8*w,0,0,1+.7*w]],spin:[.09*w,0,smooth(k,0,.6)],hop:.08*w})}],
  shadowpuff:[flap([1]),flap([0]),flap([0,1])]
@@ -88,7 +99,7 @@ function contactShift(p,height,reach,most){
 }
 // Measured from the posed models: how far each move reaches forward, in model heights.
 const moveReach={
- strike:{shadowpuff:[0.49,0.52,0.49],bonepup:[0.7,0.51,0.65],cogcritter:[0.57,0.57,0.41],cuddlecrown:[0.55,0.48,0.25],runturtle:[0.47,0.47,0.52],flufflelgolem:[0.47,0.47,0.48],gemmuncher:[0.53,0.51,0.52],lanternwhisp:[0.49,0.53],mistkitty:[0.48,0.44],puddleimp:[0.41,0.41,0.43],slimebun:[0.45,0.26,0.35]},
+ strike:{shadowpuff:[0.49,0.52,0.49],bonepup:[0.7,0.51,0.65],cogcritter:[0.57,0.57,0.41],cuddlecrown:[0.55,0.48,0.25],runturtle:[0.47,0.47,0.52],flufflelgolem:[0.47,0.47,0.48],gemmuncher:[0.53,0.51,0.52],lanternwhisp:[0.49,0.53],mistkitty:[0.48,0.52],puddleimp:[0.41,0.41,0.43],slimebun:[0.45,0.26,0.35]},
  special:{shadowpuff:0.66,bonepup:0.51,cogcritter:0.56,cuddlecrown:0.46,runturtle:0.52,flufflelgolem:0.52,gemmuncher:0.53,lanternwhisp:0.45,mistkitty:0.54,puddleimp:0.23,slimebun:0.24},
  finish:{shadowpuff:0.52,bonepup:0.72,cogcritter:0.75,cuddlecrown:0.45,runturtle:0.52,flufflelgolem:0.41,gemmuncher:0.56,lanternwhisp:0.6,mistkitty:0.56,puddleimp:0.23,slimebun:0.29}
 };
@@ -115,10 +126,21 @@ function startSwing(a){
 const striking=p=>p.attack>0&&p.move===0&&!p.cast&&!still();
 // The shared arm swing is skipped while a Pal uses its own strike or wind-up.
 const posedAlone=p=>striking(p)?{...p,attack:0,tell:0,windPose:0}:windFree(p);
+// Where a strike is now. It reaches full stretch at contact, holds through the impact freeze, then recovers.
+// A move with an `after` keeps settling for a moment once the strike is over, unless something else begins.
+function strikePhase(p){
+ if(striking(p)){
+  const k=1-Math.min(1,p.attack/.23),m=strikeMove(p);p.settle=m.after?clock:null;
+  return {k,w:smooth(k,0,.24)*(1-smooth(k,.52,1)),m}
+ }
+ if(!p.settle)return null;
+ const m=strikeMove(p),k=1+(clock-p.settle)/.23;
+ if(still()||p.hit||p.launch||p.cast||p.dodge||p.guard||p.windup>0||p.attack>0||!(k<1+(m.after||0))){p.settle=null;return null}
+ return {k,w:0,m}
+}
 function strikeMotion(p,bones,height=2.2){
- if(!striking(p))return bones;
- // Reach full stretch at contact, hold it through the impact freeze, then recover.
- const k=1-Math.min(1,p.attack/.23),w=smooth(k,0,.24)*(1-smooth(k,.52,1)),m=strikeMove(p),q=m.move(w,k,p);
+ const now=strikePhase(p);if(!now)return bones;
+ const {k,w,m}=now,q=m.move(w,k,p);
  for(const [i,rx,ry,rz,size] of q.limbs||[])swingLimb(p.id,bones,i,rx,ry,rz,size);
  if(q.tuck)for(let i=1;i<6;i++)swingLimb(p.id,bones,i,0,0,0,1-q.tuck);
  // Step in far enough for the hit to reach the rival.
@@ -127,9 +149,9 @@ function strikeMotion(p,bones,height=2.2){
 }
 // Mist Kitty's waist, also worked out last. Head and shoulders turn as one, and the front paws go with them.
 function bendWaist(p,bones){
- const T=bones.slice(0,16),k=1-Math.min(1,p.attack/.23),turn=striking(p)&&strikeMove(p).move(smooth(k,0,.24)*(1-smooth(k,.52,1)),k,p).waist;
+ const T=bones.slice(0,16),now=strikePhase(p),turn=now&&now.m.move(now.w,now.k,p).waist;
  bones.set(T,96);if(!turn)return bones;
- const front=[];matrixProduct(T,rotation(0,.17,-.08,...turn),front);bones.set(front,96);
+ const front=[],bend=rotation(0,.17,-.08,turn[0],turn[1],turn[2]);bend[14]+=turn[3]||0;matrixProduct(T,bend,front);bones.set(front,96);
  // Undo the body for each paw, then place it again from the turned shoulders.
  const [a,b,c,,d,e,f,,g,h,i]=T,A=e*i-f*h,B=f*g-d*i,D=d*h-e*g,n=1/(a*A+b*B+c*D);
  const v=[A*n,(c*h-b*i)*n,(b*f-c*e)*n,0,B*n,(a*i-c*g)*n,(c*d-a*f)*n,0,D*n,(b*g-a*h)*n,(a*e-b*d)*n,0,0,0,0,1];

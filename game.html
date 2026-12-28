@@ -741,7 +741,8 @@ function bindRig(id,m,points){
   // Rune Turtle's legs are four solid stumps. The belly and shell between them stay still.
   if(id==='runturtle'){limb=z>-.07?1+side:3+side;leg=(1-ramp(y,.10,.23))*ramp(d,.065,.105)*(limb<3?ramp(z,-.05,-.02+.09*ramp(y,.07,.14)):1-ramp(z,-.15,-.10))}
   // Mist Kitty's forearms are tucked under her. Only they follow her front paws, not her belly or chin.
-  if(id==='mistkitty'){hand=(1-ramp(y,.055,.095))*ramp(d,.022,.055)*(1-ramp(d,.185,.215))*ramp(z,.11,.26);leg*=1-hand}
+  if(id==='mistkitty'){hand=(1-ramp(y,.055,.095))*ramp(d,.022,.055)*(1-ramp(d,.185,.215))*ramp(z,.11,.26);
+   leg=(1-ramp(y,.06,.11))*ramp(d,.13,.18)*ramp(z,-.17,-.09)*(1-ramp(z,.05,.11))}
   if(kind!=='quad'&&kind!=='tail')leg*=1-hand;
   head*=Math.max(0,1-hand-leg);
   joints.set([0,limb,kind==='quad'?5:1+side,5],j);

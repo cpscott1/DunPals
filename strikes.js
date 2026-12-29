@@ -233,6 +233,7 @@ function taper(points,fill,edge){
 const swooshTint={cogcritter:'#ffc46b',puddleimp:'#7cc7ff',flufflelgolem:'#b9e07c',slimebun:'#b8f26a',cuddlecrown:'#ffa9d2',bonepup:'#fff3cf',runturtle:'#79f0dd',mistkitty:'#d6bcff',gemmuncher:'#ff9fdc',lanternwhisp:'#ff9a3d',shadowpuff:'#cdbdff'};
 // Motion shapes behind a fist, foot, paw or tail.
 function drawSwoosh(a){
+ if(riftOn())return;
  const hit=a.contact;
  if(!hit||a.move!==0||!a.attack||hit.lives!==team[1-a.side]?.lives)return;
  const m=strikeMove(a);if(m.fx==='gust')return;
@@ -276,6 +277,7 @@ function drawSwoosh(a){
 function drawGusts(){
  gusts=gusts.filter(g=>clock>=g.at&&clock-g.at<.46);
  if(!inDuel()&&!trialState){gusts=[];return}
+ if(riftOn())return;
  for(const g of gusts){
   const calm=still(),f=calm?.45:(clock-g.at)/.46,[x,y,p]=project(g.a.x+g.ux*.75,g.a.z+g.uz*.75,g.a.y+1.05),[ex,ey,q]=project(g.a.x+g.ux*(.75+g.far),g.a.z+g.uz*(.75+g.far),g.a.y+1.05);
   if(!(p>0)||!(q>0))continue;

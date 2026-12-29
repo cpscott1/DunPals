@@ -87,6 +87,16 @@ def split_game(source, out):
     html, racks = re.subn(r'^const hatRack=(\{.*\});$',rack,html,flags=re.M)
     if racks != 1:
         raise ValueError('Hat pack missing')
+    # The battle picture loads when a fight first needs it.
+    def sheet(match):
+        blob = base64.b64decode(match[2])
+        path = 'packs/detail/'+hashlib.sha256(blob).hexdigest()[:16]+'.webp'
+        (out/path).parent.mkdir(parents=True,exist_ok=True)
+        (out/path).write_bytes(blob)
+        return match[1]+path+"'"
+    html, sheets = re.subn(r"(const fxArt=\{sheet:')data:image/webp;base64,([^']+)'",sheet,html)
+    if sheets != 1:
+        raise ValueError('Battle picture missing')
     if count != 8 or 'function readyModel(' not in html:
         raise ValueError('Rebuild DunPals.html before packaging')
     shell = html.encode()

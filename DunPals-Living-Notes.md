@@ -658,3 +658,12 @@ Cam asked for a character who loads the Courier and a building that explains the
 - `standOn` keeps a grounded body on the floor. Launched Pals tumble relative to the way they are drawn (`duelYaw`).
 - The chest by the lift opens. `art/chest/build_chest.py` cuts the post office trunk along its lid line and adds a lined inside, a cushion, hinges and the Sunspire charm. Three joints: box, lid, charm.
 - `parcels.js` holds the opening: `openChest`, `chestPose`, `chestView`, `drawChestGlow`. It lasts 3.3 seconds, any key skips it after 1.1, and the lid stays open in a saved game. Reduced motion shows it open at once with no spin or sparkles. `verify-chest.cjs` guards it.
+
+## Rift Rumble effects in 3D (Dec 29)
+- `fxcards.js` draws small lit cards from one picture sheet (`art/battlefx/battle-fx.webp`) in the 3D arena, after the Pals, so smoke and flame can pass in front of them. `riftfx.js` (`drawRift`) builds every strike, special, ultimate, miss, knockback trail, warning and victory burst from them.
+- The sheet comes from a small 3D fire and smoke simulator (`gas.py`), pieces modelled and lit in Blender (`props.py`, `extras.py`) and a packer (`sheet.py`) that uses OpenCV to close the fire loop. The scripts are in `art/battlefx`.
+- **Four beats:** a quick streak, one big landing in the Pal's own material (`fxKind`), a light on the ground, and an aftermath of about a second. Everything behind the fighters is shaded for strong moves (`riftShade`).
+- **Warnings:** a gold spark means guard. A pink spark with rings means dodge. The shapes differ as well as the colors.
+- **Unchanged:** damage, reach and timing. The flat drawings in specials.js, showstoppers.js, strikes.js and launch.js only stand in until the sheet has loaded. On the web it loads when a fight first needs it.
+- **Reduced motion:** one still burst per move, with no whirls or gathering.
+- **Test:** `verify-showstoppers.cjs` plays every Pal's strike, special, ultimate and miss and checks every card.

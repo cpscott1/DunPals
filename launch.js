@@ -20,7 +20,7 @@ function startLaunch(a,b,damage){
  const pause=still()?Math.min(.05,t.pause):t.pause+(b.hp>=100&&b.lives===1?.12:0);
  hitPause={a,b,left:pause,total:pause,shake:still()?0:t.shake};
  const away=distance(a,b)||.001,reach=Math.max(0,away-.45)/away;
- launchMarks.push({x:a.x+(b.x-a.x)*reach,z:a.z+(b.z-a.z)*reach,y:b.y+1.1,at:clock,tier:still()?1:tier})
+ launchMarks.push({x:a.x+(b.x-a.x)*reach,z:a.z+(b.z-a.z)*reach,y:b.y+1.1,at:clock,tier:still()?1:tier,by:a.id,strong:!!a.move})
 }
 // Hold both fighters on the frame that connected. Returns true while time is stopped.
 function holdHit(dt){
@@ -62,14 +62,14 @@ function stepLaunch(p,dt){
  else g.turns=g.tier===1?style.flinch.map(k=>k*S(Math.PI*u**.6)):style.spin(u,big);
  // Speed streaks follow the flight path. The Pal's own bits shake loose along the way.
  if(t.streak&&g.landed===null&&!g.righting){
-  if(!g.path){g.path={points:[],side:g.side,streak:t.streak};launchPaths.push(g.path)}
+  if(!g.path){g.path={points:[],side:g.side,streak:t.streak,id:p.id};launchPaths.push(g.path)}
   g.path.points.push([p.x,p.y+.95,p.z,clock]);
   if(!still()){
    const from=g.last||=[p.x,p.y,p.z],gap=t.bits*(typeof env==='object'&&env.low?1.8:1);
    const dx=p.x-from[0],dy=p.y-from[1],dz=p.z-from[2],far=Math.hypot(dx,dy,dz),steps=Math.floor(far/gap);
    for(let i=1;i<=steps&&launchBits.length<40;i++){
     const k=i*gap/far,n=g.next++,h=Math.abs(S(n*37.7)),w=n*2.4;
-    launchBits.push({x:from[0]+dx*k+.3*S(w),y:from[1]+dy*k+.95+.32*C(w),z:from[2]+dz*k+.2*S(n*1.3),dx:(h-.2)*1.1*S(n*4.1),dy:.9*h,dz:.3*C(n*2.9),size:.13+.1*h,life:t.life*(.7+.3*h),at:clock+.06,turn:h*6,rate:7*(h-.5),bit:style.bit})
+    launchBits.push({x:from[0]+dx*k+.3*S(w),y:from[1]+dy*k+.95+.32*C(w),z:from[2]+dz*k+.2*S(n*1.3),dx:(h-.2)*1.1*S(n*4.1),dy:.9*h,dz:.3*C(n*2.9),size:.13+.1*h,life:t.life*(.7+.3*h),at:clock+.06,turn:h*6,rate:7*(h-.5),bit:style.bit,id:p.id})
    }
    if(steps)for(const [a,d] of [dx,dy,dz].entries())from[a]+=d*steps*gap/far
   }
@@ -116,7 +116,7 @@ const streakTints=[[[.86,1,.97],[.7,.98,.92]],[[1,.9,.92],[1,.72,.77]]];
 function drawLaunchTrail(){
  launchBits=launchBits.filter(q=>clock-q.at<q.life);
  launchPaths=launchPaths.filter(t=>t.points.length&&clock-t.points.at(-1)[3]<t.streak[1]);
- if(!inDuel()||!launchBits.length&&!launchPaths.length)return;
+ if(!inDuel()||riftOn()||!launchBits.length&&!launchPaths.length)return;
  const v=[],tri=(a,b,c,tint)=>{for(const p of [a,b,c])v.push(...p,...tint,.2)};
  for(const {points,side,streak:[width,length]} of launchPaths)
   for(const [offset,scale,reach,tint] of still()?[[0,.7,.7,1]]:[[0,1,1,0],[.52,.54,.74,1],[-.5,.54,.82,1]]){
@@ -149,7 +149,7 @@ function drawLaunchTrail(){
 function drawLaunchMarks(){
  launchMarks=launchMarks.filter(m=>clock-m.at<launchTiers[m.tier].show);
  launchDust=launchDust.filter(q=>clock-q.at<.42);
- if(!inDuel())return;
+ if(!inDuel()||riftOn())return;
  // Soft landing dust that thins out as it spreads.
  for(const q of launchDust){
   const age=clock-q.at,f=age/.42,[x,y,scale]=project(q.x+q.dx*age,q.z+q.dz*age,q.y+.25*f);

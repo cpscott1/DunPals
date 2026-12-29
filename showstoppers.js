@@ -72,7 +72,8 @@ function startShow(a,b,type){
 function beginCharge(a,b){
  if(!inDuel()){strike(a,b,2);return}
  a.yaw=Math.atan2(b.x-a.x,b.z-a.z);a.show=null;keys.delete('KeyJ');keys.delete('KeyK');
- charging={a,b,time:0};gameSound('charge',a.id)
+ // The name of the move takes the spot where tips appear.
+ msg.textContent='';until=0;charging={a,b,time:0};gameSound('charge',a.id)
 }
 // The whole fight holds still, so nothing about the hit can change while the Pal charges.
 function stepCharge(dt){
@@ -96,7 +97,7 @@ function showView(focal,dt){
 // Solid rocks and crystals, drawn with depth.
 const spikeColors={flufflelgolem:[[.63,.65,.68],[.5,.66,.3]],gemmuncher:[[.95,.55,.88],[.62,.86,.98],[.72,.55,.96]]};
 function drawSpikes(){
- if(still())return;
+ if(still()||riftOn())return;
  const v=[],sun=[-.45,.75,.5],spare=env.low?.6:1;
  const tri=(a,b,c,tint)=>{
   const u=b.map((x,i)=>x-a[i]),w=c.map((x,i)=>x-a[i]),n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]],k=.55+.6*Math.abs(n[0]*sun[0]+n[1]*sun[1]+n[2]*sun[2])/(Math.hypot(...n)||1);
@@ -183,7 +184,7 @@ function drawSlashes(x,y,s,t,flip,size,n,tint){
 function drawShowTitle(text,t,tint){
  if(t<0)return;
  const slam=Math.max(0,1-t/.12),k=still()?1:1+.9*slam,size=Math.min(74,width*.062);
- ctx.save();ctx.translate(width*.5-(still()?0:200*slam),height*.885);ctx.scale(k,k);ctx.rotate(-.035);ctx.globalAlpha=Math.min(1,t/.06);
+ ctx.save();ctx.translate(width*.5-(still()?0:200*slam),height*(width<height||height<480?.80:.885));ctx.scale(k,k);ctx.rotate(-.035);ctx.globalAlpha=Math.min(1,t/.06);
  ctx.textAlign='center';ctx.lineJoin='round';ctx.font='italic 900 '+size.toFixed(1)+'px system-ui';ctx.lineWidth=size*.22;ctx.strokeStyle='#1b1f45';ctx.strokeText(text.toUpperCase(),0,0);ctx.fillStyle=tint;ctx.fillText(text.toUpperCase(),0,0);ctx.restore()
 }
 // Bits that stream in toward the charging Pal.
@@ -195,7 +196,8 @@ function drawCharge(){
  const {a:p,time:t}=charging,tint=swooshTint[p.id],title=finishers[p.id][0];
  if(still()){drawShowTitle(title,t,tint);return}
  const e=smooth(t,0,.2),rise=2.2*(chargeMoves[p.id](t).hop||0),[x,y,s]=project(p.x,p.z,p.y+(p.id==='mistkitty'?.75:1.05)+rise),[gx,gy,gs]=project(p.x,p.z,p.y+.06),u=smooth(t,.05,.6);if(!(s>0))return;
- const g=ctx.createRadialGradient(x,y,s*1.3,x,y,s*3.6);g.addColorStop(0,'rgba(12,14,46,0)');g.addColorStop(1,'rgba(12,14,46,'+.82*e+')');ctx.fillStyle=g;ctx.fillRect(0,0,width,height);
+ const g=ctx.createRadialGradient(x,y,s*1.3,x,y,s*3.6);g.addColorStop(0,'rgba(12,14,46,0)');g.addColorStop(1,'rgba(12,14,46,'+(riftOn()?.62:.82)*e+')');ctx.fillStyle=g;ctx.fillRect(0,0,width,height);
+ if(riftOn()){drawShowTitle(title,t-.18,tint);return}
  // Speed lines around the edge. They change slowly enough not to flicker.
  const lines=env.low?16:30;
  for(let i=0;i<lines;i++){
@@ -223,6 +225,7 @@ function drawCharge(){
 function drawShow(p){
  const {big,contact:c,b,lives}=p.show,t=showAge(p),tint=swooshTint[p.id],few=env.low?.55:1,live=c.connected&&b.lives===lives;
  if(big&&t<.4)drawShowTitle(finishers[p.id][0],t+1,tint);
+ if(riftOn())return;
  // Follow the rival while it is hit. After a miss or a lost life, stay at the point of contact.
  const at=live?{x:b.x,z:b.z,y:b.y}:{x:c.ex,z:c.ez,y:Math.max(0,c.ey)},floor=marketHeight(at.x,at.z),base=Math.max(Number.isFinite(floor)&&floor>-1?floor:0,0);
  const [tx,ty,ts]=project(at.x,at.z,at.y+1.05),[cx,cy,cs]=project(c.ex,c.ez,c.ey+1.05),[px,py,ps]=project(p.x,p.z,p.y+1),[gx,gy,gs]=project(c.ex,c.ez,(Number.isFinite(marketHeight(c.ex,c.ez))?Math.max(-.2,marketHeight(c.ex,c.ez)):0)+.05);

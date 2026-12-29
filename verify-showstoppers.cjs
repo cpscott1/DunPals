@@ -27,6 +27,13 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
   for(let i=0;i<26;i++)run('paint();tickDuel(.066)');assert(run('!team[0].show&&Number.isFinite(unit)&&Number.isFinite(cam.dist)'))
  }
  for(const m of marks)assert.equal(m.size,11)
+ // With the picture sheet in, every strike, special, ultimate and miss puts finite pieces in the arena, near the fight.
+ run("fxSkin={map:true};globalThis.cards=0;flushFx=()=>{for(const [d,v] of fxList){if(!Number.isFinite(d)||v.length!==42||!v.every(Number.isFinite))throw Error('bad card '+team[0].id);cards++}fxList=[]}")
+ for(const id of ids)for(const [move,x,least] of [[0,.8,8],[1,.8,40],[2,.8,60],[1,9,4]]){
+  run(`cards=0;ready('${id}');team[1].x=${x};${move===2?'requestUltimate()':`strike(...team,${move})`}`);for(let i=0;i<36;i++)run('tickDuel(.05);drawRift();paint()');assert(run('cards')>=least,id+' move '+move+' has '+run('cards'))
+  assert.equal(run('fxFloor'),0)
+ }
+ run("ready('bonepup',2);team[1].windup=.3;team[1].cd=0;cards=0;drawRift()");assert(run('cards')>=3);run("fxSkin=null")
  // The camera glides back to where the battle keeps it.
  run("ready('cogcritter');tickDuel(1);globalThis.rest=cam.dist;requestUltimate();tickDuel(.8)");assert(run('cam.dist<rest-1'));run('charging=null;Object.assign(team[1],{x:.8,z:.4});tickDuel(4)');assert(Math.abs(run('cam.dist-rest'))<.2)
  // Bonus effects still work.

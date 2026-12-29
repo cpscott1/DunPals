@@ -108,7 +108,7 @@ function drawVictory(){
  if(pop&&t>pop&&t<pop+.75){
   // The Pal's own bits burst out: gems, droplets, cogs, dust or sparks.
   const spot=victory.team?burstSpot():null,[x,y,s]=spot?project(...spot):project(p.x-(victory.team?.75*cam.c:0),p.z+(victory.team?.75*cam.s:0),p.y+(victory.team?2.1:p.id==='flufflelgolem'||p.id==='slimebun'?.2:1.2)),a=t-pop,f=a/.75,{points,inner}=palStyles[p.id].bit,n=points*2;
-  if(s>0)for(let i=0,m=low?9:spot?12:18;i<m;i++){
+  if(s>0&&!riftOn())for(let i=0,m=low?9:spot?12:18;i<m;i++){
    const h=Math.abs(S(i*12.99+3)*43.7)%1,low=p.id==='flufflelgolem'||p.id==='slimebun',w=p.id==='mistkitty'&&!victory.team?Math.PI*(1+(i+.5)/m):spot?-Math.PI*(i+.5)/m:i*tau/m+h*.4,d=s*((spot?.5:victory.team?0:.95)+(.55+1.3*h)*(1-(1-f)**2)),r=s*(.09+.09*h)*(1-f*f),cx=x+d*C(w),cy=y+d*S(w)*(low&&!victory.team?.28:.8)+s*1.5*a*a;
    ctx.globalAlpha=1-f*f;ctx.fillStyle=i%3?tint:'#ffffff';ctx.strokeStyle='#1b1f4555';ctx.lineWidth=1.5;ctx.beginPath();
    for(let j=0;j<n;j++){const g=j*tau/n+h*6+a*5*(h-.5),l=j%2?r*inner:r;ctx.lineTo(cx+l*C(g),cy+l*S(g))}

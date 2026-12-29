@@ -31,7 +31,7 @@ function windMotion(p,bones){
  return bodyMotion(bones,0,1,q.spin||[0,0,0],q)
 }
 function drawWindFlash(){
- if(!inDuel()||knockout)return;
+ if(!inDuel()||knockout||riftOn())return;
  for(const p of team){
   if(!(p.windup>0))continue;
   const tall=boss&&p.side?3.2:2.25,dodge=mustDodge(p),calm=still(),f=windProgress(p);

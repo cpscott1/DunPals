@@ -125,6 +125,10 @@ void main(){
  materialId=land?uv.x:0.;tint=vec3(1.);tex=uv;light=1.;
  if(land){
   vec3 w=p;
+  if(uv.x>38.5){
+   // A card from the battle picture sheet. Its color, strength and glow are packed into one number.
+   float k=n.z,g=mod(k,4.),a=mod(floor(k/4.),64.),b=floor(k/256.);tint=vec3(floor(b/1024.),mod(floor(b/32.),32.),mod(b,32.))/31.;tex=n.xy;light=a/63.;materialId=39.+g*.25;pos=w;gl_Position=projectWorld(w+base);return;
+  }
   if(uv.x>7.5&&uv.x<8.5){
    float spin=time*.42;
    vec2 center=vec2(.6,-27.2);
@@ -370,6 +374,7 @@ void main(){
  if(armsReach.x>0.&&!actor&&length(vec3(eye.xy,armsReach.y-eye.z))<armsReach.x)discard;
  if(outline.a>0.){color=vec4(outline.rgb,1.);return;}
  if(land){
+  if(materialId>38.8){vec4 q=texture(art,tex);float a=q.a*light;if(tex.y>.087&&tex.y<.434)a*=smoothstep(-.02,.30,pos.y);if(a<.004)discard;color=vec4(q.rgb*tint*a,a*(1.-(materialId-39.)/.75));return;}
   // The Astrarium's standing rings dissolve while they block the camera.
   if(ringFade>0.&&!interior&&pos.y>.3&&length(pos.xz-vec2(.6,-27.2))<2.6&&hashWater(floor(gl_FragCoord.xy))<ringFade)discard;
   vec3 c=tint;
@@ -1597,7 +1602,7 @@ function bossStep(dt){
   const where=x<0?'← ':x>width?'→ ':y<0?'↑ ':y>height?'↓ ':'';
   notice(where+(b.rehearsal?'Practice · ':'')+(boss===1?'Ground wave · Space to jump':'Royal pulse · Shift to dodge'))
  }
-  else if(clock>until)notice(bossName()+' • '+b.lives+(b.lives===1?' life':' lives')+' left')
+  else if(clock>until&&!charging&&!team.some(p=>p.show?.big&&clock-p.show.at<1.6))notice(bossName()+' • '+b.lives+(b.lives===1?' life':' lives')+' left')
 }
 function exploreStep(a){
  watchSky(a);
@@ -3753,9 +3758,9 @@ function render(){
  const [x,y,pixels]=project(a.x,a.z,a.y),m=dummy?studioAssets.VaultDummy:data[a.id],h=dummy?1.85:a.tall?a.tall:a.guest?.78:demo?(a.side?1.48*demo.rivalScale:1.74*demo.frame+(a.id==='shadowpuff'?1.7:2.2)*(1-demo.frame)):exploring?adventurePalHeight:boss&&a.side?3.15:a.id==='shadowpuff'?1.7:2.2;
  if(!pixels||!readyModel(m,closeBy(a.x,a.z,h)))continue;
  const castTime=signatureTime(a);
- if(castTime!==null){if(!a.show)(a.cast.ultimate?drawUltimate:drawSignature)(a,{...a.cast,t:castTime},h)}
+ if(castTime!==null){if(!a.show&&!riftOn())(a.cast.ultimate?drawUltimate:drawSignature)(a,{...a.cast,t:castTime},h)}
  else if(a.attack&&a.move===0)drawSwoosh(a);
- else if(a.attack&&a.move>0&&!a.cast){
+ else if(a.attack&&a.move>0&&!a.cast&&!riftOn()){
   const f=1-a.attack/.23,reach=a.range*pixels*(.25+.75*f);
   const tint=palette[combatIds.indexOf(a.id)%5][2];
   ctx.save();ctx.globalAlpha=1-f;
@@ -3782,7 +3787,7 @@ function render(){
  if(a.following)drawOutline(m)
  }
  if(ending||seeThrough())endActors();
- drawHintRings();drawSpikes();drawLaunchTrail();drawLaunchMarks();drawKnockouts();drawGusts();drawWindFlash();drawShowstoppers();drawVictory();
+ drawHintRings();drawSpikes();drawLaunchTrail();drawLaunchMarks();drawKnockouts();drawGusts();drawWindFlash();drawShowstoppers();drawVictory();drawRift();
  if(playing&&!exploring&&!demo&&!trialState){
   const boost=team[0].boost;
   if(boost){

@@ -39,12 +39,13 @@ const lab=(()=>{
   if(asked)return;asked=true;cue=t;bubble=words;react=t+2;
   chirp(580)
  }
+ // inside may name a machine, so the walk-in workshop can open it directly.
  function enter(inside=false){
   if(active||!team)return;
   active=seek=true;want=landed='';tabbed=false;prevPause=paused;paused=false;keys.clear();savedCam={...cam,drag:null,unit};
   if(audioBus)audioBus.master.setTargetAtTime(0,audioBus.ac.currentTime,.04);
   document.body?.classList.add('inWorkshop');root.hidden=false;
-  change(inside===true?-1:-2)
+  change(inside?-1:-2);if(typeof inside==='string')act(inside)
  }
  function exit(){
   // The tracked visit is over once the shield or First Gate is done.
@@ -348,9 +349,9 @@ const lab=(()=>{
   for(const side of [-1,1])tri([0,y+.32,-1.97],[.19*side,y,-1.97],[0,y-.33,-1.97],side<0?'#fffae4':rim);
   for(let j=0;j<8;j++)box((j-3.5)*.146,1.118,-1.74,.12,.045,.22,j%3?rim:'#61cabe')
  }
+ const gold='#e7ab51',oak='#804a39',teal='#186568',coal='#282138',ivory='#ffdc87';
  function scenery(parts){
   const {box,drum,ring,halo,pool,tri,quad}=parts;
-  const gold='#e7ab51',oak='#804a39',teal='#186568',coal='#282138',ivory='#ffdc87';
   const outside=room===-2;
   if(outside){
    const slate='#465064',grass='#729f62',light='#ecd6ac';
@@ -400,6 +401,9 @@ const lab=(()=>{
    }
    return
   }
+  walls(parts);for(const x of [-5.8,5.8])shelf(parts,x);furnish(parts)
+ }
+ function walls({box,halo,tri,quad}){
   box(0,-.21,2,32,.21,18,oak);
   box(0,0,-4.5,32,11,.36,'#162c39');
   // Framed wall panels, brass chair rail, and illuminated clock faces.
@@ -430,7 +434,8 @@ const lab=(()=>{
   for(const y of [.16,1.21,4.08]){
    box(0,y,-4,32,.14,.21,'#693826');box(0,y+.14,-3.98,32,.03,.24,gold)
   }
-  for(const x of [-5.8,5.8]){
+  }
+ function shelf({box,drum},x){
    box(x,.025,-2.45,2.04,1.39,.98,'#452b28');
    for(const side of [-1,1]){
     box(x+side*.48,.14,-1.94,.91,1.17,.1,teal);
@@ -451,6 +456,8 @@ const lab=(()=>{
     drum(X,2.27+h,-2.33,.15,.12,.056,24,gold)
    }
   }
+  function furnish(parts){
+  const {box,drum,ring,pool}=parts;
   if(room===-1){
    for(const [x,z,r] of [[-2.27,.15,.69],[2.45,.39,.53]]){
     pool(x,z,r,r*.64,'#663827',.004,40);pool(x,z,r*.74,r*.45,'#492b24',.007,40)
@@ -594,7 +601,7 @@ const lab=(()=>{
   const said=speaks(camGuide)?speakerPose('mentor'):null;
   if(said)draw(mentor,x,.04+.05*said.hop,z,1.58,yaw,armPose(mentor,clock,said));
   else draw(mentor,x,.04,z,1.58,yaw,residentPose(mentor,clock,clock-(camGuide.wave??-10),camGuide.stride,camGuide.walk,0,taskPose(camGuide,clock)));
-  if(promptTarget!==camGuide&&!conversationFocus)badge('Mr. Cam',x,z,1.82)
+  if(promptTarget!==camGuide&&!conversationFocus&&!greet&&!wild)badge('Mr. Cam',x,z,1.82)
  }
  function resident(p,t){
   const a=team[0],d=distance(p,a),m=studioAssets[p.id];
@@ -640,5 +647,5 @@ const lab=(()=>{
   draw(data[id],cam.x,0,cam.z,2,-.22,pose(fighter(id,0),0));
   canvas.getContext('2d').drawImage(world,0,world.height-size,size,size,0,0,180,180)
  }
- return {enter,exit,key,frame,guide,resident,showHuman,badge,portrait,get active(){return active}}
+ return {build:{walls,shelf,shield:shieldStation},prop:draw,enter,exit,key,frame,guide,resident,showHuman,badge,portrait,get active(){return active}}
 })();

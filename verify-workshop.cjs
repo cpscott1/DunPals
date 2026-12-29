@@ -1,7 +1,7 @@
 // Exercise UI logic with lightweight DOM and graphics stubs. No GPU required.
 const fs=require('fs'),vm=require('node:vm'),assert=require('node:assert/strict')
 const js=fs.readFileSync(__dirname+'/DunPals.html','utf8').split('<script>')[1].split('</script>')[0];
-const graphics=new Proxy({},{get:(_,key)=>key==="createLinearGradient"?()=>({addColorStop(){}}):()=>true}),elements={}
+const graphics=new Proxy({},{get:(_,key)=>/Gradient/.test(String(key))?()=>({addColorStop(){}}):()=>true}),elements={}
 const get=id=>elements[id]??={style:{},hidden:true,getContext:()=>graphics,blur(){},add(){},value:'shadowpuff'}
 let tick,persisted
 const context=vm.createContext({document:{getElementById:get},innerWidth:1400,innerHeight:800,Image:class{async decode(){}},Option:class{},atob,localStorage:{getItem(){return persisted||null},setItem(k,v){persisted=v}},requestAnimationFrame:f=>tick=f})
@@ -16,7 +16,8 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
  get('tour').onclick();get('skipStory').onclick();get('advance').onclick();tick(25)
  run("onkeydown({code:'KeyM'});keys.add('KeyW');for(let i=0;i<138;i++)step(1/60);keys.clear();if(!interaction(team[0])?.shop)throw Error('approach failed '+team[0].x+','+team[0].z);onkeydown({code:'KeyE'})")
  const entry=run('team[0].x')
- assert(run('lab.active'));frames(1);check('workshop floor')
+ // The door leads to the walk-in workshop. Cog's hatch opens the vault rooms.
+ assert(run('indoors()&&!lab.active'));run('lab.enter(true)');assert(run('lab.active'));frames(1);check('workshop floor')
  hit('inside');frames(1);check('workshop floor');hit('room3');check('workshop floor')
  hit('bench');check('activate_shield');hit('inside')
  hit('hatch');check('First Gate');assert(!get('studio').innerHTML.includes('guess'))

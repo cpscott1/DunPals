@@ -704,8 +704,8 @@ function checkFlow(){
 }
 function meetCam(){
  const pal=adventureName(team[0].id);
- const workshop=['Enter workshop',()=>{closeTalk();lab.enter(true)}];
- const next=progress.has('shield-v1')?'Your shield is ready. Try it in the arena.':'Want to build an emergency shield? The workshop is open.';
+ const workshop=['Enter workshop',()=>{closeTalk();enterShop()}];
+ const next=progress.has('shield-v1')?'Your shield is ready. Try it in the arena.':stationOpen('shield')?'Want to build an emergency shield? The workshop is open.':'My workshop door is open. Come and see what’s inside.';
  if(progress.has('crew-friend'))return talk('Mr. Cam',(camGuide.stop==='crate'?'New parts came in for class. '+pal+' can sniff out the good ones. ':camGuide.stop==='check'?'Just checking the fountain with Nia. Steady streams, happy crew. ':'Good to see my crew again! ')+next,[['Find Nia',()=>follow('Nia')],workshop]);
  if(progress.has('flow-tested'))return talk('Mr. Cam','Did the fountain hold after you closed the valve?',[
   ['Four steady streams',()=>{

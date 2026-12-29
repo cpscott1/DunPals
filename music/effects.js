@@ -83,7 +83,19 @@ function gameSound(kind,id,hit=false){
   voice(190,87,.18,.09,.26);bells([392,587,784,988,1175],.085,.079,.31)
  }else if(kind==='impact'){
   voice(182,52,.15,.11);voice(1480,250,.095,.09,0,'air')
- }else if(kind==='block'){
+ }else if(kind==='stamp'){
+  // A rubber stamp: soft wood, a little paper.
+  voice(230,78,.11,.12,0,'triangle');voice(1900,480,.055,.07,0,'air');voice(460,300,.05,.035)
+ }else if(kind==='paper'){
+  voice(2600,1300,.09,.035,0,'air');voice(1700,2600,.07,.022,.06,'air')
+ }else if(kind==='right'){
+  // Each clean ticket in a row steps up one note.
+  const hz=[587,659,740,880][Math.min(3,((id||1)-1)%5)];bells([hz],.05,.05,.05)
+ }else if(kind==='spree')bells([740,880,1175],.075,.062,.05);
+ else if(kind==='ping')voice(420+110*(id||1),440+120*(id||1),.075,.026+.005*(id||1),0,'sine');
+ else if(kind==='wrong')voice(262,208,.17,.045,.05);
+ else if(kind==='medal')bells([[523,659],[523,659,784],[523,659,784,1047,1319]][(id||1)-1],.13,.075,.45);
+ else if(kind==='block'){
   bells([587,880],.045,.045)
  }else if(kind==='ultimate'){
   voice(175,940,.23,.085,0,'air');bells([330,494,659],.052,.048);

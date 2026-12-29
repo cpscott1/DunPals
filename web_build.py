@@ -8,7 +8,7 @@ REGIONS = {
     'emberwatch': 'Ember KilnHouse Apprentice OreCart BrassKiln',
     'astral': 'Astral StarDome Astronomer StarPillar',
     'frostveil': 'Frost SnowLodge Attendant Holly IceSpire',
-    'sunspire': 'Laurel ClockWorkshop Nia Noelle Nick Otto PostOffice PostStock PostTrunk PostSeal PostRibbon PostBox LiftFrame LiftPlate SunChest SunspireHats mentor guild merchant fountain bridge',
+    'sunspire': 'Laurel ClockWorkshop Nia Noelle Nick Otto PostOffice PostStock PostTrunk PostSeal PostRibbon PostBox LiftFrame LiftPlate CallDesk CallScreenOff CallScreenBad CallScreenGood CallPost CallLampOff CallLampOn CallCableIn CallCableLoose CallBox SunChest SunspireHats mentor guild merchant fountain bridge',
     'workshop': 'VaultHatch VaultDummy VaultGate',
 }
 AREA = {key: area for area, keys in REGIONS.items() for key in keys.split()}
@@ -87,18 +87,31 @@ def split_game(source, out):
     html, racks = re.subn(r'^const hatRack=(\{.*\});$',rack,html,flags=re.M)
     if racks != 1:
         raise ValueError('Hat pack missing')
-    # The battle picture loads when a fight first needs it.
+    if count != 8 or 'function readyModel(' not in html:
+        raise ValueError('Rebuild DunPals.html before packaging')
+    # The storm picture loads in the vault, just before it is needed.
+    def storm(match):
+        blob = base64.b64decode(match[2])
+        path = 'packs/detail/'+hashlib.sha256(blob).hexdigest()[:16]+'.jpg'
+        (out/path).write_bytes(blob)
+        return match[1]+path+"'"
+    html, storms = re.subn(r"(const stormArt=\{light:')data:image/jpeg;base64,([^']+)'",storm,html)
     def sheet(match):
         blob = base64.b64decode(match[2])
         path = 'packs/detail/'+hashlib.sha256(blob).hexdigest()[:16]+'.webp'
-        (out/path).parent.mkdir(parents=True,exist_ok=True)
         (out/path).write_bytes(blob)
         return match[1]+path+"'"
     html, sheets = re.subn(r"(const fxArt=\{sheet:')data:image/webp;base64,([^']+)'",sheet,html)
-    if sheets != 1:
-        raise ValueError('Battle picture missing')
-    if count != 8 or 'function readyModel(' not in html:
-        raise ValueError('Rebuild DunPals.html before packaging')
+    def hang(match):
+        blob = base64.b64decode(match[2])
+        path = 'packs/detail/'+hashlib.sha256(blob).hexdigest()[:16]+'.bin'
+        (out/path).write_bytes(blob)
+        return match[1]+path+"'"
+    html, hangs = re.subn(r"(,hang:')([A-Za-z0-9+/=]{999,})'",hang,html)
+    if storms != 1 or sheets != 1 or hangs != 1:
+        raise ValueError('Storm picture missing')
+    # Notes for people who work on the game stay in the source. Players do not need to download them.
+    html = re.sub(r'^[ \t]*//.*\n','',html,flags=re.M)
     shell = html.encode()
     initial = len(shell)+sum(sizes[k] for k in CORE)
     print(f'Web shell {len(shell):,} bytes, boot {initial:,}, {len(sizes)} packs')

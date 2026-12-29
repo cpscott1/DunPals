@@ -1,5 +1,5 @@
 // The title screen. The highlighted button chooses a live scene: the road into the Astrarium for the
-// adventure, two Pals squaring up for Rift Rumble, and the workshop at night for the mode still to come.
+// adventure, two Pals squaring up for Rift Rumble, and the workshop at night for Beacon Desk shifts.
 // Scenes are the real game world, so there are no extra pictures to load.
 const titleScenes=[
  {id:'adventure',button:'tour',x:.78,z:-5.15,angle:-.10,pitch:.10,dist:4.8,focus:1.42,shift:.2,tall:1.2,drop:.13,phase:0},
@@ -88,8 +88,5 @@ $('launchMenu').addEventListener?.('click',e=>{
  const i=titleScenes.findIndex(q=>$(q.button).contains(e.target));
  if(i>=0&&e.pointerType==='touch'&&titlePress!==i){e.stopPropagation();e.preventDefault()}
 },true);
-// The workshop mode is not open yet. Mr. Cam's Workshop inside the adventure still is.
-$('workshop').onclick=()=>{
- chooseTitle(2);
- if(!still())$('workshop').animate?.([{translate:'0'},{translate:'7px'},{translate:'-4px'},{translate:'0'}],{duration:240})
-};
+// The workshop starts the adventure and walks straight in: Mr. Cam, the Beacon Desk and the portal are inside.
+$('workshop').onclick=()=>{chooseTitle(2);visitShop()};

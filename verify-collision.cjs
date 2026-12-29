@@ -11,7 +11,7 @@ const probe=raw.replace('if(!decodedScenery.has(name)){', "if(name==='OrchardCra
 const storage=new Map(),localStorage={getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)}
 function run(test){
  new Function('assert','fs','names','localStorage','bundleSource',`
- const rockPoints=[],crates=[],data=names,els={},$=k=>els[k]??={style:{}},pick={value:'shadowpuff'},start={},msg={};
+ const rockPoints=[],crates=[],data=names,studioAssets={},els={},$=k=>els[k]??={style:{}},pick={value:'shadowpuff'},start={},msg={};
  let cx=0,cz=0,width=1280,height=720,unit=60;
  `+src.slice(src.indexOf('const rigs='),src.indexOf('async function load'))+probe+test)(assert,fs,names,localStorage,src)
 }

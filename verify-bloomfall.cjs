@@ -36,6 +36,8 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
  assert(run('clearPath(-23.75,3.3,bodyRadius)'))
  for(const n of [0,1]){
   run('progress.clear();pin=null;reset(true,true);mark("talk1")')
+  assert.equal(run('routeGoal().label'),'Visit Mr. Cam’s Workshop')
+  run("progress.add('portal-closed')")
   assert.equal(run('routeGoal().x'),-7.6)
   go('keepers[0]')
   assert(run("bloomModels().some(m=>m[0]==='PetalPatch')"))

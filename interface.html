@@ -13,7 +13,7 @@
   <div class="title"><h1 class="logo"><img src="data:image/webp;base64,/*WORDMARK*/" alt="DunPals: The Four Beacons" onload="bootLogo.src||(bootLogo.src=this.src)"></h1></div>
   <button disabled id="tour"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 2 36 17 24 46 12 17Z" fill="#fff"/><path d="M24 2 12 17 24 21Z" fill="#c9fff0"/><path d="M24 2 36 17 24 21Z" fill="#7ff0d6"/><path d="M12 17 24 21V46Z" fill="#48d3b8"/><path d="M36 17 24 21V46Z" fill="#1fa892"/><path d="M4 12l4 3M44 12l-4 3M3 25h5M45 25h-5" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg><span><span id="tourLabel">Start Adventure</span><small id="previewGoal">Find your first Pal with Mr. Cam</small></span></button>
   <button disabled id="start"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 0l4.500 12L39 4l-3 13 12-1-10 8 10 8-12-1 3 13-10.500-8L24 48l-4.500-12L9 44l3-13-12 1 10-8L0 16l12 1L9 4l10.500 8z" fill="#ff6b4a"/><path d="M24 9l3 8 8-4-3 8 8 3-8 3 3 8-8-4-3 8-3-8-8 4 3-8-8-3 8-3-3-8 8 4z" fill="#ffd23f"/><path d="M27 12 16 26h7l-3 11 12-15h-7z" fill="#fff"/></svg><span>Rift Rumble<small>Quick match against a rival</small></span></button>
-  <button id="workshop" aria-disabled="true"><svg viewBox="0 0 48 48" aria-hidden="true"><path class="gear" d="M20 3h8l1.400 5.400 4.600 1.900 4.800-2.800 5.700 5.700-2.800 4.800 1.900 4.600L48 24l-4.400 1.400-1.900 4.600 2.800 4.800-5.700 5.700-4.800-2.800-4.600 1.900L28 45h-8l-1.400-5.400-4.600-1.900-4.800 2.800-5.700-5.700 2.800-4.800L4.400 25.400 0 24l4.400-1.400 1.900-4.600-2.800-4.800 5.700-5.700 4.800 2.800 4.600-1.900z"/><rect x="15" y="22" width="18" height="14" rx="3" fill="#22344f"/><path d="M18.500 22v-4a5.500 5.500 0 0 1 11 0v4" fill="none" stroke="#22344f" stroke-width="3.400"/></svg><span>Workshop<small id="learn">Still being built. Check back soon!</small></span><em>Coming Soon</em></button>
+  <button disabled id="workshop"><svg viewBox="0 0 48 48" aria-hidden="true"><path class="gear" d="M20 3h8l1.400 5.400 4.600 1.900 4.800-2.800 5.700 5.700-2.800 4.800 1.900 4.600L48 24l-4.400 1.400-1.900 4.600 2.800 4.800-5.700 5.700-4.800-2.800-4.600 1.900L28 45h-8l-1.400-5.400-4.600-1.900-4.800 2.800-5.700-5.700 2.800-4.800L4.400 25.400 0 24l4.400-1.400 1.900-4.600-2.800-4.800 5.700-5.700 4.800 2.800 4.600-1.900z"/><rect x="15" y="22" width="18" height="14" rx="3" fill="#22344f"/><path d="M18.500 22v-4a5.500 5.500 0 0 1 11 0v4" fill="none" stroke="#22344f" stroke-width="3.400"/></svg><span>Workshop<small id="learn">The Signal Vault. Earn coins!</small></span></button>
   <div class="playerRow"><img id="whoFace" alt=""><button id="switchTrainer"></button><button id="changePal" hidden>Change Pal</button><button id="newPlayer">New player</button></div>
   <p class="menuKeys" aria-hidden="true"><span class="swap"><kbd>← →</kbd>Switch Pal</span><span><kbd>↑ ↓</kbd>Choose</span><span><kbd>Enter</kbd>Select</span></p>
  </div>
@@ -73,6 +73,11 @@
 
 <dialog id="freshCard" aria-labelledby="freshTitle"><small>New player</small><h2 id="freshTitle">Start a new adventure?</h2>
  <p id="freshNote"></p><button id="freshCancel" autofocus>Keep this adventure</button><button id="freshStart">Clear it and start over</button></dialog>
+<aside id="casebook" hidden></aside>
+<div id="portalFade" hidden></div>
+<div id="wildHud" hidden></div>
+<div id="placeRibbon" hidden aria-live="polite"></div>
+<section id="desk" hidden role="dialog" aria-modal="true" aria-labelledby="deskTitle"></section>
 <section id="shop" hidden role="dialog" aria-modal="true" aria-labelledby="shopTitle">
  <div id="shopStage" aria-hidden="true"></div>
  <div class="turns"><button id="shopLeft">↺ Turn</button><b id="shopWho"></b><button id="shopRight">Turn ↻</button></div>

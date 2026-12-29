@@ -6,7 +6,7 @@ const raw=src.slice(src.indexOf('const islands='),src.indexOf('const terrain='))
 const storage=new Map(),localStorage={getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)}
 function run(test){
  new Function('assert','fs','names','localStorage',`
- const data=names,els={},$=k=>els[k]??={style:{}},pick={value:'shadowpuff'},start={},msg={};
+ const data=names,studioAssets={},els={},$=k=>els[k]??={style:{}},pick={value:'shadowpuff'},start={},msg={};
  let cx=0,cz=0,width=1280,height=720,unit=60;
  `+src.slice(src.indexOf('const rigs='),src.indexOf('async function load'))+raw+test)(assert,fs,names,localStorage)
 }

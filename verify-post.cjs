@@ -58,7 +58,7 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
   for(const k of [...postProps,'PostStock'])check(looks.has(studioAssets[k]),k+' never appears')
  }
  // Talking to Otto works at any point in the round.
- for(const q of [0,1.6,3.2,8]){reset(true,true);Object.assign(team[0],{x:otto.x-.5,z:otto.z+1.05,y:0});routeTime=q;check(interaction(team[0]).verb==='Talk to Otto');interact();check(speaking);answer(0);check(speaking);closeTalk();check(!speaking&&progress.has('metOtto'))}
+ for(const q of [0,1.6,3.2,8]){reset(true,true);Object.assign(team[0],{x:otto.x-.5,z:otto.z+1.05,y:0});routeTime=q;check(interaction(team[0]).verb==='Talk to Otto');interact();check(speaking);answer(1);check(speaking);closeTalk();check(!speaking&&progress.has('metOtto'));interact();answer(0);check(!speaking&&desk?.view==='board'&&paused,'Otto opens the Beacon Desk');closeDesk();check(!desk&&!paused&&exploring)}
 }
 `);
  console.log('Otto, the courier round, hand-overs, lift and conversation passed')

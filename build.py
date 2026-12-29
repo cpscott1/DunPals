@@ -213,7 +213,9 @@ hall=assets.pop('beacon')
 from hall_roof import repair_roof
 repair_roof(hall)
 assert template.count('/*HALL*/')==1
-template=template.replace('/*RESIDENTS*/',(here/'residents.js').read_text()+(here/'orchard.js').read_text()+(here/'ore.js').read_text()+(here/'stargaze.js').read_text()+(here/'icehop.js').read_text()+(here/'launch.js').read_text()+(here/'palstyles.js').read_text()+(here/'knockout.js').read_text()+(here/'windup.js').read_text()+(here/'strikes.js').read_text()+(here/'victory.js').read_text()+(here/'showstoppers.js').read_text()+(here/'seethrough.js').read_text()+(here/'finale.js').read_text()+(here/'parcels.js').read_text()+(here/'distance.js').read_text()+(here/'titlescreen.js').read_text()+(here/'shop.js').read_text()+(here/'talking.js').read_text()+(here/'fxcards.js').read_text().replace('/*FX_SHEET*/','data:image/webp;base64,'+encode((here/'art/battlefx/battle-fx.webp').read_bytes()))+(here/'riftfx.js').read_text())
+template=template.replace('/*RESIDENTS*/',(here/'residents.js').read_text()+(here/'orchard.js').read_text()+(here/'ore.js').read_text()+(here/'stargaze.js').read_text()+(here/'icehop.js').read_text()+(here/'launch.js').read_text()+(here/'palstyles.js').read_text()+(here/'knockout.js').read_text()+(here/'windup.js').read_text()+(here/'strikes.js').read_text()+(here/'victory.js').read_text()+(here/'showstoppers.js').read_text()+(here/'seethrough.js').read_text()+(here/'finale.js').read_text()+(here/'parcels.js').read_text()+(here/'distance.js').read_text()+(here/'titlescreen.js').read_text()+(here/'shop.js').read_text()+(here/'talking.js').read_text()+(here/'ticketrush.js').read_text()+(here/'vault.js').read_text()+(here/'encounter.js').read_text()+(here/'fxcards.js').read_text().replace('/*FX_SHEET*/','data:image/webp;base64,'+encode((here/'art/battlefx/battle-fx.webp').read_bytes()))+(here/'battlefx.js').read_text()+(here/'riftfx.js').read_text()+(here/'battlebits.js').read_text().replace('/*STORM_LIGHT*/','data:image/jpeg;base64,'+encode((here/'art/storm/storm-light.jpg').read_bytes())).replace('/*STORM_HANG*/',encode((here/'art/storm/storm-hang.bin').read_bytes()))+(here/'workshoproom.js').read_text()+(here/'vaultview.js').read_text())
+assert template.count('/*TICKETS*/')==1
+template=template.replace('/*TICKETS*/',(here/'content/ticket-rush.json').read_text())
 # The title screen lettering is a small copy of Kanit (SIL Open Font License, art/fonts/OFL.txt).
 assert template.count('/*TITLE_FONTS*/')==1
 template=template.replace('/*TITLE_FONTS*/',''.join("@font-face{font-family:Kanit;font-style:%s;font-weight:%s;src:url(data:font/woff2;base64,%s)}"%(style,weight,encode((here/'art/fonts'/('kanit-%s-%s.woff2'%(weight,style))).read_bytes())) for weight,style in ((900,'italic'),(600,'normal'))))
@@ -248,6 +250,8 @@ for name in 'PostOffice PostStock PostTrunk PostSeal PostRibbon PostBox LiftFram
 # The chest that opens is cut from the trunk by art/chest/build_chest.py.
 workshopModels['SunChest']=json.loads((here/'art/chest/SunChest.json').read_text())
 workshopModels['SunspireHats']=json.loads((here/'art/shop/SunspireHats.json').read_text())
+# House call equipment, made by art/calls/build.py.
+for f in sorted((here/'art/calls').glob('*.json')):workshopModels[f.stem]=json.loads(f.read_text())
 template=template.replace('/*STUDIO*/',(here/'workshop.js').read_text()).replace('/*STUDIO_CSS*/',(here/'workshop.css').read_text()).replace('/*MODELS*/',json.dumps(workshopModels))
 grove.update({n:assets.pop(n) for n in props})
 template=template.replace('/*ISLAND_DATA*/',pack(sites,'landmark keeper pal item hint relics'))

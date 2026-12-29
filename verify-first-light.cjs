@@ -77,7 +77,7 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
   assert.equal(persisted,before)
   click('advance')
   assert.equal(run('team[0].id'),id);assert(run('exploring&&!demo&&team.length===1'))
-  assert.equal(run('routeGoal().label'),'Cross to Bloomfall')
+  assert.equal(run('routeGoal().label'),'Visit Mr. Cam’s Workshop')
   const gameplay=()=>run("JSON.stringify([coinBalance(),beaconCharge(),countLit(),team[0].hp,team[0].charge,team[0].lives,objective()])")
   const untouched=gameplay(),savedBefore=persisted
   click('quests')

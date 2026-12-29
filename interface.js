@@ -1,8 +1,10 @@
 // Use the campaign flags for guidance. Explicit journal pins always take priority.
 function routeGoal(){
+ const job=callGoal();if(job||indoors())return job;
  const field=skyGoal(team[0]);if(field)return field;
  const chosen=destination();
  if(chosen)return chosen;
+ if(district(team[0].x,team[0].z)===1&&vaultFirst())return {...workshopRing,i:1,label:'Visit Mr. Cam’s Workshop'};
  if(district(team[0].x,team[0].z)===1&&!hasJourney())return {...keepers[1],label:'Meet Lyra'};
  if(progress.has('crown'))return null;
  const here=district(team[0].x,team[0].z);
@@ -25,8 +27,13 @@ function setLabel(id,value){
 // Derive awards from one-time receipts, including milestones in older saves.
 // Coins to spend are the ones earned, minus hats already bought at Sunspire Market.
 const coinBalance=()=>coinsEarned()-coinsSpent();
+// Coins from Beacon Desk shifts live in one save flag, capped so an edited save stays sensible.
+function deskCoins(){
+ const flag=[...progress].find(f=>f.startsWith('desk:'));
+ try{const n=JSON.parse(flag.slice(5)).coins;return Number.isInteger(n)&&n>0?Math.min(n,99999):0}catch{return 0}
+}
 function coinsEarned(){
- let total=progress.has('winter-claimed')?150:0;
+ let total=deskCoins()+(progress.has('winter-claimed')?150:0);
  for(const i of outer){
   if(lit(i)||progress.has('paid:lit'+i))total+=100;
   for(const k of [0,1])if(lit(i)||progress.has('find'+i+k)||progress.has('paid:find'+i+k))total+=10
@@ -38,7 +45,9 @@ function objectiveMeter(target){
  const collecting=!target?.story&&!target?.task&&outer.includes(i)&&!lit(i)&&(target.petal||target.key||found(i)===2);
  let n=countLit(),max=4,label='Beacons';
  // A job in progress shows its own count.
- if(packing&&pin==='Seller'){n=packedCount();max=12;label='Peaches packed'}
+ if(target?.call){
+  [n,max,label]=callMeter()
+ }else if(packing&&pin==='Seller'){n=packedCount();max=12;label='Peaches packed'}
  else if(loading&&pin==='Apprentice'){n=loading.round;max=cartPlan.length;label='Carts filled'}
  else if(gazing&&pin==='Astronomer'){n=gazing.done?skyTrips.length:gazing.trip;max=skyTrips.length;label='Sky signs'}
  else if(hopping&&pin==='Attendant'){n=hopping.done?5:hopping.step;max=5;label='Hops'}
@@ -128,9 +137,10 @@ const rememberFocus=()=>{openedFrom=globalThis.document?.activeElement};
 function returnFocus(){if(tabbing)openedFrom?.focus?.();openedFrom=null}
 function guidePlayer(a,i,near){
  const target=routeGoal(),marker=$('waypoint');
- setLabel('region',trainerName(trainer)+' + '+adventureName(a.id)+'  /  '+districts[i]);
+ setLabel('region',trainerName(trainer)+' + '+adventureName(a.id)+'  /  '+(inVault()?'The Signal Vault':indoors()?'The Workshop':districts[i]));
  setLabel('task',target?.label||'All four beacons restored');
  setLabel('reward',packing&&pin==='Seller'?packedCount()+' of 12 peaches packed':loading&&pin==='Apprentice'?'Cart '+(loading.round+1)+' of '+cartPlan.length:gazing&&pin==='Astronomer'?(gazing.done?'Full circle!':'Sky sign '+(gazing.trip+1)+' of '+skyTrips.length):hopping&&pin==='Attendant'?(hopping.done?'Both trips done!':'Trip '+(hopping.trip+1)+' of 2 · Count by '+hopTrips[hopping.trip].by+'s'):pin!==null?'Tracking · Q to change':target?.npc==='Lyra'?'Find the gold diamond':i===1&&target?.label.startsWith('Cross')?'Follow the gold arrow':i===1?'The Four Beacons':'Beacon reward · +10 boss charge');
+ if(target?.call)setLabel('reward',callHint());
  if(target?.hall)setLabel('reward',i===1?'Beacon Hall · E at the door':'Return to Sunspire Court');
  bloomGuide(a,target);
  if(target?.sky){
@@ -143,9 +153,10 @@ function guidePlayer(a,i,near){
  // Pip already has a name tag in talking range.
  const pipTagged=target?.npc===keepers[0].npc&&target.x===keepers[0].x&&distance(a,target)<3.6;
  marker.className='';
- marker.hidden=!!promptTarget||pipTagged||nearby||!target||distance(a,target)<(target.petal&&revealPetal?.7:1.3);
+ marker.hidden=!!promptTarget||!!target?.hunting||pipTagged||nearby||!target||distance(a,target)<(target.petal&&revealPetal?.7:1.3);
+ if(greet||pan)marker.hidden=true;
  if(!marker.hidden){
-  const [px,py]=project(target.x,target.z,1.96);
+  const [px,py]=project(target.x,target.z,target.h||1.96);
   const dx=target.x-a.x,dz=target.z-a.z;
   const side=dx*cam.c-dz*cam.s,along=dx*cam.s+dz*cam.c;
   const off=px<24||px>width-24||py<105||py>height-106;
@@ -326,6 +337,7 @@ function hasJourney(){
  return progress.has('talk1')||countLit()>0||outer.some(i=>found(i)||progress.has('talk'+i))
 }
 function startJourney(){
+ callWaiting=null;
  tour.blur();
  previousPick=pick.value;
  if(hasJourney()){
@@ -424,7 +436,7 @@ function renderOpening(){
  setLabel('chapter',choosing?'Mr. Cam  /  Try a trail or browse all '+ids.length:openingStep==='warning'?'Bloomfall  /  Two fading chimes':'Mr. Cam  /  Sunspire Court');
  const [move,,,effect]=abilities[pick.value];
  setLabel('beat',choosing?names[pick.value]:openingStep==='warning'?'A light went out':'Welcome, '+trainerName(trainer)+'!');
- setLabel('line',choosing?move+' · '+effect+'.':openingStep==='warning'?'“Bone Pup and Mist Kitty are lost across the west bridge. Can you bring Bloomfall’s light back?”':'“I’m Mr. Cam. Pick a partner, cross the west bridge and help Pip find two beacon petals.”');
+ setLabel('line',choosing?move+' · '+effect+'.':openingStep==='warning'?'“Bone Pup and Mist Kitty are lost across the west bridge. Can you bring Bloomfall’s light back?”':'“I’m Mr. Cam. Pick a partner, then meet me in my workshop.”');
  setLabel('advance',choosing?'Adventure with '+names[pick.value]:openingStep==='warning'?'How can I help?':'Follow the tracks');
  if(choosing){
   setLabel('palIndex',personalities[pick.value]+'  ·  '+(ids.indexOf(pick.value)+1)+' / '+ids.length);
@@ -462,7 +474,7 @@ $('advance').onclick=()=>{
  mark('partner:'+selected);
  if(musicEnabled)score.playStinger('newpal');
  leaveOpening();enterJourney(selected,true);
- palCue=clock;say(names[selected]+' joined you! '+(progress.has('talk0')||found(0)?'Check your guide for the next step.':'Press A and follow the gold arrow west to Pip.'),4);
+ palCue=clock;say(names[selected]+' joined you! '+(vaultFirst()?'Mr. Cam needs you in the workshop. Follow the gold marker.':progress.has('talk0')||found(0)?'Check your guide for the next step.':'Press A and follow the gold arrow west to Pip.'),4);
  if(!still())$('guide').animate?.([{opacity:0,translate:'0 -12px'},{opacity:1,translate:'0 0'}],{duration:360,easing:'ease-out'})
 };
 $('changePal').onclick=()=>{

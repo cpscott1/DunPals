@@ -212,7 +212,7 @@ function meetOtto(){
  const first=!progress.has('metOtto');mark('metOtto');
  const route=()=>talk('Otto','Oh, it’s simple! I load him up, he trots it over, drops it off, and comes right back. Then we go again! We keep looping until all the parcels are delivered!',[['What if the shelf is empty?',()=>talk('Otto','Then we’re done! I check the shelf before every trip. If it’s empty, the loop stops, and we both get a snack.',[['What is in the box?',inside]])]]);
  const inside=()=>talk('Otto','Springs and gears for Mr. Cam, mostly. The lift by his door lowers each parcel into the workshop.',[['How does the route work?',route]]);
- talk('Otto',first?'Welcome to Sunspire Post! I’m Otto. I load the parcels and my Courier runs them to Mr. Cam’s Workshop. Best partner I ever had.':'Another fine day for parcels! Mind the Courier. He never slows down for anybody.',[['How does the route work?',route],['What is in the box?',inside]])
+ talk('Otto',first?'Welcome to Sunspire Post! I’m Otto. I load the parcels and my Courier runs them to Mr. Cam’s Workshop. Best partner I ever had.':'Another fine day for parcels! Mind the Courier. He never slows down for anybody.',[['Work at the Help Desk',()=>{closeTalk();openDesk()}],['How does the route work?',route],['What is in the box?',inside]])
 }
 // The Sunspire chest. Opening it swings the lid up on its hinges, and the Sunspire charm rises out and flies to the
 // trainer. After that the lid stays open. art/chest makes the model: joint 0 is the box, 1 the lid and 2 the charm.

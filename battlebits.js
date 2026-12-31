@@ -76,6 +76,7 @@ function floorLight(){
   if(p==='stomp'&&v>.37){const f=(v-.37)/(wildContact.stomp-.37);if(f<1.6)shock=[w.st.b.x,w.st.b.z,w.st.d*f,Math.max(0,1.35-f*.8)];if(wet)c='#7fd0ff'}
   if(p==='tell'||(p==='charge'||p==='stomp')&&!w.fx){aim=[n.it.x,n.it.z,wildTall(w)*.52,1];if(p!=='tell')d='#ff7a5c'}
   if(p==='win'&&v<.4)shock=[n.it.x,n.it.z,3.4*v/.4,1-v/.4],c='#ffd98a'}
+ if(!w&&call?.stage==='hunt'&&!call.found&&!still()&&inVault()){const p=vaultSpot(roomSpots.crates[call.box],3),f=clock*.42%1;shock=[p.x,p.z,.4+7.4*f,(.30+.13*(call.heat||0))*S(Math.PI*Math.min(1,f*1.1))];c='#ff6fd8'}
  set('shock',...shock);set('aim',...aim);hue('shockHue',c);hue('aimHue',d)
 }
 
@@ -161,7 +162,7 @@ const roofEnd=({quad,material},z)=>{material(33);for(let i=0;i<16;i++){const p=j
 const battleRoof=theme=>raw=>{
  const {quad,box,material,lathe,gear}=vaultParts(raw),k=vaultInk,D=roomPitch/2,W=5.55,n=16,y0=3.0,rise=1.55,at=(i,z,o=0)=>{const a=Math.PI*i/n;return [-(W+o)*C(a),y0+(rise+o)*S(a),z]},hue={plug:k.brass,number:k.red,name:k.violet,hunt:k.teal}[theme];
  // A stone barrel vault, with shaped ribs carrying it.
- for(let j=0;j<10;j++)for(let i=0;i<n;i++){const z=-D+j*.96,c=['#5c6b95','#54628b','#62719d','#576691'][(i*3+j*5+((i+j)%3))%4];quad(at(i,z+.02),at(i+1,z+.02),at(i+1,z+.94),at(i,z+.94),c);quad(at(i,z-.02,.03),at(i+1,z-.02,.03),at(i+1,z+.02,.03),at(i,z+.02,.03),k.dark)}
+ for(let j=0;j<10;j++)for(let i=0;i<n;i++){const z=-D+j*.96,c=hexOf(...rgbOf(['#5c6b95','#54628b','#62719d','#576691'][(i*3+j*5+((i+j)%3))%4]).map((v,m)=>v*roomHue[theme][m]));quad(at(i,z+.02),at(i+1,z+.02),at(i+1,z+.94),at(i,z+.94),c);quad(at(i,z-.02,.03),at(i+1,z-.02,.03),at(i+1,z+.02,.03),at(i,z+.02,.03),k.dark)}
  for(const z of [-D+.35,-2.35,0,2.35,D-.35])for(let i=0;i<n;i++){const w=.2;quad(at(i,z-w,-.20),at(i+1,z-w,-.20),at(i+1,z+w,-.20),at(i,z+w,-.20),i%2?k.cap:'#8696bf');for(const s of [-1,1]){quad(at(i,z+s*w,-.20),at(i+1,z+s*w,-.20),at(i+1,z+s*w,0),at(i,z+s*w,0),k.stone);quad(at(i,z+s*w*.62,-.225),at(i+1,z+s*w*.62,-.225),at(i+1,z+s*w*.4,-.225),at(i,z+s*w*.4,-.225),k.brass)}}
  roofEnd(raw,-D+.02);
  // One lamp hangs from the middle rib.
@@ -170,7 +171,7 @@ const battleRoof=theme=>raw=>{
 };
 const battleDoorWall=theme=>raw=>{
  const parts=vaultParts(raw),{box,quad,material,gear,tube,lathe}=parts,k=vaultInk,z=roomPitch/2-.1,W=5.4,H=3.12,g=1.2,hue=theme==='plug'?k.brass:theme==='name'?k.violet:theme==='number'?k.red:k.teal;
- for(const s of [-1,1]){const w=W-g,x=s*(g+w/2);material(33);box(x,0,z+.1,w,H,.5,k.stone);material(0);box(x,0,z-.02,w,.34,.56,k.low);box(x,.34,z-.03,w,.05,.58,k.brass);for(const [y,r,c] of [[.62,.07,k.brass],[.84,.05,k.teal]])tube([[s*(g+.35),y,z-.26],[s*W,y,z-.26]],r,c,10)}
+ for(const s of [-1,1]){const w=W-g,x=s*(g+w/2);material(33);box(x,0,z+.1,w,H,.5,k.stone);material(0);box(x,0,z-.02,w,.34,.56,k.low);}
  {material(33);box(0,2.2,z+.1,2.5,H-2.2,.5,k.stone);material(0);const n=14,y0=1.55,at=(a,q,d)=>[q*C(a),y0+q*S(a)*.82,z+d];for(let i=0;i<n;i++){const a=i*Math.PI/n+.01,b=(i+1)*Math.PI/n-.01;quad(at(a,1.18,-.3),at(b,1.18,-.3),at(b,1.6,-.3),at(a,1.6,-.3),i%2?k.stone:k.cap);quad(at(a,1.18,-.3),at(b,1.18,-.3),at(b,1.18,.2),at(a,1.18,.2),k.low);quad(at(a,1.6,-.3),at(b,1.6,-.3),at(b,1.6,.2),at(a,1.6,.2),k.cap)}for(const s of [-1,1])box(s*1.4,0,z-.06,.44,1.6,.5,k.cap)}
  roofEnd(raw,roomPitch/2-.12);
  // Long banners in the room's colour.

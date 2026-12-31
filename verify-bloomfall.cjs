@@ -105,6 +105,8 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
  assert(get('petalAlert').hidden)
  assert(run("found(0)===2&&returningPals().length===2"))
  assert(run("returningPals().every(p=>p.motion<.001&&clearPath(p.x,p.z,.23))"))
+ // Nobody waits on the road. From where the island door puts the player, every way out of the spot is open.
+ assert(run("returningPals().every(p=>Math.abs(p.z)>1.2)"),'the road stays clear')
  for(const i of [2,3,4]){
   run("progress.clear();pin=null;reset(true,true)")
   run('mark("talk'+i+'")')

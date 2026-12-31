@@ -52,7 +52,7 @@ function storyJournal(track){
  islandStories.map(s=>{
   const done=progress.has(s.key),found=progress.has(s.clueKey);
   return '<section>'+(done?'':track(s.key))+'<small>'+districts[s.i]+' · '+sites[s.i][0]+'</small><br><strong>'+(done?'✓ ':'')+s.title+'</strong><p>'+
-   (done?s.resident.npc+' — '+s.lore:found?s.find+' Ask '+s.resident.npc+'.':s.clue)+'</p></section>'
+   (done?s.resident.npc+': '+s.lore:found?s.find+' Ask '+s.resident.npc+'.':s.clue)+'</p></section>'
  }).join('')+'</details>'
 }
 function inspectStory(s){

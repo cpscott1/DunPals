@@ -167,8 +167,8 @@ function resultMarkup(){
 }
 function drawDesk(fresh){
  const el=$('desk'),view=desk.view;
- el.className=['kit','box'].includes(view)?'shift':view==='case'?'result':view;el.innerHTML='<div class="sheet">'+(view==='board'?boardMarkup():view==='shift'?shiftMarkup(fresh):view==='result'?resultMarkup():callMarkup())+'</div>';
- el.querySelector?.(view==='board'?'[data-shift]':view==='result'?'[data-do=again]':view==='case'?'[data-do=close]':view==='shift'&&desk.phase==='why'?'[data-do=next]':'footer button')?.focus?.({preventScroll:true})
+ el.className=view;el.innerHTML='<div class="sheet">'+(view==='board'?boardMarkup():view==='shift'?shiftMarkup(fresh):resultMarkup())+'</div>';
+ el.querySelector?.(view==='board'?'[data-shift]':view==='result'?'[data-do=again]':view==='shift'&&desk.phase==='why'?'[data-do=next]':'footer button')?.focus?.({preventScroll:true})
 }
 function deskDo(what){
  if(what==='close')closeDesk();
@@ -189,12 +189,10 @@ function deskKey(e){
   else if((n===1||n===2)&&q.phase==='reply')sendReply(n-1);
   else if(q.phase==='why'&&['Enter','Space','NumpadEnter'].includes(e.code)){e.preventDefault?.();nextTicket()}
  }else if(q.view==='board'){if(n>=1&&n<=3)startShift(deskBoard()[n-1])}
- else callKey(n)
 }
 $('desk').onclick=e=>{
  const b=e.target.closest?.('button');if(!b||!desk)return;
  const d=b.dataset;
- if(d.tool)useTool(d.tool);else if(d.part!==undefined)boxChoice(+d.part);
- else if(d.shift)startShift(d.shift);else if(d.stamp)stampTicket(d.stamp);else if(d.reply!==undefined)sendReply(+d.reply);
+ if(d.shift)startShift(d.shift);else if(d.stamp)stampTicket(d.stamp);else if(d.reply!==undefined)sendReply(+d.reply);
  else if(d.set){const [name,on]=d.set.split(':');deskSetting(name,on==='1')}else if(d.do)deskDo(d.do)
 };

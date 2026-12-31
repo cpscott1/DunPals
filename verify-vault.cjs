@@ -15,14 +15,17 @@ function boot(saved){
  let g=boot();await g.js;let {run:R,key}=g,now=10;const frames=n=>{for(let i=0;i<n;i++)tick(now+=16)},plain=e=>JSON.parse(R('JSON.stringify('+e+')'))
  const faults=plain('callFaults'),tools=plain('callTools');
  for(const [k,f] of Object.entries(faults)){assert(tools.includes(f.fix));for(const t of tools)assert.equal(t!==f.fix,!!f.wrong[t],k+' '+t);assert.equal(f.screen.split('|').length,2);assert.equal(f.lamp.split('|').length,2)}
- for(const f of ['vault.js','encounter.js','fxcards.js','battlefx.js','riftfx.js','battlebits.js','workshoproom.js','vaultview.js'])assert(!/[—–]/.test(fs.readFileSync(__dirname+'/'+f,'utf8')),f)
+ for(const f of ['vault.js','encounter.js','fxcards.js','battlefx.js','riftfx.js','vaultkit.js','battlebits.js','numberhall.js','namehall.js','handson.js','workshoproom.js','vaultview.js'])assert(!/[—–]/.test(fs.readFileSync(__dirname+'/'+f,'utf8')),f)
  // Every puzzle has exactly one answer, and cables never share a lane where they cross.
  for(const f of Object.keys(faults))for(const daily of [false,true])for(let n=0;n<60;n++){
   const q=JSON.parse(R(`JSON.stringify(makePuzzle('${f}',${daily}))`)),street=faults[f].street;assert(q.answer>=0&&q.answer<4)
   if(f==='plug'){assert.equal(new Set(q.order).size,4);assert.equal(q.order[0],q.answer);assert.notEqual(q.answer,0);for(const k of [0,1])assert.equal(new Set(q.bend.map(b=>b[k])).size,4)}
-  if(f==='number'){assert.equal(q.tags.filter(([t])=>t.startsWith(street+'.')&&!q.used.includes(+t.split('.')[3])).length,1);assert.equal(q.tags[q.answer][1],'')}
-  if(f==='name')assert.deepEqual(q.rows.flatMap((r,i)=>r[1]===r[2]?[]:[i]),[q.answer])
+  if(f==='number'){const nums=q.tags.map(t=>+t[0].split('.')[3]);assert.equal(q.tags.filter(([t])=>t.startsWith(street+'.')&&!q.used.includes(+t.split('.')[3])).length,1);assert.equal(q.tags[q.answer][1],'');assert.equal(q.tags.length,daily?4:3);assert(q.tags.every((t,i)=>i===q.answer||t[1]));assert.equal(new Set(q.used).size,3);assert.equal(q.at[2],null);if(daily)assert.equal(q.start,'192.168.66.9');else{assert.equal(q.twin,1);assert.equal(q.start,street+'.'+q.at[q.twin]);assert.equal(new Set(nums).size,3);assert(!nums.includes(q.at[q.twin]),'the shared number is not offered again')}}
+  if(f==='name'&&!daily){assert.deepEqual([...q.sites].sort(),['hat','mail','map']);assert.equal(q.sites[q.answer],'map');assert.equal(q.sites[q.aim],'hat','the name starts at the hat shop')}
+  if(f==='name'&&daily)assert.deepEqual(q.rows.flatMap((r,i)=>r[1]===r[2]?[]:[i]),[q.answer])
  }
+ // In Number Hall each address board is centered on its computer.
+ assert.deepEqual(plain('[0,1,3].map(i=>[signAt(i).x-deskAt(i).x,signAt(i).z-deskAt(i).z])').flat(),[0,0,0,0,0,0]);assert.deepEqual(plain('[signAt(2).x,signAt(2).z]'),plain('[roomSpots.comp.x,roomSpots.comp.z]'));
  // From the title, Workshop opens the adventure and then walks in.
  frames(1);g.get('confirmTrainer').onclick();frames(3);assert(R('titleOn()'));g.get('workshop').onclick();frames(3)
  for(let i=0;i<40&&!R('indoors()');i++){g.get('skipStory').onclick?.();g.get('advance').onclick?.();R('speaking&&closeTalk()');frames(30)}
@@ -33,6 +36,8 @@ function boot(saved){
   assert(ok,'can walk to '+what+' '+n);frames(2);const s=R('interaction(team[0]).call');assert.equal(s,what)
  }
  const use=(w,n)=>{reach(w,n);R('interact()')}
+ // The pose can be skipped with any key, and ends by itself. Mr. Cam then asks one question, and both answers are kind.
+ let bows=0;const bow=()=>{assert(R('!!proud&&!desk'));if(bows++%2)frames(330);else{frames(45);key('Enter')}assert(R('!proud&&speaking&&!team[0].arms'));R(`answer(${bows%2})`);assert(R('speaking'));R('closeTalk()')}
  // Mr. Cam walks over and speaks first. Until then nothing else asks for attention.
  assert.deepEqual(plain('callSpots(team[0])'),[]);for(let i=0;i<400&&!R('speaking');i++)frames(1);assert(R('speaking&&!greet'));assert(R('distance(team[0],camGuide)<1.6'));
  R('answer(0)');R('answer(0)');assert(R("progress.has('vault-told')"));R('closeTalk()');frames(260);assert(R('distance(camGuide,shopSpot(shopSpots.cam))<.1'),'he goes back to his spot');
@@ -53,7 +58,7 @@ function boot(saved){
  const fight=(lose)=>{if(!R('wildHere(call)'))return;const seen=R('call.stage'),at=plain('[team[0].x,team[0].z]');
   assert.deepEqual(plain('callSpots(vaultSpot(call.wild,call.k)).map(s=>s.call)'),['wild']);
   if(lose){use('wild');R('wild.foe.hp=wild.foe.max=9999');duel(false);assert(R('exploring&&!wild&&wildHere(call)&&!speaking'))}
-  use('wild');duel(true);assert(R('exploring&&!wild&&team.length===1&&!team[0].arms'));assert(R('speaking'));assert(R('call.tip'));R('answer(0)');assert.equal(R('call.stage'),seen);assert(R("call.wild.state==='calm'"))}
+  use('wild');duel(true);assert(R('exploring&&!wild&&team.length===1&&!team[0].arms'));assert(!R('speaking'),'no card after a fight');assert(R('call.tip'));assert.equal(R('call.stage'),seen);assert(R("call.wild.state==='calm'"))}
  const room=slip=>{
   const f=faults[R('call.fault')],k=R('call.k');assert(!R(`clearPath(0,roomZ(${k})-4.8,.3)`),'gate is shut')
   fight(slip);use('meet');assert.equal(R('speaking'),true);
@@ -63,19 +68,24 @@ function boot(saved){
    const kind=R('call.fault'),a=R('call.puzzle.answer');
    if(kind==='plug'){assert.equal(R('routeGoal().label'),'Pick up the orange plug');use('take');assert.equal(R('call.held'),a);assert.equal(R('routeGoal().label'),'Plug it into the orange socket');use('socket');assert.equal(R('call.stage'),'test');assert(R('!callSpots(vaultSpot(roomSpots.comp,call.k)).some(s=>s.call==="test")'));frames(130)}
    else{
-    assert(R('routeGoal().hunting'),'the marker never gives the answer away');const tryIt=i=>{if(kind==='name')use('lever',i);else{use('take',i);use('socket')}};
-    if(slip){tryIt((a+1)%4);assert.equal(R('call.stage'),'fix');assert.equal(R('call.held'),null)}tryIt(a);assert.equal(R('call.stage'),'test');fight();assert(!R(`gateOpen(${k})`));use('test')
+    assert(R('routeGoal().hunting'),'the marker never gives the answer away');const tryIt=i=>{if(kind==='name')use('point',i);else{use('take',i);use('socket')}};
+    if(slip&&kind==='name'){const i=R("call.puzzle.sites.indexOf('mail')");tryIt(i);assert.equal(R('call.stage'),'fix');assert.equal(R('call.puzzle.aim'),i);frames(60);assert(!R(`callSpots(vaultSpot(nameSites[${i}],call.k)).some(s=>s.n===${i})`),'it already points there')}
+    // A wrong sign hangs there for a moment so the letter can show why, then goes back to its pillar. The house stays dark.
+    if(slip&&kind==='number')for(const i of [0,1,2])if(i!==a){tryIt(i);assert.equal(R('call.stage'),'fix');assert.equal(R('call.held'),null);assert.equal(R('mainAddress(call)'),R(`call.puzzle.tags[${i}][0]`));assert(R('sameAs(call)')>=0);frames(175);assert(R('!hanging(call)&&mainAddress(call)===call.puzzle.start'))}
+    if(kind==='number'){use('take',a);assert.equal(R('routeGoal().label'),'Give it to the '+R('npcName(call.who)').split(' ').pop()+'’s computer');R('call.held=null')}
+    tryIt(a);assert.equal(R('call.stage'),'test');if(kind==='name'){assert.equal(R('siteAddress(call.puzzle,call.puzzle.aim)'),'10.0.3.15');assert(!R(`gateOpen(${k})`));frames(230);assert(R('!pan'))}else if(R('!!pan')){assert.equal(R('callSpots(team[0]).length'),0);frames(175);assert(R('!pan&&sameAs(call)<0'),'nobody shares the address now')}if(kind!=='plug')frames(60);else{fight();assert(!R(`gateOpen(${k})`));use('test')}
    }
    assert.equal(R('call.stage'),'done');frames(130);assert(R(`gateOpen(${k})`))
   }else{
   R('answer(0)');R('answer(0)');assert(!R('speaking'));assert.equal(R('call.stage'),'look')
   R('Object.assign(team[0],{x:vaultSpot(roomSpots.post[call.fault],call.k).x,z:vaultSpot(roomSpots.post[call.fault],call.k).z+.9})');frames(3);assert(R('call.clues.lamp'))
-  use('kit');assert.equal(R('desk.view'),'kit')
-  if(slip)for(const [i,t] of tools.entries())if(t!==f.fix){key('Digit'+(i+1));assert.equal(R('desk.note'),f.wrong[t]);assert.equal(R('call.stage'),'look')}
-  key('Digit'+(tools.indexOf(f.fix)+1));assert(R('!desk'));assert.equal(R('call.stage'),'fix');fight();assert(R('routeGoal().hunting'),'the marker never gives the answer away')
+  use('kit');assert(R('!!toolRing&&!desk'));key('ArrowRight');assert.equal(R('toolRing.pick'),1);
+  // Each wrong tool really runs, says one true thing, and leaves its picture over the computer.
+  if(slip)for(const [i,t] of tools.entries())if(t!==f.fix){const n=R('call.miss');key('Digit'+(i+1));frames(90);assert.equal(R('msg.textContent'),f.wrong[t]);assert.equal(R('call.stage'),'look');assert.equal(R('call.miss'),n+1);assert(R('call.clues.tried').includes(t))}
+  key('Digit'+(tools.indexOf(f.fix)+1));assert(R('!!toolRing.act'));frames(90);assert(R('!toolRing'));assert.equal(R('call.stage'),'fix');fight();assert(R('routeGoal().hunting'),'the marker never gives the answer away')
   const a=R('call.puzzle.answer'),tryIt=i=>{if(R('call.fault')==='name')use('lever',i);else{use('take',i);assert.equal(R('call.held'),i);use('socket')}}
-  for(let i=0;i<4;i++)if(slip&&i===(a+1)%4){tryIt(i);assert.equal(R('call.stage'),'fix');assert.equal(R('call.held'),null)}
-  tryIt(a);assert.equal(R('call.stage'),'test');fight();assert(!R(`gateOpen(${k})`));use('test');assert.equal(R('call.stage'),'done');frames(130);assert(R(`gateOpen(${k})`),R('JSON.stringify([pow,clock,halted,lastFault,call.wonAt,paused,speaking,playing])'))
+  for(let i=0;i<4;i++)if(slip&&i===(a+1)%4){tryIt(i);assert.equal(R('call.stage'),'fix');assert.equal(R('call.held'),null);frames(175)}
+  tryIt(a);assert.equal(R('call.stage'),'test');if(R('!!pan')){assert.equal(R('callSpots(team[0]).length'),0);frames(175);assert(R('!pan&&sameAs(call)<0'),'nobody shares the address now')}fight();assert(!R(`gateOpen(${k})`));use('test');assert.equal(R('call.stage'),'done');frames(130);assert(R(`gateOpen(${k})`),R('JSON.stringify([pow,clock,halted,lastFault,call.wonAt,paused,speaking,playing])'))
   }
   // Walk through the gate.
   R(`Object.assign(team[0],{x:0,z:roomZ(${k})-3.9})`);R("keys.add('KeyW')");for(let i=0;i<260&&R('call.k')===k;i++)frames(1);R('keys.clear()');assert.equal(R('call.k'),k+1)
@@ -85,19 +95,19 @@ function boot(saved){
  R('leaveVault();leaveShop()');assert(!R('indoors()'));assert.equal(R('routeGoal().label'),'Visit Mr. Cam’s Workshop');R('enterShop()');use('portal');frames(2);assert.equal(R('call.k'),2);room(true)
  assert.equal(R('call.stage'),'hunt')
  const hunt=slip=>{const b=R('call.box');if(slip){use('crate',(b+3)%7);assert.equal(R('call.stage'),'hunt')}
-  R(`Object.assign(team[0],{x:0,z:roomZ(3)+3.6})`);const far=R('callHeat()');reach('crate',b);assert(R('callHeat()')>=4&&R('callHeat()')>=far);R('interact()');assert(R('wildHere(call)'));fight(slip);assert.equal(R('desk.view'),'box');if(slip){key('Digit2');assert(R('desk.note'))}key('Digit1');assert.equal(R('call.stage'),'home');frames(5);use('exit');frames(3);assert(R('indoors()&&!inVault()'))}
+  R(`Object.assign(team[0],{x:0,z:roomZ(3)+3.6})`);const far=R('callHeat()');reach('crate',b);assert(R('callHeat()')>=4&&R('callHeat()')>=far);R('interact()');assert(R('wildHere(call)'));fight(slip);assert(R('!speaking&&call.open&&!desk'));frames(80);assert(R('[...boxPads,{x:0,z:.6}].every(p=>indoorClear(p.x,roomZ(3)+p.z,.3))'),'the crates sink out of the way');if(slip){const n=R('call.miss');use('pad',1);assert.equal(R('call.stage'),'hunt');assert.equal(R('call.miss'),n+1)}use('pad',0);assert.equal(R('call.stage'),'home');frames(5);use('exit');frames(3);assert(R('indoors()&&!inVault()'))}
  hunt(true);assert.equal(R('routeGoal().label'),'Tell Mr. Cam what you found');use('cam');R('answer(0)');assert(R('speaking'));R('closeTalk()')
  assert(R("progress.has('free-sky-off')"));
  // The portal stays open until the workshop quests are done too.
  assert(R('signalOff()&&!vaultCleared()'));assert.equal(R('sealsLit()'),1);assert.equal(R('routeGoal().label'),'Wake up Cog’s Hatch');use('portal');assert(R('speaking&&!closing'));R('closeTalk()');frames(80);assert(R("stationOpen('hatch')&&sheetUp.hatch===1&&!stationOpen('shield')"),'one sheet comes off at a time')
  R("mark('first-gate')");assert.equal(R('routeGoal().label'),'Build a shield');R("mark('shield-v1')");assert.equal(R('routeGoal().label'),'Earn a medal at the Help Desk');assert.equal(R('sealsLit()'),3)
  use('desk');R("startShift('mix');Object.assign(desk,{clean:3,served:4});endShift();closeDesk()");assert.equal(R('sealsLit()'),4);assert.equal(R('routeGoal().label'),'Close the portal');const shift=R('coinBalance()')-before
- use('portal');assert(R('closing'));frames(200);assert(R('vaultCleared()'));assert(R('speaking'));R('answer(0)');assert.equal(R('desk.view'),'case');assert.equal(R('desk.medal'),2);assert.equal(R('coinBalance()')-before-shift,R('deskMedals[2][1]'));const base=shift;key('Enter');R('desk&&closeDesk()')
+ use('portal');assert(R('closing'));frames(200);assert(R('vaultCleared()'));assert(R('speaking'));R('answer(0)');assert.equal(R('proud.medal'),2);assert.equal(R('coinBalance()')-before-shift,R('deskMedals[2][1]'));const base=shift;bow();
  assert(R('vaultCleared()'))
  // A better replay pays only the difference.
- use('portal');R('answer(1)');frames(2);assert(R('inVault()'));room();assert.equal(R('deskSave().part'),4,'a replay keeps what was earned');room();room();hunt();use('cam');R('answer(0)');assert.equal(R('desk.medal'),3);assert.equal(R('coinBalance()')-before-base,50);R('closeDesk()')
+ use('portal');R('answer(1)');frames(2);assert(R('inVault()'));room();assert.equal(R('deskSave().part'),4,'a replay keeps what was earned');room();room();hunt();use('cam');R('answer(0)');assert.equal(R('proud.medal'),3);assert.equal(R('coinBalance()')-before-base,50);bow()
  // The daily visit pays once a day.
- for(const total of [80,80]){use('portal');R('answer(0)');frames(2);assert(R('run.daily'));room();room();room();hunt();use('cam');R('closeTalk()');assert.equal(R('coinBalance()')-before-base,total);assert.equal(R('run'),null)}
+ for(const total of [80,80]){use('portal');R('answer(0)');frames(2);assert(R('run.daily'));room();room();room();hunt();use('cam');R('answer(0)');bow();assert.equal(R('coinBalance()')-before-base,total);assert.equal(R('run'),null)}
  // Five hidden sparks, one in each place, each paid once.
  const rich=R('coinBalance()');const grab=()=>{R('Object.assign(team[0],{x:placeAt(placeSparks[roomKey()]).x,z:placeAt(placeSparks[roomKey()]).z})');assert(R('clearPath(team[0].x,team[0].z,.3)'),'spark '+R('JSON.stringify([roomKey(),team[0].x,team[0].z,indoors(),exploring,playing])'));frames(3)};grab();R('enterVault(true)');for(let k=0;k<4;k++){R(`Object.assign(team[0],{x:0,z:roomZ(${k})+2.9})`);frames(3);grab();grab()}
  assert.equal(R('deskSave().sparks.length'),5);assert.equal(R('coinBalance()')-rich,25);R('leaveVault()')

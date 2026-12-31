@@ -102,6 +102,14 @@ def split_game(source, out):
         (out/path).write_bytes(blob)
         return match[1]+path+"'"
     html, sheets = re.subn(r"(const fxArt=\{sheet:')data:image/webp;base64,([^']+)'",sheet,html)
+    def stone(match):
+        blob = base64.b64decode(match[2])
+        path = 'packs/detail/'+hashlib.sha256(blob).hexdigest()[:16]+'.bin'
+        (out/path).write_bytes(blob)
+        return match[1]+path+"'"
+    html, stones = re.subn(r"(const kitArt=\{data:')data:application/octet-stream;base64,([^']+)'",stone,html)
+    if stones != 1:
+        raise ValueError('Vault kit missing')
     def hang(match):
         blob = base64.b64decode(match[2])
         path = 'packs/detail/'+hashlib.sha256(blob).hexdigest()[:16]+'.bin'

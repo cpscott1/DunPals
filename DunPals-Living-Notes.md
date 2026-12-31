@@ -698,3 +698,31 @@ Cam asked for a character who loads the Courier and a building that explains the
 - A calmed Pal gives a clue that is always true for that room and never gives the answer away.
 - The last room fills with haze that thins as the signal grows. Each place has something to look at and one hidden spark (5 coins, counted out of 5).
 - Ideas studied: the opening of Pokemon Sword (earning permission to set out, a forest that turns foggy, treats in corners) and the first dungeon of the Ocarina of Time remake (beaten creatures trade a hint, a guardian at the end, collectibles that need a counter). No names, art, music or text were taken.
+
+## Dungeon rooms rebuilt and played by hand (Dec 29)
+- **Kit:** `art/vault/build_kit.py` (Blender Python, shapes in `kitlib.py`) makes 32 painted pieces, about 40,000 triangles, packed in `vault-kit.bin`. No textures and no scanned files. Shading is baked into the paint. `vaultkit.js` puts rooms together from lists (`roomPieces`, `frontPieces`) and tints stone per room (`roomHue`). On the web it loads when the player walks into the workshop.
+- **Identities:** Cable Room (cable drum, copper pipes), Number Street (crooked houses, lit windows, kerbs), Hall of Names (book shelves, tiled floor), Hidden Signal (root breaches, signal masts).
+- **By hand:** `handson.js`. Tools float around the player and really run on the computer (`openKit`, `toolDone`). Clues hang over the machine as pictures (`drawClues`). The strange box is answered by standing on a pad (`boxPads`). Results are a pose, a medal and one spoken question (`startProud`, `askRecall`). No full pages are left in the vault, and no card follows a wild battle.
+- **Fixes from the audit:** prompts carry the number or name being compared, the wild Pal comes first in words and in play, the way back always works, `free-sky-off` remembers the unplugged box, a replay keeps its trophies, held keys walk after a look around, Bloomfall's two Pals wait beside the road, island stories use a colon.
+- **Size:** GitHub refuses files over 100 MB, so run `tidy_paint` on DunPals.html before committing. It repacks pictures without changing a pixel. The web build also drops comment lines.
+- **Still open from the audit:** one rock model used for every cliff, torn bridge undersides, beacons that change nothing when lit on three islands, bare ground in Emberwatch and Frostveil, workshop machines and the Help Desk that are still pages.
+
+## Number Hall (Dec 29, replaces Number Street)
+- **Why:** the first version asked which number had no house while every house had one, and it looked thinner than the rooms beside it: four dollhouses, plain posts and flat numbers that did not fit their signs.
+- **The place:** four life-size house fronts, a paved ring floor, a sign maker's stall and a brass and blue post box in the middle. Shapes are in `art/vault/build_kit.py` (`hall0` to `hall3`, `mailpost`, `signstall`, `hallLamp`, `kerb`, `pot`). Rules, letters, signs and the floor are in `numberhall.js`.
+- **The quest:** one house is dark and wears a red 66. The letter for that house carries the right number, gets lost at the door and leaves. The player takes one of three signs from the stall and hangs it on that house.
+- **The letter is the answer sheet:** two houses with one number make it dart between doors, a red sign sends it away, and the right number brings it home and lights the house. The camera leans in to watch (`watchMail`), or holds still with reduced motion.
+- **Numbers are real strokes** (`digits`), so they always sit on their signs. Daily signs show the hall's part of the address small and the house's part big, use a fourth sign, and leave the number off the letter.
+- **The idea to keep:** a computer's number works like a house number, and it is called an IP address. The neighbor says so at the end.
+
+## Number Hall, addresses made plain (Dec 30)
+- Every computer shows its own IP address. The Apprentice's and one other show the same one in red, and a letter bounces between them. The player picks a number nobody else has. No color matching, no copying a number.
+- Wild Pals jump out when the player comes close and the battle starts by itself. They are never solid, and calm ones step aside. After a loss the Pal waits until the player takes a few steps. Reduced motion skips the jump.
+
+## The whole dungeon cleaned up, one idea in each room (Dec 30)
+- **One idea, one action, see it work.** Cable Room: no cable, no connection. Number Hall: every computer needs its own IP address. Hall of Names (`namehall.js`): a website name points to an IP address, and that is DNS. Hidden Signal: never join Wi-Fi nobody checked. Daily visits keep the harder versions.
+- **Hall of Names:** map.sky is an arrow on a stand. Three computers wear a star, a hat and an envelope with their IP addresses. The player walks to the star map and points the name at it. The neighbor's computer always shows the page the name opens, so a wrong try explains itself.
+- **Hidden Signal:** pink waves roll over the floor from the hiding place (the floor's `shock` light). Reduced motion uses the bars.
+- **Look, studied from the first dungeon of the Ocarina of Time remake (lessons only):** dark stone with a few warm fires, light falls where the next thing happens (`lightGoal`, `roomAir`), growth and ruin break up bare walls, and the place is closed in by rock (`rimSide`, `rimAhead`). Torches by the gate wake up when the signal gets through.
+- **One room at a time:** the next room stays behind rock until its gate opens, and the last one sinks away (`roomShown`, `roomLift`, `backDrop`), so old furniture never blocks the view.
+- **Cost:** flames are sixteen shapes in a loop, made once. The cable is only rebuilt while it is carried.

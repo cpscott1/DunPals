@@ -737,8 +737,8 @@ function returningPals(){
  return ['mistkitty','bonepup'].map((id,j)=>{
   const t=quiet?1:Math.min(1,Math.max(0,(clock-restoredAt-.4-j*.42)/2.9));
   const u=t*t*(3-2*t),stride=S(Math.PI*t);
-  // The two Pals slow into their own places and turn toward the player.
-  const x=-20.7-(3.05-j*.9)*u,z=-.8+j*1.03+.14*S(t*tau);
+  // The two Pals slow into their own places beside the road, never on it, and turn toward the player.
+  const x=-20.7-(3.05-j*.9)*u,z=-.8+j*.5-(1.75-j*.35)*u+.14*S(t*tau);
   const yaw=-Math.PI/2+(1.15-j*.28)*Math.max(0,(t-.7)/.3);
   const greeting=skyActive&&j===(progress.has('sky-calm')?0:1)&&distance(team[0],{x,z})<2;
   const nearby=distance(team[0],{x,z})<2.6;
@@ -926,14 +926,14 @@ function endTrial(timeout=false){
  if(t.meadow&&timeout){
   if(t.score===3)mark('meadow-friend');
   view(0);render();
-  talk('Rune Turtle',t.score+' – '+t.rival+' · '+(t.score===3?'You earned the Meadow Friend badge! Rune Turtle lowers its guard.':'Guard first, then release L and counter with J or K. Your adventure is safe.'),
+  talk('Rune Turtle',t.score+' to '+t.rival+' · '+(t.score===3?'You earned the Meadow Friend badge! Rune Turtle lowers its guard.':'Guard first, then release L and counter with J or K. Your adventure is safe.'),
    [['Rematch',()=>{closeTalk();startPractice(false,true,true)}],['Keep exploring',closeTalk]]);
   return
  }
  if(t.spar&&timeout){
   offerCharge(t.score===3?'Nice counters! No lives spent.':'Guard the hit, then release L and strike.');
   setLabel('prizeTitle',t.score===3?'Friendly win!':'Good practice!');
-  setLabel('prizePoints',t.score+' – '+t.rival);setLabel('sparStart','Rematch · First to 3');
+  setLabel('prizePoints',t.score+' to '+t.rival);setLabel('sparStart','Rematch · First to 3');
   setLabel('practiceStart','Dummy practice · 20s');$('sparStart').focus?.();return
  }
  if(t.passed&&!progress.has('scout-shown')&&$('winterCard')?.showModal)return;
@@ -1313,5 +1313,5 @@ function winterHint(){
   else if(open&&!progress.has('winter-claimed'))goal='Claim your Winter Festival rewards.';
   else goal='Build the Emergency Shield in Mr. Cam’s Workshop.';
  }
- return '<span class="demoHint">'+(open?'Christmas demo · ':'Demo · ')+goal+'</span>'
+ return '<span class="demoHint">'+goal+'</span>'
 }

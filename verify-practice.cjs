@@ -37,9 +37,9 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
  }
  assert.equal(persisted,initial)
  run("offerCharge()");click('skyStart')
- run("Object.assign(team[0],{x:-22.95,z:1.23});exploreStep(team[0]);interact()")
+ run("Object.assign(team[0],{x:-23,z:0});{const p=returningPals()[1];Object.assign(team[0],{x:p.x-.1,z:p.z+1})}exploreStep(team[0]);interact()")
  assert(run("progress.has('sky-calm')&&!progress.has('sky-shy')"))
- run("Object.assign(team[0],{x:-23.75,z:.5});interact()")
+ run("{const p=returningPals()[0];Object.assign(team[0],{x:p.x,z:p.z+1.3})}interact()")
  assert(!run("progress.has('sky-shy')"))
  run("keys.add('KeyC');exploreStep(team[0]);clock+=.7;exploreStep(team[0]);keys.delete('KeyC');exploreStep(team[0]);interact()")
  assert(run("speaking&&progress.has('sky-shy')"))

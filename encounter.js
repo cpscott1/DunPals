@@ -50,12 +50,36 @@ function wildStage(r){
  const a=vaultSpot(A,r.k),b=vaultSpot(B,r.k),d=Math.hypot(b.x-a.x,b.z-a.z);
  return {a,b,d,ux:(b.x-a.x)/d,uz:(b.z-a.z)/d,t:{x:a.x-1.08,z:a.z+.95}}
 }
+// Come close and it comes to you: a jump, a landing right in front of the player, and the battle is on. After a loss it
+// waits until the player takes a few steps, so there is always time for a breath.
+const ambushTime=()=>still()?.35:.62;
+function stepAmbush(r,dt){
+ const w=r.wild,a=team[0];if(!w||speaking||pan||toolRing||proud)return false;
+ if(w.state==='calm'&&!r.open){
+  // A calm Pal steps aside instead of blocking the way.
+  const p=vaultSpot(w,r.k),d=distance(p,a);if(d<.95){const t=d<.05?0:Math.atan2(p.x-a.x,p.z-a.z);for(const k of [0,.9,-.9,1.7,-1.7]){const x=p.x+S(t+k)*dt*3.2,z=p.z+C(t+k)*dt*3.2;if(indoorClear(x,z,.28)){w.x+=x-p.x;w.z+=z-p.z;break}}}
+  return false
+ }
+ if(!wildHere(r))return false;
+ if(w.leap){
+  keys.clear();a.yaw=Math.atan2(vaultSpot(w.leap.to,r.k).x-a.x,vaultSpot(w.leap.to,r.k).z-a.z);
+  if(clock-w.leap.at>ambushTime()){Object.assign(w,w.leap.to);w.leap=null;startWild()}
+  return true
+ }
+ const p=vaultSpot(w,r.k),d=distance(p,a),range=w.when==='guard'?2.7:3.1;
+ if(w.wary){w.gap??=d;if(Math.abs(d-w.gap)>.6){w.wary=false;w.gap=null}return false}
+ if(d>range||clock-Math.max(w.at,r.fixedAt||0)<1.1)return false;
+ // It lands an arm's length away, on the side it came from.
+ const far=Math.max(.01,d),reach=Math.min(1.25,far*.8),c=vaultSpot({x:0,z:0},r.k);w.den={x:w.x,z:w.z};
+ w.leap={at:clock,from:{x:w.x,z:w.z},to:{x:a.x+(p.x-a.x)/far*reach-c.x,z:a.z+(p.z-a.z)/far*reach-c.z}};
+ msg.textContent='';until=0;keys.clear();gameSound('hop',w.id);gameSound('ping',5);return true
+}
 function startWild(){
  const r=call,w=r.wild,a=team[0],big=w.when==='guard',at=vaultSpot(w,r.k);
- if(speaking)closeTalk();
+ if(speaking)closeTalk();w.den||={x:w.x,z:w.z};w.leap=null;w.wary=false;
  const st=wildStage(r);
  wild={r,w,st,big,back:{x:a.x,z:a.z,yaw:a.yaw},home:{x:at.x,z:at.z},phase:'swipe',at:clock,turns:0,shake:0,shot:null,
-  you:{id:a.id,hp:100,special:2,snack:1,shield:progress.has('shield-v1')},foe:{id:w.id,hp:big?150:{go:62,fix:74,test:84}[w.when],max:big?150:{go:62,fix:74,test:84}[w.when]},pick:0,note:'',plan:null,looked:false,first:!wildMet()};
+  you:{id:a.id,hp:100,special:2,snack:1,shield:progress.has('shield-v1')},foe:{id:w.id,hp:big?150:{go:62,fix:74,test:84}[w.level],max:big?150:{go:62,fix:74,test:84}[w.level]},pick:0,note:'',plan:null,looked:false,first:!wildMet()};
  keys.clear();escort=null;particles=[];cam.drag=null;msg.textContent='';until=0;$('interactPrompt').hidden=true;promptTarget=null;$('waypoint').hidden=true;if($('placeRibbon'))$('placeRibbon').hidden=true;
  globalThis.document?.body?.classList?.add('wildBattle');drawCase();gameSound('charge');gameSound('ping',5);drawWildHud()
 }
@@ -138,15 +162,19 @@ function clearOf(a){
  for(let r=0;r<2.4;r+=.2)for(let i=0;i<(r?16:1);i++){const x=a.x+r*S(i*tau/16),z=a.z+r*C(i*tau/16);if(indoorClear(x,z,.34)){a.x=x;a.z=z;return}}
 }
 // A calm Pal rests near the computer, clear of the puzzle and the gate.
-const calmSpot={plug:{x:1.85,z:-3.45},number:{x:4.35,z:-1.2},name:{x:4.2,z:-1.2}};
+const calmSpot={plug:{x:1.85,z:-3.45},number:{x:4.3,z:-.35},name:{x:4.25,z:-.75}};
 function endWild(won){
  const {r,w,back,you}=wild,a=team[0],id=you.id;wild=null;globalThis.document?.body?.classList?.remove('wildBattle');if($('wildHud'))$('wildHud').hidden=true;
  delete a.arms;Object.assign(a,{x:back.x,z:back.z,yaw:Math.PI});a.bend=a.nod=a.look=a.lean=0;cx=a.x;cz=a.z;cam.dist=0;cam.angle=0;cam.pitch=.52;particles=[];keys.clear();escort=null;followPal(a,0);
  clearOf(a);cx=a.x;cz=a.z;
  const d=deskSave();if(!d.met){d.met=true;deskStore(d)}
- if(!won){say(adventureName(id)+' needs a breather. Nothing is lost. Try again when you’re ready.',5);return drawCase()}
+ if(!won){Object.assign(w,{...w.den,wary:true,gap:null,at:clock});say(adventureName(id)+' needs a breather. Nothing is lost. Try again when you’re ready.',5);return drawCase()}
  Object.assign(w,{state:'calm',at:clock,...(w.when==='guard'?{x:w.x,z:w.z}:calmSpot[r.fault])});r.tip=wildTip(r);gameSound('hello');drawCase();
- clearOf(a);cx=a.x;cz=a.z;speaker=null;talk(wildTitle(w).replace('wild','Wild'),'The static is gone, and the '+names[w.id]+' calms down. '+r.tip,[[w.when==='guard'?'Open the crate':'Thanks!',()=>{closeTalk();drawCase();if(w.when==='guard')openBox();else if(r.stage==='fix'&&!run.daily){startPan(r);say(r.how,7)}}]])
+ clearOf(a);cx=a.x;cz=a.z;const tip=names[w.id]+' calms down. '+r.tip;
+ // The calm Pal says it with a hop, and play goes straight on.
+ drawCase();
+ if(w.when==='guard'){openBox();return}
+ if(r.stage==='fix'&&!run.daily){startPan(r);say(r.how,7)}else say(tip,6)
 }
 function wildKey(e){
  if(!wild||e.metaKey||e.ctrlKey||e.altKey)return;

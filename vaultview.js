@@ -79,62 +79,31 @@ const lampPost=({lathe,material},x,z,h=1.5)=>{
  const k=vaultInk;lathe(x,0,z,[[.17,0],[.17,.07],[.09,.12],[.05,.2],[.045,h-.12],[.1,h-.05],[.13,h]],[k.dark,k.low,k.brass,k.teal,k.brass,k.rim],12);
  material(15);lathe(x,h,z,[[.075,0],[.115,.12],[.1,.26],[.02,.3]],'#ffe7a6',10);material(0);lathe(x,h+.28,z,[[.15,0],[.12,.05],[.03,.16],[0,.22]],[k.brass,k.teal,k.brass],12)
 };
-function crate({box,quad},x,z,s=.62){
- const k=vaultInk,h=s*.92,o=s/2;
- box(x,.02,z,s-.05,h-.04,s-.05,'#9a6240');
- for(const a of [-1,1])for(const b of [-1,1])box(x+a*(o-.03),0,z+b*(o-.03),.09,h,.09,'#6e4129');
- for(const y of [.03,h-.09])for(const a of [-1,1]){box(x,y,z+a*(o-.02),s-.09,.075,.05,'#7f4d31');box(x+a*(o-.02),y,z,.05,.075,s-.09,'#7f4d31')}
- for(let i=0;i<4;i++)box(x-o+.1+i*(s-.2)/3,h-.015,z,(s-.2)/3-.018,.035,s-.03,i%2?'#b07a50':'#a36d46');
- for(const a of [-1,1])for(const b of [-1,1])box(x+a*(o-.035),h-.03,z+b*(o-.035),.13,.06,.13,k.brass);
- box(x,h*.38,z+o-.01,.17,.15,.05,k.brass)
-}
 // Floor, side walls and the furniture that never changes. Themes give every room its own job.
+const roomFloor={plug:'#8791b2',number:'#7093b0',name:'#8d80bd',hunt:'#6f8c8c'};
 function roomShell(theme){return raw=>{
- const parts=vaultParts(raw),{box,quad,ring,pool,halo,material,lathe,gear,tube,line}=parts,k=vaultInk,W=5.4,H=3.1,D=roomPitch/2;
- const hue={plug:k.brass,number:k.red,name:k.violet,hunt:k.teal}[theme];
- material(32);quad([-W,.006,-D],[W,.006,-D],[W,.006,D],[-W,.006,D],'#7f90b8');material(0);
- box(0,-.5,0,2*W+1.2,.49,2*D+(theme==='plug'?.6:0),k.dark);
- // Brass inlay and a medallion with the room's own color.
- for(const x of [-4.75,4.75])box(x,.0,0,.07,.016,7.9,k.brass);for(const z of [-3.95,3.95])box(0,.0,z,9.5,.016,.07,k.brass);
+ const parts=vaultParts(raw),{box,quad,ring,material,lathe,line}=parts,k=vaultInk,W=5.4,H=3.1,D=roomPitch/2;
+ const hue={plug:k.brass,number:k.red,name:k.violet,hunt:k.teal}[theme],g=roomFloor[theme];
+ material(32);quad([-W,.006,-D],[W,.006,-D],[W,.006,D],[-W,.006,D],g);material(0);
+ box(0,-.5,0,2*W+1.2,.49,2*D,k.dark);
+ // The library has a polished floor of two violets with a small diamond where four tiles meet.
+ if(theme==='name'){
+  for(let i=0;i<9;i++)for(let j=0;j<8;j++){const x=-5.4+1.2*i,z=-4.8+1.2*j,e=.012;quad([x+e,.009,z+e],[x+1.2-e,.009,z+e],[x+1.2-e,.009,z+1.2-e],[x+e,.009,z+1.2-e],(i+j)%2?'#807aa6':'#6d6893')}
+  for(let i=1;i<9;i++)for(let j=1;j<8;j++){const x=-5.4+1.2*i,z=-4.8+1.2*j,r=.13;quad([x-r,.0105,z],[x,.0105,z-r],[x+r,.0105,z],[x,.0105,z+r],'#a8a0c8')}
+ }
+ if(theme==='number')hallFloor(raw);
+ // The guardian's floor has a medallion set in it.
+ if(theme==='hunt'){
  ring(0,.013,.2,1.5,.06,k.brass);ring(0,.013,.2,1.36,.2,hue);ring(0,.014,.2,.72,.05,k.brass);
  for(let i=0;i<8;i++){const a=i*tau/8,at=(q,t)=>[q*C(t),.015,.2+q*S(t)];raw.tri(at(.24,a-.5),at(1.12,a),at(.24,a),i%2?k.brass:k.rim);raw.tri(at(.24,a+.5),at(1.12,a),at(.24,a),i%2?k.teal:k.brass)}
+ }
  for(const s of [-1,1]){
-  const x=s*(W+.2);
-  material(33);box(x,0,0,.4,H,2*D,k.stone);material(0);
-  box(x-s*.05,0,0,.42,.34,2*D,k.low);box(x-s*.06,.34,0,.42,.05,2*D,k.brass);box(x-s*.08,H-.02,0,.6,.16,2*D,k.cap);box(x-s*.09,H-.1,0,.6,.06,2*D,k.brass);
-  for(const z of [-2.35,0,2.35]){
-   material(33);box(x-s*.18,.3,z,.34,H-.4,.42,k.cap);material(0);box(x-s*.2,.3,z,.42,.16,.54,k.brass);box(x-s*.2,H-.42,z,.42,.2,.54,k.brass);
-   if(z){material(15);lathe(s*(W-.32),1.72,z,[[.02,0],[.1,.08],[.085,.24],[.02,.3]],'#ffdf96',10);material(0);lathe(s*(W-.32),2.0,z,[[.13,0],[.03,.13],[0,.16]],k.teal,10);box(s*(W-.2),1.66,z,.3,.06,.08,k.brass)}
-  }
-  // Pipes run along both walls and join the rooms together.
-  for(const [y,r,c] of [[.62,.07,k.brass],[.84,.05,k.teal]])tube([[s*(W-.1),y,-D],[s*(W-.1),y,D]],r,c);
-  for(let i=-4;i<=4;i++)box(s*(W-.1),.53,i*1.05,.19,.42,.07,k.low)
+  box(s*(W+.22),0,0,.36,H,2*D,k.low);
  }
- if(theme==='plug'){
-  // The three things that own the other cables.
-  const [,a,b,c]=roomSpots.cables,x=4.55;
-  for(const z of [a,b,c]){box(x,0,z,.62,.42,.62,'#7a4a33');box(x,.42,z,.7,.05,.7,k.brass);box(x-.3,.1,z,.05,.22,.4,k.oak)}
-  lathe(x,.47,a,[[.15,0],[.15,.04],[.035,.08],[.03,.42]],[k.dark,k.brass,k.brass]);lathe(x,.86,a,[[.25,0],[.12,.27],[.05,.29]],[k.rim,k.pale]);
-  box(x,.47,b,.34,.36,.5,k.teal);box(x-.18,.53,b-.1,.03,.22,.2,k.pale);for(const q of [.62,.74])lathe(x-.19,q-.02,b+.14,[[.001,0],[.04,.0],[.04,.04]],k.rim,8);tube([[x,.83,b+.15],[x+.02,1.2,b+.28]],.012,k.rim,5);
-  box(x,.47,c,.24,.05,.3,k.dark);tube([[x,.5,c],[x,.78,c]],.03,k.brass);
-  for(let i=0;i<4;i++){const q=i*tau/4+.4;raw.quad([x-.06,.92,c],[x-.06,.92+.24*S(q),c+.24*C(q)],[x-.09,.92+.26*S(q+.55),c+.26*C(q+.55)],[x-.09,.92+.12*S(q+.7),c+.12*C(q+.7)],k.rim)}
-  for(let i=0;i<20;i++){const q=i*tau/20,r=(i+1)*tau/20,o=.29,at=(t,m)=>[x-.12,.92+m*S(t),c+m*C(t)];raw.quad(at(q,o),at(r,o),at(r,o-.03),at(q,o-.03),k.brass)}
- }
- if(theme==='hunt'){
-  for(const [x,z] of [[-4.6,3.1],[4.6,3.2]]){lathe(x,0,z,[[.34,0],[.34,.1],[.12,.2],[.06,.3],[.05,1.9]],[k.dark,k.brass,k.low,k.teal]);for(let j=0;j<3;j++)halo(x,1.25+.3*j,z,.34-.08*j,k.brass)}
- }else line([[roomSpots.comp.x,.016,-2.72],[roomSpots.comp.x,.016,-2.2],[0,.016,-2.2],[0,.016,-4.4]],0,.55)
+ if(theme!=='hunt')line([[roomSpots.comp.x,.016,-2.72],[roomSpots.comp.x,.016,-2.2],[0,.016,-2.2],[0,.016,-4.4]],0,.55)
 }}
-// Pedestals and house stones. The floor swallows them during an encounter, so nothing stands in the way.
-function roomStands(theme){return raw=>{
- const {box,material,lathe}=vaultParts(raw),k=vaultInk;
- if(theme==='number')for(const p of roomSpots.stands)lathe(p.x,0,p.z,[[.3,0],[.3,.08],[.2,.15],[.15,.24],[.15,.72],[.24,.82],[.27,.88],[.27,.94],[0,.95]],[k.dark,k.low,k.brass,k.stone,k.cap,k.brass,k.rim,k.low],16);
- if(theme==='name')for(const p of roomSpots.stands){
-  box(p.x,0,p.z,.86,.12,.56,k.dark);material(33);box(p.x,.12,p.z-.04,.7,1.02,.3,k.cap);material(0);
-  raw.quad([p.x-.35,1.14,p.z+.11],[p.x+.35,1.14,p.z+.11],[p.x+.24,1.32,p.z+.09],[p.x-.24,1.32,p.z+.09],k.cap);raw.quad([p.x-.35,1.14,p.z-.19],[p.x+.35,1.14,p.z-.19],[p.x+.24,1.32,p.z-.17],[p.x-.24,1.32,p.z-.17],k.stone);raw.quad([p.x-.24,1.32,p.z-.17],[p.x+.24,1.32,p.z-.17],[p.x+.24,1.32,p.z+.09],[p.x-.24,1.32,p.z+.09],k.cap);
-  box(p.x,.42,p.z+.12,.56,.58,.03,k.violet);for(const e of [-1,1])box(p.x+e*.29,.4,p.z+.13,.03,.62,.03,k.brass);for(const y of [.4,.99])box(p.x,y,p.z+.13,.6,.03,.03,k.brass);
-  for(let i=0;i<3;i++)box(p.x-.04*i,.84-i*.13,p.z+.14,.4-.08*i,.035,.02,k.pale)
- }
-}}
+// The way in: the portal back to the workshop, and the broken wall at the south edge of whichever room comes first.
+const entryFrame=raw=>{const parts=vaultParts(raw);parts.box(0,-.5,5.02,12,.49,.5,vaultInk.dark);portalFrame(parts,-5.12,1.6,.92,1)};
 let standDrop=0;
 // The wall ahead. It sinks out of view once the player has walked past it.
 function roomFront(theme){return raw=>{
@@ -142,8 +111,7 @@ function roomFront(theme){return raw=>{
  const hunt=theme==='hunt',clear=hunt?0:gate;
  for(const s of [-1,1]){
   const w=W-clear,x=s*(clear+w/2);
-  material(33);box(x,0,z,w,H,.7,k.stone);material(0);
-  box(x,0,z+.04,w,.34,.74,k.low);box(x,.34,z+.05,w,.05,.74,k.brass);box(x,H-.02,z,w,.17,.92,k.cap);box(x,H-.1,z,w,.06,.94,k.brass)
+  box(x,0,z,w,H,.66,k.low)
  }
  if(!hunt){
   // Arch over the gate with a keystone, and the last stretch of the signal line up both sides.
@@ -154,45 +122,16 @@ function roomFront(theme){return raw=>{
    quad(at(a,R,.49),at(b,R,.49),at(b,R+.46,.49),at(a,R+.46,.49),c);quad(at(a,R,.49),at(b,R,.49),at(b,R,-.49),at(a,R,-.49),k.low);quad(at(a,R+.46,.49),at(b,R+.46,.49),at(b,R+.46,-.49),at(a,R+.46,-.49),k.cap)
   }
   material(33);for(let i=0;i<n;i++){const a=i*Math.PI/n,b=(i+1)*Math.PI/n,top=H;quad([at(a,R+.4,.34)[0],Math.min(top,at(a,R+.4,.34)[1]),z+.34],[at(b,R+.4,.34)[0],Math.min(top,at(b,R+.4,.34)[1]),z+.34],[at(b,R+.4,.34)[0],top,z+.34],[at(a,R+.4,.34)[0],top,z+.34],k.stone)}material(0);
-  box(0,H-.02,z,2*gate+.1,.17,.92,k.cap);box(0,H-.1,z,2*gate+.1,.06,.94,k.brass);
   for(const s of [-1,1])line([[s*(gate+.22),.32,z+.55],[s*(gate+.22),y0-.14,z+.55],...Array.from({length:8},(_,i)=>{const a=(i/7)*Math.PI/2;return [s*(R+.23)*C(a),y0+(R+.23)*S(a)*.82,z+.505]})],.58,1,.05);
-  gear(0,H+.02,z+.44,.5,12,k.brass,k.rim)
  }else{
   portalFrame(parts,0,z+.52,1.12);
   for(const s of [-1,1]){gear(s*3.4,1.75,z+.38,.82,14,k.brass,k.rim,.1);gear(s*2.35,2.6,z+.38,.42,9,k.teal,k.brass,.3)}
  }
- if(theme==='plug'){
-  gear(-4.2,2.15,z+.38,.62,12,k.brass,k.rim);gear(-3.28,2.72,z+.38,.38,9,k.teal,k.brass,.2);
-  for(const [x,y] of [[3.1,2.82],[4.25,2.70]]){box(x,y,z+.42,.12,.1,.3,k.brass);box(x,y+.09,z+.56,.16,.05,.05,k.rim)}
- }
- if(theme==='name'){
-  const x=roomSpots.board.x,f=z+.38;
-  box(x,.72,f+.06,2.6,1.86,.16,k.oak);box(x,.84,f+.13,2.36,1.62,.06,'#14304d');for(const y of [.68,2.52])box(x,y,f+.1,2.72,.09,.24,k.brass);for(const s of [-1,1])box(x+s*1.3,.68,f+.1,.1,1.9,.24,k.brass);
-  for(const s of [-1,1])lathe(x+s*1.3,2.6,f+.1,[[.001,0],[.09,.02],[.1,.1],[.04,.18],[0,.2]],k.rim,10)
- }
 }}
-// The street of computers is part of the number puzzle, so it sinks out of sight during a fight like the stands do.
-const houseRow=raw=>{
- const {box,quad,material}=vaultParts(raw),k=vaultInk,z=-roomPitch/2;
- for(let i=0;i<4;i++){
-  // Four little houses with real roofs, lit windows, doors and chimneys. Their numbers are painted by the sign layer.
-  const x=-4.78+i*.94,c=['#c25a47','#35919a','#d9984a','#7c66bd'][i],q=['#8d3b2e','#226a72','#a26b2c','#57468e'][i],f=z+.36,w=.36,y=1.34,top=1.98,F=f+.44;
-  box(x,.12,f+.2,.74,.12,.5,k.cap);box(x,.24,f+.2,w*2,y-.24,.44,c);for(const s of [-1,1]){box(x+s*(w-.03),.24,F-.01,.06,y-.24,.03,k.pale)}
-  raw.tri([x-w,y,F-.02],[x+w,y,F-.02],[x,top-.05,F-.02],c);
-  // Roof slabs with thickness, an overhang and three courses of tiles.
-  for(const s of [-1,1])for(let j=0;j<3;j++){const p=t=>[x+s*(w+.10)*(1-t),y-.07+(top-y+.07)*t],a=p(j/3),b=p((j+1)/3+.02),h=.045+.012*(2-j),col=j%2?q:hexOf(...rgbOf(q).map(v=>Math.min(1,v*1.18))),zf=F+.09,zb=f-.06;
-   quad([a[0],a[1]+h,zf],[b[0],b[1]+h*.6,zf],[b[0],b[1]+h*.6,zb],[a[0],a[1]+h,zb],col);quad([a[0],a[1],zf],[b[0],b[1],zf],[b[0],b[1]+h*.6,zf],[a[0],a[1]+h,zf],k.rim);quad([a[0],a[1],zf],[a[0],a[1],zb],[a[0],a[1]+h,zb],[a[0],a[1]+h,zf],q)}
-  box(x,top-.03,f+.21,.07,.07,.62,k.brass);box(x+.2,1.72,f+.12,.12,.34,.12,'#8a93b5');box(x+.2,2.04,f+.12,.16,.05,.16,k.pale);
-  // A round-topped door with a step, and two warm windows with frames.
-  box(x,.24,F,.25,.44,.05,k.pale);box(x,.24,F+.02,.19,.40,.05,k.oak);for(let j=0;j<8;j++){const a=j*Math.PI/8,b=(j+1)*Math.PI/8;raw.tri([x,.64,F+.045],[x+.095*C(a),.64+.095*S(a),F+.045],[x+.095*C(b),.64+.095*S(b),F+.045],k.oak);raw.quad([x+.125*C(a),.66+.125*S(a),F+.026],[x+.125*C(b),.66+.125*S(b),F+.026],[x+.095*C(b),.64+.095*S(b),F+.046],[x+.095*C(a),.64+.095*S(a),F+.046],k.pale)}
-  box(x+.06,.45,F+.06,.03,.03,.03,k.rim);box(x,.10,F+.12,.32,.08,.18,k.cap);
-  for(const s of [-1,1]){box(x+s*.245,.86,F+.0,.17,.22,.04,k.pale);material(15);box(x+s*.245,.885,F+.02,.125,.17,.02,'#ffe39a');material(0);box(x+s*.245,.885,F+.033,.015,.17,.01,k.oak);box(x+s*.245,.96,F+.033,.125,.015,.01,k.oak);box(x+s*.245,.82,F+.03,.19,.035,.07,k.oak)}
- }
-};
 // While a fight is on, the wall board keeps chalk writing on it instead of going blank.
-const boardLines=raw=>{const x=roomSpots.board.x,z=-roomPitch/2+.38+.165;raw.material(15);raw.box(x,2.16,z,.92,.075,.006,'#ffe9bd');for(let i=0;i<4;i++){const y=1.86-i*.26;for(const [d,w] of [[-.72,.13],[-.42,.30],[.02,.16]])raw.box(x+d+w/2,y,z,w,.06,.006,'#8fe6d6');raw.box(x+.62,y,z,.26,.06,.006,'#cfe9ff')}raw.material(0)};
+const boardLines=raw=>{const x=roomSpots.board.x,z=-roomPitch/2+.60;raw.material(15);raw.box(x,2.16,z,.92,.075,.006,'#ffe9bd');for(let i=0;i<4;i++){const y=1.86-i*.26;for(const [d,w] of [[-.72,.13],[-.42,.30],[.02,.16]])raw.box(x+d+w/2,y,z,w,.06,.006,'#8fe6d6');raw.box(x+.62,y,z,.26,.06,.006,'#cfe9ff')}raw.material(0)};
 // Four cables, four colours: the computer's is always orange.
-const lineTint=['#ff9a3c','#57a7ff','#6fd68a','#c58bff'],streetTint=t=>t.startsWith('192')?'#e2574a':t.startsWith('10.0.9')?'#3fa463':'#2f7fe0';
+const lineTint=['#ff9a3c','#57a7ff','#6fd68a','#c58bff'];
 // The story's one cable, from the computer to the spot where it lifts off the floor.
 const storyCable=(()=>{const c=roomSpots.comp,a=roomSpots.anchor,key=[[c.x,c.z+.42],[c.x+.25,-1.9],[3.0,-.4],[1.9,.55],[1.1,1.35],[a.x,a.z]],out=[];for(let j=0;j+1<key.length;j++)for(let t=0;t<8;t++){const u=t/8,q=key[Math.max(0,j-1)],p=key[j],n=key[j+1],m=key[Math.min(key.length-1,j+2)],f=k=>.5*(2*p[k]+(n[k]-q[k])*u+(2*q[k]-5*p[k]+4*n[k]-m[k])*u*u+(3*p[k]-q[k]-3*n[k]+m[k])*u*u*u);out.push([f(0),.09,f(1)])}out.push([a.x,.09,a.z]);return out})();
 // The loose end moves: on the floor, in the player's hands, or in the socket.
@@ -210,11 +149,10 @@ function liveMesh(key,build,ready){
 }
 const orangeCable=pts=>roundTube(pts.map(p=>[p[0],Math.max(.10,p[1]),p[2]]),.092,'#ff9a30',12,.42);
 // A soft contact shadow lies flat on the floor under the cable.
-const cableShade=pts=>raw=>{for(let i=0;i+1<pts.length;i++){const a=pts[i],b=pts[i+1],dx=b[0]-a[0],dz=b[2]-a[2],d=Math.hypot(dx,dz)||1,h=(a[1]+b[1])/2;if(h>.4)continue;for(const [w,y,c] of [[.17,.012,'#5d6a92'],[.11,.015,'#414c70']]){const x=-dz/d*w,z=dx/d*w;raw.quad([a[0]+x+.03,y,a[2]+z+.03],[b[0]+x+.03,y,b[2]+z+.03],[b[0]-x+.03,y,b[2]-z+.03],[a[0]-x+.03,y,a[2]-z+.03],c)}}};
+const cableShade=pts=>raw=>{const side=pts.map((p,i)=>{const a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)],dx=b[0]-a[0],dz=b[2]-a[2],d=Math.hypot(dx,dz)||1;return [-dz/d,dx/d]});for(let i=0;i+1<pts.length;i++){const a=pts[i],b=pts[i+1];if((a[1]+b[1])/2>.4)continue;for(const [w,y,c] of [[.17,.012,'#5d6a92'],[.11,.015,'#414c70']]){const at=(p,q,s)=>[p[0]+q[0]*w*s+.03,y,p[2]+q[1]*w*s+.03];raw.quad(at(a,side[i],1),at(b,side[i+1],1),at(b,side[i+1],-1),at(a,side[i],-1),c)}}};
 // The socket wears the same orange as its cable, with a ring big enough to see from the door.
 const socketMesh=raw=>{const {box,material}=vaultParts(raw);material(15);for(let i=0;i<24;i++){const a=i*tau/24,b=(i+1)*tau/24,at=(t,q,d)=>[q*C(t),q*S(t),d];raw.quad(at(a,.34,.05),at(b,.34,.05),at(b,.22,.09),at(a,.22,.09),lineTint[0]);raw.quad(at(a,.34,-.06),at(b,.34,-.06),at(b,.34,.05),at(a,.34,.05),'#b45f1c');raw.tri([0,0,.04],at(a,.22,.04),at(b,.22,.04),'#1b2138')}for(const s of [-1,1])box(s*.08,-.07,.05,.055,.14,.03,'#ffe09a');material(0)};
 const bigPlug=raw=>{const {box,material}=vaultParts(raw);material(15);box(0,-.12,0,.36,.24,.28,'#f08a24');box(.22,-.08,0,.12,.16,.18,'#b45f1c');for(const s of [-1,1])box(-.25,-.03,s*.07,.18,.06,.04,'#ffe09a');material(0)};
-const streetTag=tint=>raw=>{const {box,lathe,material}=vaultParts(raw);material(15);box(0,-.2,0,.74,.4,.05,'#fff1cf');box(0,-.16,.02,.66,.32,.05,tint);material(0);lathe(0,.2,0,[[.05,0],[.05,.05],[0,.06]],'#ffe09a',8)};
 function cableMesh(q){return raw=>{
  const {tube,box,lathe}=vaultParts(raw),rows=roomSpots.cables,lanes=q.bend;
  // Over and under: each cable keeps its own height, so crossings read clearly.
@@ -226,8 +164,6 @@ function cableMesh(q){return raw=>{
   tube(pts.map(p=>[p[0]+.012,p[1]-.05,p[2]+.02]),.07,'#1b2138',5);tube(pts,.055,tint,8)
  })
 }}
-// Coils of spare cable hang on the wall.
-const spareCoils=()=>{const all=[];for(const [x,y,r] of [[3.1,2.35,.42],[4.25,2.15,.5]])for(let j=0;j<4;j++)all.push(roundTube(Array.from({length:41},(_,i)=>[x+(r-.025*j)*C(i*tau/40),y+(r-.025*j)*S(i*tau/40)-.02*j,-roomPitch/2+.46+.055*j]),.036,j%2?'#ffb04a':'#ea9630',8,.25));const out=new Float32Array(all.reduce((n,a)=>n+a.length,0));let i=0;for(const a of all){out.set(a,i);i+=a.length}return out};
 const sealMesh=on=>raw=>{const k=vaultInk,at=(a,r,d)=>[r*C(a),r*S(a),d];for(let i=0;i<20;i++){const a=i*tau/20,b=(i+1)*tau/20;raw.quad(at(a,.2,.02),at(b,.2,.02),at(b,.145,.08),at(a,.145,.08),i%2?k.brass:k.rim);raw.quad(at(a,.2,.02),at(b,.2,.02),at(b,.2,-.08),at(a,.2,-.08),k.brass);if(on)raw.material(15);raw.quad(at(a,.145,.07),at(b,.145,.07),at(b,.08,.12),at(a,.08,.12),on?'#ffd24a':'#2a3a58');raw.tri(at(0,0,.135),at(a,.08,.12),at(b,.08,.12),on?'#fff2b8':'#36496b');raw.material(0)}};
 const plugMesh=raw=>{const {box,lathe,tube}=vaultParts(raw),k=vaultInk;box(0,-.09,0,.3,.18,.22,k.pale);box(.17,-.06,0,.1,.12,.15,'#ffae3d');for(const s of [-1,1])box(-.2,-.02,s*.055,.14,.045,.03,k.brass)};
 const tagMesh=raw=>{const {box,lathe}=vaultParts(raw),k=vaultInk;box(0,-.13,0,.62,.26,.05,k.brass);box(0,-.1,.02,.54,.2,.045,'#14304d');lathe(.0,.13,0,[[.05,0],[.05,.05],[0,.06]],k.rim,8)};
@@ -244,28 +180,42 @@ function placeLight(){
   put(p.x,p.z+.9,3.6,(vaultCleared()&&!closing?.15:.8)+.1*S(t*1.7),vaultCleared()?warm:teal);put(s('desk').x,s('desk').z+1,2.7,lit('desk'),warm);put(s('shield').x,s('shield').z+1,2.7,lit('shield'),[.8,.9,1]);put(s('hatch').x,s('hatch').z,2.7,lit('hatch'),warm);put(a.x,a.z,4.2,.35,warm);put(shopAt.x,shopAt.z+2.6,3.6,.5,warm);
   return [.80,.75,.72]
  }
- const k=roomOf(a.z);put(a.x,a.z,3.6,.42,[1,.86,.64]);
- for(const j of [k,k-1,k+1]){
-  if(j<0||j>3||lampsNow.length>(env.low?4:8))continue;const r=run.rooms[j],on=pow[j],z=roomZ(j);
-  if(j===k){for(const s of [-1,1])put(s*4.4,z,5.6,(.34+.66*on)*flicker,warm);if(r.fault){const c=vaultSpot(roomSpots.comp,j);put(c.x-.3,c.z+1,3.7,.5+.45*on,r.stage==='done'||r.stage==='test'?teal:warm)}}
-  else put(0,z,5.8,.12+.5*on,warm);
-  if(j===0&&k<2)put(-4.5,z+1.6,3.2,.75,teal);
-  if(j===3&&k>1)put(0,z-3.2,4,r.stage==='home'?1.1:.05,teal);
-  if(on>.05)put(0,z-3.6,3.3,.8*on,teal)
- }
- const r=call;if(r.stage==='hunt'&&r.heat>2){const c=vaultSpot(roomSpots.crates[r.box],3);put(c.x,c.z,1.7,.16*(r.heat-2)*(.7+.3*S(t*6)),rose)}
- const lift=pow[k]*.16;return [.54+lift,.55+lift,.66+lift*.6]
+ // Dark stone, warm fires, and one brighter place: the spot where the next thing happens.
+ const k=roomOf(a.z),r=call,z=roomZ(k),on=pow[k],hall=r.fault==='number';put(a.x,a.z,3.4,.50,[1,.88,.70]);
+ const goal=lightGoal();if(goal)put(goal.x,goal.z,3.1,goal.power,goal.hue==='teal'?teal:warm);
+ if(r.stage==='hunt'&&r.heat>2){const c=vaultSpot(roomSpots.crates[r.box],3);put(c.x,c.z,1.7,.16*(r.heat-2)*(.7+.3*S(t*6)),rose)}
+ if(hall){put(-3.3,z-3.0,2.8,.8,warm);hallDoors.forEach(h=>put(h.x*3.9,z+h.z+.4,2.9,.72,warm))}
+ else for(const [s,e] of torchSpots[r.fault||'hunt'])put(s*4.5,z+e,3.9,(.92+.35*on)*flicker,[1,.66,.34]);
+ if(k===0)put(-4.3,z+1.6,2.9,.85,teal);
+ if(on>.05)put(0,z-3.5,3.5,1.0*on,teal);
+ if(k<3&&on>0)put(0,z-roomPitch,5.4,.55*on,warm);
+ if(k===3&&r.stage==='home')put(0,z-3.2,4.4,1.1,teal);
+ const lift=on*.13+(hall?.17:0)+(wild?.09:0);return [.40+lift,.44+lift,.60+lift*.7]
+}
+// Light falls on whatever comes next, so the eye goes there before the arrow does.
+function lightGoal(){
+ const r=call,at=(p,power=.95,hue='warm')=>({...vaultSpot(p,r.k),power,hue});if(!r||wild)return null;
+ if(r.stage==='done')return r.k<3?at({x:0,z:-3.9},.6,'teal'):null;if(r.stage==='home')return at({x:0,z:-3.6},.5,'teal');if(r.stage==='hunt')return r.open?at(boxAt,.9):null;
+ if(r.stage==='fix'){if(r.fault==='plug'&&!run.daily)return at(r.held===null?roomSpots.loose:roomSpots.post.plug);if(r.fault==='number')return at(r.held===null?{x:-3.25,z:-3.4}:roomSpots.comp);if(isPointer(r))return at(nameStand)}
+ return at(roomSpots.comp)
 }
 function lightAt(x,z,base){
  const out=[...base];for(const [X,Z,r,w,...hue] of lampsNow){const f=Math.max(0,1-Math.hypot(x-X,z-Z)/r)**2*w;for(let i=0;i<3;i++)out[i]+=hue[i]*f*.8}
  return out.map(v=>Math.min(1.25,v+.08))
 }
 function drawPlace(m,x,y,z,signal=0,portal=1){
+ y+=placeLift;
  gl.uniform3f(u('pieceAt'),x,y,z);gl.uniform3f(u('base'),x-cam.x,y,z-cam.z);gl.uniform1f(u('signalOn'),signal);gl.uniform1f(u('portalOn'),portal);
  gl.bindVertexArray(m.vao);gl.drawArrays(gl.TRIANGLES,0,m.count)
 }
-const wallDrop=[0,0,0,0];let placeBase=[1,1,1],indoorPaint=0;
+// A room is its built floor and arch plus its painted pieces, joined into one shape.
+const roomMesh=(key,theme,shell,pieces,name=key+theme+(theme==='plug'&&run?.daily?'D':''))=>placeMeshes.get(name)||placeMesh(name,joined(makeLand(shell(theme)),fromKit([...(key==='front-'?[['frontA'],['frontB',0,0,0,0,1]]:[]),...pieces[theme](!!run?.daily)],roomHue[theme])));
+const wallDrop=[0,0,0,0],backDrop=[0,0,0,0];let placeLift=0;
+// Only the room the player is in is on show. The next one stays behind rock until its gate opens, and the last one sinks away.
+const roomShown=(j,k)=>j===k||j===k+1&&(pow[k]>0||!!wild&&j<k)||j===k-1&&backDrop[j]<1,roomLift=(j,k)=>j<k?-5.4*backDrop[j]*backDrop[j]:0;
+let placeBase=[1,1,1],indoorPaint=0;
 function drawIndoors(){
+ kitReady();
  const vault=inVault(),a=team[0],since=Math.max(0,Math.min(.5,clock-indoorPaint));indoorPaint=clock;
  placeBase=placeLight();
  gl.uniform1i(u('interior'),1);gl.uniform3f(u('placeAmbient'),...placeBase);
@@ -276,25 +226,33 @@ function drawIndoors(){
   drawShopRoom();
  }else{
   const k=roomOf(a.z);
+  // Rock closes the place in. It hangs over the wall ahead until the gate opens.
+  if(!wild){const away=pow[k]>=1&&k<3?1:k<3?pow[k]*pow[k]:0;if(away<1)drawPlace(placeMesh('rimAhead',fromKit([['rimAhead']],roomHue[run.rooms[k].fault||'hunt'])),0,-5*away,roomZ(k))}
+  // The next room is put together early, so opening a gate never stutters.
+  if(k<3&&clock-(run.rooms[k].ready??=clock)>1.2&&!run.rooms[k].built&&kitBox?.head){run.rooms[k].built=true;const t=run.rooms[k+1].fault||'hunt';roomMesh('room-',t,roomShell,roomPieces);roomMesh('front-',t,roomFront,frontPieces)}
+  if(k>0){const up=still()?1:backDrop[k-1];if(up>0)drawPlace(placeMesh('south',fromKit([['south']])),0,-3*(1-up)-(wild?3*standDrop:0),roomZ(k))}
   for(let j=Math.max(0,k-1);j<=Math.min(3,k+1);j++){
+   if(j<k){const gone=a.z<roomZ(j)-roomPitch/2-.5?1:0;backDrop[j]=still()||conversationFocus?gone:backDrop[j]+Math.max(-since*3.4,Math.min(since*1.9,gone-backDrop[j]))}
+   if(!roomShown(j,k))continue;placeLift=roomLift(j,k);
    const r=run.rooms[j],theme=r.fault||'hunt',z=roomZ(j);
-   drawPlace(placeMesh('room-'+theme,roomShell(theme)),0,0,z,pow[j]);
+   if(!wild)drawPlace(placeMesh('rimSide',fromKit([['rimSide'],['rimSide',0,0,0,0,1]])),0,0,z);
+   drawPlace(roomMesh('room-',theme,roomShell,roomPieces),0,0,z,pow[j]);if(j===0)drawPlace(placeMesh('entry',joined(makeLand(entryFrame),fromKit([['south']]))),0,wild?-3*standDrop:0,z);
    if(j===k)standDrop=still()?wild?1:0:Math.max(0,Math.min(1,standDrop+(wild?1:-1)*since*2.2));
-   const sunk=j===k||wild?-1.75*standDrop*standDrop:0;if((theme==='number'||theme==='name')&&sunk>-1.7)drawPlace(placeMesh('stands-'+theme,roomStands(theme)),0,sunk,z,pow[j]);
+   const sunk=j===k||wild?-1.75*standDrop*standDrop:0;if(theme==='name'&&run.daily&&sunk>-1.7)drawPlace(placeMesh('stands-name',fromKit(roomSpots.stands.map(p=>['nameStone',p.x,0,p.z]),roomHue.name)),0,sunk,z,pow[j]);
    const past=a.z<z-roomPitch/2+.55?1:0;wallDrop[j]=still()||conversationFocus?past:wallDrop[j]+Math.max(-since*3.4,Math.min(since*3.4,past-wallDrop[j]));
-   if(wallDrop[j]<1)drawPlace(placeMesh('front-'+theme,roomFront(theme)),0,-3.9*wallDrop[j]*wallDrop[j],z,pow[j]);
-   {const low=j===k||wild?2.3*standDrop*standDrop:0;if(theme==='number'&&wallDrop[j]<1&&low<2.2)drawPlace(placeMesh('houseRow',houseRow),0,-3.9*wallDrop[j]*wallDrop[j]-low,z)}
-   if(theme==='plug'&&wallDrop[j]<1)drawPlace(placeMesh('coils',spareCoils()),0,-3.9*wallDrop[j]*wallDrop[j],z);
+   if(wallDrop[j]<1)drawPlace(roomMesh('front-',theme,roomFront,frontPieces),0,-3.9*wallDrop[j]*wallDrop[j],z,pow[j]);
+   if(theme==='number')drawHall(r,z,j===k||wild?2.7*standDrop*standDrop:0);
+   if(isPointer(r))drawNames(r,z,j===k||wild?2.7*standDrop*standDrop:0);
+   if(j<3&&wallDrop[j]<1&&gateFall(j)<3)drawPlace(placeMesh('fan',fromKit([['fan']])),0,-gateFall(j)-3.9*wallDrop[j]*wallDrop[j],z);
    if(theme==='name'&&wild&&wallDrop[j]<1)drawPlace(placeMesh('boardLines',boardLines),0,0,z);
-   if(j===0)drawPlace(placeMesh('backFrame',raw=>portalFrame(vaultParts(raw),-5.12,1.6,.92,1)),0,0,z);
    if(j===0)drawPlace(placeMesh('backGlass',portalGlass(-5.1,1.26,1.6,.9,1)),0,0,z);
    if(j===3){
     if(wallDrop[3]<1)drawPlace(placeMesh('exitGlass',portalGlass(0,1.46,-roomPitch/2+.54,1.09,0)),0,0,z,0,Math.max(.06,r.stage==='home'?Math.min(1,(clock-r.wonAt)/.8):.2));
-    roomSpots.crates.forEach((p,i)=>{const box=r.found&&i===r.box;if(!(box&&r.wild.state==='calm'))drawPlace(placeMesh('crate',q=>crate(q,0,0)),p.x+(box&&!wild&&!still()?.025*S(clock*31)*Math.max(0,S(clock*3)):0),(r.tried.includes(i)?-.12:0)+(wild&&p.x>-3&&p.x<1?-1.2*standDrop:0),z+p.z)});continue
+    roomSpots.crates.forEach((p,i)=>{const box=r.found&&i===r.box,s=crateSink(r);if(r.stage==='home'&&!r.open||s>=1.3||box&&r.open)return;drawPlace(placeMesh('crate'+i,fromKit([[crateKinds[i],0,0,0,crateTurn[i]]])),p.x+(box&&!wild&&!still()?.025*S(clock*31)*Math.max(0,S(clock*3)):0),(r.tried.includes(i)?-.12:0)-s+(wild&&p.x>-3&&p.x<1?-1.2*standDrop:0),z+p.z)});drawBoxFloor(r,z);continue
    }
    if(r.fault==='plug'){
     if(!run.daily){
-     {const tail=cableTail(r);drawPlace(placeMesh('storyShade',cableShade(storyCable)),0,0,z);drawPlace(liveMesh('tailShade',cableShade(tail)),0,0,z);drawPlace(placeMesh('storyCable',orangeCable(storyCable)),0,0,z);drawPlace(liveMesh('cableTail',null,orangeCable(tail)),0,0,z)}
+     {const rest=r.held!==null?'':r.stage+j,same=rest&&r.tailAt===rest&&placeMeshes.has('cableTail'),tail=same?null:cableTail(r);r.tailAt=rest;drawPlace(placeMesh('storyShade',cableShade(storyCable)),0,0,z);drawPlace(same?placeMeshes.get('tailShade'):liveMesh('tailShade',cableShade(tail)),0,0,z);drawPlace(placeMesh('storyCable',orangeCable(storyCable)),0,0,z);drawPlace(same?placeMeshes.get('cableTail'):liveMesh('cableTail',null,orangeCable(tail)),0,0,z)}
      const s=roomSpots.post.plug;drawPlace(placeMesh('socket',socketMesh,1.45),s.x,1.0,z+s.z+.3);if(r.held===null){const loose=r.stage==='go'||r.stage==='fix',q=roomSpots.loose;drawPlace(placeMesh('bigPlug',bigPlug),loose?q.x:s.x+.02,loose?.16:1.0,z+(loose?q.z:s.z+.5))}
     }else{
     if(!r.cable){r.cable='cable'+Math.random();placeMesh(r.cable,cableMesh(r.puzzle))}
@@ -303,17 +261,16 @@ function drawIndoors(){
     if(['test','done'].includes(r.stage))drawPlace(placeMesh('plug',plugMesh),roomSpots.post.plug.x+.02,.92,z+roomSpots.post.plug.z+.24)
     }
    }
-   if(r.fault==='number')r.puzzle.tags.forEach(([n],i)=>{if(i===r.held||i===r.puzzle.answer&&['test','done'].includes(r.stage))return;const p=roomSpots.stands[i],c=streetTint(n);drawPlace(placeMesh('tag'+c,streetTag(c)),p.x,sunk+1.2+(still()?0:.035*S(clock*2+i)),z+p.z)});
-   if(r.fault==='name')roomSpots.stands.forEach((p,i)=>{const pulled=i===r.puzzle.answer&&['test','done'].includes(r.stage)||r.bad?.i===i&&clock-r.bad.at<.7;drawPlace(placeMesh('lever'+pulled,leverMesh(pulled)),p.x+.5,sunk+.62,z+p.z+.04)})
+   if(r.fault==='name'&&run.daily)roomSpots.stands.forEach((p,i)=>{const pulled=i===r.puzzle.answer&&['test','done'].includes(r.stage)||r.bad?.i===i&&clock-r.bad.at<.7;drawPlace(placeMesh('lever'+pulled,leverMesh(pulled)),p.x+.5,sunk+.62,z+p.z+.04)})
   }
-  const r=call;
+  placeLift=0;drawFlames(k);const r=call;
   if(wild){
    drawPlace(placeMesh('roof-'+(r.fault||'hunt'),battleRoof(r.fault||'hunt')),0,0,roomZ(k));
-   const eye=cam.z+cam.dist*cam.up*cam.c-roomZ(k),door=r.fault||'hunt';if(eye<roomPitch/2-.55)drawPlace(placeMesh('door-'+door,battleDoorWall(door)),0,0,roomZ(k));
+   const eye=cam.z+cam.dist*cam.up*cam.c-roomZ(k),door=r.fault||'hunt';if(eye<roomPitch/2-.55)drawPlace(placeMeshes.get('door-'+door)||placeMesh('door-'+door,joined(makeLand(battleDoorWall(door)),fromKit([['frontA',0,0,0,Math.PI],['frontB',0,0,0,Math.PI,1]],roomHue[door]))),0,0,roomZ(k));
    fxReady();drawPuddles();battleBits();flushBits();drawStorm()
   }
   // What the player carries is held up high, so it is always in sight.
-  if(r.held!==null&&r.held!==undefined&&r.fault){if(r.fault==='plug'&&!run.daily)drawPlace(placeMesh('bigPlug',bigPlug),a.x-.25,a.y+.95,a.z+.12);else{const c=r.fault==='plug'?'':streetTint(r.puzzle.tags[r.held][0]);drawPlace(placeMesh(c?'tag'+c:'plug',c?streetTag(c):plugMesh),a.x,a.y+2.42+(still()?0:.03*S(clock*4)),a.z)}}
+  if(r.held!==null&&r.held!==undefined&&r.fault){if(r.fault==='plug'&&!run.daily)drawPlace(placeMesh('bigPlug',bigPlug),a.x-.25,a.y+.95,a.z+.12);else{drawPlace(r.fault==='plug'?placeMesh('plug',plugMesh):boardMesh(r.puzzle.tags[r.held][0]),a.x,a.y+2.42+(still()?0:.03*S(clock*4)),a.z)}}
  }
  gl.uniform1i(u('land'),0);gl.uniform1i(u('interior'),0);gl.uniform1i(u('placeLamps'),0);
  for(const [m,x,y,z,h,yaw] of indoorModels()){
@@ -321,8 +278,25 @@ function drawIndoors(){
  }
  const l=lightAt(a.x,a.z,placeBase);gl.uniform3f(u('illumination'),...l);gl.uniform1f(u('haze'),0);gl.uniform1f(u('night'),0);gl.uniform3f(u('hazeColor'),.12,.14,.22)
 }
+// How far a gate has gone into the floor. The panel that fills its arch goes with it.
+function gateFall(j){const lift=Math.min(1,Math.max(0,(clock-run.rooms[j].wonAt-1.3)/.8));return pow[j]<1?0:still()?3:3*lift*lift*(3-2*lift)}
+// ---- Fire. Each flame is a loop of sixteen shapes, made once and used at every torch. Gate fires wake up when the signal gets through.
+const fireLoop=1.1,fireFrames=16;
+function flameShape(tall,wide,cols,frame){return raw=>{
+ raw.material(15);const g=frame/fireFrames*tau,n=7,rows=[0,.16,.38,.64,.86,1],fat=[.55,1,.86,.52,.22,0];
+ cols.forEach((col,l)=>{const k=1-.27*l,at=(j,i)=>{const v=rows[j],a=i*tau/n+l,sway=wide*v*v*(.9*S(g+l*1.7-v*3.1)+.5*S(g*2+l)),r=wide*k*fat[j]*(1+.13*S(g*2+a*2+v*6));return [sway*k+r*C(a),tall*v*(k*(1-.10*l)+.07*S(g*2+l*2))+.012*l,.4*sway+.55*r*S(a)+l*wide*.42]};for(let j=0;j+1<rows.length;j++)for(let i=0;i<n;i++){const c=hexOf(...rgbOf(col[0]).map((q,m)=>q+(rgbOf(col[1])[m]-q)*rows[j]));raw.quad(at(j,i),at(j,i+1),at(j+1,i+1),at(j+1,i),c)}});raw.material(0)
+}}
+const fireInk={warm:[['#ff7a1e','#e8451a'],['#ffb22e','#ff8a24'],['#fff0a8','#ffd04a']],teal:[['#1fb8b4','#168c9e'],['#5ff0da','#2fcfc4'],['#eafff8','#a8ffee']]};
+const fireSpots=(k,theme)=>theme==='hunt'?[-2.25,2.25].map(x=>[x,.98,-3.65]):[-1.42,1.42].map(x=>[x,1.64,-3.78]);
+function drawFlames(k){
+ const at=n=>still()?0:Math.floor((clock/fireLoop+n*.37)%1*fireFrames),fire=(kind,tall,wide,ink,n)=>{const f=at(n);return placeMesh('fire'+kind+f,flameShape(tall,wide,fireInk[ink],f))};
+ for(const j of [k-1,k,k+1]){if(j<0||j>3||!roomShown(j,k))continue;const theme=run.rooms[j].fault||'hunt',z=roomZ(j);placeLift=roomLift(j,k);
+  for(const [s,e] of torchSpots[theme])drawPlace(fire('S',.56,.150,'warm',s+e),s*4.88,1.64,z+e);
+  if(pow[j]>.55&&wallDrop[j]<.2)for(const p of fireSpots(j,theme))drawPlace(theme==='hunt'?fire('L',.80,.24,'teal',p[0]):fire('B',.56,.155,'teal',p[0]),p[0],p[1]-3.9*wallDrop[j]**2,z+p[2])}
+ placeLift=0
+}
 function indoorModels(){
- const list=[],A=studioAssets,put=(k,x,z,yaw=0,size=1,y=.02)=>{const m=A[k];if(!m)return;const a=size*(m.lo[0]+m.hi[0])/2,b=size*(m.lo[2]+m.hi[2])/2;list.push([m,x+a*C(yaw)+b*S(yaw),y+size*m.lo[1],z-a*S(yaw)+b*C(yaw),size*(m.hi[1]-m.lo[1]),yaw])};
+ let lift=0;const list=[],A=studioAssets,put=(k,x,z,yaw=0,size=1,y=.02)=>{const m=A[k];if(!m)return;const a=size*(m.lo[0]+m.hi[0])/2,b=size*(m.lo[2]+m.hi[2])/2;list.push([m,x+a*C(yaw)+b*S(yaw),y+lift+size*m.lo[1],z-a*S(yaw)+b*C(yaw),size*(m.hi[1]-m.lo[1]),yaw])};
  if(!inVault()){
   const h=shopSpot(shopSpots.hatch),d=shopSpot(shopSpots.desk),m=A.VaultHatch;list.push([m,h.x,.056,h.z,m.thickness*shopSize,0]);
   put('CallDesk',d.x+.55,d.z,-.15,.5,.9);put('CallScreenGood',d.x+.55,d.z,-.15,.5,.9);
@@ -331,11 +305,13 @@ function indoorModels(){
  const k=roomOf(team[0].z);
  if(wild&&cam.z+cam.dist*cam.up*cam.c-roomZ(k)<roomPitch/2-.55)list.push([A.VaultGate,0,0,roomZ(k)+roomPitch/2-.02,2.62,Math.PI]);
  for(let j=Math.max(0,k-1);j<=Math.min(3,k+1);j++){
-  const r=run.rooms[j];
-  if(j<3&&wallDrop[j]<1&&pow[j]<1.001){const lift=Math.min(1,Math.max(0,(clock-r.wonAt-1.3)/.8)),open=still()&&pow[j]>=1?1:pow[j]>=1?lift*lift*(3-2*lift):0;if(open<1)list.push([A.VaultGate,0,-2.7*open-3.9*wallDrop[j]**2,roomZ(j)-roomPitch/2,2.62,0])}
-  if(j===3){if(r.found&&r.wild.state==='calm'&&!wild){const p=vaultSpot(roomSpots.crates[r.box],3);put('CallBox',p.x,p.z,.3)}continue}
+  if(!roomShown(j,k))continue;lift=roomLift(j,k);const r=run.rooms[j];
+  if(j<3&&wallDrop[j]<1&&pow[j]<1.001){if(gateFall(j)<3)list.push([A.VaultGate,0,-gateFall(j)-3.9*wallDrop[j]**2,roomZ(j)-roomPitch/2,2.62,0])}
+  if(j===3){if((r.open||r.stage==='home')&&!wild){const p=vaultSpot(boxAt,3);put('CallBox',p.x,p.z,.3)}continue}
   const c=vaultSpot(roomSpots.comp,j),p=vaultSpot(roomSpots.post[r.fault],j),fixed=r.stage==='test'||r.stage==='done',dark=r.fault==='plug'&&!fixed;
-  put('CallDesk',c.x,c.z,-.12);put('CallScreen'+(r.stage==='done'?'Good':dark?'Off':'Bad'),c.x,c.z,-.12);put('CallPost',p.x,p.z);put('CallLamp'+(dark?'Off':'On'),p.x,p.z)
+  if(isPointer(r))for(const s of nameSites){const p=vaultSpot(s,j);put('CallDesk',p.x,p.z);put('CallScreenGood',p.x,p.z)}
+  if(r.fault==='number')for(const i of hallOthers){const p=vaultSpot(deskAt(i),j);put('CallDesk',p.x,p.z);put('CallScreenGood',p.x,p.z)}
+  const turn=r.fault==='number'||isPointer(r)?0:-.12;put('CallDesk',c.x,c.z,turn);const lit=r.stage==='done'||r.auto&&clock-r.fixedAt>1.25;put('CallScreen'+(lit?'Good':dark||r.fault==='plug'&&r.auto?'Off':'Bad'),c.x,c.z,turn);put('CallPost',p.x,p.z);put('CallLamp'+(dark?'Off':'On'),p.x,p.z)
  }
  return list
 }
@@ -363,8 +339,13 @@ function glowAt(x,z,y,r,rgb,power){
 function wildPals(){
  if(!inVault()||!run)return [];
  if(wild)return wildActors();
- return run.rooms.filter(r=>r.wild&&Math.abs(r.k-call.k)<2&&(wildHere(r)||r.wild.state==='calm')).map(r=>{
+ return run.rooms.filter(r=>r.wild&&roomShown(r.k,call.k)&&(wildHere(r)||r.wild.state==='calm')).map(r=>{
   const w=r.wild,p=vaultSpot(w,r.k),a=team[0],calm=w.state==='calm',t=still()?0:clock+r.k,big=w.when==='guard',near=distance(p,a)<3;
+  if(w.leap&&r===call){
+   // Out of hiding: a high jump that lands in front of the player.
+   const u=Math.min(1,(clock-w.leap.at)/ambushTime()),A=vaultSpot(w.leap.from,r.k),B=vaultSpot(w.leap.to,r.k),f=smooth(u,0,1),X=A.x+(B.x-A.x)*f,Z=A.z+(B.z-A.z)*f;
+   return {...fighter(w.id,0),x:X,z:Z,y:still()?0:(big?.7:1.25)*S(Math.PI*u),yaw:Math.atan2(a.x-X,a.z-Z),phase:clock*14,motion:1,guest:true,tall:adventurePalHeight*(big?1.75:1.12+.25*S(Math.PI*u))}
+  }
   const x=p.x+(calm?0:.16*S(t*2.3)),jit=calm?0:.03*S(t*37);
   return {...fighter(w.id,0),x:x+jit,z:p.z,y:calm?.09*Math.max(0,S(t*3)):.05*Math.abs(S(t*4.6)),yaw:near||calm?Math.atan2(a.x-x,a.z-p.z):.7*S(t*1.1),phase:t*6,motion:calm?0:.5,guest:true,tall:adventurePalHeight*(big&&!calm?1.75:1.12)}
  })
@@ -382,10 +363,22 @@ function cableLight(r,z){
   else glowAt(s.x,z+s.z+.3,.92,1.5,'255,190,90',.75+.25*S(clock*6));return}
  const t=still()?1:(clock-r.fixedAt)/1.35;if(t<1)for(let i=0;i<9;i++){const u=1-t+i*.018;if(u<=1){const q=at(Math.max(0,u));glowAt(q[0],z+q[2],q[1]+.05,1.15-.09*i,'255,244,190',1-i*.1)}}
 }
+// Air: a shaft of light on what comes next, slow dust, a low mist along the walls, and dark corners.
+function roomAir(r,k,z){
+ const goal=lightGoal(),t=still()?0:clock;ctx.save();
+ const v=ctx.createRadialGradient?.(width/2,height*.54,Math.min(width,height)*.42,width/2,height*.54,Math.hypot(width,height)*.60);if(v){v.addColorStop(0,'rgba(7,10,24,0)');v.addColorStop(1,'rgba(7,10,24,.62)');ctx.fillStyle=v;ctx.fillRect(0,0,width,height)}
+ ctx.globalCompositeOperation='lighter';
+ if(goal&&!pan){const [x,y,s]=project(goal.x,goal.z,0),[X,Y,q]=project(goal.x+.9,goal.z-.6,4.4);if(s>0&&q>0){const g=ctx.createLinearGradient?.(X,Y,x,y),c=goal.hue==='teal'?'130,255,232':'255,222,150';if(g){g.addColorStop(0,'rgba('+c+',0)');g.addColorStop(.35,'rgba('+c+',.13)');g.addColorStop(1,'rgba('+c+',.03)');ctx.fillStyle=g;for(const w of [1,.62]){ctx.beginPath();ctx.moveTo(X-.34*q*w,Y);ctx.lineTo(X+.34*q*w,Y);ctx.lineTo(x+.92*s*w,y);ctx.quadraticCurveTo(x,y+.46*s*w,x-.92*s*w,y);ctx.closePath();ctx.fill()}}
+  ctx.fillStyle='rgba(255,240,200,.75)';for(let i=0;i<9;i++){const u=(t*.05+i*.111)%1,f=S(u*Math.PI),[a,b,m]=project(goal.x+.9*(1-u)*.8+.42*S(i*2.4+t*.4),goal.z+.35*C(i*1.9+t*.3),3.4*(1-u)+.15);if(m>0){ctx.globalAlpha=.6*f;ctx.beginPath();ctx.arc(a,b,Math.max(1,.016*m),0,tau);ctx.fill()}}ctx.globalAlpha=1}}
+ for(let i=0;i<(env.low?3:6);i++){const s=i%2?1:-1,[x,y,p]=project(s*(4.0+.4*S(t*.16+i)),z-3.4+i*1.35+.5*S(t*.11+i*2),.12);if(!(p>0))continue;const R=1.7*p,g=ctx.createRadialGradient?.(0,0,0,0,0,R);if(!g)continue;const c=r.fault?'120,150,215':'190,120,225';g.addColorStop(0,'rgba('+c+',.15)');g.addColorStop(1,'rgba('+c+',0)');ctx.save();ctx.translate(x,y);ctx.scale(1,.34);ctx.fillStyle=g;ctx.fillRect(-R,-R,2*R,2*R);ctx.restore()}
+ ctx.restore();
+ if(pow[k]>.55&&wallDrop[k]<.2&&!pan)for(const p of fireSpots(k,r.fault||'hunt'))glowAt(p[0],z+p[2],p[1]+.2,1.15,'110,255,232',.75)
+}
 function drawCalls(){
+ drawClues();
  if(!indoors()||ending)return;
  if(conversationFocus)return;
- if(wild){flushFx();for(const s of [-1,1])for(const e of [-2.35,2.35])glowAt(s*5.08,roomZ(wild.r.k)+e,1.86,.75,'255,196,110',.45);return drawWild()}
+ if(wild){flushFx();for(const [s,e] of torchSpots[wild.r.fault||'hunt'])glowAt(s*4.88,roomZ(wild.r.k)+e,1.84,1.0,'255,170,80',.5);return drawWild()}
  if(!deskSave().sparks.includes(roomKey()))drawSpark(placeAt(placeSparks[roomKey()]));
  const a=team[0],t=still()?0:clock;
  if(!inVault()){
@@ -394,28 +387,31 @@ function drawCalls(){
  }
  const r=call,k=r.k,at=p=>vaultSpot(p,k),z=roomZ(k);
  if(r.stage==='hunt'&&!r.found)haze(1-.16*(r.heat||0));
- if(wildHere(r)){const w=at(r.wild),big=r.wild.when==='guard';staticAt(w,big?.9:.55,big?1.1:.7,big);vaultSign([wildTitle(r.wild).replace('wild','Wild')],w.x,w.z,big?1.95:1.3,{size:14,tint:'#ffc0f6'})}
- for(const s of [-1,1])for(const e of [-2.35,2.35])glowAt(s*5.08,z+e,1.86,.75,'255,196,110',.45+.35*pow[k]);
+ if(r.wild?.leap){const [x,y,s]=project(a.x,a.z,2.15);if(s>0){const p=still()?1:1+.5*Math.max(0,1-(clock-r.wild.leap.at)/.16);ctx.save();ctx.font='900 '+Math.round(Math.max(34,.62*s)*p)+'px Kanit,system-ui';ctx.textAlign='center';ctx.lineJoin='round';ctx.lineWidth=8;ctx.strokeStyle='#4a1030';ctx.fillStyle='#ffd12b';ctx.strokeText('!',x,y);ctx.fillText('!',x,y);ctx.restore()}}
+ else if(wildHere(r)){const w=at(r.wild),big=r.wild.when==='guard';staticAt(w,big?.9:.55,big?1.1:.7,big);vaultSign([wildTitle(r.wild).replace('wild','Wild')],w.x,w.z,big?1.95:1.3,{size:14,tint:'#ffc0f6'})}
+ for(const [s,e] of torchSpots[r.fault||'hunt'])glowAt(s*4.88,z+e,1.84,1.15,'255,170,80',.62+(still()?0:.10*S(clock*9+e+s)));
+ roomAir(r,k,z);
  if(k===0)glowAt(-5.05,z+1.6,1.26,1.7,'120,255,235',.45);
  if(r.stage==='home')glowAt(0,z-4.3,1.46,2.2,'120,255,235',.6);
- if(r.stage==='hunt'){roomSpots.crates.forEach((p,i)=>{if(r.tried.includes(i))vaultSign(['Checked'],p.x,z+p.z,.62,{size:12,tint:'#a9bccb'})});return}
+ drawTool();drawBoxMarks(r,z);
+ if(r.stage==='hunt'){if(!r.open)roomSpots.crates.forEach((p,i)=>{if(r.tried.includes(i))vaultSign(['Checked'],p.x,z+p.z,.62,{size:12,tint:'#a9bccb'})});return}
  if(!r.fault)return;
  const live=r.stage==='fix'||r.stage==='test'||r.stage==='done',solved=r.stage==='test'||r.stage==='done',near=callSpots(a)[0];
  if(solved||r.fault!=='plug')glowAt(at(roomSpots.post[r.fault]).x,at(roomSpots.post[r.fault]).z,1.46,.8,'120,255,225',.7);
  if(r.fault==='number'){
-  vaultSign(run.daily?['Number Street · 10.0.2']:['Blue Street'],-3.37,z-4.4,2.45,{size:17,back:'#2f7fe0',tint:'#ffffff'});
-  r.puzzle.used.forEach((n,i)=>vaultSign([String(n)],-4.78+i*.94,z-4.1,1.64,{size:21,back:'#2f7fe0',tint:'#ffffff'}));
-  if(!solved)r.puzzle.tags.forEach(([n],i)=>{if(i!==r.held){const p=at(roomSpots.stands[i]);if(near?.n!==i)vaultSign(run.daily?[n]:[n.split('.')[3]],p.x,p.z,1.2,{size:run.daily?13:22,back:run.daily?streetTint(n):'',tint:'#ffffff'})}});
+  if(run.daily&&!solved&&distance(a,at({x:-3.25,z:-3.6}))>1.2)vaultSign(['Number Hall · 10.0.2'],-3.25,z-3.7,2.45,{size:14,back:'#2f7fe0',tint:'#ffffff'});
+  drawHallMarks(r,z);
  }
  if(r.fault==='name'){
-  const b=at(roomSpots.board);vaultSign([run.daily?'Island directory':'The True List',...r.puzzle.rows.map(q=>q[0]+'   '+(run.daily?q[1]:'→ '+q[1].split('.')[3]))],b.x,b.z,run.daily?1.66:1.7,{fit:1.30,back:''});
-  r.puzzle.rows.forEach((q,i)=>{const p=at(roomSpots.stands[i]),ok=solved&&i===r.puzzle.answer;if(near?.n===i||Math.abs(a.x-p.x)<.8&&a.z>p.z&&a.z<p.z+1.5)return;vaultSign([q[0],run.daily?ok?q[1]:q[2]:'→ '+(ok?q[1]:q[2]).split('.')[ok||q[1]===q[2]?3:2]],p.x,p.z+.15,.72,{size:run.daily?13:17,edge:ok?'#7fe7cf':''})})
+  const b=at(roomSpots.board);if(isPointer(r)){vaultSign(['DNS','A name points','to an IP address'],b.x,b.z,1.70,{fit:.98,back:''});drawNameMarks(r,z)}
+  else{vaultSign(['Island directory',...r.puzzle.rows.map(q=>q[0]+'   '+q[1])],b.x,b.z,1.66,{fit:1.30,back:''});
+  r.puzzle.rows.forEach((q,i)=>{const p=at(roomSpots.stands[i]),ok=solved&&i===r.puzzle.answer;if(near?.n===i||Math.abs(a.x-p.x)<.8&&a.z>p.z&&a.z<p.z+1.5)return;vaultSign([q[0],ok?q[1]:q[2]],p.x,p.z+.15,.72,{size:13,edge:ok?'#7fe7cf':''})})}
  }
- if(r.held!==null&&live){if(r.fault!=='plug'){const n=r.puzzle.tags[r.held][0];vaultSign([run.daily?n:n.split('.')[3]],a.x,a.z,a.y+2.42,{size:run.daily?13:22,back:run.daily?streetTint(n):'',tint:'#ffffff'})}}
- if(r.fault==='plug'&&!run.daily)cableLight(r,z);
+ if(r.fault==='plug'&&!run.daily){cableLight(r,z);
+  if(!wildHere(r)&&!pan&&r.stage!=='done'){const c=at(roomSpots.comp),ok=r.stage==='test';if(ok||distance(a,c)>1.7)vaultSign([ok?'Connected!':'No connection'],c.x,c.z,r.stage==='fix'?1.98:2.62,{size:14,back:ok?'#17807a':'#b2342b',tint:'#ffffff'})}}
  // Small marks over things worth a look.
  const mark=(p,h)=>{if(distance(a,p)<1.5)return;const [X,Y,s]=project(p.x,p.z,h+(still()?0:.07*S(clock*3.2)));if(!(s>0))return;ctx.save();ctx.fillStyle='#ffd12b';ctx.strokeStyle='#14304d';ctx.lineWidth=3;ctx.beginPath();ctx.arc(X,Y,13,0,tau);ctx.fill();ctx.stroke();ctx.fillStyle='#14304d';ctx.font='900 18px Kanit,system-ui';ctx.textAlign='center';ctx.fillText('?',X,Y+6);ctx.restore()};
- if(r.stage==='go'&&!wildHere(r))mark(at(roomSpots.comp),2);if(run.daily&&(r.stage==='go'||r.stage==='look')&&!r.clues.lamp)mark(at(roomSpots.post[r.fault]),2.05);
+ if(run.daily&&r.stage==='go'&&!wildHere(r))mark(at(roomSpots.comp),2);if(run.daily&&(r.stage==='go'||r.stage==='look')&&!r.clues.lamp)mark(at(roomSpots.post[r.fault]),2.05);
  // A wrong plug wakes up whatever it belongs to.
  if(r.bad&&r.fault==='plug'&&clock-r.bad.at<2.2){const i=r.puzzle.order.indexOf(r.bad.i);glowAt(4.55,z+roomSpots.cables[i],1,1.1,'255,220,120',1.2*(1-(clock-r.bad.at)/2.2))}
  const w=clock-r.wonAt;if(w<1.6&&!still()){const c=at(roomSpots.comp);ctx.save();for(let j=0;j<18;j++){const g=j*2.4,q=.25+w*(.5+.05*(j%5)),[x,y,s]=project(c.x+q*C(g),c.z+.2,1.35+q*S(g)*.8+.5*w-.5*w*w);if(s>0){ctx.globalAlpha=1-w/1.6;ellipse(x,y,4,4,['#ffd12b','#7fe7cf','#fff6df'][j%3])}}ctx.restore()}

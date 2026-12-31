@@ -666,6 +666,31 @@ body.wildBattle :is(#guide,#coins,#quests,#waypoint,#quest,#hints,#msg,#interact
 body.indoors :is(#hints,#quest,#goalCount,#goalMeter,#region){display:none!important}
 #casebook .faces{display:flex;gap:10px;justify-content:space-between}#casebook figure{margin:0;text-align:center;font:600 13px/1.2 Kanit,system-ui;color:#ffb3a3}#casebook .faces .face{display:block;width:62px;height:62px;border-radius:50%;background-size:cover;border:4px solid #e2574a;box-sizing:border-box;margin:0 auto 4px;filter:saturate(.45) brightness(.8)}#casebook .faces .on{color:#8ef0c8}#casebook .faces .on .face{border-color:#5fd9a5;filter:none}
 #casebook .lights{display:flex;gap:9px;justify-content:space-between}#casebook .lights i{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:#1f3a58;color:#58789a;border:3px solid #35597c;box-sizing:border-box}#casebook .lights svg{width:28px;height:28px;fill:currentColor}#casebook .lights .hole{fill:#1f3a58}#casebook .lights .next{border-color:#ffd12b;border-style:dashed;color:#a9bccb;animation:nextLight 1.4s ease-in-out infinite}@keyframes nextLight{50%{box-shadow:0 0 0 5px #ffd12b55}}@media(prefers-reduced-motion:reduce){#casebook .lights .next{animation:none}}#casebook .lights .on{background:var(--c);border-color:#fff1cf;color:#fff}#casebook .lights .on .hole{fill:var(--c)}
-body.indoors #placeRibbon{top:92px}
-@media(max-width:760px) and (min-height:481px){body.indoors #casebook{top:138px;bottom:auto;right:10px}body.indoors #placeRibbon{top:300px}#casebook .faces .face{width:50px;height:50px}#casebook .faces{gap:6px}#casebook figure{font-size:12px}#casebook .lights i{width:40px;height:40px}}
-@media(max-height:480px){body.indoors #casebook{top:58px;padding:7px 10px;width:210px}#casebook .faces .face{width:46px;height:46px;border-width:3px}#casebook .lights i{width:38px;height:38px}body.indoors #placeRibbon{top:74px}}
+body.indoors #placeRibbon{left:50%;top:11%;transform:translateX(-50%);text-align:center;border:0;padding:14px 90px 16px;background:linear-gradient(90deg,#0b182c00,#0b182ce0 24%,#0b182ce0 76%,#0b182c00);white-space:nowrap}body.indoors #placeRibbon strong{font-size:40px}
+@media(max-width:760px) and (min-height:481px){body.indoors #casebook{top:138px;bottom:auto;right:10px}body.indoors #placeRibbon{top:300px;padding:10px 44px}body.indoors #placeRibbon strong{font-size:27px}#casebook .faces .face{width:50px;height:50px}#casebook .faces{gap:6px}#casebook figure{font-size:12px}#casebook .lights i{width:40px;height:40px}}
+@media(max-height:480px){body.indoors #casebook{top:58px;padding:7px 10px;width:210px}#casebook .faces .face{width:46px;height:46px;border-width:3px}#casebook .lights i{width:38px;height:38px}body.indoors #placeRibbon{top:74px;padding:8px 60px}body.indoors #placeRibbon strong{font-size:26px}}
+/* Tools float over the player, clues over the computer. Neither covers the room. */
+#ring,#clues{position:absolute;left:0;top:0;z-index:7;display:flex;align-items:flex-start;font-family:Kanit,system-ui}
+#ring[hidden],#clues[hidden],#proud[hidden],body:has(:is(#talk,#desk,#journal,#tools):not([hidden])) :is(#ring,#clues,#proud){display:none}
+#ring{gap:12px}#ring button{all:unset;cursor:pointer;display:grid;justify-items:center;gap:4px;position:relative;width:78px;text-align:center;animation:toolUp .26s cubic-bezier(.2,1.5,.4,1) backwards;animation-delay:calc(var(--i)*45ms)}
+#ring b{width:60px;height:60px;border-radius:50%;display:grid;place-items:center;color:#fff;background:var(--ink);border:3px solid #fff3cf;box-shadow:0 5px 0 #0a1830aa;transition:transform .12s}
+#ring .on b{transform:translateY(-7px) scale(1.14);border-color:#ffdb4d;box-shadow:0 0 0 4px #ffdb4d66,0 9px 0 #0a1830aa}#ring .tried b{filter:saturate(.25) brightness(.72)}
+#ring span{font-weight:600;font-size:15px;line-height:1.1;color:#fff;background:#0f2239e6;border-radius:9px;padding:3px 8px;margin-top:3px}#ring .on span{background:#ffdb4d;color:#14223a}
+#ring kbd{position:absolute;right:4px;top:-4px;min-width:20px;height:20px;border-radius:7px;background:#ffdb4d;color:#14223a;font:700 13px/20px Kanit,system-ui;text-align:center;border:0;padding:0}
+@keyframes toolUp{from{opacity:0;transform:translateY(26px) scale(.4)}}
+#clues{gap:8px;pointer-events:none;color:#9db4c6}#clues i{height:auto;width:auto;margin:0;font-style:normal;display:grid;justify-items:center;gap:2px;min-width:52px;padding:6px 8px 5px;border-radius:13px;background:#0f2239e6;border:2px solid #35506b}
+#clues em{font:600 13px/1.1 Kanit,system-ui;max-width:98px;text-align:center}#clues .on{color:#ffe27a;border-color:#ffe27a;animation:clueIn .3s cubic-bezier(.2,1.6,.4,1)}#clues .on.good{color:#7ff0cf;border-color:#4fd6b0}#clues .on em{color:#fff}
+#clues .no{color:#ff9d8c;border-color:#a8493c}#clues .no svg{opacity:.75}@keyframes clueIn{from{transform:scale(.5)}}
+#proud{position:absolute;inset:0;z-index:8;pointer-events:auto;font-family:Kanit,system-ui;color:#fff;text-align:center}
+#proud .won{position:absolute;left:0;right:0;top:9%;display:grid;justify-items:center;animation:medalIn .5s cubic-bezier(.3,1.5,.5,1)}#proud .won svg{filter:drop-shadow(0 6px 0 #0a183099)}
+#proud strong{font:italic 800 clamp(26px,4vw,42px)/1 Kanit,system-ui;text-shadow:0 3px 0 #0a1830,0 0 14px #0a1830}#proud em{font:700 20px/1.3 Kanit,system-ui;color:#ffe27a;text-shadow:0 2px 0 #0a1830,0 0 9px #0a1830}
+#proud .did{position:absolute;left:0;right:0;bottom:7%;display:flex;justify-content:center;gap:clamp(8px,2vw,22px);padding:0 10px}
+#proud .did i{height:auto;margin:0;font-style:normal;display:grid;justify-items:center;gap:4px;width:min(150px,29vw);padding:10px 6px;border-radius:16px;background:#0f2239e6;border:3px dashed #5b7690;color:#9db4c6;animation:stampIn .34s cubic-bezier(.2,1.5,.4,1) backwards;animation-delay:calc(.45s + var(--i)*.38s)}
+#proud .did .on{border:3px solid #4fd6b0;color:#7ff0cf}#proud .did span{font-weight:600;font-size:16px;line-height:1.15;color:#fff}
+@keyframes medalIn{from{opacity:0;transform:translateY(-70px) scale(1.7)}}@keyframes stampIn{from{opacity:0;transform:scale(1.8) rotate(-7deg)}}
+@media(max-width:560px){#ring{gap:5px}#ring button{width:68px}#ring b{width:52px;height:52px}#ring span{font-size:13px;padding:3px 5px}#clues em{font-size:12px}}
+@media(max-height:480px){#proud .won{top:2%}#proud .won svg{width:64px;height:64px}#proud .did{bottom:3%}#proud .did i{padding:5px}}
+@media(prefers-reduced-motion:reduce){#ring button,#clues .on,#proud .won,#proud .did i{animation:none}#ring b{transition:none}}
+body:has(#proud:not([hidden])) :is(#casebook,#interactPrompt,#placeRibbon,#guide,#waypoint,#hints,#msg,#coins,#quests),body:has(#ring:not([hidden])) :is(#interactPrompt,#waypoint){display:none!important}
+@media(max-width:480px){#endingCard footer div{flex-wrap:wrap;gap:6px}#endingCard footer div>*{font-size:12px}}
+@media(pointer:coarse) and (hover:none){#home .playerRow{bottom:calc(24*var(--u) + 30px)}}

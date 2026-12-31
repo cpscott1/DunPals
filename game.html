@@ -367,7 +367,12 @@ vec3 indoorLight(vec3 c){
   float beat=pow(.5+.5*sin(tint.x*34.-placeTime*5.),6.);
   return mix(vec3(.10,.15,.23),vec3(.30,.93,.84)+vec3(.45,.30,.30)*beat,here)+vec3(1.)*head;
  }
- if(materialId>31.5&&materialId<32.5)c*=slabs(pos.xz,vec2(1.18,.96),.5)*vec3(1.05);
+ if(materialId>31.5&&materialId<32.5){
+  c*=slabs(pos.xz,vec2(1.18,.96),.5)*vec3(1.05);
+  // Damp and moss gather along the walls. The middle is worn smooth and paler where people walk.
+  float worn=waterNoise(pos.xz*.62+wp.z*.01+3.),wall=smoothstep(3.2,5.3,max(abs(pos.x),abs(pos.z)*1.10));
+  c*=.80+.34*worn;c=mix(c,c*vec3(.50,.66,.50),wall*smoothstep(.30,.75,waterNoise(pos.xz*1.7)+.25*wall)*.85);c*=1.+.10*(1.-smoothstep(.5,2.1,abs(pos.x)));
+ }
  else if(materialId>32.5&&materialId<33.5){vec2 q=abs(n.y)>.6?pos.xz:abs(n.x)>abs(n.z)?pos.zy:pos.xy;c*=slabs(q,vec2(.92,.44),.5)*1.02;}
  else if(materialId>33.5&&materialId<34.5)c=boards(pos.xz);
  if(materialId>14.5&&materialId<15.5)return c*(1.02+.10*sin(placeTime*2.+wp.x*3.+wp.z*2.));
@@ -377,9 +382,11 @@ vec3 indoorLight(vec3 c){
   L+=lampHue[k]*lampSpot[k].w*f*f*(.42+.58*max(0.,dot(n,normalize(d))));
  }
  if(wp.y<.09){float s=max(1.-smoothstep(.05,.62,length((wp.xz-feet.xy)*vec2(1.,1.18))),1.-smoothstep(.05,.62,length((wp.xz-feet.zw)*vec2(1.,1.18))));for(int k=0;k<crowdCount;k++)s=max(s,max(1.-smoothstep(.05,.62,length((wp.xz-crowd[k].xy)*vec2(1.,1.18))),1.-smoothstep(.05,.62,length((wp.xz-crowd[k].zw)*vec2(1.,1.18)))));L*=1.-.5*s;}
- if(shock.w>0.){float d=length(wp.xz-shock.xy)-shock.z;L+=shockHue*shock.w*(1.7*exp(-d*d*42.)+.55*exp(-max(0.,-d)*2.2)*step(d,0.))*(1.-smoothstep(.25,1.2,wp.y));}
+ if(shock.w>0.){float d=length(wp.xz-shock.xy)-shock.z;L+=shockHue*shock.w*(1.7*exp(-d*d*42.)+.55*exp(-max(0.,-d)*2.2)*step(d,0.))*(1.-smoothstep(.25,1.2,wp.y))*step(-.05,wp.y);}
  vec3 mark=vec3(0.);if(aim.w>0.&&wp.y<.12){vec2 q=wp.xz-aim.xy;float d=length(q),a=atan(q.y,q.x)+placeTime*1.3,arc=smoothstep(-.15,.15,sin(a*4.));mark=aimHue*(exp(-pow((d-aim.z)*19.,2.))*(.25+.75*arc)+.30*exp(-pow((d-aim.z)*5.,2.)))*.95;}
  vec3 wet=vec3(0.);if(storm>0.&&wp.y<.1){float s=waterNoise(wp.xz*vec2(1.3,.8)+2.),k=waterNoise(wp.xz*5.+placeTime*.6);wet=vec3(.30,.42,.62)*storm*smoothstep(.45,.95,s)*(.35+.65*k)*.55;c*=1.-.16*storm;}
+ // Walls fall into shadow toward the top, and the rock outside melts into the dark.
+ if(pieceAt.z>135.||wp.z>135.){L*=1.-.34*smoothstep(1.7,3.5,wp.y);c*=L;c=c/(1.+.16*dot(c,vec3(.33)));return mix(c,vec3(.043,.067,.125),smoothstep(5.8,9.6,abs(wp.x)))+mark+wet;}
  c*=L;c=c/(1.+.16*dot(c,vec3(.33)));return c+mark+wet;
 }
 // Staggered oak boards with bevels, grain, and localized contact shadows.
@@ -1294,6 +1301,7 @@ function centerView(){
 function view(dt){
  if(ending)return endingView();
  if(wild&&wildView(dt))return;
+ if(proud)return proudView();
  if(pan&&!wild&&!conversationFocus)return panView();
  if(chestShowing()&&!conversationFocus)return chestView();
  if(conversationFocus&&exploring){
@@ -1752,7 +1760,7 @@ function journal(){
  '<section>'+(progress.has('scout-pin')?'Scout · ★ Scout lapel pin':'Recruit')+' · '+coinBalance()+' Coins · '+beaconCharge()+' starting charge'+(demoReady()?'<button id="winterReview">View demo summary</button>':winterHint())+'</section>'+
  '<p>'+[progress.has('meadow-friend')?'Meadow friend':'',progress.has('sky-pass')?'◆ Skykeeper':progress.has('sky-shy')?'Pip · Skykeeper 3/3':progress.has('sky-calm')?'Pip · Skykeeper 2/3':'',progress.has('pump')?'Sunspire Pump':'',progress.has('pump-master')?'Valve Master':'',progress.has('festival')?'Winter Festival':''].filter(Boolean).join('　•　')+'</p>'+
  '<section>'+(waterworksGoal()?track('waterworks'):'')+'<strong>Waterworks Crew</strong><br>'+waterworksNote()+'</section>'+
- '<section>'+track('class')+'<small>SUNSPIRE COURT</small><br><strong>Mr. Cam’s Workshop</strong><br>'+(progress.has('vault1-rewards')?'Workshop Pin earned · Replay challenges':'Meet Mr. Cam and open the classroom hatch.')+'</section>'+
+ '<section>'+track('class')+'<small>SUNSPIRE COURT</small><br><strong>Mr. Cam’s Workshop</strong><br>'+(progress.has('vault1-rewards')?'Workshop Pin earned · Replay challenges':vaultCleared()?'The portal is closed. Visit the vault any day for new calls.':signalOff()?'Light all four seals and close the portal.':'Step through the portal and quiet the Signal Vault.')+'</section>'+
  people.map(p=>'<section>'+track(p.id)+'<small>'+districts[p.i].toUpperCase()+'</small><br><strong>'+p.npc+'</strong> · '+(p.id==='Nia'?(progress.has('flow-tested')||progress.has('crew-friend')?'Fountain restored':progress.has('pump')?'Pump fixed. Test the fountain':'Fountain repair'):progress.has('met'+p.id)?'Met':p.task)+'</section>').join('')+
  '<p>'+ (progress.has('warden')?'Moss Warden defeated • Extra boss life earned.':'Each beacon adds 10 starting charge points in boss fights.')+'</p><small>'+(durable?'LOCAL PROGRESS':'SESSION ONLY')+'</small>';
  for(const id of [...(waterworksGoal()?['waterworks']:[]),'class',1,...outer,...people.map(p=>p.id),...islandStories.filter(s=>!progress.has(s.key)).map(s=>s.key)])$('pin'+id).onclick=()=>{
@@ -1993,6 +2001,7 @@ const down=(...k)=>k.some(v=>keys.has(v));
 onkeydown=e=>{
  // A key still held from play must not press a button that has just taken focus.
  if(e.repeat&&['Space','Enter'].includes(e.code)&&e.target?.tagName==='BUTTON'){e.preventDefault?.();return}
+ if((toolRing||proud)&&$('tools').hidden&&handsKey(e))return;
  if(wild&&$('tools').hidden){wildKey(e);return}
  if(pan){if(clock-pan.at>.4)pan=null;if(!/^(Key[WASD]|Arrow)/.test(e.code))return}
  if($('retrySheet').hidden===false){
@@ -3333,7 +3342,7 @@ function moveBody(p,dx,dz,steer=false){
  // Subdivide even knockback, resolve one axis at a time, and slide on tangential input.
  const steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.055));
  const pip=exploring&&delivery(routeTime);
- const neighbors=exploring?[...keepers,camGuide,helperCog,...people,meadowGuard,otto,...(routeWait>.35?[]:[pip]),...(pip.grounded&&pip.box?[{...pip.box,guest:true}]:[]),...returningPals()]:team;
+ const neighbors=exploring?[...keepers,camGuide,helperCog,...people,meadowGuard,otto,...(routeWait>.35?[]:[pip]),...(pip.grounded&&pip.box?[{...pip.box,guest:true}]:[])]:team;
  const companion=exploring&&trainer&&p===team[0]?escort:null;
  const pad=boss&&p.side?.52:bodyRadius;
  const dry=exploring&&!p.side&&!hopping?.held&&!onWater(p.x,p.z);

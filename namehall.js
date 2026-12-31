@@ -25,6 +25,7 @@ const siteIcon=kind=>raw=>{
  else{lathe(0,.10,0,[[.0,0],[.36,.0],[.38,.03],[.34,.055],[.21,.06]],['#5a4794','#7a66b8','#8d79cc','#6b57a6'],20);lathe(0,.155,0,[[.215,0],[.20,.10]],'#ffd12b',20);lathe(0,.255,0,[[.20,0],[.19,.16],[.225,.23],[.21,.25],[0,.235]],['#6b57a6','#7a66b8','#8d79cc','#5a4794'],20)}
  material(0)
 };
+const signOf=kind=>placeMesh('icon'+kind,kitOr({map:'iconMap',mail:'iconMail'}[kind]||'iconHat',siteIcon(kind)));
 // The picture frame on the neighbor's computer shows whatever page the name opens.
 const pageFrame=bad=>raw=>{const {box,material}=vaultParts(raw);for(const s of [-1,1])box(s*.33,1.44,-.10,.10,.12,.09,'#c98f45');box(0,1.54,-.12,.98,.72,.075,'#8a5238');box(0,1.58,-.095,.90,.64,.05,'#ffe9bd');material(15);box(0,1.61,-.085,.84,.58,.045,bad?'#7a2f3a':'#173a6b');material(0)};
 const nameArrow=raw=>{const {box,quad,tri,lathe,material}=vaultParts(raw),y=.98,t=.055;material(0);box(0,y-t,-.42,.13,2*t,.62,'#c98f45');
@@ -35,9 +36,9 @@ const nameBoard=raw=>{const {box,material,lathe}=vaultParts(raw);for(const s of 
 function turned(key,build,t){const base=placeMeshes.get(key+'Base')||(()=>{const m={v:makeLand(build)};placeMeshes.set(key+'Base',m);return m})(),v=base.v,o=base.o||=new Float32Array(v.length),c=C(t),s=S(t);for(let i=0;i<v.length;i+=7){o[i]=v[i]*c+v[i+2]*s;o[i+1]=v[i+1];o[i+2]=v[i+2]*c-v[i]*s;for(let j=3;j<7;j++)o[i+j]=v[i+j]}return liveMesh(key,null,o)}
 function drawNames(r,z,low){
  const q=r.puzzle,ok=r.stage==='test'||r.stage==='done',bob=still()?0:.04*S(clock*1.8);
- nameSites.forEach((p,i)=>{drawPlace(screenBoard(siteAddress(q,i),false),p.x,.02-deskSink(),z+p.z);drawPlace(placeMesh('icon'+q.sites[i],siteIcon(q.sites[i])),p.x,2.20-deskSink()*1.2+bob*(i%2?1:-1),z+p.z-.08)});
- const c=roomSpots.comp,open=q.sites[q.aim];drawPlace(placeMesh('page'+!ok,pageFrame(!ok)),c.x,.02,z+c.z);drawPlace(placeMesh('icon'+open,siteIcon(open)),c.x,1.62,z+c.z+.10);
- if(low<2.6){drawPlace(placeMesh('nameStand',fromKit([['nameStand',nameStand.x,0,nameStand.z]],roomHue.name)),0,-low,z);const set=r.turned===q.aim&&clock-q.swung>1&&placeMeshes.get('nameArrow');if(clock-q.swung>1)r.turned=q.aim;drawPlace(set||turned('nameArrow',nameArrow,nameTurn(q)),nameStand.x,-low,z+nameStand.z);drawPlace(placeMesh('nameBoard',nameBoard),nameStand.x,-low,z+nameStand.z)}
+ nameSites.forEach((p,i)=>{drawPlace(screenBoard(siteAddress(q,i),false),p.x,.02-deskSink(),z+p.z);drawPlace(signOf(q.sites[i]),p.x,2.20-deskSink()*1.2+bob*(i%2?1:-1),z+p.z-.08)});
+ const c=roomSpots.comp,open=q.sites[q.aim];drawPlace(placeMesh('page'+!ok,pageFrame(!ok)),c.x,.02,z+c.z);drawPlace(signOf(open),c.x,1.62,z+c.z+.10);
+ if(low<2.6){drawPlace(placeMesh('nameStand',fromKit([['nameStand',nameStand.x,0,nameStand.z]],roomHue.name)),0,-low,z);const set=r.turned===q.aim&&clock-q.swung>1&&placeMeshes.get('nameArrow');if(clock-q.swung>1)r.turned=q.aim;drawPlace(set||(kitBox?.head?liveMesh('nameArrow',null,fromKit([['arrow',0,0,0,nameTurn(q)]])):turned('nameArrow',nameArrow,nameTurn(q))),nameStand.x,-low,z+nameStand.z);drawPlace(placeMesh('nameBoard',nameBoard),nameStand.x,-low,z+nameStand.z)}
 }
 // Light runs from the arrow to the computer it points at, the way a name leads to an address.
 function drawNameMarks(r,z){

@@ -752,3 +752,11 @@ Cam asked for a character who loads the Courier and a building that explains the
 
 - **Why:** Cam asked what the odd "Pal Book, Slime Bun, New entry" text in the dialogue was. It read as if the neighbor said it.
 - **Now:** Nobody's lines mention the Pal Book. The first time a Pal is met, a small notice at the top says it was added, for four seconds (`logPal`, `#bookNews`). Meeting it again says nothing.
+
+### 2026-12-31 The dungeon rebuilt out of round shapes
+
+- **Why:** Cam said the hall looked bad in places, the house crest above all, and asked for anything geometric to be rebuilt in Blender so it sits beside Ocarina of Time (remake), Animal Crossing: New Horizons and Pokemon Legends: Z-A. All shapes are our own.
+- **Everywhere:** Kit pieces carry a rounded facing for every corner (`Piece.soften`) and a material. `kitSurface` gives stone, wood, brass, paint, plaster, cloth, tile and leaves their own marks. Shapes built in the game get the same through `dressStone`. Slow machines skip the finest marks.
+- **New Blender pieces (`art/vault/models.py`):** three carved crests on a stone gable, gate arch, both portals, great gears, four house fronts, awnings, flowers, ivy, moss, lamps, torches, post box, fallen column, signal masts, roots, plug, socket, arrow, star, hat and letter signs.
+- **Fixed:** two lamps that poked through awnings, dark specks on the Hall of Names floor.
+- **File:** `vault-kit.bin` stores steps between numbers, so twice the triangles cost 1.4 MB. The whole game file is near GitHub's 100 MB limit, so the next big art job needs room made first.

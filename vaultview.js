@@ -2,9 +2,26 @@
 // Material numbers: 30 portal, 31 signal line, 32 stone floor, 33 stone blocks, 34 oak boards, 15 crystal.
 const placeMeshes=new Map(),lampsNow=[];
 const hexOf=(r,g=0,b=0)=>'#'+[r,g,b].map(v=>Math.max(0,Math.min(255,Math.round(v*255))).toString(16).padStart(2,'0')).join('');
+// Shapes built here in the game get what the Blender pieces have: rounded shading where faces meet gently, and stone, wood,
+// brass or paint by their color.
+const dressKinds=new Map([...['#7485ae','#4c5a80','#93a4cc','#8294bd','#5f6f98'].map(c=>[c,1]),...['#8a5238','#6e4129','#a36d46'].map(c=>[c,4]),...['#d8953f','#ffdb8c','#c98f45','#a8733a','#ffcf57'].map(c=>[c,5]),...['#1f757c','#6b57a6','#b04f3e','#2f96a0'].map(c=>[c,10])].map(([c,k])=>[parseInt(c.slice(1),16),k]));
+function dressStone(v){
+ if(!inVault())return v;
+ const n=v.length/21,N=new Float32Array(n*3),at=new Map(),out=new Float32Array(v),key=o=>Math.round(v[o]*512)+','+Math.round(v[o+1]*512)+','+Math.round(v[o+2]*512);
+ for(let i=0;i<n;i++){const o=i*21;if(v[o+6]!==0&&v[o+6]!==33)continue;const a=[7,8,9].map(j=>v[o+j]-v[o+j-7]),b=[14,15,16].map(j=>v[o+j]-v[o+j-14]);N[i*3]=a[1]*b[2]-a[2]*b[1];N[i*3+1]=a[2]*b[0]-a[0]*b[2];N[i*3+2]=a[0]*b[1]-a[1]*b[0];for(let j=0;j<3;j++){const k=key(o+j*7),l=at.get(k);l?l.push(i):at.set(k,[i])}}
+ for(let i=0;i<n;i++){
+  const o=i*21;if(v[o+6]!==0&&v[o+6]!==33)continue;const L=Math.hypot(N[i*3],N[i*3+1],N[i*3+2]);if(L<1e-9)continue;
+  const flat=v[o+1]<.03&&Math.abs(N[i*3+1])>.98*L,kind=v[o+6]===33||flat?1:dressKinds.get(Math.round(v[o+3]*255)*65536+Math.round(v[o+4]*255)*256+Math.round(v[o+5]*255))||0;
+  for(let j=0;j<3;j++){
+   let x=0,y=0,z=0;for(const t of at.get(key(o+j*7))){const a=N[t*3],b=N[t*3+1],c=N[t*3+2],l=Math.hypot(a,b,c)||1,d=(a*N[i*3]+b*N[i*3+1]+c*N[i*3+2])/(l*L);if(Math.abs(d)>.70){const s=d<0?-1:1;x+=s*a;y+=s*b;z+=s*c}}
+   out[o+j*7+6]=50+kind+facing(x,y,z)
+  }
+ }
+ return out
+}
 function placeMesh(key,build,size=1){
  if(!placeMeshes.has(key)){
-  const v=typeof build==='function'?makeLand(build):build;if(size!==1)for(let i=0;i<v.length;i+=7)for(let j=0;j<3;j++)v[i+j]*=size;
+  const v=typeof build==='function'?dressStone(makeLand(build)):build;if(size!==1)for(let i=0;i<v.length;i+=7)for(let j=0;j<3;j++)v[i+j]*=size;
   const vao=gl.createVertexArray();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,v,gl.STATIC_DRAW);propAttributes();
   placeMeshes.set(key,{vao,count:v.length/7})
  }
@@ -88,6 +105,7 @@ function roomShell(theme){return raw=>{
  box(0,-.5,0,2*W+1.2,.49,2*D,k.dark);
  // The library has a polished floor of two violets with a small diamond where four tiles meet.
  if(theme==='name'){
+  quad([-W,.0072,-D],[W,.0072,-D],[W,.0072,D],[-W,.0072,D],'#3d3a63');
   for(let i=0;i<9;i++)for(let j=0;j<8;j++){const x=-5.4+1.2*i,z=-4.8+1.2*j,e=.012;quad([x+e,.009,z+e],[x+1.2-e,.009,z+e],[x+1.2-e,.009,z+1.2-e],[x+e,.009,z+1.2-e],(i+j)%2?'#807aa6':'#6d6893')}
   for(let i=1;i<9;i++)for(let j=1;j<8;j++){const x=-5.4+1.2*i,z=-4.8+1.2*j,r=.13;quad([x-r,.0105,z],[x,.0105,z-r],[x+r,.0105,z],[x,.0105,z+r],'#a8a0c8')}
  }
@@ -103,7 +121,7 @@ function roomShell(theme){return raw=>{
  if(theme!=='hunt')line([[roomSpots.comp.x,.016,-2.72],[roomSpots.comp.x,.016,-2.2],[0,.016,-2.2],[0,.016,-4.4]],0,.55)
 }}
 // The way in: the portal back to the workshop, and the broken wall at the south edge of whichever room comes first.
-const entryFrame=raw=>{const parts=vaultParts(raw);parts.box(0,-.5,5.02,12,.49,.5,vaultInk.dark);portalFrame(parts,-5.12,1.6,.92,1)};
+const entryFrame=raw=>{const parts=vaultParts(raw);parts.box(0,-.5,5.02,12,.49,.5,vaultInk.dark)};
 let standDrop=0;
 // The wall ahead. It sinks out of view once the player has walked past it.
 function roomFront(theme){return raw=>{
@@ -114,18 +132,12 @@ function roomFront(theme){return raw=>{
   box(x,0,z,w,H,.66,k.low)
  }
  if(!hunt){
-  // Arch over the gate with a keystone, and the last stretch of the signal line up both sides.
+  // The arch itself is a kit piece. This fills the wall behind it and carries the last stretch of the signal line up both sides.
   const R=gate,y0=1.95,n=14,at=(a,q,d)=>[q*C(a),y0+q*S(a)*.82,z+d];
-  for(const s of [-1,1]){material(33);box(s*(gate+.22),0,z,.46,y0,.98,k.cap);material(0);box(s*(gate+.22),0,z,.56,.3,1.08,k.brass);box(s*(gate+.22),y0-.12,z,.54,.14,1.06,k.brass)}
-  for(let i=0;i<n;i++){
-   const a=i*Math.PI/n+.008,b=(i+1)*Math.PI/n-.008,c=i%2?k.stone:k.cap;
-   quad(at(a,R,.49),at(b,R,.49),at(b,R+.46,.49),at(a,R+.46,.49),c);quad(at(a,R,.49),at(b,R,.49),at(b,R,-.49),at(a,R,-.49),k.low);quad(at(a,R+.46,.49),at(b,R+.46,.49),at(b,R+.46,-.49),at(a,R+.46,-.49),k.cap)
-  }
   material(33);for(let i=0;i<n;i++){const a=i*Math.PI/n,b=(i+1)*Math.PI/n,top=H;quad([at(a,R+.4,.34)[0],Math.min(top,at(a,R+.4,.34)[1]),z+.34],[at(b,R+.4,.34)[0],Math.min(top,at(b,R+.4,.34)[1]),z+.34],[at(b,R+.4,.34)[0],top,z+.34],[at(a,R+.4,.34)[0],top,z+.34],k.stone)}material(0);
   for(const s of [-1,1])line([[s*(gate+.22),.32,z+.55],[s*(gate+.22),y0-.14,z+.55],...Array.from({length:8},(_,i)=>{const a=(i/7)*Math.PI/2;return [s*(R+.23)*C(a),y0+(R+.23)*S(a)*.82,z+.505]})],.58,1,.05);
  }else{
-  portalFrame(parts,0,z+.52,1.12);
-  for(const s of [-1,1]){gear(s*3.4,1.75,z+.38,.82,14,k.brass,k.rim,.1);gear(s*2.35,2.6,z+.38,.42,9,k.teal,k.brass,.3)}
+  // The portal home and the great gears are kit pieces.
  }
 }}
 // While a fight is on, the wall board keeps chalk writing on it instead of going blank.
@@ -209,7 +221,7 @@ function drawPlace(m,x,y,z,signal=0,portal=1){
  gl.bindVertexArray(m.vao);gl.drawArrays(gl.TRIANGLES,0,m.count)
 }
 // A room is its built floor and arch plus its painted pieces, joined into one shape.
-const roomMesh=(key,theme,shell,pieces,name=key+theme+(theme==='plug'&&run?.daily?'D':''))=>placeMeshes.get(name)||placeMesh(name,joined(makeLand(shell(theme)),fromKit([...(key==='front-'?[['frontA'],['frontB',0,0,0,0,1]]:[]),...pieces[theme](!!run?.daily)],roomHue[theme])));
+const roomMesh=(key,theme,shell,pieces,name=key+theme+(theme==='plug'&&run?.daily?'D':''))=>placeMeshes.get(name)||placeMesh(name,joined(dressStone(makeLand(shell(theme))),fromKit([...(key==='front-'?[['frontA'],['frontB',0,0,0,0,1]]:[]),...pieces[theme](!!run?.daily)],roomHue[theme])));
 // Computers along the sides sink away during a battle, so nothing stands in front of the camera.
 const deskSink=()=>3*standDrop*standDrop;
 const wallDrop=[0,0,0,0],backDrop=[0,0,0,0];let placeLift=0;
@@ -238,11 +250,11 @@ function drawIndoors(){
    if(!roomShown(j,k))continue;placeLift=roomLift(j,k);
    const r=run.rooms[j],theme=r.fault||'hunt',z=roomZ(j);
    if(!inBattle())drawPlace(placeMesh('rimSide',fromKit([['rimSide'],['rimSide',0,0,0,0,1]])),0,0,z);
-   drawPlace(roomMesh('room-',theme,roomShell,roomPieces),0,0,z,pow[j]);if(j===0)drawPlace(placeMesh('entry',joined(makeLand(entryFrame),fromKit([['south']]))),0,wild?-3*standDrop:0,z);
+   drawPlace(roomMesh('room-',theme,roomShell,roomPieces),0,0,z,pow[j]);if(j===0)drawPlace(placeMesh('entry',joined(makeLand(entryFrame),fromKit([['south'],['portalIn',-5.12,0,1.6,Math.PI/2]]))),0,wild?-3*standDrop:0,z);
    if(j===k)standDrop=still()?wild?1:0:Math.max(0,Math.min(1,standDrop+(wild?1:-1)*since*2.2));
    const sunk=j===k||wild?-1.75*standDrop*standDrop:0;if(theme==='name'&&run.daily&&sunk>-1.7)drawPlace(placeMesh('stands-name',fromKit(roomSpots.stands.map(p=>['nameStone',p.x,0,p.z]),roomHue.name)),0,sunk,z,pow[j]);
    const past=a.z<z-roomPitch/2+.55?1:0;wallDrop[j]=still()||conversationFocus?past:wallDrop[j]+Math.max(-since*3.4,Math.min(since*3.4,past-wallDrop[j]));
-   if(wallDrop[j]<1)drawPlace(roomMesh('front-',theme,roomFront,frontPieces),0,-3.9*wallDrop[j]*wallDrop[j],z,pow[j]);
+   if(wallDrop[j]<1)drawPlace(roomMesh('front-',theme,roomFront,frontPieces),0,-3.9*wallDrop[j]*wallDrop[j],z,pow[j],theme==='hunt'?0:1);
    if(theme==='number')drawHall(r,z,j===k||wild?2.7*standDrop*standDrop:0);
    if(isPointer(r))drawNames(r,z,j===k||wild?2.7*standDrop*standDrop:0);
    if(j<3&&wallDrop[j]<1&&gateFall(j)<3)drawPlace(placeMesh('fan',fromKit([['fan']])),0,-gateFall(j)-3.9*wallDrop[j]*wallDrop[j],z);
@@ -255,12 +267,12 @@ function drawIndoors(){
    if(r.fault==='plug'){
     if(!run.daily){
      {const rest=r.held!==null?'':r.stage+j,same=rest&&r.tailAt===rest&&placeMeshes.has('cableTail'),tail=same?null:cableTail(r);r.tailAt=rest;drawPlace(placeMesh('storyShade',cableShade(storyCable)),0,0,z);drawPlace(same?placeMeshes.get('tailShade'):liveMesh('tailShade',cableShade(tail)),0,0,z);drawPlace(placeMesh('storyCable',orangeCable(storyCable)),0,0,z);drawPlace(same?placeMeshes.get('cableTail'):liveMesh('cableTail',null,orangeCable(tail)),0,0,z)}
-     const s=roomSpots.post.plug;drawPlace(placeMesh('socket',socketMesh,1.45),s.x,1.0,z+s.z+.3);if(r.held===null){const loose=r.stage==='go'||r.stage==='fix',q=roomSpots.loose;drawPlace(placeMesh('bigPlug',bigPlug),loose?q.x:s.x+.02,loose?.16:1.0,z+(loose?q.z:s.z+.5))}
+     const s=roomSpots.post.plug;drawPlace(placeMesh('socket',kitOr('socket',socketMesh),1.45),s.x,1.0,z+s.z+.3);if(r.held===null){const loose=r.stage==='go'||r.stage==='fix',q=roomSpots.loose;drawPlace(placeMesh('bigPlug',kitOr('plugBig',bigPlug)),loose?q.x:s.x+.02,loose?.16:1.0,z+(loose?q.z:s.z+.5))}
     }else{
     if(!r.cable){r.cable='cable'+Math.random();placeMesh(r.cable,cableMesh(r.puzzle))}
     drawPlace(placeMeshes.get(r.cable),0,0,z);
-    roomSpots.plugs.forEach((p,i)=>{if(i===r.held||i===r.puzzle.answer&&['test','done'].includes(r.stage))return;drawPlace(placeMesh('plug',plugMesh),p.x,.14,z+p.z)});
-    if(['test','done'].includes(r.stage))drawPlace(placeMesh('plug',plugMesh),roomSpots.post.plug.x+.02,.92,z+roomSpots.post.plug.z+.24)
+    roomSpots.plugs.forEach((p,i)=>{if(i===r.held||i===r.puzzle.answer&&['test','done'].includes(r.stage))return;drawPlace(placeMesh('plug',kitOr('plugSmall',plugMesh)),p.x,.14,z+p.z)});
+    if(['test','done'].includes(r.stage))drawPlace(placeMesh('plug',kitOr('plugSmall',plugMesh)),roomSpots.post.plug.x+.02,.92,z+roomSpots.post.plug.z+.24)
     }
    }
    if(r.fault==='name'&&run.daily)roomSpots.stands.forEach((p,i)=>{const pulled=i===r.puzzle.answer&&['test','done'].includes(r.stage)||r.bad?.i===i&&clock-r.bad.at<.7;drawPlace(placeMesh('lever'+pulled,leverMesh(pulled)),p.x+.5,sunk+.62,z+p.z+.04)})
@@ -272,7 +284,7 @@ function drawIndoors(){
    fxReady();drawPuddles();battleBits();flushBits();drawStorm()
   }
   // What the player carries is held up high, so it is always in sight.
-  if(r.held!==null&&r.held!==undefined&&r.fault){if(r.fault==='plug'&&!run.daily)drawPlace(placeMesh('bigPlug',bigPlug),a.x-.25,a.y+.95,a.z+.12);else{drawPlace(r.fault==='plug'?placeMesh('plug',plugMesh):boardMesh(r.puzzle.tags[r.held][0]),a.x,a.y+2.42+(still()?0:.03*S(clock*4)),a.z)}}
+  if(r.held!==null&&r.held!==undefined&&r.fault){if(r.fault==='plug'&&!run.daily)drawPlace(placeMesh('bigPlug',kitOr('plugBig',bigPlug)),a.x-.25,a.y+.95,a.z+.12);else{drawPlace(r.fault==='plug'?placeMesh('plug',kitOr('plugSmall',plugMesh)):boardMesh(r.puzzle.tags[r.held][0]),a.x,a.y+2.42+(still()?0:.03*S(clock*4)),a.z)}}
  }
  gl.uniform1i(u('land'),0);gl.uniform1i(u('interior'),0);gl.uniform1i(u('placeLamps'),0);
  for(const [m,x,y,z,h,yaw] of indoorModels()){

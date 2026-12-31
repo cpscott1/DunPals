@@ -53,7 +53,9 @@ const letterMesh=(text,flap,lean)=>raw=>{
  raw.material(15);q([-w,-h,.03],[w,-h,.03],[w,h,.03],[-w,h,.03],'#fffaf0');t([-w,h,.034],[w,h,.034],[0,.015,.034],'#ecdcb2');t([-w+.03,h-.008,.037],[w-.03,h-.008,.037],[0,.042,.037],'#fffdf6');
  if(text){q([-.13,-h+.02,.040],[.13,-h+.02,.040],[.13,.035,.040],[-.13,.035,.040],'#2f7fe0');const flat=(a,b,c,d)=>raw.quad(put(...a),put(...b),put(...c),put(...d),'#ffffff');digits({quad:(a,b,c,d)=>flat(a,b,c,d),tri:(a,b,c)=>t(a,b,c,'#ffffff')},text,0,-.062,.045,.135)}
  else for(let i=0;i<5;i++){const a=i*tau/5,b=a+tau/5;t([0,.005,.045],[.045*C(a),.005+.045*S(a),.045],[.045*C(b),.005+.045*S(b),.045],'#e2574a')}
- for(const s of [-1,1])for(let i=0;i<3;i++){const a=.25+flap*.85-i*.30,l=.36-.07*i,x=s*(w-.02),y=.05-i*.035,X=x+s*l*C(a),Y=y+l*S(a);t([x,y+.05,-.005+i*.008],[X,Y,-.05],[x,y-.05,-.005+i*.008],i%2?'#dfeeff':'#ffffff')}
+ // Soft wings: four round feathers a side, the front ones brightest.
+ for(const s of [-1,1])for(let i=3;i>=0;i--){const a=.42+flap*.75-i*.34,l=.40-.055*i,wide=.062,x=s*(w-.03),y=.055-i*.034,z=-.006-i*.007,c=C(a),d=S(a),at=(u,v)=>[x+s*(u*c-v*d),y+u*d+v*c,z-.05*u],edge=[[0,wide*.55],[l*.35,wide],[l*.72,wide*1.05],[l*.93,wide*.62],[l,0],[l*.93,-wide*.62],[l*.72,-wide*.95],[l*.35,-wide*.8],[0,-wide*.5]],col=['#ffffff','#f1f7ff','#dfeafb','#cbdaf3'][i];
+  for(let j=0;j+1<edge.length;j++)t(at(l*.4,0),at(...edge[j]),at(...edge[j+1]),j<4?col:['#e6effc','#d9e6f8','#c6d6ef','#b3c6e6'][i])}
  raw.material(0)
 };
 let hallMail=[];

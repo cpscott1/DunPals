@@ -112,7 +112,7 @@ uniform float scale,yaw,modelHeight;uniform vec2 outlineShape;
 uniform bool branded;
 uniform vec2 expression;
 out vec3 restPoint;out vec2 tex;out float light;out vec3 tint;
-uniform bool land;uniform float time;uniform vec3 sunDir;out float materialId;uniform highp vec4 stormMove;
+uniform bool land;uniform float time;uniform vec3 sunDir;out float materialId;out vec3 soft;uniform highp vec4 stormMove;
 uniform float fountainFlow;
 // 0 dry, 1 two streams, 2 all four, -1 a broken pump coughing out uneven bursts.
 float jetFlow(vec2 offset,float fall){
@@ -124,10 +124,12 @@ float jetFlow(vec2 offset,float fall){
  return smoothstep(.12,.5,sin(t)+.55*sin(t*1.7+id*2.3)-.25);
 }
 void main(){
- materialId=land?uv.x:0.;tint=vec3(1.);tex=uv;light=1.;
+ materialId=land?uv.x:0.;soft=vec3(0.);
+ if(materialId>=64.){float k=floor(materialId/64.)-1.;materialId=mod(materialId,64.);vec2 o=vec2(mod(k,256.),floor(k/256.))/127.5-1.;soft=vec3(o,1.-abs(o.x)-abs(o.y));if(soft.z<0.)soft.xy=(1.-abs(soft.yx))*(step(0.,soft.xy)*2.-1.);soft=normalize(soft);}
+ tint=vec3(1.);tex=uv;light=1.;
  if(land){
   vec3 w=p;
-  if(uv.x>38.5){
+  if(uv.x>38.5&&uv.x<48.){
    // A card from the battle picture sheet. Its color, strength and glow are packed into one number.
    float k=n.z,g=mod(k,4.),a=mod(floor(k/4.),64.),b=floor(k/256.);tint=vec3(floor(b/1024.),mod(floor(b/32.),32.),mod(b,32.))/31.;tex=n.xy;light=a/63.;materialId=39.+g*.25;pos=w;gl_Position=projectWorld(w+base);return;
   }
@@ -204,7 +206,7 @@ shader(gl.FRAGMENT_SHADER,`
 precision highp float;
 uniform vec4 outline;uniform int crowdCount;
 uniform bool land;in vec3 tint;in vec2 tex;in float light;uniform sampler2D art;uniform float flash;out vec4 color;
-in float materialId;
+in float materialId;in vec3 soft;
 in vec3 restPoint;
 uniform sampler2D embroidery;
 uniform bool branded,interior,labFloor;
@@ -344,6 +346,31 @@ vec4 stormCloud(){
  c+=vec3(.13,.21,.32)*glow*(.35+.65*lit);c=mix(c,vec3(.225,.290,.450),smoothstep(3.,9.,far)*.42);
  float edge=mix(smoothstep(.02,.55-.38*smoothstep(3.,6.,far),face+(fine-.5)*.34),1.,deep),front=stormMove.y-r;return vec4(c,edge*smoothstep(0.,1.5,front+(lit-.5)*1.3));
 }
+// Painted pieces from the kit. Each material gets its own marks: chips in stone, grain in wood, a glint on brass.
+vec3 kitSurface(vec3 c,vec3 wp,inout vec3 n,out float shine){
+ if(dot(soft,soft)>.1){vec3 m=normalize(soft);n=dot(m,n)<-.25?-m:m;}shine=0.;
+ float kind=materialId-50.;vec3 a=abs(n);vec2 q=a.y>.62?wp.xz:a.x>a.z?wp.zy:wp.xy;
+ if(kind<.5)return c*(.95+.10*waterNoise(q*4.));
+ if(kind<1.5){
+  float big=waterNoise(q*1.45+wp.zx*.3),fine=lite?.5:waterNoise(q*8.5+3.),stain=smoothstep(.55,.95,big)*fine;
+  n=normalize(n+vec3(fine-.5,big-.5,fine-big)*.30);return c*(.82+.24*big+.15*fine)*(1.-.20*stain);
+ }
+ if(kind<4.5){
+  vec2 w=kind<2.5?vec2(wp.x,wp.y+wp.z*.8):kind<3.5?vec2(wp.y,wp.x+wp.z*.8):vec2(wp.z,wp.y+wp.x*.8);
+  float g=waterNoise(vec2(w.x*1.6,w.y*26.)),k=sin(w.y*62.+5.*g);
+  return c*(.80+.30*g+.07*k);
+ }
+ if(kind<5.5){
+  float worn=waterNoise(q*6.),up=reflect(-vec3(0.,.55,.835),n).y;
+  shine=(.55+.45*worn);return c*(.62+.55*smoothstep(-.35,.95,up))*(.88+.20*worn);
+ }
+ if(kind<6.5)return c*(.80+.40*waterNoise(q*7.+wp.y*3.));
+ if(kind<7.5){float b=waterNoise(q*1.3+2.),s=lite?.5:waterNoise(q*vec2(4.,17.));n=normalize(n+vec3(s-.5,b-.5,0.)*.12);return c*(.84+.20*b+.11*s);}
+ if(kind<8.5)return c*(.92+.11*waterNoise(q*vec2(24.,5.)));
+ if(kind<9.5)return c*(.80+.34*waterNoise(q*vec2(5.,7.)+wp.x*2.));
+ if(kind<10.5){shine=.42;return c*(.90+.16*waterNoise(q*3.));}
+ shine=.5;return c;
+}
 vec3 indoorLight(vec3 c){
  vec3 wp=pos+pieceAt,n=normalize(cross(dFdx(pos),dFdy(pos)));
  if(materialId>29.5&&materialId<30.5){
@@ -354,8 +381,10 @@ vec3 indoorLight(vec3 c){
   g+=vec3(.5,1.,.9)*smoothstep(.86,1.,r)*.55;
   return mix(vec3(.045,.065,.115)*(1.2-.5*r),g,portalOn);
  }
- if(materialId>35.5)return c;
- if(materialId>34.5){
+ float shine=0.;const vec3 eyeWay=vec3(0.,.55,.835);
+ if(materialId>49.5){c=kitSurface(c,pos,n,shine);if(materialId>60.5)return c*(.74+.34*max(0.,dot(n,vec3(-.30,.80,.52))))+vec3(1.,.95,.82)*.30*pow(max(0.,dot(reflect(-eyeWay,n),vec3(-.36,.76,.54))),18.);}
+ else if(materialId>35.5)return c;
+ else if(materialId>34.5){
   // Rain water: dark in the middle, bright at the shore, with rings where drops land. blue 1 marks a standing column.
   float r=tint.x;if(tint.z<.5&&r>signalOn)discard;float edge=tint.z>.5?0.:smoothstep(signalOn-.16,signalOn-.02,r);
   vec2 q=wp.xz*2.6,id=floor(q),f=fract(q)-.5;float seed=hashWater(id+tint.y*9.),age=fract(placeTime*.9+seed),d=length(f-(vec2(hashWater(id+3.),hashWater(id+7.))-.5)*.4);
@@ -379,6 +408,8 @@ vec3 indoorLight(vec3 c){
  else if(materialId>33.5&&materialId<34.5)c=boards(pos.xz);
  if(materialId>14.5&&materialId<15.5)return c*(1.02+.10*sin(placeTime*2.+wp.x*3.+wp.z*2.));
  vec3 L=placeAmbient*(.80+.20*n.y+.10*n.z);
+ // The crest over a gate is always lit a little, so it can be read from the door.
+ if(wp.y>2.7&&abs(wp.x)<1.25&&materialId>49.5)L+=vec3(1.05,.96,.80)*smoothstep(1.25,.45,abs(wp.x))*smoothstep(2.7,3.0,wp.y)*step(wp.z-pieceAt.z,-3.95)*step(-4.95,wp.z-pieceAt.z)*portalOn;
  for(int k=0;k<placeLamps;k++){
   vec3 d=vec3(lampSpot[k].x-wp.x,1.55-wp.y,lampSpot[k].y-wp.z);float f=max(0.,1.-length(d.xz)/lampSpot[k].z);
   L+=lampHue[k]*lampSpot[k].w*f*f*(.42+.58*max(0.,dot(n,normalize(d))));
@@ -387,6 +418,10 @@ vec3 indoorLight(vec3 c){
  if(shock.w>0.){float d=length(wp.xz-shock.xy)-shock.z;L+=shockHue*shock.w*(1.7*exp(-d*d*42.)+.55*exp(-max(0.,-d)*2.2)*step(d,0.))*(1.-smoothstep(.25,1.2,wp.y))*step(-.05,wp.y);}
  vec3 mark=vec3(0.);if(aim.w>0.&&wp.y<.12){vec2 q=wp.xz-aim.xy;float d=length(q),a=atan(q.y,q.x)+placeTime*1.3,arc=smoothstep(-.15,.15,sin(a*4.));mark=aimHue*(exp(-pow((d-aim.z)*19.,2.))*(.25+.75*arc)+.30*exp(-pow((d-aim.z)*5.,2.)))*.95;}
  vec3 wet=vec3(0.);if(storm>0.&&wp.y<.1){float s=waterNoise(wp.xz*vec2(1.3,.8)+2.),k=waterNoise(wp.xz*5.+placeTime*.6);wet=vec3(.30,.42,.62)*storm*smoothstep(.45,.95,s)*(.35+.65*k)*.55;c*=1.-.16*storm;}
+ if(materialId>49.5){
+  float face=1.-max(0.,dot(n,eyeWay));wet+=L*face*face*face*.10;
+  if(shine>0.)wet+=L*shine*vec3(1.,.90,.70)*pow(max(0.,dot(reflect(-eyeWay,n),vec3(-.36,.76,.54))),14.)*.62;
+ }
  // Walls fall into shadow toward the top, and the rock outside melts into the dark.
  if(pieceAt.z>135.||wp.z>135.){L*=1.-.34*smoothstep(1.7,3.5,wp.y);c*=L;c=c/(1.+.16*dot(c,vec3(.33)));return mix(c,vec3(.043,.067,.125),smoothstep(5.8,9.6,abs(wp.x)))+mark+wet;}
  c*=L;c=c/(1.+.16*dot(c,vec3(.33)));return c+mark+wet;
@@ -456,11 +491,11 @@ void main(){
  if(armsReach.x>0.&&!actor&&length(vec3(eye.xy,armsReach.y-eye.z))<armsReach.x)discard;
  if(outline.a>0.){color=vec4(outline.rgb,1.);return;}
  if(land){
-  if(materialId>38.8){vec4 q=texture(art,tex);float a=q.a*light;if(tex.y>.087&&tex.y<.434)a*=smoothstep(-.02,.30,pos.y);if(a<.004)discard;color=vec4(q.rgb*tint*a,a*(1.-(materialId-39.)/.75));return;}
+  if(materialId>38.8&&materialId<45.){vec4 q=texture(art,tex);float a=q.a*light;if(tex.y>.087&&tex.y<.434)a*=smoothstep(-.02,.30,pos.y);if(a<.004)discard;color=vec4(q.rgb*tint*a,a*(1.-(materialId-39.)/.75));return;}
   // The Astrarium's standing rings dissolve while they block the camera.
   if(ringFade>0.&&!interior&&pos.y>.3&&length(pos.xz-vec2(.6,-27.2))<2.6&&hashWater(floor(gl_FragCoord.xy))<ringFade)discard;
   vec3 c=tint;
-  if(placeLamps>0){if(materialId>37.5){color=stormCloud();return;}color=vec4(indoorLight(c),1.);return;}
+  if(placeLamps>0){if(materialId>37.5&&materialId<45.){color=stormCloud();return;}color=vec4(indoorLight(c),1.);return;}
   if(interior&&abs(pos.y)<.001)c=oakFloor(pos.xz);
   if(!interior && pos.y<.45 && dot(pos.xz,pos.xz)<64.){
    float glow=1.-smoothstep(.14,1.65,length(pos.xz-vec2(-2.,-1.5)));

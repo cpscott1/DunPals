@@ -74,7 +74,7 @@ function drawHall(r,z,low){
  const twin=sameAs(r),n=mainAddress(r),lost=!mailed(r);
  for(let i=0;i<4;i++){
   const h=hallDoors[i];drawPlace(placeMesh('house'+i,fromKit([['hall'+i,0,0,h.z,0,h.x<0?1:0]])),0,0,z);if(i===2)continue;
-  const p=deskAt(i);drawPlace(screenBoard(hallNet+r.puzzle.at[i],i===twin),p.x,.02,z+p.z)
+  const p=deskAt(i);drawPlace(screenBoard(hallNet+r.puzzle.at[i],i===twin),p.x,.02-deskSink(),z+p.z)
  }
  if(low<2.6)drawPlace(placeMesh('hallThings',fromKit([['mailpost',postBox.x,0,postBox.z],['signstall']],roomHue.number)),0,-low,z);
  hallMail=[];if(low>.1)return;

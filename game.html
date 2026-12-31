@@ -56,7 +56,8 @@ html{background:#79c2ea}body{min-height:100vh}
 #tabCard{box-sizing:border-box;width:min(440px,92vw);padding:24px;background:#0c233d;color:white;border:2px solid #88e9dc;border-radius:22px;text-align:center;font:500 16px/1.5 system-ui}
 #tabCard::backdrop{background:#06172bd9}#tabCard h2{margin:0 0 10px;font:800 24px/1.2 system-ui;color:#ffda76}
 </style>
-<section id="boot" role="status">
+<div id="holdNote" role="status" hidden><i></i><i></i><i></i> Getting ready</div>
+<section id="boot" class="first" role="status">
  <img id="bootLogo" alt="">
  <div><h2 id="bootStage"></h2>
  <button id="bootRetry" hidden onclick="this.disabled=true;location.reload()">Try again</button></div>
@@ -1055,6 +1056,21 @@ function unpack(str){
 }
 // Downloads overlap, but only one model at a time is handed to the graphics card, so play stays smooth.
 let unpackTurn=Promise.resolve();
+// Thin dark scratches left in the paint: Shadow Puff's wing tips and the back of Lantern Whisp's flames. The art files
+// stay as they are. Each box is [left, top, right, bottom, reach across, reach down] in a 1024 picture.
+const strayMarks={shadowpuff:[[999,576,1011,599,8,0],[350,916,364,937,9,0]],lanternwhisp:[[612,483,705,502,0,5],[608,942,681,958,0,5]]};
+function healPaint(marks,img){
+ if(!marks)return img;
+ try{
+  const c=document.createElement('canvas'),w=c.width=img.width,k=w/1024;c.height=img.height;
+  const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(img,0,0);const shot=g.getImageData(0,0,w,c.height),from=shot.data.slice(),lum=i=>from[i]+from[i+1]+from[i+2];
+  for(const [l,t,r,b,dx,dy] of marks)for(let y=Math.round(t*k);y<b*k;y++)for(let x=Math.round(l*k);x<r*k;x++){
+   const i=4*(y*w+x),ends=[1,-1].map(s=>4*(Math.max(0,Math.min(c.height-1,y+Math.round(s*dy*k)))*w+Math.max(0,Math.min(w-1,x+Math.round(s*dx*k)))));
+   if(lum(i)<.93*Math.min(...ends.map(lum)))for(let j=0;j<3;j++)shot.data[i+j]=(from[ends[0]+j]+from[ends[1]+j])/2
+  }
+  g.putImageData(shot,0,0);return c
+ }catch{return img}
+}
 async function load([id,m]){
  if(m.pack){
   await fetchModel(id,m);
@@ -1080,7 +1096,7 @@ async function load([id,m]){
  }
  if(i<3){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,i===2?2:3,gl.FLOAT,false,0,0)}else m.count=full/(m.indexBytes||4)
  });
- let img=new Image();img.src=m.tex;await img.decode();m.texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,m.texture);
+ let img=new Image();img.src=m.tex;await img.decode();m.marks=strayMarks[id];img=healPaint(m.marks,img);m.texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,m.texture);
  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);gl.generateMipmap(gl.TEXTURE_2D);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
  // The graphics card has its own copy now. Streamed text can go; inline text stays in the page anyway.
@@ -1555,7 +1571,7 @@ function travel(i){
  rewardAt=null;
  const a=team[0];Object.assign(a,fighter(a.id,0),{x:islands[i][0]+(i===3?1:0),z:islands[i][1]+(i===3?2.75:0)});
  // Arrive on top of the Frostveil pier, not inside it.
- letGo();dropHop();a.y=marketHeight(a.x,a.z);reachIsland(i);cx=a.x;cz=a.z;keys.clear();settled=false;say(districts[i]+' • '+sites[i][0],1.6)
+ letGo();dropHop();a.y=marketHeight(a.x,a.z);reachIsland(i);cx=a.x;cz=a.z;keys.clear();say(districts[i]+' • '+sites[i][0],1.6)
 }
 const sunChest={x:5.32,z:2.57};
 function interaction(a){
@@ -3381,6 +3397,8 @@ function step(dt){
  if(wild){stepWild(dt);if(wild)wildTrainer();return}
  if(stepEnding())return;
  stepChest();stepCalls(dt);
+ // A wild Pal can start the battle by itself. Walking around ends right there.
+ if(wild)return;
  if(koUntil&&clock>=koUntil){$('ko').innerHTML='';koUntil=0}
  if(!boss&&until&&clock>=until){retryBoss=0;msg.textContent='';until=0}
  if(stepVictory()||stepCharge(dt)||stepKnockout(dt))return;
@@ -3953,6 +3971,8 @@ function frame(t){
  if(musicEnabled)updateScore();
  const elapsed=Math.max(0,(t-last)/1000),dt=Math.min(.05,elapsed);last=t;
  newPlace();
+ // Nothing moves behind the load screen. The new place is drawn once, complete, and then play starts.
+ if(loadFor){if(lab.active)lab.frame(0);else{view(0);render()}prepareScene();faults=0;return}
  if(lab.active){lab.frame(dt);prepareScene();faults=0;return}
  // The desk covers the whole screen, so the world behind it rests.
  if(desk){deskStep(dt);faults=0;return}
@@ -4019,6 +4039,7 @@ async function fillTexture(m,source){
  await image.decode();
  // Low quality keeps the largest textures at a size that suits its smaller picture.
  if(env.low&&image.width>1024){const c=document.createElement('canvas');c.width=c.height=1024;c.getContext('2d').drawImage(image,0,0,1024,1024);image=c}
+ image=healPaint(m.marks,image);
  gl.bindTexture(gl.TEXTURE_2D,m.texture);
  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
  gl.generateMipmap(gl.TEXTURE_2D)
@@ -4060,10 +4081,23 @@ let settled=false,placeKey='',curtainAt=0,bootLit=0;
 function mustHave(m){
  return !m.pack||playing&&!!team?.some(p=>data[p.id]===m)||!!trainer&&m===studioAssets[trainer+'Stride']&&exploring||lab.active&&packArea(m)==='workshop'
 }
+// The load screen belongs to two moments: right after a game mode is picked, and stepping into the dungeon.
+// Everywhere else play goes on, and late scenery grows into place.
+let loadFor='';
+function showLoad(why){loadFor=why;settled=false;closeCurtain()}
 function newPlace(){
- const key=[!!lab.active,!!trialState,playing,exploring,boss,!!ending,!titleSettled&&titleOn()].join();
- if(key!==placeKey){placeKey=key;settled=false}
+ const key=playing||trialState||lab.active?'play':openingStep?'story':'';
+ if(key===placeKey)return;
+ const from=placeKey;placeKey=key;
+ if(!key)loadFor='';else if(from!=='play')showLoad('mode')
 }
+const loadRest=900;
+function loadDone(){
+ const age=wallClock()-curtainAt,ready=loadFor!=='dungeon'||kitReady()||age>8000;
+ lightBeacons(Math.min(1,age/loadRest)*(ready?1:.75));
+ return ready&&age>=loadRest
+}
+const dungeonTips=['When a wild Pal charges, hop aside. When it stomps, jump.','A clean dodge leaves a wild Pal dizzy. Your next move hits harder.','Use Look closely to learn how a wild Pal attacks.'];
 const bootTips=['Walk up to a friend and press E to say hello.','Hold Shift to run. Tap it to dodge.','Press Space twice for a double jump.','Your Pal follows you everywhere. Look back and see.','Spend Coins on hats at the Sunspire Market.','Press Q to see who needs help next.','Guard with L, then strike back with J.','Light all four beacons to wake the islands.'];
 let bootTip=0;
 function lightBeacons(part){
@@ -4074,9 +4108,9 @@ function closeCurtain(){
  const boot=$('boot');
  $('bootMeter').hidden=$('bootTip').hidden=false;setLabel('bootStage','');
  if(!boot.hidden)return;
- bootTip=(bootTip+1)%bootTips.length;setLabel('bootTip',bootTips[bootTip]);
+ bootTip=(bootTip+1)%bootTips.length;setLabel('bootTip',loadFor==='dungeon'?dungeonTips[bootTip%dungeonTips.length]:bootTips[bootTip]);
  bootLit=0;$('bootMeter').setAttribute?.('data-lit','0');
- boot.className='brief';boot.hidden=false;curtainAt=wallClock()
+ boot.className=loadFor?'':'brief';boot.hidden=false;curtainAt=wallClock()
 }
 function openCurtain(){
  if(!$('boot').hidden&&!halted){lightBeacons(1);$('boot').hidden=true}
@@ -4142,6 +4176,7 @@ function prepareScene(afterLoad){
  if(loadingScene)return;
  if(!pendingModels.size){
   // The picture stays up until a whole scene has been drawn behind it.
+  if(loadFor){if(!loadDone())return;loadFor='';keys.clear()}
   settled=true;openCurtain();
   if(!streaming)return;
   if(playing||trialState||lab.active)detailEnabled=true;
@@ -4152,15 +4187,17 @@ function prepareScene(afterLoad){
  loadingScene=true;
  const entries=bundle.filter(([,m])=>pendingModels.has(m));
  pendingModels.clear();
- closeCurtain();
+ // A fighter that is still on its way holds the picture for a moment. That is not a new place, so no load screen.
+ const quiet=settled&&$('boot').hidden,note=quiet?setTimeout(()=>{$('holdNote').hidden=false},500):0,noteOff=()=>{clearTimeout(note);$('holdNote').hidden=true};
+ if(!quiet)closeCurtain();
  prepareGame(entries).then(async()=>{
   // Once it is up it stays for a moment, so it never just blinks.
-  const rest=curtainAt+500-wallClock();
+  noteOff();const rest=quiet?0:curtainAt+500-wallClock();
   if(rest>0&&!titleOn())await new Promise(r=>setTimeout(r,rest));
   loadingScene=false;
   last=performance.now();afterLoad?.()
  }).catch(e=>{
-  loadFailure(e);
+  noteOff();loadFailure(e);
   // Ask for the missing models again without losing the battle or the page.
   $('bootRetry').onclick=()=>{
    $('bootRetry').hidden=true;closeCurtain();

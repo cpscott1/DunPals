@@ -208,6 +208,10 @@ body:has(#trial:not([hidden])) :is(#playbar,#hud,#guide,#hints,#quest,#msg,#map,
 /* Visible before the embedded model bundle finishes downloading. */
 #boot{position:fixed;inset:0;z-index:100;display:grid;place-items:center;text-align:center;color:#fff6de;background:linear-gradient(#0a183000 54%,#0a1830d9),url(data:image/webp;base64,OPENING_ISLANDS) 50% 100%/cover,linear-gradient(#54498c,#c3796f 55%,#ffc27c);transition:opacity .4s,display .4s allow-discrete}
 #boot[hidden]{display:none;opacity:0;pointer-events:none}
+/* Before the title it is only the title picture. The beacons join in if the download is slow. */
+#boot.first #bootMeter,#boot.first #bootTip{animation:bootIn .5s 5s both}
+#holdNote{position:fixed;right:18px;bottom:18px;z-index:99;padding:9px 16px;border-radius:99px;background:#0c233de8;color:#fff6de;font:600 15px system-ui;pointer-events:none}#holdNote[hidden]{display:none}
+#holdNote i{display:inline-block;width:7px;height:7px;margin-right:4px;border-radius:9px;background:#ffd12b;animation:bootIn .8s infinite alternate}#holdNote i:nth-child(2){animation-delay:.2s}#holdNote i:nth-child(3){animation-delay:.4s}
 /* Between places the picture eases in, so a quick load never flashes. */
 #boot.brief:not([hidden]){animation:bootIn .28s .08s both}
 @keyframes bootIn{from{opacity:0}}
@@ -225,7 +229,7 @@ body:has(#trial:not([hidden])) :is(#playbar,#hud,#guide,#hints,#quest,#msg,#map,
 @keyframes beaconWait{50%{transform:translateY(-4px)}}
 #boot>div:has(#bootStage:empty){display:none}
 #boot>div:not(#bootMeter){position:absolute;left:50%;bottom:7vh;transform:translateX(-50%);box-sizing:border-box;width:min(520px,90vw);padding:20px 28px;border-radius:20px;background:#0c233de8}
-@media(prefers-reduced-motion:reduce){#boot,#boot.brief:not([hidden]),#bootMeter i,#bootMeter i::after{animation:none;transition:none}}
+@media(prefers-reduced-motion:reduce){#boot,#boot.brief:not([hidden]),#holdNote i,#bootMeter i,#bootMeter i::after{animation:none;transition:none}}
 #boot h2{font-size:clamp(20px,3vw,32px);margin:12px 0 18px}
 #bootRetry,#tools #motion{background:#ffda80;color:#10243c}
 #hud .danger{display:inline-block;margin-left:8px;padding:2px 7px;font:bold 12px system-ui;color:#ffe599;background:#602c32;border-radius:6px}

@@ -35,7 +35,7 @@ const nameBoard=raw=>{const {box,material,lathe}=vaultParts(raw);for(const s of 
 function turned(key,build,t){const base=placeMeshes.get(key+'Base')||(()=>{const m={v:makeLand(build)};placeMeshes.set(key+'Base',m);return m})(),v=base.v,o=base.o||=new Float32Array(v.length),c=C(t),s=S(t);for(let i=0;i<v.length;i+=7){o[i]=v[i]*c+v[i+2]*s;o[i+1]=v[i+1];o[i+2]=v[i+2]*c-v[i]*s;for(let j=3;j<7;j++)o[i+j]=v[i+j]}return liveMesh(key,null,o)}
 function drawNames(r,z,low){
  const q=r.puzzle,ok=r.stage==='test'||r.stage==='done',bob=still()?0:.04*S(clock*1.8);
- nameSites.forEach((p,i)=>{drawPlace(screenBoard(siteAddress(q,i),false),p.x,.02,z+p.z);drawPlace(placeMesh('icon'+q.sites[i],siteIcon(q.sites[i])),p.x,2.20+bob*(i%2?1:-1),z+p.z-.08)});
+ nameSites.forEach((p,i)=>{drawPlace(screenBoard(siteAddress(q,i),false),p.x,.02-deskSink(),z+p.z);drawPlace(placeMesh('icon'+q.sites[i],siteIcon(q.sites[i])),p.x,2.20-deskSink()*1.2+bob*(i%2?1:-1),z+p.z-.08)});
  const c=roomSpots.comp,open=q.sites[q.aim];drawPlace(placeMesh('page'+!ok,pageFrame(!ok)),c.x,.02,z+c.z);drawPlace(placeMesh('icon'+open,siteIcon(open)),c.x,1.62,z+c.z+.10);
  if(low<2.6){drawPlace(placeMesh('nameStand',fromKit([['nameStand',nameStand.x,0,nameStand.z]],roomHue.name)),0,-low,z);const set=r.turned===q.aim&&clock-q.swung>1&&placeMeshes.get('nameArrow');if(clock-q.swung>1)r.turned=q.aim;drawPlace(set||turned('nameArrow',nameArrow,nameTurn(q)),nameStand.x,-low,z+nameStand.z);drawPlace(placeMesh('nameBoard',nameBoard),nameStand.x,-low,z+nameStand.z)}
 }

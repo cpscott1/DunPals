@@ -210,6 +210,8 @@ function drawPlace(m,x,y,z,signal=0,portal=1){
 }
 // A room is its built floor and arch plus its painted pieces, joined into one shape.
 const roomMesh=(key,theme,shell,pieces,name=key+theme+(theme==='plug'&&run?.daily?'D':''))=>placeMeshes.get(name)||placeMesh(name,joined(makeLand(shell(theme)),fromKit([...(key==='front-'?[['frontA'],['frontB',0,0,0,0,1]]:[]),...pieces[theme](!!run?.daily)],roomHue[theme])));
+// Computers along the sides sink away during a battle, so nothing stands in front of the camera.
+const deskSink=()=>3*standDrop*standDrop;
 const wallDrop=[0,0,0,0],backDrop=[0,0,0,0];let placeLift=0;
 // Only the room the player is in is on show. The next one stays behind rock until its gate opens, and the last one sinks away.
 const roomShown=(j,k)=>j===k||j===k+1&&(pow[k]>0||!!wild&&j<k)||j===k-1&&backDrop[j]<1,roomLift=(j,k)=>j<k?-5.4*backDrop[j]*backDrop[j]:0;
@@ -227,7 +229,7 @@ function drawIndoors(){
  }else{
   const k=roomOf(a.z);
   // Rock closes the place in. It hangs over the wall ahead until the gate opens.
-  if(!wild){const away=pow[k]>=1&&k<3?1:k<3?pow[k]*pow[k]:0;if(away<1)drawPlace(placeMesh('rimAhead',fromKit([['rimAhead']],roomHue[run.rooms[k].fault||'hunt'])),0,-5*away,roomZ(k))}
+  if(!inBattle()){const away=pow[k]>=1&&k<3?1:k<3?pow[k]*pow[k]:0;if(away<1)drawPlace(placeMesh('rimAhead',fromKit([['rimAhead']],roomHue[run.rooms[k].fault||'hunt'])),0,-5*away,roomZ(k))}
   // The next room is put together early, so opening a gate never stutters.
   if(k<3&&clock-(run.rooms[k].ready??=clock)>1.2&&!run.rooms[k].built&&kitBox?.head){run.rooms[k].built=true;const t=run.rooms[k+1].fault||'hunt';roomMesh('room-',t,roomShell,roomPieces);roomMesh('front-',t,roomFront,frontPieces)}
   if(k>0){const up=still()?1:backDrop[k-1];if(up>0)drawPlace(placeMesh('south',fromKit([['south']])),0,-3*(1-up)-(wild?3*standDrop:0),roomZ(k))}
@@ -235,7 +237,7 @@ function drawIndoors(){
    if(j<k){const gone=a.z<roomZ(j)-roomPitch/2-.5?1:0;backDrop[j]=still()||conversationFocus?gone:backDrop[j]+Math.max(-since*3.4,Math.min(since*1.9,gone-backDrop[j]))}
    if(!roomShown(j,k))continue;placeLift=roomLift(j,k);
    const r=run.rooms[j],theme=r.fault||'hunt',z=roomZ(j);
-   if(!wild)drawPlace(placeMesh('rimSide',fromKit([['rimSide'],['rimSide',0,0,0,0,1]])),0,0,z);
+   if(!inBattle())drawPlace(placeMesh('rimSide',fromKit([['rimSide'],['rimSide',0,0,0,0,1]])),0,0,z);
    drawPlace(roomMesh('room-',theme,roomShell,roomPieces),0,0,z,pow[j]);if(j===0)drawPlace(placeMesh('entry',joined(makeLand(entryFrame),fromKit([['south']]))),0,wild?-3*standDrop:0,z);
    if(j===k)standDrop=still()?wild?1:0:Math.max(0,Math.min(1,standDrop+(wild?1:-1)*since*2.2));
    const sunk=j===k||wild?-1.75*standDrop*standDrop:0;if(theme==='name'&&run.daily&&sunk>-1.7)drawPlace(placeMesh('stands-name',fromKit(roomSpots.stands.map(p=>['nameStone',p.x,0,p.z]),roomHue.name)),0,sunk,z,pow[j]);
@@ -264,7 +266,7 @@ function drawIndoors(){
    if(r.fault==='name'&&run.daily)roomSpots.stands.forEach((p,i)=>{const pulled=i===r.puzzle.answer&&['test','done'].includes(r.stage)||r.bad?.i===i&&clock-r.bad.at<.7;drawPlace(placeMesh('lever'+pulled,leverMesh(pulled)),p.x+.5,sunk+.62,z+p.z+.04)})
   }
   placeLift=0;drawFlames(k);const r=call;
-  if(wild){
+  if(inBattle()){
    drawPlace(placeMesh('roof-'+(r.fault||'hunt'),battleRoof(r.fault||'hunt')),0,0,roomZ(k));
    const eye=cam.z+cam.dist*cam.up*cam.c-roomZ(k),door=r.fault||'hunt';if(eye<roomPitch/2-.55)drawPlace(placeMeshes.get('door-'+door)||placeMesh('door-'+door,joined(makeLand(battleDoorWall(door)),fromKit([['frontA',0,0,0,Math.PI],['frontB',0,0,0,Math.PI,1]],roomHue[door]))),0,0,roomZ(k));
    fxReady();drawPuddles();battleBits();flushBits();drawStorm()
@@ -309,8 +311,8 @@ function indoorModels(){
   if(j<3&&wallDrop[j]<1&&pow[j]<1.001){if(gateFall(j)<3)list.push([A.VaultGate,0,-gateFall(j)-3.9*wallDrop[j]**2,roomZ(j)-roomPitch/2,2.62,0])}
   if(j===3){if((r.open||r.stage==='home')&&!wild){const p=vaultSpot(boxAt,3);put('CallBox',p.x,p.z,.3)}continue}
   const c=vaultSpot(roomSpots.comp,j),p=vaultSpot(roomSpots.post[r.fault],j),fixed=r.stage==='test'||r.stage==='done',dark=r.fault==='plug'&&!fixed;
-  if(isPointer(r))for(const s of nameSites){const p=vaultSpot(s,j);put('CallDesk',p.x,p.z);put('CallScreenGood',p.x,p.z)}
-  if(r.fault==='number')for(const i of hallOthers){const p=vaultSpot(deskAt(i),j);put('CallDesk',p.x,p.z);put('CallScreenGood',p.x,p.z)}
+  const low=.02-deskSink();if(isPointer(r)&&low>-2.9)for(const s of nameSites){const p=vaultSpot(s,j);put('CallDesk',p.x,p.z,0,1,low);put('CallScreenGood',p.x,p.z,0,1,low)}
+  if(r.fault==='number'&&low>-2.9)for(const i of hallOthers){const p=vaultSpot(deskAt(i),j);put('CallDesk',p.x,p.z,0,1,low);put('CallScreenGood',p.x,p.z,0,1,low)}
   const turn=r.fault==='number'||isPointer(r)?0:-.12;put('CallDesk',c.x,c.z,turn);const lit=r.stage==='done'||r.auto&&clock-r.fixedAt>1.25;put('CallScreen'+(lit?'Good':dark||r.fault==='plug'&&r.auto?'Off':'Bad'),c.x,c.z,turn);put('CallPost',p.x,p.z);put('CallLamp'+(dark?'Off':'On'),p.x,p.z)
  }
  return list

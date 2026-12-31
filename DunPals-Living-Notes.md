@@ -726,3 +726,17 @@ Cam asked for a character who loads the Courier and a building that explains the
 - **Look, studied from the first dungeon of the Ocarina of Time remake (lessons only):** dark stone with a few warm fires, light falls where the next thing happens (`lightGoal`, `roomAir`), growth and ruin break up bare walls, and the place is closed in by rock (`rimSide`, `rimAhead`). Torches by the gate wake up when the signal gets through.
 - **One room at a time:** the next room stays behind rock until its gate opens, and the last one sinks away (`roomShown`, `roomLift`, `backDrop`), so old furniture never blocks the view.
 - **Cost:** flames are sixteen shapes in a loop, made once. The cable is only rebuilt while it is carried.
+
+### 2026-12-30 Dungeon battles repaired, and a load screen only where it belongs
+
+- **Why:** Cam said the dungeon battles were completely broken, and asked for the load screen only on the way into a dungeon or after a game mode is picked.
+- **Cause:** When a wild Pal jumped out, the rest of that step still ran as walking, so the Pal that follows the trainer came back. Two of the player's Pals were in the battle, one on top of the wild Pal and one in front of the camera. `step` now stops once a battle starts, and `stepWild` keeps the follower off stage. `verify-vault.cjs` starts battles the way a player does.
+- **View:** Battle cameras look from the side, so the wild Pal is never behind the player's own. Computers, boards and icons along the sides sink away. The room stays whole until the static covers the screen.
+- **Load screen:** `showLoad` is called from two places: `newPlace` when a mode starts, and `enterVault`. Behind it nothing moves. Every wild Pal of the visit is fetched on the way in. A fighter that is late elsewhere holds the picture with a small note. Before the title there is only the title picture, and the beacons join after five seconds on a slow connection.
+
+### 2026-12-30 Battle cleanup: paths, stray paint, rain
+
+- **Why:** Cam saw a small black line on Shadow Puff and saw it run straight through his trainer.
+- **Paths:** Your Pal runs in a curve around the trainer. A hop always goes away from the trainer, and it waits there until the wild Pal has staggered home. After a stomp, a dizzy wild Pal stays where it landed. `wildActors` eases every change of move, so nobody blinks across the room. All partner and wild pairs were measured in all four rooms.
+- **Paint:** Shadow Puff's texture has a dark scratch at each wing tip, and Lantern Whisp has two on its flames. `strayMarks` and `healPaint` touch them up as the picture loads. The locked art files are unchanged.
+- **View:** Rain and rings behind a body stay behind it. After a hop the camera eases around behind, so the miss is seen.

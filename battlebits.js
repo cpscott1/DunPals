@@ -148,10 +148,12 @@ function mistWash(){
 }
 // Long thin drops at every depth. A few near ones are bright, and each one that lands leaves a small crown.
 function rainFall(g){
+ // Drops and rings that fall behind somebody stay behind them.
+ const n0=wildNow,bodies=n0?[[n0.it,wildTall(wild),.46],[n0.me,1.06,.52],[team[0],1.25,.26]].map(([q,tall,wide])=>{const [X,Y,s]=project(q.x,q.z,(q.y||0)+tall*.5);return [X,Y,s,s*tall*wide,s*tall*.54]}):[],hidden=(X,Y,s)=>bodies.some(b=>b[2]>0&&s<b[2]&&((X-b[0])/b[3])**2+((Y-b[1])/b[4])**2<1);
  const w=wild,mid={x:(w.st.a.x+w.st.b.x)/2,z:(w.st.a.z+w.st.b.z)/2},n=Math.round((env.low?80:210)*g),up=wild.phase==='rain'&&cam.down<0;ctx.save();ctx.lineCap='round';
- for(let i=0;i<n;i++){const q=k=>{const v=S(i*12.9898+k*78.233)*43758.5453;return v-Math.floor(v)},x=mid.x+(q(1)-.5)*8.6,z=mid.z+(q(2)-.5)*8.2,f=(clock*(1.25+.5*q(3))+q(4))%1,y=3.3*(1-f),len=(.34+.40*q(5))*(up?1.5:1),[X,Y,s]=project(x,z,y),[X2,Y2,s2]=project(x+.05,z+.02,y+len);if(!(s>26&&s2>26))continue;
+ for(let i=0;i<n;i++){const q=k=>{const v=S(i*12.9898+k*78.233)*43758.5453;return v-Math.floor(v)},x=mid.x+(q(1)-.5)*8.6,z=mid.z+(q(2)-.5)*8.2,f=(clock*(1.25+.5*q(3))+q(4))%1,y=3.3*(1-f),len=(.34+.40*q(5))*(up?1.5:1),[X,Y,s]=project(x,z,y),[X2,Y2,s2]=project(x+.05,z+.02,y+len);if(!(s>26&&s2>26)||hidden(X,Y,s)||hidden(X2,Y2,s)||hidden((X+X2)/2,(Y+Y2)/2,s))continue;
   const near=Math.min(1,s/240),hot=q(6)>.86?1.9:1,g1=ctx.createLinearGradient?.(X2,Y2,X,Y);if(!g1)continue;g1.addColorStop(0,'rgba(200,228,255,0)');g1.addColorStop(1,'rgba(226,242,255,'+Math.min(.85,(.14+.30*near)*hot)+')');ctx.lineWidth=.8+1.7*near;ctx.strokeStyle=g1;ctx.beginPath();ctx.moveTo(X2,Y2);ctx.lineTo(X,Y);ctx.stroke()}
- if(!up)for(let i=0;i<(env.low?7:18);i++){const t=clock*2.3+i*.37,f=t%1,seed=Math.floor(t)*3.7+i*5.1,x=mid.x+3.6*S(seed),z=mid.z+3.2*S(seed*1.7+1),[X,Y,s]=project(x,z,.03);if(!(s>0))continue;const a=(1-f)*g;ctx.lineWidth=1.5;ctx.strokeStyle='rgba(214,238,255,'+.55*a+')';ctx.beginPath();ctx.ellipse(X,Y,s*.15*f,s*.065*f,0,0,tau);ctx.stroke();
+ if(!up)for(let i=0;i<(env.low?7:18);i++){const t=clock*2.3+i*.37,f=t%1,seed=Math.floor(t)*3.7+i*5.1,x=mid.x+3.6*S(seed),z=mid.z+3.2*S(seed*1.7+1),[X,Y,s]=project(x,z,.03);if(!(s>0)||hidden(X,Y,s)||hidden(X-s*.15*f,Y,s)||hidden(X+s*.15*f,Y,s))continue;const a=(1-f)*g;ctx.lineWidth=1.5;ctx.strokeStyle='rgba(214,238,255,'+.55*a+')';ctx.beginPath();ctx.ellipse(X,Y,s*.15*f,s*.065*f,0,0,tau);ctx.stroke();
   if(f<.6){const h=f/.6;ctx.fillStyle='rgba(232,246,255,'+.85*(1-h)+')';for(let j=0;j<3;j++){const c=(j-1)+.35*S(seed*3+j),k=.7+.5*Math.abs(C(seed+j*2));ctx.beginPath();ctx.arc(X+c*s*.075*(.3+h),Y-s*.105*k*4*h*(1-h),Math.max(.7,s*.0095*k),0,tau);ctx.fill()}}}
  ctx.restore()
 }

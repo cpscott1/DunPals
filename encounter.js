@@ -74,6 +74,8 @@ function stepAmbush(r,dt){
  w.leap={at:clock,from:{x:w.x,z:w.z},to:{x:a.x+(p.x-a.x)/far*reach-c.x,z:a.z+(p.z-a.z)/far*reach-c.z}};
  msg.textContent='';until=0;keys.clear();gameSound('hop',w.id);gameSound('ping',5);return true
 }
+// The battle has its own camera once the screen is full of static. Until then the room is still seen from above.
+const inBattle=()=>!!wild&&(wild.phase!=='swipe'||wildAge()>=.38);
 function startWild(){
  const r=call,w=r.wild,a=team[0],big=w.when==='guard',at=vaultSpot(w,r.k);
  if(speaking)closeTalk();w.den||={x:w.x,z:w.z};w.leap=null;w.wary=false;
@@ -121,6 +123,8 @@ function wildHurt(amount,bonus){
  const w=wild,open=w.open?1.6:1,n=Math.round(amount*open*(bonus?1.35:1));w.foe.hp=Math.max(0,w.foe.hp-n);w.pop={n,at:clock,bonus:bonus||w.open,foe:true};w.shake=clock;w.open=false;gameSound('impact',w.you.id);drawWildHud()
 }
 function stepWild(dt){
+ // Only the Pal in the battle is on stage. The one that walks behind the trainer waits.
+ escort=null;
  const w=wild,p=w.phase,t=wildAge(),u=wildU();
  for(const q of particles){q.x+=q.dx*dt;q.y+=q.dy*dt;q.t-=dt}if(particles.length)particles=particles.filter(q=>q.t>0);
  if(p==='menu')return;
@@ -221,7 +225,9 @@ function wildPose(){
  if(p==='send'){
   // It runs out from behind the trainer, leaps and lands ready.
   const run=ease(u,.18,.52),leap=ease(u,.5,.74);me={y:.09*Math.abs(S(u*44))*bump(u,.16,.52)+1.0*bump(u,.5,.75),spin:[ease(u,.5,.74)*(wildQuick[w.you.id]===wildQuick.mistkitty||w.you.id==='slimebun'?1:0),0,w.you.id==='shadowpuff'?ease(u,.5,.74):0],tall:1-.24*bump(u,.73,.86),wide:1+.16*bump(u,.73,.86),run:bump(u,.16,.54)};
-  const from={x:t.x-.5,z:t.z+.75},mid={x:(t.x+a.x)/2-.1,z:(t.z+a.z)/2+.2};me.at={x:from.x+(mid.x-from.x)*run+(a.x-mid.x)*leap,z:from.z+(mid.z-from.z)*run+(a.z-mid.z)*leap}
+  // The way runs in a curve around the trainer, never through. It faces where it is going, then turns to the wild Pal.
+  const [from,by]=w.r.wild.when==='guard'?[[-1.25,.5],[-1.2,-1.9]]:[[.85,1.1],[1.45,.1]],s=.58*run+.42*leap,q=1-s,at=n=>n[0]*q*q+n[1]*2*q*s+n[2]*s*s,xs=[t.x+from[0],t.x+by[0],a.x],zs=[t.z+from[1],t.z+by[1],a.z];
+  me.at={x:at(xs),z:at(zs)};const way=Math.atan2((xs[1]-xs[0])*q+(xs[2]-xs[1])*s,(zs[1]-zs[0])*q+(zs[2]-zs[1])*s)-face;me.turn=Math.atan2(S(way),C(way))*back(u,.5,.72)
  }
  if(p==='rain'){const k=ease(u,.03,.14)*back(u,.88,1),m={y:.10*Math.abs(S(u*38))*k,tall:1+.08*k,spin:[-.03*k,.03*S(u*24)*k,quiet?0:ease(u,.04,.30)*2],limbs:{arm:[-2.6*k,.55*k+.15*S(u*30)*k],head:[-.4*k,0]}};if(w.foe.id==='puddleimp')it=m;else me=m}
  if(p==='act'){
@@ -244,10 +250,12 @@ function wildPose(){
  if(w.foe.id==='puddleimp'&&(p==='tell'||p==='charge'||p==='stomp'))it=impMoves(w,p,u,quiet);
  else if(p==='stomp'){const up=ease(u,.06,.24),down=ease(u,.30,.38),land=bump(u,.37,.52);it={y:1.2*up*(1-down),tall:1+.2*(1-down)*back(u,.0,.3)-.34*land,wide:1+.24*land,spin:[quiet?0:.06*bump(u,.05,.36),0,quiet?0:ease(u,.05,.34)],limbs:{arm:[-2.4*(1-down),.5*(1-down)+.4*land],leg:[.5*bump(u,.08,.36),.2]}}}
  if(p==='charge'||p==='stomp'){
-  const n=w.answer;if(n){const v=Math.max(0,Math.min(1,(u-n.u)/Math.max(.42,(wildContact[p]-n.u)/(n.kind==='hop'?.68:.55))));if(n.kind==='hop')me={side:(w.r.k%2?-1:1)*1.05*ease(v,0,.5)*back(v,.7,1),y:.42*bump(v,0,.55)+.16*bump(v,.7,1),spin:[0,-(w.r.k%2?-1:1)*(quiet?0:.07)*bump(v,0,.6),0],tall:1-.14*bump(v,.45,.7),limbs:{arm:[-.4*bump(v,0,.6),.6*bump(v,0,.6)]}};else me={y:.85*bump(v,.02,.92),spin:[0,0,quiet?0:ease(v,.05,.9)*(w.you.id==='shadowpuff'||w.you.id==='mistkitty'?1:0)],tall:1+.1*bump(v,.05,.5)-.18*bump(v,.88,1),limbs:{leg:[-.8*bump(v,.1,.8),.2],arm:[-1.3*bump(v,.05,.8),.6]}}}
+  const n=w.answer;if(n){const v=Math.max(0,Math.min(1,(u-n.u)/Math.max(.42,(wildContact[p]-n.u)/(n.kind==='hop'?.68:.55))));if(n.kind==='hop')me={side:-1.05*ease(v,0,.5)*(p==='charge'&&!(w.fx&&!w.dodged)?1:back(v,.7,1)),y:.42*bump(v,0,.55)+.16*bump(v,.7,1),spin:[0,(quiet?0:.07)*bump(v,0,.6),0],tall:1-.14*bump(v,.45,.7),limbs:{arm:[-.4*bump(v,0,.6),.6*bump(v,0,.6)]}};else me={y:.85*bump(v,.02,.92),spin:[0,0,quiet?0:ease(v,.05,.9)*(w.you.id==='shadowpuff'||w.you.id==='mistkitty'?1:0)],tall:1+.1*bump(v,.05,.5)-.18*bump(v,.88,1),limbs:{leg:[-.8*bump(v,.1,.8),.2],arm:[-1.3*bump(v,.05,.8),.6]}}}
   if(w.fx&&!w.dodged){const f=(u-wildContact[p])/.34;me={...me,go:-.12*bump(f,0,1.3),y:.35*bump(f,0,.8),spin:[-.09*bump(f,0,1),quiet?0:.03*S(f*26)*bump(f,0,1.2),0],tall:1-.2*bump(f,0,.5),wide:1+.14*bump(f,0,.5),limbs:{arm:[.9*bump(f,0,1),.6*bump(f,0,1)],head:[-.5*bump(f,0,1),0]}}}
  }
- if(p==='dizzy'||p==='menu'&&w.open)it={...it,spin:[.03*S(T*3.1),.05*C(T*3.1),0],tall:.95,limbs:{head:[.35*S(T*3.1),.4*C(T*3.1)],arm:[.25,.3]},go:p==='dizzy'?back(u,.1,.8):0,side:p==='dizzy'&&w.foe.id==='puddleimp'?-.85*back(u,.1,.8):0};
+ if(p==='dizzy'||p==='menu'&&w.open)it={...it,spin:[.03*S(T*3.1),.05*C(T*3.1),0],tall:.95,limbs:{head:[.35*S(T*3.1),.4*C(T*3.1)],arm:[.25,.3]},go:p==='dizzy'&&w.plan==='charge'?back(u,.05,.7):0,side:p==='dizzy'&&w.plan==='charge'&&w.foe.id==='puddleimp'?.85*back(u,.05,.7):0};
+ // After a hop it waits to the side until the wild Pal has staggered home.
+ if(p==='dizzy'&&w.plan==='charge')me={...me,side:-1.05*back(u,.5,.95),y:.16*bump(u,.5,.95)};
  if(p==='win'){const burst=bump(u,.02,.26),sit=ease(u,.5,.68);it={y:.5*burst+.22*Math.abs(S((u-.68)*22))*ease(u,.68,.72),spin:[0,quiet?0:.03*S(T*46)*back(u,.22,.34)+.045*S(T*19)*bump(u,.3,.5),0],tall:1+.12*burst-.10*sit*bump(u,.5,.72),limbs:{head:[.3*S(T*15)*bump(u,.3,.5),.2*S(T*2.4)*sit],arm:[-1.1*ease(u,.7,.78)*Math.abs(S(T*5)),.4*sit]}};me={y:.42*Math.abs(S(u*Math.PI*5))*ease(u,.35,.45),spin:[0,0,quiet?0:ease(u,.5,.72)],tall:1-.06*Math.abs(S(u*Math.PI*10))}}
  if(p==='lose'){const k=ease(u,.08,.4);me={y:0,tall:1-.30*k,wide:1+.12*k,spin:[.05*k,.02*S(T*2)*k,0],limbs:{head:[.55*k,.12*S(T*2)*k],arm:[.35*k,.2*k],leg:['bonepup','mistkitty'].includes(w.you.id)?[-.15*k,.1*k]:[-.8*k,.3*k]}}}
  const A=me.at?{...me.at,y:me.y}:place(a,1,me,far),B=place(b,-1,it,far);B.x+=quiet?0:jitter;
@@ -259,7 +267,7 @@ function impMoves(w,p,u,quiet){
  if(w.plan==='charge'){
   if(p==='tell'){const d=ease(u,.72,.94);return {deep:true,y:.95*bump(u,.42,.86)-1.75*d,spin:[quiet?0:.5*ease(u,.5,.84),.02*S(u*60)*back(u,.4,.5),0],tall:1-.22*bump(u,.02,.46),wide:1+.12*bump(u,.02,.46),limbs:arms(ease(u,.42,.6))}}
   const hit=wildContact.charge,out=ease(u,hit-.09,hit+.02),ok=w.fx&&w.dodged,fall=ease(u,hit+.1,.92);
-  return {deep:true,go:.9*ease(u,.04,hit-.12)+.1*out-(w.fx&&!ok?ease(u,.68,.98):0),side:ok?-.85*fall:0,y:-1.75*(1-out)+(ok?1.25*bump(u,hit-.06,.94):1.0*bump(u,hit-.06,.78)+(w.fx?.5*bump(u,.7,1):0)),spin:[ok&&!quiet?ease(u,hit,.92):0,ok?.12*fall:0,quiet||ok?0:ease(u,hit-.05,.8)],tall:1+.2*bump(u,hit-.08,.72)-(ok?.35*bump(u,.86,1):0),wide:1+(ok?.25*bump(u,.86,1):0),limbs:arms(bump(u,hit-.08,.9))}
+  return {deep:true,go:.9*ease(u,.04,hit-.12)+.1*out-(w.fx&&!ok?ease(u,.68,.98):0),side:ok?.85*fall:0,y:-1.75*(1-out)+(ok?1.25*bump(u,hit-.06,.94):1.0*bump(u,hit-.06,.78)+(w.fx?.5*bump(u,.7,1):0)),spin:[ok&&!quiet?ease(u,hit,.92):0,ok?.12*fall:0,quiet||ok?0:ease(u,hit-.05,.8)],tall:1+.2*bump(u,hit-.08,.72)-(ok?.35*bump(u,.86,1):0),wide:1+(ok?.25*bump(u,.86,1):0),limbs:arms(bump(u,hit-.08,.9))}
  }
  if(p==='tell'){const k=ease(u,.25,.8);return {y:.55*k+.04*S(u*50)*k,tall:1+.06*k,spin:[0,.03*S(u*40)*k,0],limbs:arms(k)}}
  const down=ease(u,.28,.38),land=bump(u,.37,.52);return {y:(.55+.75*ease(u,0,.2))*(1-down),tall:1+.12*(1-down)-.34*land,wide:1+.24*land,spin:[quiet?0:.06*bump(u,.05,.36),0,0],limbs:arms(1-down)}
@@ -296,10 +304,14 @@ function drawRain(){
 }
 let wildNow=null;
 function wildActors(){
- const w=wild,n=wildNow=wildPose();
+ const w=wild,n=wildPose(),old=wildNow;
+ // Nobody blinks from one place to another: each new move starts where the last one ended.
+ if(w.stepKey!==w.phase+w.at){w.slide=w.stepKey&&old?{at:clock,me:['appear','swipe'].includes(w.lastPhase)?null:old.me,it:w.lastPhase==='swipe'?null:old.it}:null;w.stepKey=w.phase+w.at;w.lastPhase=w.phase}
+ const f=w.slide?(clock-w.slide.at)/.32:1;if(f<1&&f>=0)for(const who of ['me','it']){const o=w.slide[who];if(o){const k=smooth(f,0,1),q=n[who];q.x=o.x+(q.x-o.x)*k;q.y=o.y+(q.y-o.y)*k;q.z=o.z+(q.z-o.z)*k}}
+ wildNow=n;
  const actor=(id,m,yaw,tall,side)=>({...fighter(id,side),x:m.x,z:m.z,y:m.y,yaw,phase:clock*rigs[id][6]*.95,motion:m.run?.9*Math.min(1,m.run):0,guest:true,tall,
   pose:(q,bones)=>{if(m.limbs)applyLimbs(id,bones,{tuck:0,...m.limbs,...(m.limbs.tuck===undefined||m.limbs.tuck>=1?{tuck:undefined}:{})});return bodyMotion(bones,0,1,m.spin||[0,0,0],{tall:m.tall||1,wide:m.wide||1})}});
- const out=[];if(w.phase!=='swipe'||wildAge()>.38){out.push(actor(w.foe.id,n.it,n.face+Math.PI+(w.phase==='win'?.35:0),wildTall(w),1));if(w.phase!=='swipe'&&w.phase!=='appear')out.push(actor(w.you.id,n.me,n.face,1.06,0))}
+ const out=[];if(w.phase!=='swipe'||wildAge()>.38){out.push(actor(w.foe.id,n.it,n.face+Math.PI+(w.phase==='win'?.35:0),wildTall(w),1));if(w.phase!=='swipe'&&w.phase!=='appear')out.push(actor(w.you.id,n.me,n.face+(n.me.turn||0),1.06,0))}
  return out
 }
 const wildTall=w=>w.big?1.85:1.16;
@@ -325,24 +337,26 @@ function wildShot(){
  const n=wildNow;
  if(p==='swipe')return wildAge()<.38?null:shot(b,.12,.10,3.0*big,.62*big);
  if(p==='appear')return shot(b,.12+.10*u,.10,(3.3-.35*u)*big,.68*big);
- if(p==='send')return shot({x:(t.x+a.x)/2+.1,z:(t.z+a.z)/2-.25},w.big?1.12-.12*u:-.95+.12*u,.17,4.5,.82);
+ if(p==='send')return shot({x:(t.x+a.x)/2+.1,z:(t.z+a.z)/2-.25},w.big?.78-.10*u:-.62+.08*u,.20,3.9,.80);
  if(p==='rain'){const foe=w.foe.id==='puddleimp',q=foe?b:a;
   // The caster, then straight up at the gathering cloud, then the whole wet room.
   if(u<.30||still())return shot({x:q.x,z:q.z+.1},foe?.62-.2*u:1.75,.13,3.7*big,.92);
   if(u<.62){const f=ease(u,.30,.44);const o=stormEye(w);return {x:o.x,z:o.z,angle:.66-.4*(u-.30),pitch:-.50-.30*f,dist:3.3,focus:2.62}}
   return shot(mid(.5),.42-.10*u,.24,5.5*(w.big?1.08:1),.72)}
  if(p==='act'){const m=n?.me||a,h=Math.max(0,m.y||0),q=.5+.12*bump(u,.4,.8);return shot({x:m.x+(b.x-m.x)*q,z:m.z+(b.z-m.z)*q},.98-.22*u,.18,(4.7-.5*bump(u,.4,.8)+.55*h)*(w.big?1.12:1),.66+.32*h)}
- if(p==='cast'){const k=ease(u,.52,.68);return u<.32?shot({x:a.x-.1,z:a.z+.1},1.72+.3*u,.13,3.75,.76):shot(mid(.62+.30*k),.66-.16*u,.17,(4.9-1.15*k)*(w.big?1.12:1),.80)}
+ if(p==='cast'){const k=ease(u,.52,.68);return u<.32?shot({x:a.x-.1,z:a.z+.1},1.00+.3*u,.13,3.75,.76):shot(mid(.62+.30*k),.66-.16*u,.17,(4.9-1.15*k)*(w.big?1.12:1),.80)}
  if(p==='look')return shot(b,.62-.12*u,.11,(3.1-.3*u)*big,.62*big);
- if(p==='tell'||p==='charge'||p==='stomp')return shot(mid(p==='tell'?.5:.42),.30,.26,5.1*(w.big?1.08:1),.62);
+ // After a hop the camera eases around behind, so the wild Pal is seen rushing past.
+ if((p==='charge'||p==='dizzy'&&u<.6)&&w.plan==='charge'&&w.answer?.kind==='hop')return shot(mid(.30),.06,.30,5.0*(w.big?1.08:1),.62);
+ if(p==='tell'||p==='charge'||p==='stomp')return shot(mid(p==='tell'?.52:.46),.76,.24,5.0*(w.big?1.08:1),.62);
  if(p==='win')return shot(mid(.72),.86-.2*u,.14,(4.3-.4*u)*big,.7*big);
- if(p==='lose')return shot({x:a.x-.35,z:a.z+.15},1.72,.16,3.3,.62);
- return shot(mid(.44),.40+(still()?0:.05*S(clock*.45)),.23,5.0*(w.big?1.08:1),.66)
+ if(p==='lose')return shot({x:a.x-.35,z:a.z+.15},1.05,.16,3.3,.62);
+ return shot(mid(.46),.70+(still()?0:.05*S(clock*.45)),.23,5.0*(w.big?1.08:1),.66)
 }
 const wildGlide={menu:3.2,tell:4.5,charge:4.5,stomp:4.5,dizzy:3.2,ouch:3.2};
 function wildView(dt){
  const s=wildShot();if(!s)return false;
- const w=wild,key=w.phase==='rain'&&!still()?'rain'+(wildU()<.30?0:wildU()<.62?1:2):w.phase==='cast'?'cast'+(wildU()<.32):w.phase==='swipe'?'appear':w.phase,cut=!w.shot||w.shot.key!==key&&!wildGlide[w.phase];
+ const w=wild,key=w.phase==='rain'&&!still()?'rain'+(wildU()<.30?0:wildU()<.62?1:2):w.phase==='cast'?'cast'+(wildU()<.32):w.phase==='swipe'?'appear':w.phase,cut=!w.shot||w.shot.key!==key&&(!wildGlide[w.phase]||w.shot.key==='send');
  const k=cut||still()?1:1-Math.exp(-dt*(wildGlide[w.phase]||9)),q=w.shot||{};
  if(cut||q.key!==key){const k0=keepInside(s,w.r.k);w.nudge=[k0.turned||0,k0.near||1]}s.angle+=w.nudge[0];s.dist*=w.nudge[1];
  const mix=(n)=>cut||q[n]===undefined?s[n]:q[n]+(s[n]-q[n])*k,angle=cut?s.angle:q.angle+Math.atan2(S(s.angle-q.angle),C(s.angle-q.angle))*k;

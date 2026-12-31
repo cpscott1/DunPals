@@ -12,7 +12,7 @@ function boot(saved){
  return {context,store,get,js:vm.runInContext(js,context),run:c=>vm.runInContext(c,context),key:code=>context.onkeydown({code,preventDefault(){}})}
 }
 ;(async()=>{
- let g=boot();await g.js;const {run,key}=g;let now=10;const frames=n=>{for(let i=0;i<n;i++)tick(now+=16)}
+ let g=boot();await g.js;const {run,key}=g;let now=10;const frames=n=>{for(let i=0;i<n;i++){run("loadFor=''");tick(now+=16)}}
  // Every ticket can be solved with the stamps on that desk, points at a clue, and fits the card.
  const shifts=run('JSON.parse(JSON.stringify(deskShifts))'),faces=run('Object.keys(deskFaces)')
  assert.equal(bank.length,36)

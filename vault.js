@@ -70,7 +70,7 @@ function fadeThrough(color){
 }
 function arrive(p,yaw,color){
  const a=team[0];escort=null;Object.assign(a,{x:p.x,z:p.z,y:0,vx:0,vz:0,vy:0,yaw,dodge:0,shiftPress:null});
- msg.textContent='';until=0;cx=a.x;cz=a.z;cam.angle=0;cam.pitch=.52;cam.zoom=1;cam.dist=0;keys.clear();settled=false;map.style.display=indoors()?'none':'block';
+ msg.textContent='';until=0;cx=a.x;cz=a.z;cam.angle=0;cam.pitch=.52;cam.zoom=1;cam.dist=0;keys.clear();map.style.display=indoors()?'none':'block';
  for(let j=0;j<4;j++){wallDrop[j]=a.z<roomZ(j)-roomPitch/2+.55?1:0;backDrop[j]=a.z<roomZ(j)-roomPitch/2-.5?1:0}
  globalThis.document?.body?.classList?.toggle('indoors',indoors());globalThis.document?.body?.classList?.toggle('inShop',inShop());followPal(a,0);if(escort&&indoors())Object.assign(escort,{x:a.x-1.05,z:a.z+.25,yaw});fadeThrough(color);drawCase()
 }
@@ -93,7 +93,9 @@ function enterVault(daily=false){
  if(!run||run.daily!==daily)run=newRun(daily,daily?0:Math.min(3,d.part%4));
  pow=run.rooms.map(r=>r.stage==='done'?1:0);
  const k=Math.min(3,run.at);arrive(vaultSpot(k?{x:0,z:2.9}:{x:-3.1,z:1.7},k),k?Math.PI:Math.PI/2,'#7ff5e6');gameSound('chest');
- enterRoom(k)
+ // Every wild Pal in here is fetched now, so no battle has to wait for one.
+ for(const r of run.rooms)if(r.wild)data[r.wild.id].early=true;
+ showLoad('dungeon');enterRoom(k)
 }
 function leaveVault(){enterShop('portal')}
 // From the title, the adventure opens first and the workshop waits for the trainer.

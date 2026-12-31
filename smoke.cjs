@@ -31,6 +31,8 @@ context.window=context
  world.onpointermove({clientX:Math.PI/.012,clientY:10});world.onpointerup()
  world.onwheel({deltaY:-100,preventDefault(){}})
  assert(run('cam.zoom<1 && cam.pitch>.48'))
+ // The load screen holds the first moment of a new mode. The rest of this check is about play.
+ tick(35);assert.equal(run('loadFor'),'mode');run("loadFor=''")
  context.onkeydown({code:'KeyW'});tick(36);context.onkeyup({code:'KeyW'})
  assert(run('team[0].x>0 && Math.abs(team[0].z)<.001'))
  key('KeyV');tick(40);assert(run('cam.classic && cam.dist===0'))

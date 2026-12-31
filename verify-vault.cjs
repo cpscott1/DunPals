@@ -12,7 +12,7 @@ function boot(saved){
  return {context,store,get,js:vm.runInContext(js,context),run:c=>vm.runInContext(c,context),key:code=>context.onkeydown({code,preventDefault(){}})}
 }
 ;(async()=>{
- let g=boot();await g.js;let {run:R,key}=g,now=10;const frames=n=>{for(let i=0;i<n;i++)tick(now+=16)},plain=e=>JSON.parse(R('JSON.stringify('+e+')'))
+ let g=boot();await g.js;let {run:R,key}=g,now=10;const frames=n=>{for(let i=0;i<n;i++){R("loadFor=''");tick(now+=16)}},plain=e=>JSON.parse(R('JSON.stringify('+e+')'))
  const faults=plain('callFaults'),tools=plain('callTools');
  for(const [k,f] of Object.entries(faults)){assert(tools.includes(f.fix));for(const t of tools)assert.equal(t!==f.fix,!!f.wrong[t],k+' '+t);assert.equal(f.screen.split('|').length,2);assert.equal(f.lamp.split('|').length,2)}
  for(const f of ['vault.js','encounter.js','fxcards.js','battlefx.js','riftfx.js','vaultkit.js','battlebits.js','numberhall.js','namehall.js','handson.js','workshoproom.js','vaultview.js'])assert(!/[—–]/.test(fs.readFileSync(__dirname+'/'+f,'utf8')),f)
@@ -57,8 +57,14 @@ function boot(saved){
   }return turns};
  const fight=(lose)=>{if(!R('wildHere(call)'))return;const seen=R('call.stage'),at=plain('[team[0].x,team[0].z]');
   assert.deepEqual(plain('callSpots(vaultSpot(call.wild,call.k)).map(s=>s.call)'),['wild']);
-  if(lose){use('wild');R('wild.foe.hp=wild.foe.max=9999');duel(false);assert(R('exploring&&!wild&&wildHere(call)&&!speaking'))}
+  if(lose){loads();jumped();R('wild.foe.hp=wild.foe.max=9999');duel(false);assert(R('exploring&&!wild&&wildHere(call)&&!speaking'))}
   use('wild');duel(true);assert(R('exploring&&!wild&&team.length===1&&!team[0].arms'));assert(!R('speaking'),'no card after a fight');assert(R('call.tip'));assert.equal(R('call.stage'),seen);assert(R("call.wild.state==='calm'"))}
+ // The load screen comes up for the dungeon, and not for the workshop or the way out.
+ const loads=()=>{const was=plain('[team[0].x,team[0].z,cx,cz]');R("loadFor='';showLoad('dungeon')");assert.equal(R('loadFor'),'dungeon');R("loadFor='';settled=true;$('boot').hidden=true");assert(!/settled=false|showLoad/.test(R('String(arrive)+String(enterShop)+String(leaveShop)+String(leaveVault)+String(travel)+String(beginBoss)+String(startWild)')));assert(/showLoad\('dungeon'\)/.test(R('String(enterVault)')));assert.equal(R('newPlace(),loadFor'),plain("playing&&loadFor?'mode':''")||'');R("loadFor='';settled=true;$('boot').hidden=true");R('newPlace()');assert.equal(R('loadFor'),'','staying in play never brings it back');assert.deepEqual(plain('[team[0].x,team[0].z,cx,cz]'),was)};
+ // A wild Pal that jumps out starts the same battle: one Pal each, and nobody else on stage.
+ // On the way in, and after a hop, your Pal keeps clear of the trainer and of the wild Pal.
+ const roomy=()=>{R('globalThis.keepWild=wild;wild={...wild}');const near=(p,q)=>R(`(()=>{let low=9;for(let i=0;i<=50;i++){wild.phase='${p}';wild.at=clock-i/50*wildTimes['${p}'];const n=wildPose(),q=${q};if(n.me.y<1.2)low=Math.min(low,Math.hypot(n.me.x-q.x,n.me.z-q.z))}return low})()`);assert(near('send','wild.st.t')>.9,'it runs around the trainer');R("Object.assign(wild,{plan:'charge',dodged:true,open:true,answer:{kind:'hop',u:.3}})");for(const p of ['charge','dizzy'])assert(near(p,'wild.st.t')>.9,p);assert(near('dizzy','n.it')>.8,'the dizzy one gets home first');R('wild=keepWild;delete globalThis.keepWild')};
+ const jumped=()=>{const p=plain('[call.wild.x,call.wild.z]');assert(R('wildHere(call)&&!wild'));R(`{const s=vaultSpot({x:${p[0]}-.6,z:${p[1]}+2.2},call.k);Object.assign(team[0],{x:s.x,z:s.z});call.wild.at=clock-9;call.fixedAt=0}`);for(let i=0;i<120&&!R('!!wild');i++){R('step(1/60)');R('clock+=1/60')}assert(R('!!wild'),'it jumps out by itself');assert(R('escort===null'),'the walking Pal leaves the stage');until("wild.phase==='menu'");assert(R('escort===null'));assert.equal(R('wildActors().length'),2);roomy();R('interact()');assert(R('escort===null'))};
  const room=slip=>{
   const f=faults[R('call.fault')],k=R('call.k');assert(!R(`clearPath(0,roomZ(${k})-4.8,.3)`),'gate is shut')
   fight(slip);use('meet');assert.equal(R('speaking'),true);

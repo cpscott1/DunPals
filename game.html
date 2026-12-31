@@ -56,6 +56,7 @@ html{background:#79c2ea}body{min-height:100vh}
 #tabCard{box-sizing:border-box;width:min(440px,92vw);padding:24px;background:#0c233d;color:white;border:2px solid #88e9dc;border-radius:22px;text-align:center;font:500 16px/1.5 system-ui}
 #tabCard::backdrop{background:#06172bd9}#tabCard h2{margin:0 0 10px;font:800 24px/1.2 system-ui;color:#ffda76}
 </style>
+<div id="bookNews" role="status" hidden></div>
 <div id="holdNote" role="status" hidden><i></i><i></i><i></i> Getting ready</div>
 <section id="boot" class="first" role="status">
  <img id="bootLogo" alt="">
@@ -1348,8 +1349,8 @@ function view(dt){
   return
  }
  if(trialState){
-  unit=Math.min(width*.16,height*.155);
-  Object.assign(cam,{c:1,s:0,up:C(.24),down:S(.24),x:0,z:0,focus:.9,dist:height*1.11/unit});
+  const h=duelTall(team[0].id),duel=trialState.spar;unit=duel?Math.min(width*.30,height*.29)/h:Math.min(width*.16,height*.155);
+  Object.assign(cam,{c:1,s:0,up:C(.24),down:S(.24),x:0,z:0,focus:duel?.53*h:.9,dist:height*1.11/unit});
   return
  }
  if(!playing&&!exploring&&team[1]?.lives&&team[0].lives){
@@ -1611,12 +1612,12 @@ const bossIntros=[null,
  'Two beacons are glowing, and that woke the Moss Warden. It has guarded Beacon Hall for longer than anyone remembers. It isn’t cruel. It wants proof that you can protect the light. When it stomps, jump over the wave!',
  'All four beacons are shining! Only the Crown Regent is left. The Regent got used to ruling in the dark and won’t share the light. Show that it belongs to everyone. When the crown pulses, dodge!'
 ];
-function introduceKeeper(i,entry){
+function introduceKeeper(i){
  mark('talk'+i);
  const [house,,,item,hint]=sites[i],ready=found(i)===2;
  const next=()=>{closeTalk();say(hosts[i].npc+' · '+(ready?'Bring both '+item+' to '+house+'.':hint),6)};
  const objectiveText=ready?'Wait, you already found both '+item+'! Bring them to '+house+'.':hint;
- const intro=[keeperIntros[i],objectiveText,entry].map(text=>'<span class="keeperLine">'+text+'</span>').join('');
+ const intro=[keeperIntros[i],objectiveText].map(text=>'<span class="keeperLine">'+text+'</span>').join('');
  storyTalk(hosts[i].npc,intro,[[ready?'On my way':'I’ll find them',next]])
 }
 function introduceBoss(level){
@@ -1633,7 +1634,7 @@ function interact(){
  if(near.crane)return cranePanel();
  if(near.scope)return grabArm();
  if(near.hop)return toggleHop();
- if(near.guarded)return talk(turtleTitle,logPal('runturtle')+'<br>'+(progress.has('meadow-friend')?'The Orchard Seller’s Rune Turtle taps its shell. It’s ready for another round.':'The Orchard Seller’s Rune Turtle guards the meadow. Hold L before the hit, then release and counter with J or K. No lives at risk.'),[
+ if(near.guarded)return logPal('runturtle'),talk(turtleTitle,(progress.has('meadow-friend')?'The Orchard Seller’s Rune Turtle taps its shell. It’s ready for another round.':'The Orchard Seller’s Rune Turtle guards the meadow. Hold L before the hit, then release and counter with J or K. No lives at risk.'),[
   ['Friendly duel',()=>{closeTalk();startPractice(false,true,true)}],
   ['Give space',()=>{closeTalk();say('Rune Turtle relaxes. The path is open.',3)}]]);
  if(near.sky)return greetSky(near.sky);
@@ -1647,7 +1648,7 @@ function interact(){
  if(near.otto)return meetOtto();
  if(near.market)return openMarket();
  if(near.shop)return enterShop(); const {i,npc}=near,site=sites[i];
- if(npc){offerCharge();setLabel('prizeNote',logPal(site[2],true));return}
+ if(npc){offerCharge();logPal(site[2],true);return}
  if(i===1){
   const level=hallChallenge();
   if(level)return progress.has(level===1?'warden-met':'crown-met')||progress.has(level===1?'warden':'crown')?beginBoss(level):introduceBoss(level);
@@ -3677,7 +3678,12 @@ function cloudPath(i){
  for(let j=-3;j<=3;j++){const r=1.2-.22*Math.abs(j);path.moveTo?.(j*.65+r,0);path.ellipse?.(j*.65,0,r,r*(.44+.2*S(i+j)),0,0,tau)}
  return cloudPaths[i]=path
 }
+// In a friendly duel the Pals stand as tall beside the town as they do in the dungeon. The duel keeps its own distances, so
+// the town is seen by a camera scaled to match, and then the Pals by the duel's own camera.
+const duelTall=id=>id==='shadowpuff'?1.7:2.2,duelSize=()=>trialState?.spar?1.06/duelTall(team[0].id):1;
 function render(){
+ const small=duelSize(),near={x:cam.x,z:cam.z,focus:cam.focus,dist:cam.dist},wide=unit;
+ if(small!==1){for(const n in near)cam[n]*=small;unit/=small}
  ctx.clearRect(0,0,width,height);
  const zone=district(cx,cz),e=easeClimate(clock,zone);
  if(!$('home').hidden&&!$('trainers').hidden){renderTrainerStage();return}
@@ -3790,7 +3796,7 @@ function render(){
   gl.uniform1f(u('ringFade'),exploring&&!cam.classic?smooth(dx*cam.s+dz*cam.c,.5,1.7)*(1-smooth(Math.abs(dx*cam.c-dz*cam.s),3.6,4.8)):0)
  }
  if(titleOn())gl.uniform4f(u('feet'),...titleFeet());
- else gl.uniform4f(u('feet'),team[0].x,team[0].z,victory?999:other.x,other.z);
+ else gl.uniform4f(u('feet'),team[0].x*small,team[0].z*small,victory?999:other.x*small,other.z*small);
  gl.uniform1i(u('land'),1);gl.uniform1f(u('time'),clock);gl.uniform3f(u('base'),-cam.x,0,-cam.z);
  const halfW=(width/2+3)/unit,halfH=(height/2+3)/unit;
  if(inside)drawIndoors();
@@ -3833,6 +3839,7 @@ function render(){
   gl.uniform1f(u('yaw'),yaw);gl.uniform1f(u('flash'),0);
   drawModel(m,farAway(x,z))
  }
+ if(small!==1){Object.assign(cam,near);unit=wide;gl.uniform2f(u('size'),2*unit/width,2*unit/height);gl.uniform2f(u('lens'),cam.focus,cam.dist)}
  gl.uniform1i(u('plazaMesh'),0);gl.uniform1i(u('actor'),1);gl.uniform1i(u('hallMesh'),0);
  if(seeThrough())beginActors();else if(!ending){gl.clear(gl.DEPTH_BUFFER_BIT);fountainDepth()}
  const preview=!$('home').hidden&&openingStep==='request';
@@ -3872,7 +3879,7 @@ function render(){
   }
  }else if(conversationFocus&&a!==conversationFocus.p)a=palListens({...a,...besideHost(a)});
  const dummy=trialState&&!trialState.spar&&a.side;
- const [x,y,pixels]=project(a.x,a.z,a.y),m=dummy?studioAssets.VaultDummy:data[a.id],h=dummy?1.85:a.tall?a.tall:a.guest?.78:demo?(a.side?1.48*demo.rivalScale:1.74*demo.frame+(a.id==='shadowpuff'?1.7:2.2)*(1-demo.frame)):exploring?adventurePalHeight:boss&&a.side?3.15:a.id==='shadowpuff'?1.7:2.2;
+ const [x,y,pixels]=project(a.x,a.z,a.y),m=dummy?studioAssets.VaultDummy:data[a.id],h=dummy?1.85:a.tall?a.tall:a.guest?.78:demo?(a.side?1.48*demo.rivalScale:1.74*demo.frame+(a.id==='shadowpuff'?1.7:2.2)*(1-demo.frame)):exploring?adventurePalHeight:trialState?.spar&&a.side?1.09*duelTall(team[0].id):boss&&a.side?3.15:a.id==='shadowpuff'?1.7:2.2;
  if(!pixels||!readyModel(m,closeBy(a.x,a.z,h)))continue;
  const castTime=signatureTime(a);
  if(castTime!==null){if(!a.show&&!riftOn())(a.cast.ultimate?drawUltimate:drawSignature)(a,{...a.cast,t:castTime},h)}

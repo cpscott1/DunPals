@@ -18,6 +18,15 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
   duel(92);run('tickDuel(.25)');assert(run('knockout?.p===team[1]&&!knockout.fall&&!knockout.final&&team[1].lives===3'));assert(!banner())
   const s=finish(hz);assert(s>1&&s<1.7,'KO takes '+s);assert.equal(run('team[1].lives'),2);assert.equal(run('team[1].hp'),0);assert(banner().includes('Opponent KO!')&&run('playing&&arrivals.length===1&&!knockout'))
  }
+ // Every piece that flies off says whose it is, so its picture can be found, for every Pal.
+ for(const id of run('Object.keys(names)')){
+  duel(92,`team[1]=Object.assign(fighter('${id}',1),{x:.8,z:.4,hp:92,cd:9})`);const seen=run("(()=>{let n=0;const ok=q=>!!fxCells[riftChip[q.id]]&&!!fxHue[fxKind[q.id]];for(let i=0;i<150;i++){clock+=1/60;if(!holdHit(1/60))step(1/60);if(!launchBits.every(ok)||!launchPaths.every(ok))return -1;n=Math.max(n,launchBits.length);const was=fxList.length;riftFlights();riftWarnings();fxList.length=was}return n})()");assert(seen>8,id+' '+seen)
+ }
+ // In a friendly duel the Pals stand as tall beside the town as in the dungeon, and drawing leaves the camera alone.
+ for(const id of ['shadowpuff','bonepup']){
+  run(`reset(true,true);team[0].id='${id}';startPractice(false,true,true);view(0)`);assert(Math.abs(run(`duelTall('${id}')*duelSize()`)-1.06)<1e-9);
+  const lens=()=>run('JSON.stringify([cam.x,cam.z,cam.focus,cam.dist,unit])'),was=lens();run('render()');assert.equal(lens(),was);run('endTrial()');assert.equal(run('duelSize()'),1)
+ }
  // Nothing else can happen while the light is on.
  duel(92);run('tickDuel(.3)');const held=run('JSON.stringify([team[0].hp,team[0].charge,team[0].lives])')
  run("team[0].cd=0;team[0].charge=100;strike(...team,2);jump(team[0]);team[0].charge="+JSON.parse(held)[1]);assert.equal(run('JSON.stringify([team[0].hp,team[0].charge,team[0].lives])'),held);assert(run('team[0].attack<.05&&!team[0].jumps'))

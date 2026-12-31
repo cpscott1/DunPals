@@ -173,8 +173,8 @@ function visit(p){
  const ready=!lit(i)&&found(i)===2&&!activeJob(p)&&!clue;
  if(ready&&progress.has('talk'+i))return talk(p.npc,'You have both '+sites[i][3]+'! Take them to '+sites[i][0]+' and light our beacon.',[[p.task,()=>meet(p)]]);
  if(lit(i)||progress.has('talk'+i)||activeJob(p)||clue)return meet(p);
- const entry=logPal(sites[i][2],true);
- if(i===0)askPetals(entry);else introduceKeeper(i,entry)
+ logPal(sites[i][2],true);
+ if(i===0)askPetals();else introduceKeeper(i)
 }
 // Until the beacon is lit, they can repeat where to look.
 function beaconHelp(p){

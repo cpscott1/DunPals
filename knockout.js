@@ -35,7 +35,7 @@ function stepKnockout(dt){
   // Fly to the beam. Knockback direction carries over from the hit.
   const e=1-(1-u)**2.2;k.landed=u===1;
   p.x=k.from.x+(k.spot.x-k.from.x)*e;p.z=k.from.z+(k.spot.z-k.from.z)*e;
-  if(!k.path){k.path={points:[],side:other.side,streak:[.17,.32]};launchPaths.push(k.path)}
+  if(!k.path){k.path={points:[],side:other.side,streak:[.17,.32],id:p.id};launchPaths.push(k.path)}
   k.path.points.push([p.x,p.y+k.lift+.95,p.z,clock])
  }
  const rise=(k.final?7.2:6.2)*r*r;
@@ -47,7 +47,7 @@ function stepKnockout(dt){
   k.beam=clock;gameSound('beam');
   if(!calm)for(let i=0,n=typeof env==='object'&&env.low?8:k.final?22:16;i<n;i++){
    const h=Math.abs(S(i*12.99+3)*43.7)%1,w=(Math.abs(S(i*78.2+1)*96.3)%1)*tau,v=2.3*(.15+Math.sqrt(h));
-   launchBits.push({x:p.x,y:p.y+k.lift+.8,z:p.z,dx:v*C(w),dy:v*S(w)*.9+2.6,dz:.4*C(i*2.9),size:.17+.12*h,life:.7+.4*h,at:clock-.03,turn:h*6,rate:7*(h-.5),bit:style.bit})
+   launchBits.push({x:p.x,y:p.y+k.lift+.8,z:p.z,dx:v*C(w),dy:v*S(w)*.9+2.6,dz:.4*C(i*2.9),size:.17+.12*h,life:.7+.4*h,at:clock-.03,turn:h*6,rate:7*(h-.5),bit:style.bit,id:p.id})
   }
  }
  if(k.time<koLength(k))return true;

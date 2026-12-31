@@ -14,7 +14,8 @@ function fxReady(){
 }
 // One card. at runs 0 to 1 through its frames. add 0 is solid, 1 is pure light. face lays the card across a direction.
 function fxCard(kind,at,x,y,z,size,{tint='#ffffff',a=1,add=0,rot=0,wide=1,tall=1,face=null,near=0}={}){
- if(!(a>.01&&size>.004))return;const [cx,cy,w,h,n,row]=fxCells[kind],i=Math.max(0,Math.min(n-1,Math.floor(at*n))),px=cx+(i%row)*w,py=cy+(i/row|0)*h,[R,G,B]=[1,3,5].map(i=>parseInt(tint.slice(i,i+2),16)/255),q=v=>Math.round(Math.max(0,Math.min(1,v))*31);
+ // An effect with no picture is left out. It must never stop a match.
+ if(!(a>.01&&size>.004)||!fxCells[kind])return;const [cx,cy,w,h,n,row]=fxCells[kind],i=Math.max(0,Math.min(n-1,Math.floor(at*n))),px=cx+(i%row)*w,py=cy+(i/row|0)*h,[R,G,B]=[1,3,5].map(i=>parseInt(tint.slice(i,i+2),16)/255),q=v=>Math.round(Math.max(0,Math.min(1,v))*31);
  const e=[cam.s*cam.up,cam.down,cam.c*cam.up];let r=[cam.c,0,-cam.s],o=[e[1]*r[2]-e[2]*r[1],e[2]*r[0]-e[0]*r[2],e[0]*r[1]-e[1]*r[0]];if(face==='floor'){r=[1,0,0];o=[0,0,-1]}else if(face){r=[face[1],0,-face[0]];o=[0,1,0]}
  const C1=C(rot),S1=S(rot),X=size*wide*(w>h?w/h:1),Y=size*tall*(h>w?h/w:1),pack=((q(R)*32+q(G))*32+q(B))*256+Math.round(Math.min(1,a)*63)*4+Math.round(add*3),v=[];
  x+=e[0]*near;y+=e[1]*near;z+=e[2]*near;

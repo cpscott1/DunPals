@@ -740,3 +740,15 @@ Cam asked for a character who loads the Courier and a building that explains the
 - **Paths:** Your Pal runs in a curve around the trainer. A hop always goes away from the trainer, and it waits there until the wild Pal has staggered home. After a stomp, a dizzy wild Pal stays where it landed. `wildActors` eases every change of move, so nobody blinks across the room. All partner and wild pairs were measured in all four rooms.
 - **Paint:** Shadow Puff's texture has a dark scratch at each wing tip, and Lantern Whisp has two on its flames. `strayMarks` and `healPaint` touch them up as the picture loads. The locked art files are unchanged.
 - **View:** Rain and rings behind a body stay behind it. After a hop the camera eases around behind, so the miss is seen.
+
+### 2026-12-30 Rift Rumble stopped at a knockout, and duels at dungeon size
+
+- **Why:** Cam got "Something went wrong" in Rift Rumble, and asked for the friendly duel to be the same size as the dungeon battles.
+- **Cause:** Since the picture-sheet effects of 2026-12-29, the pieces that fly off at a knockout did not say which Pal they came from. Drawing them failed on every frame, and sixty failures in a row end the game. They carry the Pal now, and `fxCard` leaves out anything without a picture. `verify-knockout.cjs` draws the flying pieces for every Pal.
+- **Size:** In a friendly duel the Pals were almost as tall as the doors. `duelSize` draws the town through a camera scaled to match, so a Pal stands 1.06 tall as in the dungeon, and the duel's own distances and timing stay the same.
+- **Evidence:** 40 matches with random keys, all partners, both bosses, training and reduced motion, 250 knockouts, no errors.
+
+### 2026-12-30 Pal Book news out of the dialogue
+
+- **Why:** Cam asked what the odd "Pal Book, Slime Bun, New entry" text in the dialogue was. It read as if the neighbor said it.
+- **Now:** Nobody's lines mention the Pal Book. The first time a Pal is met, a small notice at the top says it was added, for four seconds (`logPal`, `#bookNews`). Meeting it again says nothing.

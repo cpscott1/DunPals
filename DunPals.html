@@ -300,6 +300,9 @@ body:has(#trial:not([hidden])) :is(#playbar,#hud,#guide,#hints,#quest,#msg,#map,
 #boot[hidden]{display:none;opacity:0;pointer-events:none}
 /* Before the title it is only the title picture. The beacons join in if the download is slow. */
 #boot.first #bootMeter,#boot.first #bootTip{animation:bootIn .5s 5s both}
+/* A new Pal in the Pal Book: up for four seconds, then gone. */
+#bookNews{position:fixed;left:0;right:0;top:max(12px,2.5vh);z-index:40;text-align:center;pointer-events:none}#bookNews[hidden]{display:none}#bookNews span{display:inline-block;padding:10px 22px;border-radius:99px;border:2px solid #ffd12b;background:#0f2239f5;color:#fff;font:600 17px/1.3 system-ui;box-shadow:0 6px 20px #0719306b;animation:bookNews 4.2s both}#bookNews b{color:#ffd12b;font:inherit;font-weight:800;letter-spacing:0}
+@keyframes bookNews{0%{opacity:0}8%,86%{opacity:1}100%{opacity:0;visibility:hidden}}
 #holdNote{position:fixed;right:18px;bottom:18px;z-index:99;padding:9px 16px;border-radius:99px;background:#0c233de8;color:#fff6de;font:600 15px system-ui;pointer-events:none}#holdNote[hidden]{display:none}
 #holdNote i{display:inline-block;width:7px;height:7px;margin-right:4px;border-radius:9px;background:#ffd12b;animation:bootIn .8s infinite alternate}#holdNote i:nth-child(2){animation-delay:.2s}#holdNote i:nth-child(3){animation-delay:.4s}
 /* Between places the picture eases in, so a quick load never flashes. */
@@ -795,6 +798,7 @@ body:has(#proud:not([hidden])) :is(#casebook,#interactPrompt,#placeRibbon,#guide
 #tabCard{box-sizing:border-box;width:min(440px,92vw);padding:24px;background:#0c233d;color:white;border:2px solid #88e9dc;border-radius:22px;text-align:center;font:500 16px/1.5 system-ui}
 #tabCard::backdrop{background:#06172bd9}#tabCard h2{margin:0 0 10px;font:800 24px/1.2 system-ui;color:#ffda76}
 </style>
+<div id="bookNews" role="status" hidden></div>
 <div id="holdNote" role="status" hidden><i></i><i></i><i></i> Getting ready</div>
 <section id="boot" class="first" role="status">
  <img id="bootLogo" alt="">
@@ -2183,8 +2187,8 @@ function view(dt){
   return
  }
  if(trialState){
-  unit=Math.min(width*.16,height*.155);
-  Object.assign(cam,{c:1,s:0,up:C(.24),down:S(.24),x:0,z:0,focus:.9,dist:height*1.11/unit});
+  const h=duelTall(team[0].id),duel=trialState.spar;unit=duel?Math.min(width*.30,height*.29)/h:Math.min(width*.16,height*.155);
+  Object.assign(cam,{c:1,s:0,up:C(.24),down:S(.24),x:0,z:0,focus:duel?.53*h:.9,dist:height*1.11/unit});
   return
  }
  if(!playing&&!exploring&&team[1]?.lives&&team[0].lives){
@@ -2532,8 +2536,8 @@ function visit(p){
  const ready=!lit(i)&&found(i)===2&&!activeJob(p)&&!clue;
  if(ready&&progress.has('talk'+i))return talk(p.npc,'You have both '+sites[i][3]+'! Take them to '+sites[i][0]+' and light our beacon.',[[p.task,()=>meet(p)]]);
  if(lit(i)||progress.has('talk'+i)||activeJob(p)||clue)return meet(p);
- const entry=logPal(sites[i][2],true);
- if(i===0)askPetals(entry);else introduceKeeper(i,entry)
+ logPal(sites[i][2],true);
+ if(i===0)askPetals();else introduceKeeper(i)
 }
 // Until the beacon is lit, they can repeat where to look.
 function beaconHelp(p){
@@ -4349,7 +4353,7 @@ function stepKnockout(dt){
   // Fly to the beam. Knockback direction carries over from the hit.
   const e=1-(1-u)**2.2;k.landed=u===1;
   p.x=k.from.x+(k.spot.x-k.from.x)*e;p.z=k.from.z+(k.spot.z-k.from.z)*e;
-  if(!k.path){k.path={points:[],side:other.side,streak:[.17,.32]};launchPaths.push(k.path)}
+  if(!k.path){k.path={points:[],side:other.side,streak:[.17,.32],id:p.id};launchPaths.push(k.path)}
   k.path.points.push([p.x,p.y+k.lift+.95,p.z,clock])
  }
  const rise=(k.final?7.2:6.2)*r*r;
@@ -4361,7 +4365,7 @@ function stepKnockout(dt){
   k.beam=clock;gameSound('beam');
   if(!calm)for(let i=0,n=typeof env==='object'&&env.low?8:k.final?22:16;i<n;i++){
    const h=Math.abs(S(i*12.99+3)*43.7)%1,w=(Math.abs(S(i*78.2+1)*96.3)%1)*tau,v=2.3*(.15+Math.sqrt(h));
-   launchBits.push({x:p.x,y:p.y+k.lift+.8,z:p.z,dx:v*C(w),dy:v*S(w)*.9+2.6,dz:.4*C(i*2.9),size:.17+.12*h,life:.7+.4*h,at:clock-.03,turn:h*6,rate:7*(h-.5),bit:style.bit})
+   launchBits.push({x:p.x,y:p.y+k.lift+.8,z:p.z,dx:v*C(w),dy:v*S(w)*.9+2.6,dz:.4*C(i*2.9),size:.17+.12*h,life:.7+.4*h,at:clock-.03,turn:h*6,rate:7*(h-.5),bit:style.bit,id:p.id})
   }
  }
  if(k.time<koLength(k))return true;
@@ -7566,7 +7570,8 @@ function fxReady(){
 }
 // One card. at runs 0 to 1 through its frames. add 0 is solid, 1 is pure light. face lays the card across a direction.
 function fxCard(kind,at,x,y,z,size,{tint='#ffffff',a=1,add=0,rot=0,wide=1,tall=1,face=null,near=0}={}){
- if(!(a>.01&&size>.004))return;const [cx,cy,w,h,n,row]=fxCells[kind],i=Math.max(0,Math.min(n-1,Math.floor(at*n))),px=cx+(i%row)*w,py=cy+(i/row|0)*h,[R,G,B]=[1,3,5].map(i=>parseInt(tint.slice(i,i+2),16)/255),q=v=>Math.round(Math.max(0,Math.min(1,v))*31);
+ // An effect with no picture is left out. It must never stop a match.
+ if(!(a>.01&&size>.004)||!fxCells[kind])return;const [cx,cy,w,h,n,row]=fxCells[kind],i=Math.max(0,Math.min(n-1,Math.floor(at*n))),px=cx+(i%row)*w,py=cy+(i/row|0)*h,[R,G,B]=[1,3,5].map(i=>parseInt(tint.slice(i,i+2),16)/255),q=v=>Math.round(Math.max(0,Math.min(1,v))*31);
  const e=[cam.s*cam.up,cam.down,cam.c*cam.up];let r=[cam.c,0,-cam.s],o=[e[1]*r[2]-e[2]*r[1],e[2]*r[0]-e[0]*r[2],e[0]*r[1]-e[1]*r[0]];if(face==='floor'){r=[1,0,0];o=[0,0,-1]}else if(face){r=[face[1],0,-face[0]];o=[0,1,0]}
  const C1=C(rot),S1=S(rot),X=size*wide*(w>h?w/h:1),Y=size*tall*(h>w?h/w:1),pack=((q(R)*32+q(G))*32+q(B))*256+Math.round(Math.min(1,a)*63)*4+Math.round(add*3),v=[];
  x+=e[0]*near;y+=e[1]*near;z+=e[2]*near;
@@ -9555,9 +9560,9 @@ function bloomGoal(a){
  return {...r,...(revealPetal&&searchKey===r.key?{}:{x:path.x,z:path.z}),petal:true,label:path.name,hint:path.hint}
 }
 // The Orchard Seller asks. Pip turns to look the way you choose.
-function askPetals(entry=''){
+function askPetals(){
  const n=found(0),who=hosts[0];speaker=who;
- if(n===2){mark('talk0');return talk(who.npc,'You have both petals! Fit them into the two sockets at Petal House.'+(entry?'<br><br>'+entry:''),[])}
+ if(n===2){mark('talk0');return talk(who.npc,'You have both petals! Fit them into the two sockets at Petal House.',[])}
  function choose(k){
   if(k)progress.add('meadow-first');else progress.delete('meadow-first');
   mark('talk0');closeTalk();searchKey=null;
@@ -9567,7 +9572,7 @@ function askPetals(entry=''){
  }
  const routes=n?[nextPetal()]:[0,1];
  const show=progress.has('talk0')?talk:storyTalk;
- show(who.npc,(n?'You found one! Let’s bring the other one home.':'Welcome! Pip and I look after Bloomfall. Two little Pals are waiting for our light, but the wind scattered both beacon petals. Which way should we look first?')+(entry?'<br><br>'+entry:''),
+ show(who.npc,(n?'You found one! Let’s bring the other one home.':'Welcome! Pip and I look after Bloomfall. Two little Pals are waiting for our light, but the wind scattered both beacon petals. Which way should we look first?'),
  routes.map(k=>[petalPaths[k].name,()=>choose(k)]))
 }
 function showPetal(){
@@ -9773,11 +9778,11 @@ function watchSky(a){
 }
 function greetSky(g){
  if(g.sky===2&&!skyReady()){say('Hold C beside Mist Kitty, then press E to greet her.',4);return}
- const entry=logPal(g.id);
+ logPal(g.id);
  skyBounce={id:g.id,at:clock};
  mark(g.sky===1?'sky-calm':'sky-shy');gameSound('item');
- if(g.sky===1)say(entry+' · Bone Pup bounds up to you! Mist Kitty prefers quiet footsteps.',3);
- else {stopSky();speaker=hosts[0];talk(speaker.npc,entry+'<br>Mist Kitty trusts you! Now help '+names[team[0].id]+' land one special on the practice dummy.',[
+ if(g.sky===1)say('Bone Pup bounds up to you! Mist Kitty prefers quiet footsteps.',3);
+ else {stopSky();speaker=hosts[0];talk(speaker.npc,'Mist Kitty trusts you! Now help '+names[team[0].id]+' land one special on the practice dummy.',[
   ['Practice · Step 3',()=>{closeTalk();startPractice(true)}],
   ['Finish later',closeTalk]])}
 }
@@ -10176,11 +10181,13 @@ function bookIds(){
  if(progress.has('meadow-friend'))known.add('runturtle');
  return ids.filter(id=>known.has(id)||progress.has('book:'+id))
 }
+// Meeting a new kind of Pal adds it to the Pal Book. A small notice says so, apart from what anybody is saying.
 function logPal(id,keeper=false){
- const repeat=bookIds().includes(id);
+ const fresh=!bookIds().includes(id);
  const key=(keeper?'keeper:':'book:')+id;
  if(!progress.has(key))mark(key);
- return 'Pal Book · '+names[id]+' · '+(repeat?'Already logged':'New entry')
+ const el=$('bookNews');if(fresh&&el){el.innerHTML='<span><b>'+names[id]+'</b> added to your Pal Book</span>';el.hidden=false}
+ return fresh
 }
 function palCaption(id){
  const roles=[];
@@ -11071,12 +11078,12 @@ const bossIntros=[null,
  'Two beacons are glowing, and that woke the Moss Warden. It has guarded Beacon Hall for longer than anyone remembers. It isn’t cruel. It wants proof that you can protect the light. When it stomps, jump over the wave!',
  'All four beacons are shining! Only the Crown Regent is left. The Regent got used to ruling in the dark and won’t share the light. Show that it belongs to everyone. When the crown pulses, dodge!'
 ];
-function introduceKeeper(i,entry){
+function introduceKeeper(i){
  mark('talk'+i);
  const [house,,,item,hint]=sites[i],ready=found(i)===2;
  const next=()=>{closeTalk();say(hosts[i].npc+' · '+(ready?'Bring both '+item+' to '+house+'.':hint),6)};
  const objectiveText=ready?'Wait, you already found both '+item+'! Bring them to '+house+'.':hint;
- const intro=[keeperIntros[i],objectiveText,entry].map(text=>'<span class="keeperLine">'+text+'</span>').join('');
+ const intro=[keeperIntros[i],objectiveText].map(text=>'<span class="keeperLine">'+text+'</span>').join('');
  storyTalk(hosts[i].npc,intro,[[ready?'On my way':'I’ll find them',next]])
 }
 function introduceBoss(level){
@@ -11093,7 +11100,7 @@ function interact(){
  if(near.crane)return cranePanel();
  if(near.scope)return grabArm();
  if(near.hop)return toggleHop();
- if(near.guarded)return talk(turtleTitle,logPal('runturtle')+'<br>'+(progress.has('meadow-friend')?'The Orchard Seller’s Rune Turtle taps its shell. It’s ready for another round.':'The Orchard Seller’s Rune Turtle guards the meadow. Hold L before the hit, then release and counter with J or K. No lives at risk.'),[
+ if(near.guarded)return logPal('runturtle'),talk(turtleTitle,(progress.has('meadow-friend')?'The Orchard Seller’s Rune Turtle taps its shell. It’s ready for another round.':'The Orchard Seller’s Rune Turtle guards the meadow. Hold L before the hit, then release and counter with J or K. No lives at risk.'),[
   ['Friendly duel',()=>{closeTalk();startPractice(false,true,true)}],
   ['Give space',()=>{closeTalk();say('Rune Turtle relaxes. The path is open.',3)}]]);
  if(near.sky)return greetSky(near.sky);
@@ -11107,7 +11114,7 @@ function interact(){
  if(near.otto)return meetOtto();
  if(near.market)return openMarket();
  if(near.shop)return enterShop(); const {i,npc}=near,site=sites[i];
- if(npc){offerCharge();setLabel('prizeNote',logPal(site[2],true));return}
+ if(npc){offerCharge();logPal(site[2],true);return}
  if(i===1){
   const level=hallChallenge();
   if(level)return progress.has(level===1?'warden-met':'crown-met')||progress.has(level===1?'warden':'crown')?beginBoss(level):introduceBoss(level);
@@ -13464,7 +13471,12 @@ function cloudPath(i){
  for(let j=-3;j<=3;j++){const r=1.2-.22*Math.abs(j);path.moveTo?.(j*.65+r,0);path.ellipse?.(j*.65,0,r,r*(.44+.2*S(i+j)),0,0,tau)}
  return cloudPaths[i]=path
 }
+// In a friendly duel the Pals stand as tall beside the town as they do in the dungeon. The duel keeps its own distances, so
+// the town is seen by a camera scaled to match, and then the Pals by the duel's own camera.
+const duelTall=id=>id==='shadowpuff'?1.7:2.2,duelSize=()=>trialState?.spar?1.06/duelTall(team[0].id):1;
 function render(){
+ const small=duelSize(),near={x:cam.x,z:cam.z,focus:cam.focus,dist:cam.dist},wide=unit;
+ if(small!==1){for(const n in near)cam[n]*=small;unit/=small}
  ctx.clearRect(0,0,width,height);
  const zone=district(cx,cz),e=easeClimate(clock,zone);
  if(!$('home').hidden&&!$('trainers').hidden){renderTrainerStage();return}
@@ -13577,7 +13589,7 @@ function render(){
   gl.uniform1f(u('ringFade'),exploring&&!cam.classic?smooth(dx*cam.s+dz*cam.c,.5,1.7)*(1-smooth(Math.abs(dx*cam.c-dz*cam.s),3.6,4.8)):0)
  }
  if(titleOn())gl.uniform4f(u('feet'),...titleFeet());
- else gl.uniform4f(u('feet'),team[0].x,team[0].z,victory?999:other.x,other.z);
+ else gl.uniform4f(u('feet'),team[0].x*small,team[0].z*small,victory?999:other.x*small,other.z*small);
  gl.uniform1i(u('land'),1);gl.uniform1f(u('time'),clock);gl.uniform3f(u('base'),-cam.x,0,-cam.z);
  const halfW=(width/2+3)/unit,halfH=(height/2+3)/unit;
  if(inside)drawIndoors();
@@ -13620,6 +13632,7 @@ function render(){
   gl.uniform1f(u('yaw'),yaw);gl.uniform1f(u('flash'),0);
   drawModel(m,farAway(x,z))
  }
+ if(small!==1){Object.assign(cam,near);unit=wide;gl.uniform2f(u('size'),2*unit/width,2*unit/height);gl.uniform2f(u('lens'),cam.focus,cam.dist)}
  gl.uniform1i(u('plazaMesh'),0);gl.uniform1i(u('actor'),1);gl.uniform1i(u('hallMesh'),0);
  if(seeThrough())beginActors();else if(!ending){gl.clear(gl.DEPTH_BUFFER_BIT);fountainDepth()}
  const preview=!$('home').hidden&&openingStep==='request';
@@ -13659,7 +13672,7 @@ function render(){
   }
  }else if(conversationFocus&&a!==conversationFocus.p)a=palListens({...a,...besideHost(a)});
  const dummy=trialState&&!trialState.spar&&a.side;
- const [x,y,pixels]=project(a.x,a.z,a.y),m=dummy?studioAssets.VaultDummy:data[a.id],h=dummy?1.85:a.tall?a.tall:a.guest?.78:demo?(a.side?1.48*demo.rivalScale:1.74*demo.frame+(a.id==='shadowpuff'?1.7:2.2)*(1-demo.frame)):exploring?adventurePalHeight:boss&&a.side?3.15:a.id==='shadowpuff'?1.7:2.2;
+ const [x,y,pixels]=project(a.x,a.z,a.y),m=dummy?studioAssets.VaultDummy:data[a.id],h=dummy?1.85:a.tall?a.tall:a.guest?.78:demo?(a.side?1.48*demo.rivalScale:1.74*demo.frame+(a.id==='shadowpuff'?1.7:2.2)*(1-demo.frame)):exploring?adventurePalHeight:trialState?.spar&&a.side?1.09*duelTall(team[0].id):boss&&a.side?3.15:a.id==='shadowpuff'?1.7:2.2;
  if(!pixels||!readyModel(m,closeBy(a.x,a.z,h)))continue;
  const castTime=signatureTime(a);
  if(castTime!==null){if(!a.show&&!riftOn())(a.cast.ultimate?drawUltimate:drawSignature)(a,{...a.cast,t:castTime},h)}

@@ -592,9 +592,9 @@ function bloomGoal(a){
  return {...r,...(revealPetal&&searchKey===r.key?{}:{x:path.x,z:path.z}),petal:true,label:path.name,hint:path.hint}
 }
 // The Orchard Seller asks. Pip turns to look the way you choose.
-function askPetals(entry=''){
+function askPetals(){
  const n=found(0),who=hosts[0];speaker=who;
- if(n===2){mark('talk0');return talk(who.npc,'You have both petals! Fit them into the two sockets at Petal House.'+(entry?'<br><br>'+entry:''),[])}
+ if(n===2){mark('talk0');return talk(who.npc,'You have both petals! Fit them into the two sockets at Petal House.',[])}
  function choose(k){
   if(k)progress.add('meadow-first');else progress.delete('meadow-first');
   mark('talk0');closeTalk();searchKey=null;
@@ -604,7 +604,7 @@ function askPetals(entry=''){
  }
  const routes=n?[nextPetal()]:[0,1];
  const show=progress.has('talk0')?talk:storyTalk;
- show(who.npc,(n?'You found one! Let’s bring the other one home.':'Welcome! Pip and I look after Bloomfall. Two little Pals are waiting for our light, but the wind scattered both beacon petals. Which way should we look first?')+(entry?'<br><br>'+entry:''),
+ show(who.npc,(n?'You found one! Let’s bring the other one home.':'Welcome! Pip and I look after Bloomfall. Two little Pals are waiting for our light, but the wind scattered both beacon petals. Which way should we look first?'),
  routes.map(k=>[petalPaths[k].name,()=>choose(k)]))
 }
 function showPetal(){
@@ -810,11 +810,11 @@ function watchSky(a){
 }
 function greetSky(g){
  if(g.sky===2&&!skyReady()){say('Hold C beside Mist Kitty, then press E to greet her.',4);return}
- const entry=logPal(g.id);
+ logPal(g.id);
  skyBounce={id:g.id,at:clock};
  mark(g.sky===1?'sky-calm':'sky-shy');gameSound('item');
- if(g.sky===1)say(entry+' · Bone Pup bounds up to you! Mist Kitty prefers quiet footsteps.',3);
- else {stopSky();speaker=hosts[0];talk(speaker.npc,entry+'<br>Mist Kitty trusts you! Now help '+names[team[0].id]+' land one special on the practice dummy.',[
+ if(g.sky===1)say('Bone Pup bounds up to you! Mist Kitty prefers quiet footsteps.',3);
+ else {stopSky();speaker=hosts[0];talk(speaker.npc,'Mist Kitty trusts you! Now help '+names[team[0].id]+' land one special on the practice dummy.',[
   ['Practice · Step 3',()=>{closeTalk();startPractice(true)}],
   ['Finish later',closeTalk]])}
 }
@@ -1213,11 +1213,13 @@ function bookIds(){
  if(progress.has('meadow-friend'))known.add('runturtle');
  return ids.filter(id=>known.has(id)||progress.has('book:'+id))
 }
+// Meeting a new kind of Pal adds it to the Pal Book. A small notice says so, apart from what anybody is saying.
 function logPal(id,keeper=false){
- const repeat=bookIds().includes(id);
+ const fresh=!bookIds().includes(id);
  const key=(keeper?'keeper:':'book:')+id;
  if(!progress.has(key))mark(key);
- return 'Pal Book · '+names[id]+' · '+(repeat?'Already logged':'New entry')
+ const el=$('bookNews');if(fresh&&el){el.innerHTML='<span><b>'+names[id]+'</b> added to your Pal Book</span>';el.hidden=false}
+ return fresh
 }
 function palCaption(id){
  const roles=[];

@@ -78,7 +78,7 @@ console.log('Fountain footprint, compass clearance and animation tags passed')
 reset(true,true);
 assert.equal(interaction({x:-4.65,z:-2.05}).verb,'Read the beacon map');
 assert(!interaction({x:-5.9,z:-2}));
-assert.equal(interaction(keepers[1]).verb,'Talk to Lyra');
+assert.equal(interaction(keepers[1]).verb,'Talk to Mr. Cam');
 for(let j=0;j<courierLap*60;j++){
  const p=delivery(j/60);assert(ground(p.x,p.z)&&clearPath(p.x,p.z),'the courier walks on open ground')
 }

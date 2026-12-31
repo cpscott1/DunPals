@@ -82,8 +82,8 @@ function meetAstronomer(p){
  const flag='met'+p.id;
  if(gazing&&!gazing.done)return talk(p.npc,'Next stop is the '+skyTrips[gazing.trip].name+'. Push the long arm and count the clicks!',[['Track the telescope',()=>follow(p.id)],['Start over',startGazing]]);
  if(!gazing){
-  if(progress.has(flag))return talk(p.npc,'Welcome back! '+residentHint(p),[['Stargaze again',startGazing]]);
-  return talk(p.npc,'My telescope clicks once every quarter turn, always clockwise. Can you and '+adventureName(team[0].id)+' walk it around the sky?',[['Let’s stargaze',startGazing]])
+  if(progress.has(flag))return talk(p.npc,'Welcome back! '+residentHint(p),[['Stargaze again',startGazing],...beaconHelp(p)]);
+  return talk(p.npc,'My telescope clicks once every quarter turn, always clockwise. Can you and '+adventureName(team[0].id)+' walk it around the sky?',[['Let’s stargaze',startGazing],...beaconHelp(p)])
  }
  const ask=()=>talk(p.npc,'You went from the Moon all the way back to the Moon! How many quarter turns make a full circle?',['Two','Three','Four'].map((word,i)=>[word,()=>{
   if(i!==2)return talk(p.npc,'Not yet. Start at the Moon and count one click for each sign: Planet, Comet, Star, Moon.',[['Try again',ask]]);

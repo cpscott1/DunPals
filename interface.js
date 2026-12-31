@@ -5,7 +5,7 @@ function routeGoal(){
  const chosen=destination();
  if(chosen)return chosen;
  if(district(team[0].x,team[0].z)===1&&vaultFirst())return {...workshopRing,i:1,label:'Visit Mr. Cam’s Workshop'};
- if(district(team[0].x,team[0].z)===1&&!hasJourney())return {...keepers[1],label:'Meet Lyra'};
+ if(district(team[0].x,team[0].z)===1&&!hasJourney())return {...camGuide,i:1,label:'Meet Mr. Cam'};
  if(progress.has('crown'))return null;
  const here=district(team[0].x,team[0].z);
  if(here===0&&lit(0))return {...bloomGoal(team[0]),label:'Return to Sunspire'};
@@ -16,9 +16,9 @@ function routeGoal(){
  const i=here!==1?here:outer.find(j=>!lit(j)&&(found(j)||progress.has("talk"+j)))??outer.find(j=>!lit(j));
  if(i==null)return null;
  if(i===0)return bloomGoal(team[0]);
- const [house,keeper,,item]=sites[i];
+ const [house,,,item]=sites[i];
  if(found(i)===2)return {...halls[i],i,label:'Light the beacon at '+house};
- if(!progress.has('talk'+i))return {...keepers[i],label:here===1?'Cross to '+districts[i]:'Meet '+keeper};
+ if(!progress.has('talk'+i))return {...hosts[i],label:here===1?'Cross to '+districts[i]:'Meet '+hostName(i)};
  return {...relics.find(r=>r.i===i&&!progress.has(r.key)),label:'Collect '+item+' · '+found(i)+'/2'}
 }
 function setLabel(id,value){
@@ -150,10 +150,10 @@ function guidePlayer(a,i,near){
  objectiveMeter(target);winterGuide(i,near);
  positionPrompt(near);
  const nearby=petalIndicator(a,target);
- // Pip already has a name tag in talking range.
- const pipTagged=target?.npc===keepers[0].npc&&target.x===keepers[0].x&&distance(a,target)<3.6;
+ // People already have a name tag in talking range.
+ const tagged=hosts.some(p=>p.npc===target?.npc&&p.x===target.x)&&distance(a,target)<3.1;
  marker.className='';
- marker.hidden=!!promptTarget||!!target?.hunting||pipTagged||nearby||!target||distance(a,target)<(target.petal&&revealPetal?.7:1.3);
+ marker.hidden=!!promptTarget||!!target?.hunting||tagged||nearby||!target||distance(a,target)<(target.petal&&revealPetal?.7:1.3);
  if(greet||pan)marker.hidden=true;
  if(!marker.hidden){
   const [px,py]=project(target.x,target.z,target.h||1.96);
@@ -474,7 +474,7 @@ $('advance').onclick=()=>{
  mark('partner:'+selected);
  if(musicEnabled)score.playStinger('newpal');
  leaveOpening();enterJourney(selected,true);
- palCue=clock;say(names[selected]+' joined you! '+(vaultFirst()?'Mr. Cam needs you in the workshop. Follow the gold marker.':progress.has('talk0')||found(0)?'Check your guide for the next step.':'Press A and follow the gold arrow west to Pip.'),4);
+ palCue=clock;say(names[selected]+' joined you! '+(vaultFirst()?'Mr. Cam needs you in the workshop. Follow the gold marker.':progress.has('talk0')||found(0)?'Check your guide for the next step.':'Press A and follow the gold arrow west to the Orchard Seller.'),4);
  if(!still())$('guide').animate?.([{opacity:0,translate:'0 -12px'},{opacity:1,translate:'0 0'}],{duration:360,easing:'ease-out'})
 };
 $('changePal').onclick=()=>{
@@ -575,34 +575,36 @@ const petalPaths=[
  {name:'West grove',hint:'Check the flower table west of Petal House',x:-27.1,z:-1.25},
  {name:'Southeast meadow',hint:'Follow the petals past the pond',x:-20,z:3.25}
 ];
+const petalLawn={x:-24.55,z:-1.22};
 let searchKey=null,searchSince=0,revealPetal=false,restoredAt=-Infinity,reacted=false;
 function nextPetal(){
  const preferred=progress.has('meadow-first')?1:0;
  return progress.has('find0'+preferred)?1-preferred:preferred
 }
 function bloomGoal(a){
- const hall=halls[0],pip=keepers[0];
+ const hall=halls[0],host=hosts[0];
  if(lit(0)||found(0)===2)return {...hall,i:0,z:hall.z+1.25,label:'Petal House',hint:lit(0)?'Beacon lit · E at the door to return':'Both petals found · E to restore'};
  if(!progress.has('talk0')){
-  if(a.x>-7.2)return {...pip,x:-7.6,z:0,label:'Cross to Bloomfall',hint:'Take the west bridge to Pip'};
-  return {...pip,label:district(a.x,a.z)===0?'Meet Pip':'Cross to Bloomfall',hint:'Find Pip by Petal House'}
+  if(a.x>-7.2)return {...host,x:-7.6,z:0,label:'Cross to Bloomfall',hint:'Take the west bridge to meet the Orchard Seller'};
+  return {...host,label:district(a.x,a.z)===0?'Meet the Orchard Seller':'Cross to Bloomfall',hint:'Find the Orchard Seller and Pip by the peach trees'}
  }
  const k=nextPetal(),path=petalPaths[k],r=relics[k];
  return {...r,...(revealPetal&&searchKey===r.key?{}:{x:path.x,z:path.z}),petal:true,label:path.name,hint:path.hint}
 }
-function askPip(entry){
- const n=found(0);
- if(n===2){say(entry+' · Pip · Both petals! Fit them into the two sockets at Petal House.',5);return}
+// The Orchard Seller asks. Pip turns to look the way you choose.
+function askPetals(entry=''){
+ const n=found(0),who=hosts[0];speaker=who;
+ if(n===2){mark('talk0');return talk(who.npc,'You have both petals! Fit them into the two sockets at Petal House.'+(entry?'<br><br>'+entry:''),[])}
  function choose(k){
   if(k)progress.add('meadow-first');else progress.delete('meadow-first');
   mark('talk0');closeTalk();searchKey=null;
   const path=petalPaths[k],p=keepers[0];
   p.yaw=Math.atan2(path.x-p.x,path.z-p.z);
-  say('Pip · '+path.hint+'!',4)
+  say(who.npc+' · '+path.hint+'!',4)
  }
  const routes=n?[nextPetal()]:[0,1];
  const show=progress.has('talk0')?talk:storyTalk;
- show('Pip',(n?'You found one! Let’s bring the other one home.':'Two little Pals are waiting for our light. The wind scattered both beacon petals. Which way should we look first?')+'<br><br>'+entry,
+ show(who.npc,(n?'You found one! Let’s bring the other one home.':'Welcome! Pip and I look after Bloomfall. Two little Pals are waiting for our light, but the wind scattered both beacon petals. Which way should we look first?')+(entry?'<br><br>'+entry:''),
  routes.map(k=>[petalPaths[k].name,()=>choose(k)]))
 }
 function showPetal(){
@@ -656,7 +658,7 @@ function bloomTiming(){
 // Reuse the bundled Meshy PetalPatch mesh. Keep quest plants out of the
 // collision index so collecting a flower never blocks the path to the door.
 function bloomModels(){
- if(!exploring||distance(team[0],keepers[0])>14)return [];
+ if(!exploring||distance(team[0],petalLawn)>14)return [];
  const models=[];
  if(!lit(0)){
   for(const r of relics){
@@ -666,7 +668,7 @@ function bloomModels(){
   return models
  }
  const {age}=bloomTiming();
- // Paired beds avoid Pip, the two returning Pals, mosaic and pond treads.
+ // Paired beds avoid the two returning Pals, mosaic and pond treads.
  const beds=[[-25.84,-.40],[-25.32,-1.96],[-25.33,-.15],[-24.68,-2.04],
   [-24.79,.19],[-23.97,-1.89],[-24.36,.66],[-23.38,-1.58],
   [-23.84,1.12],[-22.71,-1.47],[-23.14,1.43],[-22.04,-1.54]];
@@ -675,7 +677,7 @@ function bloomModels(){
   const step=Math.floor(j/2);
   const t=Math.min(1,(age-.55-step*.17)/.55);
   if(t<=0)continue;
-  // Stagger the two borders, keeping the footpath and Pip clear.
+  // Stagger the two borders, keeping the footpath clear.
   const [x,z]=beds[j];
   const height=(.27+.08*C(j*4))*t*t*(3-2*t);
   models.push(['PetalPatch',x,-.01,z,height,j*2.4])
@@ -683,7 +685,7 @@ function bloomModels(){
  return models
 }
 function drawBloomfall(a){
- if(distance(a,keepers[0])>14)return;
+ if(distance(a,petalLawn)>14)return;
  const h=halls[0],done=lit(0),{age,light}=bloomTiming();
  const [x,y,p]=project(h.x,h.z,2.65);
  // Show sockets only during the quest, beside a readable house label.
@@ -732,7 +734,7 @@ function meadowVisitor(a){
    phase:clock*4,motion:still()?0:friendly?.42:.08}]
 }
 function returningPals(){
- if(!lit(0)||distance(team[0],keepers[0])>9)return [];
+ if(!lit(0)||distance(team[0],petalLawn)>9)return [];
  const quiet=still();
  return ['mistkitty','bonepup'].map((id,j)=>{
   const t=quiet?1:Math.min(1,Math.max(0,(clock-restoredAt-.4-j*.42)/2.9));
@@ -783,10 +785,10 @@ $('resetPetals').onclick=()=>{
  const a=team[0];
  a.x=cx=-25.55;a.z=cz=-.77;reachIsland(0);
  guidePlayer(a,0,interaction(a));
- say('Bloomfall restarted · Talk to Pip or follow the flowers.',3)
+ say('Bloomfall restarted · Talk to the Orchard Seller or follow the flowers.',3)
 };
 
-// Only completed steps persist. Returning to Pip resumes the next one.
+// Only completed steps persist. Returning to Pip's practice resumes the next one.
 let skyActive=false,quietSince=null,trust=false,skyBounce={};
 function stopSky(){skyActive=false;quietSince=null;trust=false;skyBounce={}}
 function skyGoal(a){
@@ -807,12 +809,12 @@ function watchSky(a){
  if(clock-quietSince>=.65)trust=true
 }
 function greetSky(g){
- if(g.sky===2&&!skyReady()){say('Pip · Hold C beside Mist Kitty, then press E to greet her.',4);return}
+ if(g.sky===2&&!skyReady()){say('Hold C beside Mist Kitty, then press E to greet her.',4);return}
  const entry=logPal(g.id);
  skyBounce={id:g.id,at:clock};
  mark(g.sky===1?'sky-calm':'sky-shy');gameSound('item');
  if(g.sky===1)say(entry+' · Bone Pup bounds up to you! Mist Kitty prefers quiet footsteps.',3);
- else {stopSky();talk('Pip',entry+'<br>Mist Kitty trusts you! Now help '+names[team[0].id]+' land one special on the practice dummy.',[
+ else {stopSky();speaker=hosts[0];talk(speaker.npc,entry+'<br>Mist Kitty trusts you! Now help '+names[team[0].id]+' land one special on the practice dummy.',[
   ['Practice · Step 3',()=>{closeTalk();startPractice(true)}],
   ['Finish later',closeTalk]])}
 }
@@ -821,7 +823,7 @@ $('skyStart').onclick=()=>{
  closePrize();
  if(progress.has('sky-shy'))return startPractice(true);
  skyActive=true;quietSince=null;
- say(progress.has('sky-calm')?'Pip · Hold C near Mist Kitty.':'Pip · Greet Bone Pup first. Follow the diamond.',3)
+ say(progress.has('sky-calm')?'Hold C near Mist Kitty.':'Greet Bone Pup first. Follow the diamond.',3)
 };
 
 // Practice swaps in two temporary fighters and never calls the campaign or KO loops.
@@ -921,12 +923,12 @@ function endTrial(timeout=false){
  team=t.team;particles=t.particles;cx=t.cx;cz=t.cz;Object.assign(cam,t.cam);
  trialState=null;exploring=true;keys.clear();$('trial').hidden=true;
  hud();guidePlayer(team[0],district(cx,cz),interaction(team[0]));
- const result=t.sky?(t.passed?'Pip · You earned your Skykeeper badge with '+names[team[0].id]+'!':'Press K to land a special. Steps 1 and 2 are saved.'):t.hits+(t.hits===1?' hit':' hits')+' · +'+t.earned+' charge earned · '+t.ultimates+(t.ultimates===1?' ultimate':' ultimates');
+ const result=t.sky?(t.passed?'You earned your Skykeeper badge with '+names[team[0].id]+'!':'Press K to land a special. Steps 1 and 2 are saved.'):t.hits+(t.hits===1?' hit':' hits')+' · +'+t.earned+' charge earned · '+t.ultimates+(t.ultimates===1?' ultimate':' ultimates');
  if(t.spar&&!timeout){say('Friendly duel ended · No lives spent.',2);return}
  if(t.meadow&&timeout){
   if(t.score===3)mark('meadow-friend');
   view(0);render();
-  talk('Rune Turtle',t.score+' to '+t.rival+' · '+(t.score===3?'You earned the Meadow Friend badge! Rune Turtle lowers its guard.':'Guard first, then release L and counter with J or K. Your adventure is safe.'),
+  talk(turtleTitle,t.score+' to '+t.rival+' · '+(t.score===3?'You earned the Meadow Friend badge! The turtle lowers its guard.':'Guard first, then release L and counter with J or K. Your adventure is safe.'),
    [['Rematch',()=>{closeTalk();startPractice(false,true,true)}],['Keep exploring',closeTalk]]);
   return
  }
@@ -1199,7 +1201,7 @@ function winterReward(festival){
  }
 }
 // Only confirmed partners and direct adventure encounters count. Older saves
-// seeded talk1 on departure, so that flag alone doesn't establish a Lyra visit.
+// seeded talk1 on departure, so that flag alone doesn't establish a visit.
 function keeperMet(i){
  return progress.has('keeper:'+sites[i][2])||(i!==1&&progress.has('talk'+i))
 }
@@ -1221,7 +1223,7 @@ function palCaption(id){
  const roles=[];
  if(id===savedPal())roles.push('Your partner');
  const i=sites.findIndex(site=>site[2]===id);
- if(i>=0&&keeperMet(i))roles.push(sites[i][1]+' · '+districts[i]);
+ if(i>=0&&keeperMet(i))roles.push(sites[i][1]+' · '+(i===1?'Mr. Cam':'The '+hosts[i].npc)+'’s Pal');
  return roles.join(' / ')||personalities[id]
 }
 function palRecord(id){
@@ -1260,8 +1262,8 @@ function paintBook(panel){
 function openPalBook(){
  const panel=$('palBook'),known=bookIds(),left=ids.length-known.length;
  const next=sites.findIndex(site=>!known.includes(site[2]));
- const tip=!known.length?'Choose a partner or talk to a keeper to log your first Pal.':
-  !left?'You’ve logged every species!':next>=0?'Meet '+sites[next][1]+' in '+districts[next]+' to log '+names[sites[next][2]]+'.':
+ const tip=!known.length?'Choose a partner or talk to a neighbor to log your first Pal.':
+  !left?'You’ve logged every species!':next>=0?'Visit '+hostName(next)+' and '+sites[next][1]+' in '+districts[next]+' to log '+names[sites[next][2]]+'.':
   'Choose a different adventure partner to log a new species.';
  setLabel('bookRank',(progress.has('scout-pin')?'Scout':'Recruit')+' · '+known.length+' / '+ids.length+' species');
  setLabel('bookTip',tip);
@@ -1305,7 +1307,7 @@ function winterUpdate(){
 
 function winterHint(){
  const open=festivalOpen();
- let goal='Restore the Bloomfall beacon with Pip.';
+ let goal='Restore the Bloomfall beacon with the Orchard Seller and Pip.';
  if(lit(0)){
   const next=['Noelle','Nick','Holly'].find(n=>!progress.has('met'+n));
   if(!progress.has('scout-pin'))goal='Visit Pip in Bloomfall and choose the Skykeeper Trial.';

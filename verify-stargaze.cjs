@@ -20,7 +20,7 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
  assert.equal(run('scopeNear(armSpot(0))'.replace('armSpot(0)','{x:0,z:-25.3}')),null)
  // From the arrival point to the Astronomer, then to the arm, with real input.
  walk([{x:2,z:-20.3}]);assert.equal(run('interaction(team[0]).verb'),'Talk to Astronomer')
- run('interact()');assert(text().includes('every quarter turn'));run('answer(0)')
+ run("mark('talk3')");run('interact()');assert(text().includes('every quarter turn'));run('answer(0)')
  assert(run("!speaking&&pin==='Astronomer'&&destination().label==='Push the telescope arm'"))
  walk([{x:2.6,z:-22.2},{x:1.9,z:-24.6},{x:-.3,z:-25.3}]);assert.equal(run('interaction(team[0]).verb'),'Push the arm')
  run('interact()');assert.equal(run('interaction(team[0]).verb'),'Let go');assert.equal(run('destination().label'),'Turn to the Comet')

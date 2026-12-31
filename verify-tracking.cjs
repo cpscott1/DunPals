@@ -20,7 +20,7 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
  tick(45)
  for(const i of [0,2,3,4]){
   run('journal()');get('pin'+i).onclick()
-  assert(run('destination().npc===keepers[pin].npc'))
+  assert(run('destination().npc===hosts[pin].npc'))
   run("progress.add('talk'+pin)")
   for(let j=0;j<2;j++){
    assert(run('destination().key')==='find'+i+j)
@@ -67,6 +67,7 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
   run('answer(0)')
   assert(get('talk').innerHTML.includes(story.lore))
   assert(run('progress.has(story.key)&&!interaction(story)?.story'))
+  run("for(const i of outer)mark('talk'+i)")
   const before=persisted
   run('closeTalk();interact();closeTalk();journal()')
   assert.equal(persisted,before)

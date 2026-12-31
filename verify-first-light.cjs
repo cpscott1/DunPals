@@ -116,7 +116,7 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
   if(flag==='crown')run("progress.add('lit0');progress.add('lit2');progress.add('lit3');progress.add('lit4')")
   click('tour');assert.equal(run('openingStep'),'selection')
   click('advance');assert(run("progress.has('"+flag+"')&&!progress.has('partner:cuddlecrown')"))
-  assert.notEqual(run('routeGoal()?.label'),'Meet Lyra')
+  assert.notEqual(run('routeGoal()?.label'),'Meet Mr. Cam')
   home()
  }
  run("progress.clear();localStorage.setItem=()=>{throw Error('unavailable')}")

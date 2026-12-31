@@ -161,8 +161,8 @@ function meetAttendant(p){
  const flag='met'+p.id;
  if(hopping&&!hopping.done)return talk(p.npc,'Trip '+(hopping.trip+1)+' counts by '+hopTrips[hopping.trip].by+'s. Any other floe will dip you in the pond!',[['Track the ice hop',()=>follow(p.id)],['Start over',startHopping]]);
  if(!hopping){
-  if(progress.has(flag))return talk(p.npc,'Welcome back! '+residentHint(p),[['Hop again',startHopping]]);
-  return talk(p.npc,'I number the floes, but only some can hold you. Count by 2s going across, then by 3s coming back. Can you and '+adventureName(team[0].id)+' do it?',[['Let’s hop',startHopping]])
+  if(progress.has(flag))return talk(p.npc,'Welcome back! '+residentHint(p),[['Hop again',startHopping],...beaconHelp(p)]);
+  return talk(p.npc,'I number the floes, but only some can hold you. Count by 2s going across, then by 3s coming back. Can you and '+adventureName(team[0].id)+' do it?',[['Let’s hop',startHopping],...beaconHelp(p)])
  }
  const ask=()=>talk(p.npc,'Coming back you landed on 3, 6, 9, 12 and 15. If I add one more floe, what number should it be?',[17,18,20].map(n=>[String(n),()=>{
   if(n!==18)return talk(p.npc,'Not yet. Start at 15 and count up by 3.',[['Try again',ask]]);

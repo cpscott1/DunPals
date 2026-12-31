@@ -79,6 +79,7 @@ for(let n=0;n<queue.length;n++){
  if(near?.guarded)metTurtle=true;
  else if(near?.person)humans.add(near.person.id);
  else if(near&&!near.shop&&!near.mentor&&!near.chest&&!near.sky)(near.npc?talked:doors).add(near.i)
+ keepers.forEach((p,i)=>{if(distance({x,z},p)<1.05)talked.add(i)});
  for(const r of relics)if(distance({x,z},r)<.9)items.add(r.key)
  for(const [a,b] of [[i+1,j],[i-1,j],[i,j+1],[i,j-1]]){
   const k=a*1024+b

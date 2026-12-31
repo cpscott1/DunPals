@@ -66,8 +66,8 @@ function meetSeller(p){
   talk(p.npc,'Three peaches in every basket. '+packedCount()+' of 12 are packed so far!',[['Start over',startPacking]]);return true
  }
  if(!packing){
-  if(progress.has(flag))talk(p.npc,'Welcome back! '+residentHint(p),[['Pack again',startPacking]]);
-  else talk(p.npc,'That wind shook my trees bare! Can you and '+pal+' pack four baskets, with three peaches in each?',[['Let’s pack',startPacking]]);
+  if(progress.has(flag))talk(p.npc,'Welcome back! '+residentHint(p),[['Pack again',startPacking],[lit(0)?'Practice with Pip':'',()=>{closeTalk();offerCharge()}]].filter(c=>c[0]).concat(beaconHelp(p)));
+  else talk(p.npc,'That wind shook my trees bare! Can you and '+pal+' pack four baskets, with three peaches in each?',[['Let’s pack',startPacking],[lit(0)?'Practice with Pip':'',()=>{closeTalk();offerCharge()}]].filter(c=>c[0]).concat(beaconHelp(p)));
   return true
  }
  return false

@@ -15,7 +15,7 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
  // The lever, stand and approach are reachable. The hook hangs over the cart.
  assert(run('clearPath(craneStand.x,craneStand.z,bodyRadius)&&!clearPath(craneLever.x,craneLever.z,.02)&&!clearPath(cartSpot.x,cartSpot.z,.02)'))
  assert.equal(run('craneNear(craneStand)'),null)
- run('Object.assign(team[0],{x:23.4,z:-1.7});interact()');assert(text().includes('holds eight rocks'))
+ run("mark('talk2');Object.assign(team[0],{x:23.4,z:-1.7});interact()");assert(text().includes('holds eight rocks'))
  run('answer(0)');assert(run("!speaking&&pin==='Apprentice'&&destination().x===craneStand.x"))
  assert(run('oreStatus(team[0])').includes('Cart 1 of 3 · 5 of 8'))
  run('for(let i=0;i<240;i++){step(1/60);clock+=1/60}')

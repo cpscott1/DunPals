@@ -308,13 +308,5 @@ function restQuat(m,k,t){
  return [0,0,0,1]
 }
 const speaks=p=>!!line&&conversationFocus?.p===p&&!still();
-// Pals have no hands or painted lips to move. They bounce on the words, nod and tilt instead.
-function palTalk(a){
- if(!speaks(conversationFocus.p)||a!==conversationFocus.p&&a.npc!==conversationFocus.p.npc)return a;
- const v=line.voice,age=clock-line.cue,cheer=line.mood==='cheer'||line.mood==='greet'||line.mood==='open';
- const hop=cheer&&age<.62?Math.abs(S(Math.PI*age/.31))*(1-age/.62):0,side=line.index%2?1:-1;
- return {...a,onFoot:true,motion:0,y:(a.y||0)+.13*hop,lift:.9*hop,landing:0,bank:(line.mood==='ask'||line.mood==='think'?.8:.25)*side*easeOut(age/.4),
-  pitch:.055*v*S(clock*9)+(line.mood==='heart'?.12:line.mood==='gentle'?.07:0)*easeOut(age/.3),yaw:a.yaw+.10*side*easeOut(age/.5)+.03*S(clock*1.3)}
-}
-// The companion looks from one speaker to the other.
+// Pals listen: they look from one speaker to the other.
 const palListens=a=>still()||!line?a:{...a,yaw:a.yaw+.16*S(clock*.55),bank:.2*S(clock*.9),pitch:clock-line.cue<.5?.08*S(Math.PI*(clock-line.cue)/.5):0};

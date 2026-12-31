@@ -101,9 +101,9 @@ context.Date=class extends Date{constructor(...args){super(...(args.length?args:
   const saved={width,height},a=team[0],start={x:a.x,z:a.z};
   try{
    width=844;height=390;
-   for(const p of keepers)for(const side of [-1,1])for(const style of [1,2]){
+   for(const p of hosts)for(const side of [-1,1])for(const style of [1,2]){
     a.x=p.x+side*.72;a.z=p.z-side*.82;
-    frameConversation(p.npc,style);
+    speaker=p;frameConversation(p.npc,style);
     const mark=talkMark(a),right=q=>(q.x-a.x)*cam.c-(q.z-a.z)*cam.s;
     const screenX=(q,h)=>project(q.x,q.z,h)[0];
     const clear=right(mark)*right(p)<0&&

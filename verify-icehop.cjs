@@ -29,7 +29,7 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
  assert.equal(run('hopJump(team[0])'),false)
  // Walk from the Attendant to the bank with real input.
  run('Object.assign(team[0],{x:-1.6,z:27})');assert.equal(run('interaction(team[0]).verb'),'Talk to Pier Attendant')
- run('interact()');assert(text().includes('Count by 2s'));run('answer(0)')
+ run("mark('talk4')");run('interact()');assert(text().includes('Count by 2s'));run('answer(0)')
  assert(run("!speaking&&pin==='Attendant'&&destination().label==='Start the ice hop'"))
  walk([{x:-2.3,z:25.8},{x:-2.3,z:24},{x:-1.4,z:23.35}]);assert.equal(run('interaction(team[0]).verb'),'Start hopping')
  run('interact()');assert.equal(run('interaction(team[0]).verb'),'Stop hopping');wait(1.5);assert(Math.abs(run('cam.angle'))<.06)

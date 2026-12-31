@@ -252,6 +252,14 @@ workshopModels['SunChest']=json.loads((here/'art/chest/SunChest.json').read_text
 workshopModels['SunspireHats']=json.loads((here/'art/shop/SunspireHats.json').read_text())
 # House call equipment, made by art/calls/build.py.
 for f in sorted((here/'art/calls').glob('*.json')):workshopModels[f.stem]=json.loads(f.read_text())
+# Finished buildings, made or cleaned by the scripts in art/buildings. Each one takes the place of its older model.
+for f in sorted((here/'art/buildings').glob('*.json')):
+    done=json.loads(f.read_text())
+    if f.stem=='BeaconHall':hall=done
+    elif f.stem=='merchant':market=done
+    else:
+        shelf=buildings if f.stem in buildings else workshopModels
+        shelf[f.stem]={**{k:v for k,v in shelf[f.stem].items() if k not in ('mesh','lo','hi','tex','indexBytes')},**done}
 template=template.replace('/*STUDIO*/',(here/'workshop.js').read_text()).replace('/*STUDIO_CSS*/',(here/'workshop.css').read_text()).replace('/*MODELS*/',json.dumps(workshopModels))
 grove.update({n:assets.pop(n) for n in props})
 template=template.replace('/*ISLAND_DATA*/',pack(sites,'landmark keeper pal item hint relics'))

@@ -84,7 +84,7 @@ function startEnding(){
  const human=(id,r,b,h,turn=0)=>{const q=at(r,b);ending.cast.push({id,...q,y:marketHeight(q.x,q.z),h,yaw:toLens(r)+turn,r,b})};
  const L=at(-.46,0);ending.lead={...L,y:marketHeight(L.x,L.z),h:1.62,yaw:toLens(-.4),r:-.46};
  pal(partner,.62,-.05,1.18);ending.pals[0].partner=true;
- // Keepers stand by the trainer, neighbors fill the second row.
+ // Named Pals stand by the trainer, neighbors fill the second row.
  const helpers=[...new Set([...sites.map(q=>q[2]),'cogcritter','mistkitty','bonepup','runturtle'])].filter(id=>id!==partner).slice(0,6);
  [[-1.75,.35],[1.85,.4],[-2.9,.75],[3.0,.8],[-3.95,1.5],[4.05,1.5]].forEach(([r,b],i)=>helpers[i]&&pal(helpers[i],r,b,.98));
  const folk=[['mentor',1.66],...people.map(q=>[q.id,q.h*1.04])].slice(0,9);
@@ -156,7 +156,7 @@ function drawEndingCast(){
 }
 const endingLine='<small class="skip">Enter to continue</small>';
 function endingMarkup(){
- return '<header><small>The Four Beacons</small><h2>Every light is home</h2></header><footer><p><b>Lyra</b> You brought them back, '+trainerName(trainer)+'. All four.</p><div>'+outer.map((i,n)=>'<span data-n="'+n+'" style="--t:'+beaconTints[n][0]+'">◆ '+districts[i]+'</span>').join('')+'</div>'+endingLine+'</footer>';
+ return '<header><small>The Four Beacons</small><h2>Every light is home</h2></header><footer><p><b>Mr. Cam</b> You brought them back, '+trainerName(trainer)+'. All four.</p><div>'+outer.map((i,n)=>'<span data-n="'+n+'" style="--t:'+beaconTints[n][0]+'">◆ '+districts[i]+'</span>').join('')+'</div>'+endingLine+'</footer>';
 }
 // Driven by the game clock, so a paused game pauses the card too.
 function paintEndingCard(){

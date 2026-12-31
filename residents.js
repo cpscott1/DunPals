@@ -103,6 +103,7 @@ function resetCourt(){
   const {x,z,look}=courtStops[name];
   Object.assign(p,{x,z,yaw:Math.atan2(look[0]-x,look[1]-z),stop:name,stride:0,walk:0,busy:0})
  }
+ Object.assign(keepers[1],lyraHome,{yaw:camGuide.yaw,motion:0,phase:0})
 }
 function stepCourtier(p,name,dt){
  const goal=courtStops[name],a=team[0],pal=escort;
@@ -126,6 +127,7 @@ function stepCourtier(p,name,dt){
 function stepCourt(dt){
  const [nia,cam,hold]=courtPlan[courtBeat];
  const here=[stepCourtier(people[0],nia,dt),stepCourtier(camGuide,cam,dt)].every(Boolean);
+ stepLyra(dt);
  if(!here||still())return;
  // A finished repair changes the timetable once both are home.
  const day=progress.has('crew-friend')?crewDay:repairDay;
@@ -133,6 +135,52 @@ function stepCourt(dt){
  courtHold=0;courtBeat=(courtBeat+1)%courtPlan.length;
  if(courtBeat===0)courtPlan=day;
  else if(day!==courtPlan){courtPlan=day;courtBeat=0}
+}
+// Every named Pal on the map belongs to a neighbor and stands with them. The person does the talking.
+const hosts=['Seller',null,'Apprentice','Astronomer','Attendant'].map(id=>people.find(p=>p.id===id)||camGuide);
+const hostName=i=>i===1?'Mr. Cam':'the '+hosts[i].npc;
+// How far each Pal stands around from the way their person faces.
+[1.88,0,1.32,-1.27,-1.3].forEach((turn,i)=>{
+ if(i===1)return;
+ const p=hosts[i],a=p.yaw+turn,far=i?1.1:.95;
+ Object.assign(keepers[i],{x:p.x+far*Math.sin(a),z:p.z+far*Math.cos(a),yaw:p.yaw})
+});
+const hostPal=p=>p===camGuide?keepers[1]:keepers[hosts.indexOf(p)];
+// Lyra floats along beside Mr. Cam as he makes his rounds.
+const lyraHome={x:.62,z:3.95};
+function stepLyra(dt){
+ const l=keepers[1],dx=camGuide.x-l.x,dz=camGuide.z-l.z,d=Math.hypot(dx,dz)||.01,follow=still()?0:Math.min(Math.max(0,d-1.05),1.4*dt);
+ let go=follow;
+ l.x+=dx/d*follow;l.z+=dz/d*follow;
+ // When he turns back her way, she drifts around his shoulder instead of blocking him.
+ if(d<.95&&!still()){
+  const c=C(camGuide.yaw),n=S(camGuide.yaw),near=-dx*c+dz*n>=0?1:-1;
+  for(const side of [near,-near]){
+   let vx=side*c-.7*dx/d,vz=-side*n-.7*dz/d;const v=Math.hypot(vx,vz)||1,x=l.x+vx/v*1.5*dt,z=l.z+vz/v*1.5*dt;
+   if(clearPath(x,z,.25)&&ground(x,z)&&Math.hypot(camGuide.x-x,camGuide.z-z)>d-.002){l.x=x;l.z=z;go=1.5*dt;break}
+  }
+ }
+ l.motion=(l.motion||0)+(Math.min(1,go/dt/courtWalk||0)*.7-(l.motion||0))*(1-Math.exp(-dt*6));l.phase=(l.phase||0)+go*5;
+ const turn=(follow>.001?Math.atan2(dx,dz):camGuide.yaw)-l.yaw;l.yaw+=Math.atan2(S(turn),C(turn))*(1-Math.exp(-dt*5))
+}
+const activeJob=p=>({Seller:packing,Apprentice:loading,Astronomer:gazing,Attendant:hopping})[p.id];
+// A neighbor on an unlit island asks for help with the beacon first, then talks about their own job.
+function visit(p){
+ const i=p.i;speaker=p;
+ if(hosts[i]!==p)return meet(p);
+ if(lit(i)&&!keeperMet(i))logPal(sites[i][2],true);
+ const clue=islandStories.some(s=>s.resident===p&&progress.has(s.clueKey)&&!progress.has(s.key));
+ const ready=!lit(i)&&found(i)===2&&!activeJob(p)&&!clue;
+ if(ready&&progress.has('talk'+i))return talk(p.npc,'You have both '+sites[i][3]+'! Take them to '+sites[i][0]+' and light our beacon.',[[p.task,()=>meet(p)]]);
+ if(lit(i)||progress.has('talk'+i)||activeJob(p)||clue)return meet(p);
+ const entry=logPal(sites[i][2],true);
+ if(i===0)askPetals(entry);else introduceKeeper(i,entry)
+}
+// Until the beacon is lit, they can repeat where to look.
+function beaconHelp(p){
+ const i=p.i;if(hosts[i]!==p||lit(i)||!progress.has('talk'+i))return [];
+ const item=sites[i][3];
+ return [['Ask about the '+item,()=>i===0?askPetals():talk(p.npc,found(i)===2?'You have both '+item+'! Take them to '+sites[i][0]+'.':'We still need '+(found(i)?'one more. ':'both '+item+'. ')+sites[i][4],[])]]
 }
 function nearCog(){return distance(people[0],helperCog)<2.6}
 // Sample the GLB clips by distance travelled. Blend local rotations before
@@ -485,12 +533,12 @@ const postView=angle=>{
  const side=Math.atan2(S(angle)*(Math.sign(C(angle))||1),Math.abs(C(angle)));
  return side<-1.2?.8:Math.max(-.42,Math.min(.8,side))
 };
-const regularShot=1,storyShot=2;
+const turtleTitle='Friendly duel',regularShot=1,storyShot=2;
 function usesSidePanel(p){
- return height<=480&&width>height&&(keepers.includes(p)||p.guest&&p.id==='runturtle')
+ return height<=480&&width>height&&p.guest&&p.id==='runturtle'
 }
 function frameConversation(who,shotStyle){
- const a=team[0],p=speaker||(keepers.find(k=>k.npc===who)||(who==='Rune Turtle'?meadowVisitor(a)[0]:who==='Mr. Cam'?camGuide:who==='Otto'?otto:who===oreTitle?{id:'crane',x:cartSpot.x,z:cartSpot.z,shot:{x:20.8,z:1.4,angle:2.15,pitch:.86,span:3.9,focus:.05}}:who==='Sunspire fountain'?{id:'fountain',x:spring.x,z:spring.z}:null));
+ const a=team[0],p=speaker||((who===turtleTitle?meadowVisitor(a)[0]:who==='Mr. Cam'?camGuide:who==='Otto'?otto:who===oreTitle?{id:'crane',x:cartSpot.x,z:cartSpot.z,shot:{x:20.8,z:1.4,angle:2.15,pitch:.86,span:3.9,focus:.05}}:who==='Sunspire fountain'?{id:'fountain',x:spring.x,z:spring.z}:null));
  // Keep the original exploration camera and yaw through multi-page conversations.
  const current=conversationFocus;
  if(exploring&&p&&distance(a,p)<4&&(!current||
@@ -498,9 +546,8 @@ function frameConversation(who,shotStyle){
   const angle=Math.atan2(p.z-a.z,a.x-p.x);
   // Of the two side views, keep the stall, fountain or orbital rings behind the cast.
   const backdrop=p.id==='Noelle'?{x:5.08,z:-3.27}:p.id==='Nia'&&nearCog()?spring:
-   p.id==='Astronomer'?{x:islands[3][0]+.6,z:islands[3][1]-4.2}:p===keepers[1]?{x:-3.99,z:-4.17}:keepers.indexOf(p)>1?halls[keepers.indexOf(p)]:null;
+   p.id==='Astronomer'?{x:islands[3][0]+.6,z:islands[3][1]-4.2}:null;
   const facing=p.shot?p.shot.angle:p.id==='fountain'?wheelView(a):p===otto?postView(angle):backdrop?((backdrop.x-p.x)*S(angle)+(backdrop.z-p.z)*C(angle)>0?angle+Math.PI:angle):
-   p===keepers[0]?(C(angle)<0?angle+Math.PI:angle):
    C(angle-cam.angle)<0?angle+Math.PI:angle;
   // Rotate from the side toward the trainer so the speaker faces the lens.
   const style=p.shot||p===otto||p.id==='fountain'?-1:shotStyle;
@@ -703,6 +750,7 @@ function checkFlow(){
  panel()
 }
 function meetCam(){
+ mark('talk1');logPal(sites[1][2],true);
  const pal=adventureName(team[0].id);
  const workshop=['Enter workshop',()=>{closeTalk();enterShop()}];
  const next=progress.has('shield-v1')?'Your shield is ready. Try it in the arena.':stationOpen('shield')?'Want to build an emergency shield? The workshop is open.':'My workshop door is open. Come and see what’s inside.';
@@ -735,9 +783,9 @@ function pumpTrial(hard=false){
 // Question, choices, answer, praise, next hint, and a nudge that never gives the answer.
 const favors={
  Seller:['Every basket is full! Four times, you ran one step: put three peaches in a basket. How many did we pack?', ['Seven','Twelve','Nine'],1,'Twelve peaches. Repeating a step like that is called a loop.','The next petal hunt starts near the west grove.','Go one basket at a time. After basket one there are three peaches. After basket two there are six. Keep going.'],
- Apprentice:['', [],0,'','Tock needs two cogs. Check the northeast lookout.'],
+ Apprentice:['', [],0,'','Tock and I still need two cogs. Check the northeast lookout.'],
  Astronomer:['', [],0,'','One star rests on the west rim. The other is by the northeast pillars.'],
- Attendant:['', [],0,'','Reef last saw a shard by the southeast ice.'],
+ Attendant:['', [],0,'','Reef and I last saw a shard by the southeast ice.'],
  Noelle:['For each tray, I add two mugs. I have three trays. How many mugs?', ['Six','Five','Eight'],0,'Six mugs. You repeated one step for each tray. Coders call that a loop.','Find Nick near the workshop for the next festival stamp.','Go one tray at a time. After tray one there are two mugs. After tray two there are four. Keep going.'],
  Nick:['My toy loops through red, gold, blue. It just flashed red, gold, blue, red. What comes next?', ['Blue','Gold','Red'],1,'Gold. The loop started over.','Visit Holly in Frostveil for a winter stamp.','Say the loop out loud from the start. Which color follows red?'],
  Holly:['While I have fewer bells than guests, I add one more bell. I have seven bells and nine guests. How many will I add?', ['Two','Three','Nine'],0,'Two bells. At nine bells the rule stops, so the loop ends.','Noelle is at the Sunspire market.','Start at seven. Add one bell, then check the rule again. When do you stop?']
@@ -745,7 +793,7 @@ const favors={
 // What a resident says next depends on the beacon, not only on their own question.
 const islandNews={
  Seller:['You have both petals! Take them to Petal House.','Petal House is glowing again! The bees found my peaches before breakfast.'],
- Apprentice:['Two cogs! Tock is waiting at Brass Foundry.','Hear that hum? With the beacon lit, the foundry is back on full shifts.'],
+ Apprentice:['Two cogs! Take them to Brass Foundry.','Hear that hum? With the beacon lit, the foundry is back on full shifts.'],
  Astronomer:['Both stars are in your hands! Star Archive needs them.','The beacon is so bright that I had to redraw tonight’s chart. Best problem I’ve had all year.'],
  Attendant:['You found both shards! Bring them to Glacier Lodge.','With the beacon lit, I can see the whole pier after dark. No more counting boards by feel.']
 };

@@ -20,7 +20,7 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
  for(const x of [-28,-26.8,-25.6])for(const z of [4.6,4.95,5.3])assert(run('clearPath('+x+','+z+',bodyRadius)'),'basket gap '+x)
  // Nothing is collected before the job starts.
  run('Object.assign(team[0],orchard.peaches[4]);step(1/60)');assert.equal(run('packing'),null)
- run('Object.assign(team[0],{x:-24.5,z:4.1});interact()');assert(text().includes('pack four baskets'))
+ run("mark('talk0');Object.assign(team[0],{x:-24.5,z:4.1});interact()");assert(text().includes('pack four baskets'))
  run('answer(0)');assert(run("!speaking&&pin==='Seller'&&packing.carry===0"))
  // Walk with real movement, following only the tracked goal.
  const result=JSON.parse(run(`(()=>{

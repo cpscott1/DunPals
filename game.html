@@ -508,11 +508,10 @@ void main(){
     float vein=waterNoise(grain+waterNoise(grain*.51)*2.);
     c*=1.+mask*(.115*(vein-.5)+.063*(waterNoise(grain*5.)-.5));
    }
-   // Feather the cottage footing into the lawn. Ground Pip on pale stone too.
+   // Feather the cottage footing into the lawn.
    vec2 porch=max(abs(pos.xz-vec2(-26.65,-3.19))-vec2(1.45,1.34),0.);
    float occlusion=1.-smoothstep(0.,.52,length(porch));
-   float pip=1.-smoothstep(.04,.44,length(pos.xz-vec2(-24.55,-1.22)));
-   c*=1.-.21*occlusion-.28*pip;
+   c*=1.-.21*occlusion;
   }
   if(materialId<.1&&abs(pos.y)<.003&&!lite){
    vec2 uv=pos.xz;
@@ -1496,8 +1495,6 @@ const outer=[0,2,3,4],lit=i=>progress.has('lit'+i),countLit=()=>outer.filter(lit
 const relics=sites.flatMap((site,i)=>site[5].map(([dx,dz],k)=>({i,x:islands[i][0]+dx,z:islands[i][1]+dz,key:'find'+i+k})));
 const found=i=>lit(i)?2:relics.filter(r=>r.i===i&&progress.has(r.key)).length;
 const keepers=sites.map(([house,name,id],i)=>({...fighter(id,0),npc:name,x:islands[i][0]-(i===1?2:1.55),z:islands[i][1]-(i===1?1.5:1.22),yaw:.35}));
-// Nyx greets visitors by the south path, clear of the telescope walk.
-Object.assign(keepers[3],{x:islands[3][0]-2.75,z:islands[3][1]+2.65});
 const houses=['PetalShed',null,'KilnHouse','StarDome','SnowLodge'];
 const rotations=[0,0,0,0,0];
 const workshopSite={x:5.14,z:5.18,yaw:-2.42},camGuide={x:1.54,z:3.54,npc:'Mr. Cam'},workshopRing={x:2.6,z:2.5};
@@ -1533,7 +1530,7 @@ function destination(){
  if(i===0)return bloomGoal(team[0]);
  if(i===1)return hallGoal();
  if(lit(i)||found(i)===2)return {...halls[i],i,z:halls[i].z+1.25,label:site[0]};
- if(!progress.has('talk'+i))return {...keepers[i],i,label:'Talk to '+site[1]};
+ if(!progress.has('talk'+i))return {...hosts[i],i,label:'Talk to '+hostName(i)};
  const next=relics.find(r=>r.i===i&&!progress.has(r.key));
  return {...next,label:districts[i]+' · '+site[3]}
 }
@@ -1566,7 +1563,8 @@ function interaction(a){
  const g=skyGoal(a);
  if(g&&distance(a,g)<1.55)return {i:0,sky:g,verb:g.sky===2&&!skyReady()?'Hold C near Mist Kitty':g.label};
  const task=basketNear(a)||craneNear(a)||scopeNear(a)||hopNear(a);if(task)return task;
- const person=people.filter(p=>distance(a,p)<1.32).sort((p,q)=>distance(a,p)-distance(a,q))[0]||(distance(a,helperCog)<1.05&&nearCog()?people[0]:null);
+ const person=people.filter(p=>distance(a,p)<1.32).sort((p,q)=>distance(a,p)-distance(a,q))[0]||(distance(a,helperCog)<1.05&&nearCog()?people[0]:null)||hosts.find((p,i)=>i!==1&&distance(a,keepers[i])<1.05);
+ if(lit(0)&&person===hosts[0]&&distance(a,keepers[0])<Math.min(1.32,distance(a,person)))return {i:0,npc:true,verb:'Practice with Pip'};
  if(!progress.has('sun-chest')&&distance(a,sunChest)<1.25&&a.y<1.2)return {i:1,chest:true,verb:'Open Sunspire chest'};
  if(distance(a,meadowGuard)<1.48)return {guarded:true,verb:'Meet Rune Turtle'};
  if(progress.has('pump')&&!progress.has('flow-tested')&&distance(a,{x:spring.x,z:spring.z-valvePost.stand})<1.2)return {i:1,flow:true,verb:'Test fountain flow'};
@@ -1577,12 +1575,11 @@ function interaction(a){
   return {person,story,i:person.i,verb:story?'Ask about the clue':'Talk to '+person.npc}
  }
  // Mr. Cam and the workshop ring overlap. The closer one takes E.
- const toCam=distance(a,camGuide),toRing=distance(a,workshopRing);
+ const toCam=Math.min(distance(a,camGuide),distance(a,keepers[1])+.2),toRing=distance(a,workshopRing);
  if(toCam<1.25&&toCam<=toRing)return {i:1,mentor:true,verb:'Talk to Mr. Cam'};
  if(distance(a,otto)<1.55)return {i:1,otto:true,verb:'Talk to Otto'};
  if(toRing<1.25)return {i:1,shop:true,verb:'Enter Mr. Cam’s Workshop'};
- const i=district(a.x,a.z),npc=keepers[i],hall=halls[i];
- if(distance(a,npc)<1.55&&distance(a,npc)<=distance(a,hall))return {i,npc:true,verb:i===0&&lit(0)?'Practice with Pip':'Talk to '+npc.npc};
+ const i=district(a.x,a.z),hall=halls[i];
  if(distance(a,hall)<(i===1?.97:2.15))return {i,verb:i===1?(hallChallenge()?hallGoal().label:'Read the beacon map'):lit(i)?'Return to court':found(i)===2?(i===0?'Restore Petal House':'Light beacon'):'Inspect '+hall.house};
  const story=islandStories.find(s=>s.i===i&&!progress.has(s.clueKey)&&distance(a,s)<1.12);
  if(story)return {story,i,verb:'Inspect · '+story.title};
@@ -1590,9 +1587,9 @@ function interaction(a){
 }
 // First meetings. The search hint from the island data follows each greeting.
 const keeperIntros=[null,null,
- 'I’m Tock. I keep Brass Foundry on time. When our beacon went dark, two cogs shook loose and every cart stopped on its rails. Will you help me start it up again?',
- 'Soft steps, please. I’m Nyx. I look after the maps in Star Archive. Our beacon used to light the night paths. Then two stars fell from it, and now travelers lose their way.',
- 'Come in close, it’s cold out here. I’m Reef. Our beacon guided everyone home through the snow until two shards broke away. I don’t want anybody lost in the next storm.'
+ 'Welcome to Brass Foundry! This is Tock. Together we keep every cart on time. When our beacon went dark, two cogs shook loose and the carts stopped on their rails. Will you help us start it up again?',
+ 'Soft steps, please. Nyx here is shy. We look after the maps in Star Archive. Our beacon used to light the night paths. Then two stars fell from it, and now travelers lose their way.',
+ 'Come in close, it’s cold out here. Reef and I look after the pier. Our beacon guided everyone home through the snow until two shards broke away. I don’t want anybody lost in the next storm.'
 ];
 const bossIntros=[null,
  'Two beacons are glowing, and that woke the Moss Warden. It has guarded Beacon Hall for longer than anyone remembers. It isn’t cruel. It wants proof that you can protect the light. When it stomps, jump over the wave!',
@@ -1600,25 +1597,27 @@ const bossIntros=[null,
 ];
 function introduceKeeper(i,entry){
  mark('talk'+i);
- const [house,name,,item,hint]=sites[i],ready=found(i)===2;
- const next=()=>{closeTalk();say(name+' · '+(ready?'Bring both '+item+' to '+house+'.':hint),6)};
+ const [house,,,item,hint]=sites[i],ready=found(i)===2;
+ const next=()=>{closeTalk();say(hosts[i].npc+' · '+(ready?'Bring both '+item+' to '+house+'.':hint),6)};
  const objectiveText=ready?'Wait, you already found both '+item+'! Bring them to '+house+'.':hint;
  const intro=[keeperIntros[i],objectiveText,entry].map(text=>'<span class="keeperLine">'+text+'</span>').join('');
- storyTalk(name,intro,[[ready?'On my way':'I’ll find them',next]])
+ storyTalk(hosts[i].npc,intro,[[ready?'On my way':'I’ll find them',next]])
 }
 function introduceBoss(level){
  mark(level===1?'warden-met':'crown-met');
- storyTalk('Lyra',bossIntros[level],[['Challenge the '+[null,'Moss Warden','Crown Regent'][level],()=>{closeTalk();beginBoss(level)}]])
+ // Mr. Cam and Lyra come over to the hall door for this one.
+ Object.assign(camGuide,{x:-2,z:-1.5,yaw:.35,stop:null,walk:0,busy:0});Object.assign(keepers[1],{x:-1.0,z:-1.75,yaw:.35,motion:0});speaker=camGuide;
+ storyTalk('Mr. Cam',bossIntros[level],[['Challenge the '+[null,'Moss Warden','Crown Regent'][level],()=>{closeTalk();beginBoss(level)}]])
 }
 function interact(){
- const near=interaction(team[0]);if(!near){say(inVault()&&wildHere(call)?'Calm the '+wildTitle(call.wild)+' first.':indoors()?'Move closer to something you can use.':'Move closer to a keeper or a lit doorway.',1.5);return}
+ const near=interaction(team[0]);if(!near){say(inVault()&&wildHere(call)?'Calm the '+wildTitle(call.wild)+' first.':indoors()?'Move closer to something you can use.':'Move closer to a neighbor or a lit doorway.',1.5);return}
  if(near.call)return callAct(near);
  if(near.flow)return checkFlow();
  if(near.basket)return packBasket(near.index);
  if(near.crane)return cranePanel();
  if(near.scope)return grabArm();
  if(near.hop)return toggleHop();
- if(near.guarded)return talk('Rune Turtle',logPal('runturtle')+'<br>'+(progress.has('meadow-friend')?'Rune Turtle taps its shell. Another friendly round?':'A guarded Pal raises its shell. Hold L before the hit, then release and counter with J or K. No lives at risk.'),[
+ if(near.guarded)return talk(turtleTitle,logPal('runturtle')+'<br>'+(progress.has('meadow-friend')?'The Orchard Seller’s Rune Turtle taps its shell. It’s ready for another round.':'The Orchard Seller’s Rune Turtle guards the meadow. Hold L before the hit, then release and counter with J or K. No lives at risk.'),[
   ['Friendly duel',()=>{closeTalk();startPractice(false,true,true)}],
   ['Give space',()=>{closeTalk();say('Rune Turtle relaxes. The path is open.',3)}]]);
  if(near.sky)return greetSky(near.sky);
@@ -1627,21 +1626,12 @@ function interact(){
   say('Sunspire charm found! +5 starting charge in boss battles.',4);return
  }
  if(near.story)return near.person?tellStory(near.story):inspectStory(near.story);
- if(near.person){meet(near.person);return}
+ if(near.person)return visit(near.person);
  if(near.mentor)return meetCam();
  if(near.otto)return meetOtto();
  if(near.market)return openMarket();
- if(near.shop){return enterShop()} const {i,npc}=near,site=sites[i];
- const entry=npc?logPal(site[2],true):'';
- if(npc&&keeperIntros[i]&&!lit(i)&&!progress.has('talk'+i))return introduceKeeper(i,entry);
- if(npc&&i===0&&lit(0)){offerCharge();setLabel('prizeNote',entry);return}
- if(npc&&i===0){askPip(entry);return}
- // Every keeper uses the same staged talk as Pip and the residents.
- if(npc){mark('talk'+i);
- if(i===1&&countLit()===0&&pin===null&&routeGoal()?.label==='Cross to Bloomfall'){
-  talk(site[1],entry+'<br>Follow the gold arrow across the west bridge. Pip will help you find two petals.',[]);return
- }
- talk(site[1],entry+'<br>'+(lit(i)?'The beacon is safe. Use our door to return to court.':i===1?site[4]+' '+objective():found(i)===2?'Both relics! Bring them to '+site[0]+'.':site[4]),[]);return}
+ if(near.shop)return enterShop(); const {i,npc}=near,site=sites[i];
+ if(npc){offerCharge();setLabel('prizeNote',logPal(site[2],true));return}
  if(i===1){
   const level=hallChallenge();
   if(level)return progress.has(level===1?'warden-met':'crown-met')||progress.has(level===1?'warden':'crown')?beginBoss(level):introduceBoss(level);
@@ -1652,7 +1642,7 @@ function interact(){
   travel(1);
   if(i===0&&pin===null&&!progress.has('crown')){
    if(countLit()>=2&&!progress.has('warden'))say('The Moss Warden awaits at Beacon Hall.',4);
-   else if(!lit(2))say('Cross east to meet Tock at Brass Foundry.',4)
+   else if(!lit(2))say('Cross east to meet the Foundry Apprentice and Tock.',4)
   }
   return
  }
@@ -1661,7 +1651,7 @@ function interact(){
  if(i===0){
   restoredAt=clock;rewardAt=clock+3.9;
   if(pin===0)pin=null;
-  say('Pip · They found their way home!  +10 starting charge in boss battles.',5);return
+  say('The little Pals found their way home!  +10 starting charge in boss battles.',5);return
  }
  say(site[0]+' restored! +10 starting charge in boss fights. E to return.',4)
 }
@@ -1709,7 +1699,7 @@ function exploreStep(a){
  for(const r of relics)if(!lit(r.i)&&!progress.has(r.key)&&distance(a,r)<1&&a.y>=0&&a.y<1.8){
   mark(r.key);
   if(r.i===0){
-   say(found(0)===2?'Both petals! Press E at Petal House to restore the light.':progress.has('talk0')?'Pip · One left! '+petalPaths[nextPetal()].hint+'.':'A beacon petal! Ask Pip about the other one.',4);
+   say(found(0)===2?'Both petals! Press E at Petal House to restore the light.':progress.has('talk0')?'One left! '+petalPaths[nextPetal()].hint+'.':'A beacon petal! Ask the Orchard Seller about the other one.',4);
    continue
   }
   say(found(r.i)===2?'Pair complete • Bring it to '+sites[r.i][0]:'Found 1 of 2 '+sites[r.i][3],2)
@@ -1750,15 +1740,15 @@ function journal(){
  '<section><small>'+(pin===null?'NEXT STEP':'TRACKING')+'</small><br><strong>'+(goal?.label||'All four beacons restored')+'</strong><br>'+(goal?goal.hint||'Follow the gold marker.':'Keep exploring, or finish your Pal Book.')+'</section>'+
  '<button id="openPalBook">Pal Book <span>'+bookIds().length+' / '+ids.length+'　→</span></button>'+
  outer.map(i=>{
-  const [house,keeper,,item,clue]=sites[i];
+  const [house,,,item,clue]=sites[i];
   return '<section>'+track(i)+'<small>'+({0:'WEST',2:'EAST',3:'NORTH',4:'SOUTH'})[i]+'　 '+(lit(i)?'RESTORED':found(i)+' / 2 '+item.toUpperCase())+'</small><br><strong>'+districts[i]+' · '+house+'</strong><br>'+
-  (lit(i)?'Use the door to travel to Sunspire Court.':found(i)===2?'Press E at the door to light this beacon.':i===0?bloomGoal(team[0]).hint:progress.has('talk'+i)?clue:'Talk to '+keeper+' near the entrance.')+'</section>'
+  (lit(i)?'Use the door to travel to Sunspire Court.':found(i)===2?'Press E at the door to light this beacon.':i===0?bloomGoal(team[0]).hint:progress.has('talk'+i)?clue:'Talk to '+hostName(i)+'.')+'</section>'
  }).join('')+
- '<section>'+track(1)+'<strong>Beacon Hall</strong><br>'+(hallChallenge()?hallGoal().label:'Read the beacon map')+' · Press E at the door left of Lyra.</section>'+
+ '<section>'+track(1)+'<strong>Beacon Hall</strong><br>'+(hallChallenge()?hallGoal().label:'Read the beacon map')+' · Press E at the Beacon Hall door.</section>'+
  storyJournal(track)+
  (puff?puffJournal():'')+
  '<section>'+(progress.has('scout-pin')?'Scout · ★ Scout lapel pin':'Recruit')+' · '+coinBalance()+' Coins · '+beaconCharge()+' starting charge'+(demoReady()?'<button id="winterReview">View demo summary</button>':winterHint())+'</section>'+
- '<p>'+[progress.has('meadow-friend')?'Meadow friend':'',progress.has('sky-pass')?'◆ Skykeeper':progress.has('sky-shy')?'Pip · Skykeeper 3/3':progress.has('sky-calm')?'Pip · Skykeeper 2/3':'',progress.has('pump')?'Sunspire Pump':'',progress.has('pump-master')?'Valve Master':'',progress.has('festival')?'Winter Festival':''].filter(Boolean).join('　•　')+'</p>'+
+ '<p>'+[progress.has('meadow-friend')?'Meadow friend':'',progress.has('sky-pass')?'◆ Skykeeper':progress.has('sky-shy')?'Skykeeper 3/3':progress.has('sky-calm')?'Skykeeper 2/3':'',progress.has('pump')?'Sunspire Pump':'',progress.has('pump-master')?'Valve Master':'',progress.has('festival')?'Winter Festival':''].filter(Boolean).join('　•　')+'</p>'+
  '<section>'+(waterworksGoal()?track('waterworks'):'')+'<strong>Waterworks Crew</strong><br>'+waterworksNote()+'</section>'+
  '<section>'+track('class')+'<small>SUNSPIRE COURT</small><br><strong>Mr. Cam’s Workshop</strong><br>'+(progress.has('vault1-rewards')?'Workshop Pin earned · Replay challenges':vaultCleared()?'The portal is closed. Visit the vault any day for new calls.':signalOff()?'Light all four seals and close the portal.':'Step through the portal and quiet the Signal Vault.')+'</section>'+
  people.map(p=>'<section>'+track(p.id)+'<small>'+districts[p.i].toUpperCase()+'</small><br><strong>'+p.npc+'</strong> · '+(p.id==='Nia'?(progress.has('flow-tested')||progress.has('crew-friend')?'Fountain restored':progress.has('pump')?'Pump fixed. Test the fountain':'Fountain repair'):progress.has('met'+p.id)?'Met':p.task)+'</section>').join('')+
@@ -3623,14 +3613,26 @@ function talkMark(p){
  const sign=(p.x-other.x)*cam.c-(p.z-other.z)*cam.s>=0?1:-1;
  return {x:p.x+sign*.84*cam.c-.25*cam.s,z:p.z-sign*.84*cam.s-.25*cam.c}
 }
-// Contact shadows for the six nearest people and Pals. Pip's is baked into the lawn.
+// In a close shot a neighbor's Pal steps in beside them, on the side away from the trainer.
+function besideHost(pal){
+ const {p,close}=conversationFocus,lead=team[0];
+ if(close===undefined||cam.classic)return {x:pal.x,z:pal.z};
+ const out=(p.x-lead.x)*cam.c-(p.z-lead.z)*cam.s>=0?1:-1;
+ // Mist Kitty is low, so she sits farther back and to the side, clear of the text box and of him.
+ for(const [side,back] of [...(pal.id==='mistkitty'?[[1.25,1.9],[1.2,1.4],[.85,1.7],[.8,1.2]]:[]),[.72,.55],[.72,.25],[.6,.8]]){
+  const x=p.x+out*side*cam.c-back*cam.s,z=p.z-out*side*cam.s-back*cam.c;
+  if(clearPath(x,z,.2)&&ground(x,z))return {x,z,y:marketHeight(x,z),motion:0,yaw:Math.atan2(lead.x-x,lead.z-z)}
+ }
+ return {x:pal.x,z:pal.z}
+}
+// Contact shadows for the six nearest people and Pals.
 const crowdSpots=new Float32Array(28);let crowdCount=0;
 function crowdShadows(){
  crowdSpots.fill(999);crowdCount=0;
  if(!exploring)return crowdSpots;
  const a=team[0],p=conversationFocus?.p,pip=delivery(routeTime);
- const cast=wild?(wildNow?[wildNow.me,wildNow.it].filter(q=>q.y>-.5):[]):ending?[ending.lead,...ending.pals,...ending.cast].slice(0,14):conversationFocus?[...((p.npc||p.guest)&&p!==keepers[0]?[p]:[]),...(p.id==='Nia'?[nearCog()?talkMark(p):helperCog]:[])]:
-  [...people,camGuide,helperCog,...keepers.slice(1),...returningPals(),...meadowVisitor(a),pip,otto,...(pip.grounded&&pip.box?[pip.box]:[])].filter(q=>distance(q,a)<12)
+ const cast=wild?(wildNow?[wildNow.me,wildNow.it].filter(q=>q.y>-.5):[]):ending?[ending.lead,...ending.pals,...ending.cast].slice(0,14):conversationFocus?[...(p.npc||p.guest?[p]:[]),...(hostPal(p)?[besideHost(hostPal(p))]:[]),...(p.id==='Nia'?[nearCog()?talkMark(p):helperCog]:[])]:
+  [...people,camGuide,helperCog,...keepers,...returningPals(),...meadowVisitor(a),pip,otto,...(pip.grounded&&pip.box?[pip.box]:[])].filter(q=>distance(q,a)<12)
    .sort((q,r)=>distance(q,a)-distance(r,a)).slice(0,6);
  cast.forEach((q,i)=>{crowdSpots[2*i]=q.x;crowdSpots[2*i+1]=q.z});crowdCount=Math.ceil(cast.length/2);
  return crowdSpots
@@ -3787,10 +3789,6 @@ function render(){
   if(conversationFocus){
    const dx=x-cam.x,dz=z-cam.z,front=dx*cam.s+dz*cam.c;
    if(shopping&&front>.4)continue;
-   // Lyra's low story camera can sit inside the market awning on tall screens.
-   // Clear the stall and its bench only when they are in front of the speakers.
-   if(conversationFocus.p===keepers[1]&&front>.85&&(m===merchant||model==='OrchardBench')&&
-      Math.abs(dx*cam.c-dz*cam.s)<1.2+h*m.radiusPerHeight)continue;
    if(front>.85&&y+h>front*.42&&Math.abs(dx*cam.c-dz*cam.s)<1.2+h*m.radiusPerHeight)continue
   }
   // Keep foreground columns out of the trainer and conversation sight line.
@@ -3839,7 +3837,7 @@ function render(){
  if(exploring&&!ending&&(!conversationFocus||conversationFocus.p===otto)&&distance(team[0],otto)<13&&!blocksChest(otto))drawOtto();
  if(exploring&&!ending)for(const p of people)if((!conversationFocus||conversationFocus.p===p)&&distance(p,team[0])<12&&!blocksChest(p))lab.resident(p,clock);
  for(let a of ending?endingPals():exploring?[...meadowVisitor(team[0]),...returningPals(),...wildPals(),...(distance(pip,team[0])<13?[pip]:[]),...keepers.filter(k=>distance(k,team[0])<13),...team]:titleOn()?titleCast():team){
- if(conversationFocus&&(conversationFocus.p.shop||a!==team[0]&&a!==conversationFocus.p))continue;
+ if(conversationFocus&&(conversationFocus.p.shop||a!==team[0]&&a!==conversationFocus.p&&a!==hostPal(conversationFocus.p)))continue;
   if(blocksChest(a===team[0]&&escort||a))continue;
  if(preview||openingStep==='warning'||!a.lives||(!$('home').hidden&&a.side&&!demo&&!a.titled))continue;
  if(exploring&&trainer&&a===team[0]){
@@ -3854,7 +3852,7 @@ function render(){
    a={...a,...mark,y:lead.y,yaw:Math.atan2(conversationFocus.p.x-lead.x,conversationFocus.p.z-lead.z),motion:0,bank:0,pitch:0,lift:0,landing:0};
    a=palListens(a)
   }
- }else if(conversationFocus)a=palTalk(a);
+ }else if(conversationFocus&&a!==conversationFocus.p)a=palListens({...a,...besideHost(a)});
  const dummy=trialState&&!trialState.spar&&a.side;
  const [x,y,pixels]=project(a.x,a.z,a.y),m=dummy?studioAssets.VaultDummy:data[a.id],h=dummy?1.85:a.tall?a.tall:a.guest?.78:demo?(a.side?1.48*demo.rivalScale:1.74*demo.frame+(a.id==='shadowpuff'?1.7:2.2)*(1-demo.frame)):exploring?adventurePalHeight:boss&&a.side?3.15:a.id==='shadowpuff'?1.7:2.2;
  if(!pixels||!readyModel(m,closeBy(a.x,a.z,h)))continue;
@@ -3875,7 +3873,7 @@ function render(){
   ellipse(x,y-pixels,pixels*1.32,pixels*1.32,'#49fff32f','#74fff0');
  }
  if(!a.guest&&!demo&&castTime===null&&(a.guard||(a.shell||a.veil)&&!a.attack)){let r=pixels*1.5;ellipse(x,y-pixels*.85,r,r,a.guard?'#ffffff33':'#ffffff1c',colors[a.side])}
- ctx.font='bold 14px system-ui';ctx.textAlign='center';if(!(exploring&&promptTarget&&a.npc&&promptTarget.npc===a.npc)&&!conversationFocus&&!a.following&&!trialState&&!a.guest&&knockout?.p!==a&&!victory&&!charging&&$('home').hidden&&(!a.npc||distance(a,team[0])<3.6||routeGoal()?.npc===a.npc))nameTag(a.npc?('◆ '+a.npc):a.side?(boss?'BOSS ▼':'CPU ▼'):'YOU ▼',colors[a.side],...project(a.x,a.z,a.y+h+.27+(a.npc&&distance(a,team[0])<2?.95:0)).slice(0,2));
+ ctx.font='bold 14px system-ui';ctx.textAlign='center';if(!(exploring&&promptTarget&&a.npc&&promptTarget.npc===a.npc)&&!conversationFocus&&!a.following&&!trialState&&!a.guest&&knockout?.p!==a&&!victory&&!charging&&$('home').hidden&&(!a.npc||distance(a,team[0])<3.6||routeGoal()?.npc===a.npc))nameTag(a.npc?('◆ '+a.npc):a.side?(boss?'BOSS ▼':'CPU ▼'):'YOU ▼',colors[a.side],...project(a.x,a.z,a.y+h+.27+(a.npc&&!keepers.includes(a)&&distance(a,team[0])<2?.95:0)).slice(0,2));
  ctx.shadowBlur=0;gl.bindVertexArray(m.vao);gl.bindTexture(gl.TEXTURE_2D,m.texture);
  gl.uniform3f(u('origin'),(m.hi[0]+m.lo[0])/2,m.lo[1],(m.hi[2]+m.lo[2])/2);
  gl.uniform3f(u('base'),a.x-cam.x,a.y+.025,a.z-cam.z);

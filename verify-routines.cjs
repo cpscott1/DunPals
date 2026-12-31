@@ -16,7 +16,7 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
    step(1/${hz});clock+=1/${hz};
    jump=Math.max(jump,Math.hypot(n.x-x,n.z-z),Math.hypot(m.x-u,m.z-v));
    apart=Math.min(apart,distance(n,m));
-   for(const q of [...keepers,helperCog,...people.slice(1)])others=Math.min(others,distance(n,q),distance(m,q));
+   for(const q of [...keepers.filter((_,i)=>i!==1),helperCog,...people.slice(1)])others=Math.min(others,distance(n,q),distance(m,q));
    for(const p of [n,m])if(!clearPath(p.x,p.z,bodyRadius)||!ground(p.x,p.z))hits++;
    if(n.stop&&seen.nia.at(-1)!==n.stop)seen.nia.push(n.stop);
    if(m.stop&&seen.cam.at(-1)!==m.stop)seen.cam.push(m.stop)

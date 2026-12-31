@@ -79,8 +79,8 @@ function finishLoading(from,n){
 function meetApprentice(p){
  const again=progress.has('met'+p.id);
  if(loading)talk(p.npc,'Cart '+(loading.round+1)+' is waiting by the crane. Pull the lever when you’re ready.',[['Track the crane',()=>follow(p.id)],['Start over',startLoading]]);
- else if(again)talk(p.npc,'Welcome back! '+residentHint(p),[['Load again',startLoading]]);
- else talk(p.npc,'Every cart holds eight rocks, and these three came in part full. Can you and '+adventureName(team[0].id)+' run the crane and top them up?',[['Let’s load',startLoading]])
+ else if(again)talk(p.npc,'Welcome back! '+residentHint(p),[['Load again',startLoading],...beaconHelp(p)]);
+ else talk(p.npc,'Every cart holds eight rocks, and these three came in part full. Can you and '+adventureName(team[0].id)+' run the crane and top them up?',[['Let’s load',startLoading],...beaconHelp(p)])
 }
 function stepCrane(dt){
  const a=loading?.anim;

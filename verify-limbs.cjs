@@ -1,6 +1,6 @@
 // Check that no strike pulls a fighter's skin out of shape, blows up a hand or foot, or drags a wing.
 const assert=require('node:assert/strict'),fs=require('fs'),vm=require('node:vm');
-const js=fs.readFileSync(__dirname+'/DunPals.html','utf8').split('<script>')[1].split('</script>')[0]
+const js=require('./page.cjs').page().split('<script>')[1].split('</script>')[0]
 const graphics=new Proxy({},{get:(_,key)=>key==='createLinearGradient'||key==='createRadialGradient'?()=>({addColorStop(){}}):()=>true}),elements={}
 const get=id=>elements[id]??={style:{},hidden:true,getContext:()=>graphics,blur(){},add(){},value:'shadowpuff'}
 let tick

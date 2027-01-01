@@ -1,7 +1,7 @@
 // Conversations: words type out, the first press only finishes the line, poses stay sound,
 // everyone has a face, the camera sees both people, and reduced motion keeps still.
 const fs=require('fs'),vm=require('node:vm'),assert=require('node:assert/strict')
-const page=fs.readFileSync(__dirname+'/DunPals.html','utf8'),js=page.split('<script>')[1].split('</script>')[0]
+const page=require('./page.cjs').page(),js=page.split('<script>')[1].split('</script>')[0]
 assert(page.includes(fs.readFileSync(__dirname+'/talking.js','utf8')),'talking.js is not in the built page')
 const graphics=new Proxy({},{get:(_,key)=>key==="createLinearGradient"?()=>({addColorStop(){}}):()=>true}),elements={}
 // Just enough page to hold a paragraph of text.

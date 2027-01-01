@@ -1,7 +1,7 @@
 // Measure the rendered skin, since valid bone matrices alone can still stretch cuffs.
 const fs = require('node:fs')
 const assert = require('node:assert/strict')
-const html = fs.readFileSync(__dirname+'/DunPals.html','utf8')
+const html = require('./page.cjs').page()
 const assets = JSON.parse(html.split('const studioAssets=')[1].split(';\n')[0])
 const pose = new Function('studioAssets',
   html.slice(html.indexOf('function rotation('),html.indexOf('const wingRoots=')) +

@@ -1,6 +1,6 @@
 // Export corrected model geometry and synchronized wing keys from the built game.
 const fs=require('node:fs'),assert=require('node:assert/strict');
-const src=fs.readFileSync(__dirname+'/DunPals.html','utf8').split('<script>')[1];
+const src=require('./page.cjs').page().split('<script>')[1];
 const data=JSON.parse(src.split('const data=')[1].split(';\n')[0]);
 const {bindRig,wingRoots,wingAngles}=new Function(src.slice(src.indexOf('const rigs='),src.indexOf('async function load'))+';return {bindRig,wingRoots,wingAngles}')();
 function exportModel(id,name){

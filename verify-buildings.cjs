@@ -1,5 +1,5 @@
 // Every building is whole: sound points, no stray sizes, and it can be seen from every side.
-const assert=require('node:assert'),fs=require('node:fs'),dir=__dirname+'/art/buildings/',page=fs.readFileSync(__dirname+'/DunPals.html','utf8')
+const assert=require('node:assert'),fs=require('node:fs'),dir=__dirname+'/art/buildings/',page=require('./page.cjs').page()
 const names=fs.readdirSync(dir).filter(f=>f.endsWith('.json')).map(f=>f.slice(0,-5));assert.equal(names.length,8)
 const b=s=>Buffer.from(s,'base64'),report=[]
 for(const name of names){

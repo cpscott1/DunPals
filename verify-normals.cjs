@@ -1,6 +1,6 @@
 // Fitting can rescale normals. Require a usable direction after packing.
 const fs = require('node:fs'), assert = require('node:assert/strict');
-const html = fs.readFileSync(__dirname + '/DunPals.html','utf8');
+const html = require('./page.cjs').page();
 let models = 0, vertices = 0;
 for (const key of ['studioAssets','data','buildings','grove','bridge','fountain','merchant','guild']) {
   const start = html.indexOf('\nconst '+key+'=');

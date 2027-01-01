@@ -1,6 +1,6 @@
 // Beacon Desk: the ticket bank, the medal rules, the daily board, the coin receipts and a whole shift by keyboard.
 const fs=require('fs'),vm=require('node:vm'),assert=require('node:assert/strict')
-const page=fs.readFileSync(__dirname+'/DunPals.html','utf8'),bank=JSON.parse(fs.readFileSync(__dirname+'/content/ticket-rush.json','utf8'))
+const page=require('./page.cjs').page(),bank=JSON.parse(fs.readFileSync(__dirname+'/content/ticket-rush.json','utf8'))
 const js=page.split('<script>')[1].split('</script>')[0]
 const graphics=new Proxy({},{get:(_,key)=>key==='createLinearGradient'?()=>({addColorStop(){}}):()=>true})
 let tick

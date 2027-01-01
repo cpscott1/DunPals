@@ -265,6 +265,8 @@ grove.update({n:assets.pop(n) for n in props})
 template=template.replace('/*ISLAND_DATA*/',pack(sites,'landmark keeper pal item hint relics'))
 template=template.replace('/*VAULT_DATA*/',pack(rooms,'title tiles dummies limit lesson'))
 tmp.write_text(template.replace('/*ASSETS*/',json.dumps(assets)).replace('/*BUILDINGS*/',json.dumps(buildings)).replace('/*GROVE*/',json.dumps(grove)).replace('/*TREE_IDS*/',json.dumps([n if n in grove else None for n in trees])).replace('/*BRIDGE*/',json.dumps(bridge)).replace('/*FOUNTAIN*/',json.dumps(fountain)).replace('/*MARKET*/',json.dumps(market)).replace('/*HALL*/',json.dumps(hall)))
+from geometry import pack as tighten_shapes
+tmp.write_bytes(tighten_shapes(tmp.read_text()).encode())
 check_release(tmp)
 tmp.replace(here/'DunPals.html')
 

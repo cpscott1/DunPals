@@ -1,6 +1,6 @@
 // Exercise UI logic with lightweight DOM and graphics stubs. No GPU required.
 const fs=require('fs'),vm=require('node:vm'),assert=require('node:assert/strict')
-const js=fs.readFileSync(__dirname+'/DunPals.html','utf8').split('<script>')[1].split('</script>')[0];
+const js=require('./page.cjs').page().split('<script>')[1].split('</script>')[0];
 const graphics=new Proxy({},{get:(_,key)=>context[String(key)+"Trace"]|| (key==="createLinearGradient"?()=>({addColorStop(){}}):()=>true)}),elements={}
 const get=id=>elements[id]??={style:{},hidden:true,getContext:()=>graphics,blur(){},options:[],add(o){this.options.push(o)},value:'shadowpuff'}
 let tick,persisted

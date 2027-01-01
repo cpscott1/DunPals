@@ -1,6 +1,6 @@
 // Run every Pal's punches, kicks, swipes and gusts, without a GPU.
 const fs=require('fs'),vm=require('node:vm'),assert=require('node:assert/strict')
-const js=fs.readFileSync(__dirname+'/DunPals.html','utf8').split('<script>')[1].split('</script>')[0]
+const js=require('./page.cjs').page().split('<script>')[1].split('</script>')[0]
 const graphics=new Proxy({},{get:(_,key)=>key==='createLinearGradient'||key==='createRadialGradient'?()=>({addColorStop(){}}):()=>true}),elements={}
 const get=id=>elements[id]??={style:{},hidden:true,getContext:()=>graphics,blur(){},add(){},value:'shadowpuff'}
 let tick

@@ -882,7 +882,7 @@ function bindRig(id,m,points){
  }
  // Weld UV seams virtually, then bind mechanical pieces and detached wings as units.
  if(['cogcritter','shadowpuff','lanternwhisp','bonepup'].includes(id)){
-  const indices=new Uint32Array(Uint8Array.from(atob(m.mesh[3]),c=>c.charCodeAt(0)).buffer);
+  const indices=new Uint32Array(unpack(m.mesh[3]).buffer);
   const parent=[],seen=new Map(),groups=new Map();
   for(let k=0;k<points.length/3;k++){
    const key=points.subarray(k*3,k*3+3).join();
@@ -1086,9 +1086,63 @@ function setBounds(m){
  m.radiusPerHeight=.5*Math.hypot(m.hi[0]-m.lo[0],m.hi[1]-m.lo[1],m.hi[2]-m.lo[2])/(m.hi[1]-m.lo[1]);
 }
 function unpack(str){
- const raw=atob(str),bytes=new Uint8Array(raw.length);
+ // Shapes in the single file are squeezed by geometry.py: a tilde, the step between alike bytes, then the data.
+ const cut=str[0]==='~'?str.indexOf(':'):-1,raw=atob(cut<0?str:str.slice(cut+1)),bytes=new Uint8Array(raw.length);
  for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
- return bytes
+ if(cut<0)return bytes;
+ const rows=inflateRaw(bytes),step=+str.slice(1,cut),out=new Uint8Array(rows.length);
+ for(let s=0,at=0;s<step;s++)for(let i=s;i<out.length;i+=step)out[i]=rows[at++];
+ return out
+}
+// Standard deflate (RFC 1951), done at once, because the shapes are needed in the middle of a step.
+function inflateRaw(src){
+ let out=new Uint8Array(src.length*4),n=0,at=0,hold=0,have=0,last=0;
+ const room=k=>{if(n+k>out.length){const more=new Uint8Array(Math.max(out.length*2,n+k));more.set(out);out=more}};
+ const bits=k=>{while(have<k){hold|=src[at++]<<have;have+=8}const v=hold&(1<<k)-1;hold>>>=k;have-=k;return v};
+ // One lookup for the next 15 bits: the symbol and how many bits it used.
+ const table=lengths=>{
+  const count=new Uint16Array(16),next=new Uint16Array(16),t=new Uint16Array(32768);
+  for(const l of lengths)if(l)count[l]++;
+  for(let i=1,code=0;i<16;i++)next[i]=code=(code+(i>1?count[i-1]:0))<<1;
+  lengths.forEach((l,symbol)=>{
+   if(!l)return;
+   let code=next[l]++,flip=0;
+   for(let i=0;i<l;i++){flip=flip<<1|code&1;code>>=1}
+   for(let i=flip;i<32768;i+=1<<l)t[i]=symbol<<4|l
+  });
+  return t
+ };
+ const read=t=>{while(have<15){hold|=(src[at++]||0)<<have;have+=8}const e=t[hold&32767],l=e&15;if(!l)throw Error('Bad shape data');hold>>>=l;have-=l;return e>>4};
+ const LB=[3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258],LX=[0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0];
+ const DB=[1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577],DX=[0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13];
+ while(!last){
+  last=bits(1);const kind=bits(2);
+  if(kind===0){
+   at-=have>>3;hold=have=0;
+   const size=src[at]|src[at+1]<<8;at+=4;room(size);out.set(src.subarray(at,at+size),n);at+=size;n+=size;continue
+  }
+  let lit,dist;
+  if(kind===1){lit=table(Array.from({length:288},(_,i)=>i<144?8:i<256?9:i<280?7:8));dist=table(Array(30).fill(5))}
+  else if(kind===2){
+   const nl=bits(5)+257,nd=bits(5)+1,nc=bits(4)+4,first=Array(19).fill(0),all=[];
+   for(let i=0;i<nc;i++)first[[16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15][i]]=bits(3);
+   const t=table(first);
+   while(all.length<nl+nd){
+    const s=read(t);
+    if(s<16)all.push(s);
+    else{const v=s===16?all.at(-1):0;for(let k=s===16?3+bits(2):s===17?3+bits(3):11+bits(7);k>0;k--)all.push(v)}
+   }
+   lit=table(all.slice(0,nl));dist=table(all.slice(nl))
+  }else throw Error('Bad shape data');
+  for(;;){
+   const s=read(lit);
+   if(s===256)break;
+   if(s<256){if(n===out.length)room(1);out[n++]=s;continue}
+   const size=LB[s-257]+bits(LX[s-257]),d=read(dist),back=DB[d]+bits(DX[d]);
+   room(size);for(let i=0;i<size;i++,n++)out[n]=out[n-back]
+  }
+ }
+ return out.slice(0,n)
 }
 // Downloads overlap, but only one model at a time is handed to the graphics card, so play stays smooth.
 let unpackTurn=Promise.resolve();
@@ -2225,7 +2279,7 @@ function makeLand(stage){
  const decodedScenery=new Map(),rimRocks=[],saplings=[];
  function sceneryMesh(name,x,z,size=1,yaw=0,lift=0){
   if(!decodedScenery.has(name)){
-   const bytes=sceneryData[name].map(str=>Uint8Array.from(atob(str),ch=>ch.charCodeAt(0)));
+   const bytes=sceneryData[name].map(unpack);
    decodedScenery.set(name,[new Float32Array(bytes[0].buffer),bytes[1],new Uint16Array(bytes[2].buffer)])
   }
   const [points,paint,indices]=decodedScenery.get(name),c=size*C(yaw),s=size*S(yaw);

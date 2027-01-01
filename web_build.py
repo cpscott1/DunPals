@@ -1,6 +1,7 @@
 """Derive the Pages payload from the validated standalone release, without source art."""
 from pathlib import Path
 import base64, gzip, hashlib, json, re, shutil, subprocess, tempfile, zlib
+from geometry import expand
 
 ROOT = Path(__file__).resolve().parent
 REGIONS = {
@@ -75,7 +76,7 @@ def split_game(source, out):
             sizes[key] = len(blob)
             model.update(pack=path,preload=key in CORE,early=key in OPENING)
         return f'const {name}='+json.dumps(models,separators=(',',':'))+';'
-    html, count = re.subn(r'^const (studioAssets|data|buildings|grove|bridge|fountain|merchant|guild)=(\{.*\});$',separate,source.read_text(),flags=re.M)
+    html, count = re.subn(r'^const (studioAssets|data|buildings|grove|bridge|fountain|merchant|guild)=(\{.*\});$',separate,expand(source.read_text()),flags=re.M)
     # Hats load when one is first tried on or worn.
     def rack(match):
         raw = json.dumps(json.loads(match[1]),separators=(',',':')).encode()

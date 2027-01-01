@@ -1,6 +1,6 @@
 // Every named Pal belongs to a person, stands with them, and never speaks.
 const fs=require('fs'),vm=require('node:vm'),assert=require('node:assert/strict')
-const js=fs.readFileSync(__dirname+'/DunPals.html','utf8').split('<script>')[1].split('</script>')[0]
+const js=require('./page.cjs').page().split('<script>')[1].split('</script>')[0]
 const graphics=new Proxy({},{get:(_,key)=>key==='createLinearGradient'?()=>({addColorStop(){}}):()=>true}),elements={}
 const get=id=>elements[id]??={style:{},hidden:true,getContext:()=>graphics,blur(){},add(){},value:'shadowpuff'}
 let tick

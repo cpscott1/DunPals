@@ -774,3 +774,29 @@ Every claim was checked in the real game before anything changed.
 - **Pal Book pictures:** each Pal is drawn once and the picture is kept.
 - **Tab icon:** the beacon crystal, drawn inside the page. Two-finger swipes no longer pull the page back to the last site.
 - **Left alone on purpose:** the first cable pickup has a sound and a new goal, not a text card. That was our choice: one idea at a time.
+
+## Room made in the game file (Jan 1, 2027, branch `experiment/file-room`, not live)
+
+- **Why:** DunPals.html was 104.7 MB and GitHub refuses files over 104.86 MB, so no new art could be added.
+- **Found:** 54 MB of it was 3D shapes stored as plain text, with no squeezing at all.
+- **Change:** `geometry.py` stores those shapes squeezed, and `unpack` in `game.html` opens each one when its model loads. The file is 77.0 MB, with about 27.8 MB of room. Nothing was redrawn, shrunk or thrown away.
+- **Website:** `web_build.py` opens the shapes first, so all model files it serves are byte for byte the same as before. Only the page itself grew, by 2.5 KB.
+- **Tests:** they read the page through `page.cjs`, which opens the shapes with a different decoder. `verify-geometry.cjs` checks the game's own reader against it, block by block.
+- **Rules:** read shape data only through `unpack`, never `atob`. After adding a model to the page by hand, run `python3 geometry.py`. `build.py` does it by itself.
+- **Evidence:** 50 of 50 tests. Six views, old and new file side by side in Chrome, no pixel differs.
+- **Still tight:** the first screen on the website must stay under 20 MB and is at 19.6 MB. This job does not change that, so new art must load later, not at the title.
+
+## Walkthroughs studied, January 1, 2027
+
+Cam shared eight playlists and one video: 341 videos, about 376 hours. Not all were watched. Captions were read from start to finish for seven videos, and one without captions was seen as a still every ten seconds. Lessons only, never their art, names, music or words.
+
+- **Read in full:** a Neopets guide (JpA5HtNzvUw), Pokemon Scarlet part 2, Tears of the Kingdom part 2, Legends Z-A part 3, Age of Imprisonment part 1, New Horizons part 10, Echoes of Wisdom part 1. **Stills only:** The Darkest Faerie part 1. Stills were also checked at key moments of Tears of the Kingdom, Echoes of Wisdom and Age of Imprisonment.
+- **Studied in earlier chats:** the whole Ocarina of Time remake playlist, Z-A part 1, New Horizons part 1.
+- **A tool, then a room that needs it.** Each new power is handed over and used within a minute, on a problem with more than one answer. The player laughed hardest when his own odd fix worked.
+- **Things you meet become things you can use.** In Echoes of Wisdom, learning a table or a beaten creature adds it to your tools for good.
+- **Saving a place shows.** After a boss the missing land comes back on screen.
+- **A goal you picked yourself brings you back.** The Neopets guide says to choose a dream item first, then play toward it. It also shows what to avoid: needing an outside site to know what to do, and streaks that punish a missed day.
+- **Small jobs pay for what you already did.** New Horizons pays for everyday things and always has a few open. Its slow spot was fishing for one rare fish for hours.
+- **Town opens in front of everyone.** A finished building gets a short gathering with the neighbors, and a photo.
+- **Show the move, then ask for it.** Age of Imprisonment teaches one move at a time against a friendly partner, and a red glow names the answer to a heavy attack.
+- **Watch out for:** the Scarlet player skipped shop menus full of words nobody had explained. The Z-A player could not read a fast fight and often did not know why a hit was weak.

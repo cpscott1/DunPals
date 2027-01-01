@@ -1,5 +1,5 @@
 const fs=require('fs'),assert=require('node:assert/strict')
-const src=fs.readFileSync(__dirname+'/DunPals.html','utf8').split('<script>')[1].split('</script>')[0]
+const src=require('./page.cjs').page().split('<script>')[1].split('</script>')[0]
 new Function(src)
 const names=new Function(src.slice(src.indexOf('const names='),src.indexOf('const $='))+'return names')()
 const raw=src.slice(src.indexOf('const islands='),src.indexOf('const terrain='))+src.slice(src.indexOf('function clearPath'),src.indexOf('function ellipse'))

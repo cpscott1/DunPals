@@ -1,6 +1,6 @@
 // Run with node verify-motion.cjs in the extracted folder. No network access.
 const fs=require('node:fs'),assert=require('node:assert/strict');
-const game=fs.readFileSync(__dirname+'/DunPals.html','utf8').split('<script>')[1].split('</script>')[0];
+const game=require('./page.cjs').page().split('<script>')[1].split('</script>')[0];
 new Function(game);
 const data=JSON.parse(game.split('const data=')[1].split(';\n')[0]);
 const {pose,bindRig,rigs}=new Function(game.slice(game.indexOf('const rigs='),game.indexOf('async function load'))+';return {pose,bindRig,rigs}')();

@@ -156,7 +156,7 @@ function buildOre(){
 // The painted crane mesh turns at its foot and telescopes between the lantern and hook.
 function drawCrane(){
  if(!craneMesh){
-  const [points,paint,indices]=sceneryData.Davit.map(str=>Uint8Array.from(atob(str),ch=>ch.charCodeAt(0)));
+  const [points,paint,indices]=sceneryData.Davit.map(unpack);
   const p=new Float32Array(points.buffer),idx=new Uint16Array(indices.buffer);
   craneMesh={p,paint,idx,out:new Float32Array(idx.length*7),vao:gl.createVertexArray(),buffer:gl.createBuffer(),key:null};
   gl.bindVertexArray(craneMesh.vao);gl.bindBuffer(gl.ARRAY_BUFFER,craneMesh.buffer);propAttributes()

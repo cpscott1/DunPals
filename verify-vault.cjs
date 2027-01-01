@@ -1,6 +1,6 @@
 // The Signal Vault: walking in, every repair, wrong tries that undo themselves, gates, the hunt, medals and the daily visit.
 const fs=require('fs'),vm=require('node:vm'),assert=require('node:assert/strict')
-const page=fs.readFileSync(__dirname+'/DunPals.html','utf8')
+const page=require('./page.cjs').page()
 const js=page.split('<script>')[1].split('</script>')[0]
 const graphics=new Proxy({},{get:(_,key)=>/Gradient/.test(String(key))?()=>({addColorStop(){}}):()=>true})
 let tick

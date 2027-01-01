@@ -1,5 +1,5 @@
 const fs=require('fs'),assert=require('assert/strict')
-const src=fs.readFileSync(__dirname+'/DunPals.html','utf8').split('<script>')[1]
+const src=require('./page.cjs').page().split('<script>')[1]
 const m=JSON.parse(src.split('const data=')[1].split(';\n')[0]).shadowpuff
 const {bindRig,wingRoots,wingAngles,rotation}=new Function(src.slice(src.indexOf('const rigs='),src.indexOf('async function load'))+';return {bindRig,wingRoots,wingAngles,rotation}')()
 const [p,,,idx]=m.mesh.map((b,i)=>new (i===3?Uint32Array:Float32Array)(Uint8Array.from(Buffer.from(b,'base64')).buffer))

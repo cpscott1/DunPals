@@ -1,6 +1,6 @@
 // The title screen offers the adventure and Rift Rumble, and opens the Beacon Desk from the workshop.
 const fs=require('fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const page=fs.readFileSync(__dirname+'/DunPals.html','utf8'),src=fs.readFileSync(__dirname+'/titlescreen.js','utf8');
+const page=require('./page.cjs').page(),src=fs.readFileSync(__dirname+'/titlescreen.js','utf8');
 assert(page.includes(src),'titlescreen.js is not in the built page');
 const js=page.split('<script>')[1].split('</script>')[0];
 const graphics=new Proxy({},{get:(_,key)=>key==='createLinearGradient'?()=>({addColorStop(){}}):()=>true}),elements={};

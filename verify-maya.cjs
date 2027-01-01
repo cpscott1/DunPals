@@ -1,5 +1,5 @@
 const fs=require('node:fs'),assert=require('node:assert/strict')
-const html=fs.readFileSync(__dirname+'/DunPals.html','utf8')
+const html=require('./page.cjs').page()
 const models=JSON.parse(html.split('const studioAssets=')[1].split(';\n')[0])
 // The pose uses a few one-line helpers from other parts of the game. Take the real ones.
 const line=start=>{const i=html.indexOf('\n'+start)+1;assert(i>0,start);return html.slice(i,html.indexOf('\n',i))+'\n'}

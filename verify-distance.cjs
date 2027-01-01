@@ -1,6 +1,6 @@
 // Run with node verify-distance.cjs. Checks the lighter shapes used for models seen from far away.
 const fs=require('node:fs'),assert=require('node:assert/strict');
-const page=fs.readFileSync(__dirname+'/DunPals.html','utf8');
+const page=require('./page.cjs').page();
 const src=fs.readFileSync(__dirname+'/distance.js','utf8');
 assert(page.includes(src),'distance.js is not in the built page');
 const unpack=s=>Uint8Array.from(Buffer.from(s,'base64'));

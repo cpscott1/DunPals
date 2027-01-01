@@ -800,3 +800,14 @@ Cam shared eight playlists and one video: 341 videos, about 376 hours. Not all w
 - **Town opens in front of everyone.** A finished building gets a short gathering with the neighbors, and a photo.
 - **Show the move, then ask for it.** Age of Imprisonment teaches one move at a time against a friendly partner, and a red glow names the answer to a heavy attack.
 - **Watch out for:** the Scarlet player skipped shop menus full of words nobody had explained. The Z-A player could not read a fast fight and often did not know why a hit was weak.
+
+## Sculpted cliffs and stone bridges (Jan 1, 2027, branch `experiment/outdoor-scenery`, not live)
+
+Cam picked the recommended mix: layered ledge cliffs plus stone arch bridges, on all five islands, in each island's own colors.
+
+- Everything is sculpted in Blender by `art/outdoor/build.py` (one run per piece, 1 to 3 minutes) and placed by `landPieces` in `game.html`. `python3 art/outdoor/install.py` puts rebuilt pieces in the page.
+- Replaced: the old rock strips, the plank decks, the dark cone under the post office, the brown bowl under the workshop, and the small dark rocks on Emberwatch, The Astrarium and Frostveil.
+- Kept: bridge lamps, landings, walls to bump into, and every tree and flower. The old random draws are still spent in `makeLand` so nothing else moved.
+- Checked against the live version: walkable ground is the same at all 116,281 spots sampled. Draw calls went down by 13 to 25 percent, triangles changed by -4 to +18 percent depending on the view, and drawing time on a software renderer was about even. Not yet timed on a real Chromebook.
+- Website opening estimate went from 19.6 MB to 18.6 MB, because `web_build.py` now squeezes the shapes of scenery and people too. Pals are left as they were.
+- `verify-outdoors.cjs` guards the deck height, the ground height and the total triangle count.

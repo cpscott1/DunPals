@@ -2,7 +2,7 @@
 const fs = require('node:fs'), assert = require('node:assert/strict');
 const html = require('./page.cjs').page();
 let models = 0, vertices = 0;
-for (const key of ['studioAssets','data','buildings','grove','bridge','fountain','merchant','guild']) {
+for (const key of ['studioAssets','data','buildings','grove','outdoors','fountain','merchant','guild']) {
   const start = html.indexOf('\nconst '+key+'=');
   assert(start >= 0, key);
   const value = JSON.parse(html.slice(start+key.length+8,html.indexOf(';\n',start)));

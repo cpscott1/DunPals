@@ -19,7 +19,7 @@ trees=['Blossom','Laurel','Ember','Astral','Frost']
 treeJobs={n:json.loads((here/f'{n}-job.json').read_text())['task_id'] for n in trees if (here/f'{n}.glb').exists()}
 props=json.loads((here/'environment-jobs.json').read_text())
 props.pop('TradeCrate')  # OrchardCrate is baked into the static scenery.
-for n in ['RockShelf','PetalPatch','FruitBooth','BrassKiln']:
+for n in ['PetalPatch','FruitBooth','BrassKiln']:
     props[n]=json.loads((here/f'{n}-job.json').read_text())['task_id']
 sizes={'PetalShed':(3.36,2.87,2.85),'KilnHouse':(3.28,4.85,2.87),'StarDome':(2.98,5.13,2.93),'SnowLodge':(3.31,4.12,2.89)}
 siteJobs={n:json.loads((here/f'{n}-job.json').read_text())['task_id'] for n in sizes}
@@ -40,9 +40,9 @@ for trainer in ('hana','kai','leo','sora','zuri'):
     workshopFiles[key]=here/'art/strides'/f'{trainer}-stride.glb'
     residents.append(key)
 workshopFiles['ClockWorkshop']=here/'Clocktower.glb'
-for name,job in {**jobs,**{n:'local' for n in workshopFiles},**siteJobs,**treeJobs,**props,'bridge':json.loads((here/'BloomfallBridge-job.json').read_text())['task_id'],'fountain':json.loads((here/'SunspireFountain-job.json').read_text())['task_id'],'market':json.loads((here/'SunspireStall-job.json').read_text())['task_id'],'beacon':'01a276ea-60f3-7528-9fb7-55e06d37092d'}.items():
+for name,job in {**jobs,**{n:'local' for n in workshopFiles},**siteJobs,**treeJobs,**props,'fountain':json.loads((here/'SunspireFountain-job.json').read_text())['task_id'],'market':json.loads((here/'SunspireStall-job.json').read_text())['task_id'],'beacon':'01a276ea-60f3-7528-9fb7-55e06d37092d'}.items():
     path=models/f'rift_{name}_{job[-6:]}.glb'
-    raw=(workshopFiles[name] if name in workshopFiles else here/f'{name}.glb' if name in props or name in treeJobs or name in siteJobs else here/'BloomfallBridge.glb' if name=='bridge' else here/'SunspireFountain.glb' if name=='fountain' else here/'SunspireStall.glb' if name=='market' else here/'BeaconHallSuncrest.glb' if name=='beacon' else path).read_bytes()
+    raw=(workshopFiles[name] if name in workshopFiles else here/f'{name}.glb' if name in props or name in treeJobs or name in siteJobs else here/'SunspireFountain.glb' if name=='fountain' else here/'SunspireStall.glb' if name=='market' else here/'BeaconHallSuncrest.glb' if name=='beacon' else path).read_bytes()
     assert raw[:4]==b'glTF' and len(raw)==int.from_bytes(raw[8:12],'little')
     raw=prepare(raw,name)
     end=20+int.from_bytes(raw[12:16],'little')
@@ -147,7 +147,7 @@ market=assets.pop('market')
 from array import array
 # Fit each unique building to the formerly shared lodge footprint.
 # Match the replacement props to their gameplay footprints.
-propSizes={'BrassKiln':(1.88,4.6,1.77),'RockShelf':(3.38,2.35,1.74),'PetalPatch':(.84,.43,.63),'FruitBooth':(2.35,2.12,1.24),'OreCart':(.98,.98,1.26),'OrchardBench':(1.25,1,.82),'StarPillar':(.87,3.5,.87),'IceSpire':(1.22,2.8,1.22)}
+propSizes={'BrassKiln':(1.88,4.6,1.77),'PetalPatch':(.84,.43,.63),'FruitBooth':(2.35,2.12,1.24),'OreCart':(.98,.98,1.26),'OrchardBench':(1.25,1,.82),'StarPillar':(.87,3.5,.87),'IceSpire':(1.22,2.8,1.22)}
 assert props.keys()==propSizes.keys()
 sizes.update(propSizes)
 for name,model in {**buildings,**{n:assets[n] for n in props}}.items():
@@ -187,24 +187,10 @@ fountain['hi'][1]=cut
 fountain['mesh'][0]=encode(xyz.tobytes())
 fountain['mesh'][3]=encode(kept.tobytes())
 print('Fitted fountain',len(kept)//3,'triangles')
-# Remove the surrounding ground slab and seat the arch under a flat, playable deck.
-bridge=assets.pop('bridge')
-pts=array('f',base64.b64decode(bridge['mesh'][0]))
-idx=array('I',base64.b64decode(bridge['mesh'][3]))
-kept=array('I')
-for i in range(0,len(idx),3):
-    face=idx[i:i+3]
-    if min(pts[j*3+1] for j in face)>-.143 and max(pts[j*3+2] for j in face)<.14:
-        kept.extend(face)
-for i in range(0,len(pts),3):
-    x,y,z=pts[i:i+3]
-    pts[i:i+3]=array('f',[x*8.38,min(-.035,(y-.15)*7),max(-1.7,min(1.7,(z+.143)*6.6))])
-bridge['lo']=[min(pts[i::3]) for i in range(3)]
-bridge['hi']=[max(pts[i::3]) for i in range(3)]
-bridge['mesh'][0]=encode(pts.tobytes())
-bridge['mesh'][3]=encode(kept.tobytes())
-print('Fitted bridge',len(kept)//3,'triangles')
-assert template.count('/*BRIDGE*/')==1
+# Cliffs, bridges and loose stones, sculpted in Blender by art/outdoor/build.py.
+from art.outdoor.install import pieces
+outdoors=pieces()
+assert template.count('/*OUTDOORS*/')==1
 
 # Sunspire Market is finished art: painted, slimmed and scaled ahead of time. See art/shop/README.md.
 market=json.loads((here/'art/shop/SunspireMarket.json').read_text())
@@ -235,7 +221,7 @@ assert template.count('/*HATRACK*/')==1
 template=template.replace('/*HATRACK*/',json.dumps(hat_pack,separators=(',',':')))
 # Compact after all fitting passes, which edit 32-bit triangle lists.
 scenery={**workshopModels,**buildings,**grove,**{n:assets[n] for n in props},
-         'bridge':bridge,'fountain':fountain,'beacon':hall}
+         'fountain':fountain,'beacon':hall}
 saved=sum(compact_indices(n,m) for n,m in scenery.items())
 print('Index bytes saved',saved,'Joint GPU bytes saved',sum(v*12 for _,_,_,v in cast_report))
 for n,t,b,v in cast_report:
@@ -264,7 +250,7 @@ template=template.replace('/*STUDIO*/',(here/'workshop.js').read_text()).replace
 grove.update({n:assets.pop(n) for n in props})
 template=template.replace('/*ISLAND_DATA*/',pack(sites,'landmark keeper pal item hint relics'))
 template=template.replace('/*VAULT_DATA*/',pack(rooms,'title tiles dummies limit lesson'))
-tmp.write_text(template.replace('/*ASSETS*/',json.dumps(assets)).replace('/*BUILDINGS*/',json.dumps(buildings)).replace('/*GROVE*/',json.dumps(grove)).replace('/*TREE_IDS*/',json.dumps([n if n in grove else None for n in trees])).replace('/*BRIDGE*/',json.dumps(bridge)).replace('/*FOUNTAIN*/',json.dumps(fountain)).replace('/*MARKET*/',json.dumps(market)).replace('/*HALL*/',json.dumps(hall)))
+tmp.write_text(template.replace('/*ASSETS*/',json.dumps(assets)).replace('/*BUILDINGS*/',json.dumps(buildings)).replace('/*GROVE*/',json.dumps(grove)).replace('/*TREE_IDS*/',json.dumps([n if n in grove else None for n in trees])).replace('/*OUTDOORS*/',json.dumps(outdoors,separators=(',',':'))).replace('/*FOUNTAIN*/',json.dumps(fountain)).replace('/*MARKET*/',json.dumps(market)).replace('/*HALL*/',json.dumps(hall)))
 from geometry import pack as tighten_shapes
 tmp.write_bytes(tighten_shapes(tmp.read_text()).encode())
 check_release(tmp)

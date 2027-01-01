@@ -1,21 +1,21 @@
 """Derive the Pages payload from the validated standalone release, without source art."""
 from pathlib import Path
 import base64, gzip, hashlib, json, re, shutil, subprocess, tempfile, zlib
-from geometry import expand
+from geometry import expand, tighten
 
 ROOT = Path(__file__).resolve().parent
 REGIONS = {
-    'bloomfall': 'Blossom PetalShed Seller OrchardBench PetalPatch FruitBooth',
-    'emberwatch': 'Ember KilnHouse Apprentice OreCart BrassKiln',
-    'astral': 'Astral StarDome Astronomer StarPillar',
-    'frostveil': 'Frost SnowLodge Attendant Holly IceSpire',
-    'sunspire': 'Laurel ClockWorkshop Nia Noelle Nick Otto PostOffice PostStock PostTrunk PostSeal PostRibbon PostBox LiftFrame LiftPlate CallDesk CallScreenOff CallScreenBad CallScreenGood CallPost CallLampOff CallLampOn CallCableIn CallCableLoose CallBox SunChest SunspireHats mentor guild merchant fountain bridge',
+    'bloomfall': 'BloomfallLand Blossom PetalShed Seller OrchardBench PetalPatch FruitBooth',
+    'emberwatch': 'EmberLand EmberStone Ember KilnHouse Apprentice OreCart BrassKiln',
+    'astral': 'AstralLand AstralStone Astral StarDome Astronomer StarPillar',
+    'frostveil': 'FrostLand FrostStone Frost SnowLodge Attendant Holly IceSpire',
+    'sunspire': 'SunspireLand PostLand WorkshopLand BloomfallSpan EmberSpan AstralSpan FrostSpan Laurel ClockWorkshop Nia Noelle Nick Otto PostOffice PostStock PostTrunk PostSeal PostRibbon PostBox LiftFrame LiftPlate CallDesk CallScreenOff CallScreenBad CallScreenGood CallPost CallLampOff CallLampOn CallCableIn CallCableLoose CallBox SunChest SunspireHats mentor guild merchant fountain bridge',
     'workshop': 'VaultHatch VaultDummy VaultGate',
 }
 AREA = {key: area for area, keys in REGIONS.items() for key in keys.split()}
-CORE = 'Laurel ClockWorkshop guild merchant fountain bridge shadowpuff'.split()
+CORE = 'Laurel ClockWorkshop guild merchant fountain SunspireLand shadowpuff'.split()
 # Cold adventure path, including the festival and what can be seen from the post office. The game loads these quietly at the title.
-OPENING = CORE + 'Astral OrchardBench StarPillar RockShelf PetalPatch StarDome Blossom FruitBooth PetalShed bonepup cogcritter lanternwhisp mentor Nia Noelle Nick Otto PostOffice PostStock PostTrunk PostSeal PostRibbon PostBox LiftFrame LiftPlate SunspireHats Ember KilnHouse'.split()
+OPENING = CORE + 'Astral OrchardBench StarPillar PostLand WorkshopLand BloomfallSpan EmberSpan AstralSpan FrostSpan AstralStone PetalPatch StarDome Blossom FruitBooth PetalShed bonepup cogcritter lanternwhisp mentor Nia Noelle Nick Otto PostOffice PostStock PostTrunk PostSeal PostRibbon PostBox LiftFrame LiftPlate SunspireHats Ember KilnHouse'.split()
 LIMIT = 20_000_000
 
 def preview(texture, out):
@@ -64,6 +64,10 @@ def split_game(source, out):
             if area == "pals": pals.append(key)
             if area != 'pals' and not (area == 'trainers' and not key.endswith('Stride')):
                 model['detail'], payload['tex'] = preview(payload['tex'], out)
+            # Shapes travel squeezed, about a third smaller. The game opens them with unpack(). Pals stay as they are.
+            if area != 'pals':
+                for part in ('mesh','rig'):
+                    if part in payload: payload[part] = [tighten(s) for s in payload[part]]
             raw = json.dumps(payload,separators=(',',':')).encode()
             blob = squeeze(raw)
             digest = hashlib.sha256(blob).hexdigest()[:16]
@@ -76,7 +80,7 @@ def split_game(source, out):
             sizes[key] = len(blob)
             model.update(pack=path,preload=key in CORE,early=key in OPENING)
         return f'const {name}='+json.dumps(models,separators=(',',':'))+';'
-    html, count = re.subn(r'^const (studioAssets|data|buildings|grove|bridge|fountain|merchant|guild)=(\{.*\});$',separate,expand(source.read_text()),flags=re.M)
+    html, count = re.subn(r'^const (studioAssets|data|buildings|grove|outdoors|fountain|merchant|guild)=(\{.*\});$',separate,expand(source.read_text()),flags=re.M)
     # Hats load when one is first tried on or worn.
     def rack(match):
         raw = json.dumps(json.loads(match[1]),separators=(',',':')).encode()

@@ -8,12 +8,13 @@ const probe=raw.replace('if(!decodedScenery.has(name)){', "if(name==='OrchardCra
  $&
  if(name.startsWith('MossOutcrop'))rockPoints.push([x+c*u-s*v,z+s*u+c*v]);
 `)
+const outdoors=JSON.parse(src.slice(src.indexOf('const outdoors=')+15,src.indexOf(';\n',src.indexOf('const outdoors='))))
 const storage=new Map(),localStorage={getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)}
 function run(test){
- new Function('assert','fs','names','localStorage','bundleSource',`
+ new Function('outdoors','assert','fs','names','localStorage','bundleSource',`
  const rockPoints=[],crates=[],data=names,studioAssets={},els={},$=k=>els[k]??={style:{}},pick={value:'shadowpuff'},start={},msg={};
  let cx=0,cz=0,width=1280,height=720,unit=60;
- `+src.slice(src.indexOf('const rigs='),src.indexOf('async function load'))+probe+test)(assert,fs,names,localStorage,src)
+ `+src.slice(src.indexOf('const rigs='),src.indexOf('async function load'))+probe+test)(outdoors,assert,fs,names,localStorage,src)
 }
 run(`
 const land=makeLand()

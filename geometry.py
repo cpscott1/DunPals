@@ -9,7 +9,7 @@ from pathlib import Path
 
 PLAIN = re.compile(r'"([A-Za-z0-9+/]{400,}={0,2})"')
 TIGHT = re.compile(r'"~(\d+):([A-Za-z0-9+/]+={0,2})"')
-MODELS = re.compile(r'^const (?:studioAssets|data|buildings|grove|bridge|fountain|merchant|guild|sceneryData|hatRack)=\{.*\};$',re.M)
+MODELS = re.compile(r'^const (?:studioAssets|data|buildings|grove|outdoors|fountain|merchant|guild|sceneryData|hatRack)=\{.*\};$',re.M)
 STEPS = (1,2,4,6,8,12,16)
 
 def weave(raw, step):

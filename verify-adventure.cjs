@@ -3,13 +3,14 @@ const src=require('./page.cjs').page().split('<script>')[1].split('</script>')[0
 new Function(src)
 const names=new Function(src.slice(src.indexOf('const names='),src.indexOf('const $='))+'return names')()
 const raw=src.slice(src.indexOf('const islands='),src.indexOf('const terrain='))+src.slice(src.indexOf('function clearPath'),src.indexOf('function ellipse'))
+const outdoors=JSON.parse(src.slice(src.indexOf('const outdoors=')+15,src.indexOf(';\n',src.indexOf('const outdoors='))))
 const storage=new Map(),localStorage={getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)}
 function run(test){
- new Function('assert','fs','names','localStorage',`
+ new Function('outdoors','assert','fs','names','localStorage',`
  function render(){} // This suite runs without WebGL.
  const data=names,studioAssets={},els={},$=k=>els[k]??={style:{}},pick={value:'shadowpuff'},start={},msg={};
  let cx=0,cz=0,width=1280,height=720,unit=60;
- `+src.slice(src.indexOf('const rigs='),src.indexOf('async function load'))+raw+test)(assert,fs,names,localStorage)
+ `+src.slice(src.indexOf('const rigs='),src.indexOf('async function load'))+raw+test)(outdoors,assert,fs,names,localStorage)
 }
 run(`
 const t=makeLand();if(process.env.DUMP)fs.writeFileSync('/tmp/plants.json',JSON.stringify([...plantings,...regionalProps,...landDetails]));assert(t.every(Number.isFinite));if(process.env.DUMP)fs.writeFileSync('/tmp/land.buf',Buffer.from(t.buffer))

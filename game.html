@@ -76,7 +76,7 @@ const studioAssets=/*MODELS*/;
 const data=/*ASSETS*/;
 const buildings=/*BUILDINGS*/;
 const grove=/*GROVE*/;
-const bridge=/*BRIDGE*/;
+const outdoors=/*OUTDOORS*/;
 const fountain=/*FOUNTAIN*/;
 const merchant=/*MARKET*/;
 const guild=/*HALL*/;
@@ -2205,6 +2205,7 @@ const palette=[
  ['#edb36d','#c7463a','#ff9335','#623853'],
  ['#8a8ac7','#8754b9','#e29cff','#392d66'],
  ['#91d8db','#207591','#7afaff','#394577']];
+const coreRock=['#6a5d6a','#67616a','#4a3340','#544d88','#5a7399'];
 const tau=Math.PI*2, C=Math.cos,S=Math.sin;
 function edge(i,t){
  const r=islands[i][2],lobe=[.13*S(3*t)+.08*C(2*t),.045*C(5*t+1),.115*C(4*t)+.064*S(3*t),.13*C(3*t+.6),.12*S(4*t)+.08*C(2*t)][i];
@@ -2284,7 +2285,11 @@ function makeLand(stage){
   }
   const [points,paint,indices]=decodedScenery.get(name),c=size*C(yaw),s=size*S(yaw);
   const volcanic=name==='BasaltShelf'||name==='CinderGroup';
-  for(const k of indices){
+  // The workshop terrace keeps its brick rim. Sculpted rock (WorkshopLand) took the place of the bowl under it.
+  const bowl=name==='WorkshopTerrace'?-.54:-99;
+  for(let n=0;n<indices.length;n++){
+   if(n%3===0&&Math.max(points[3*indices[n]+1],points[3*indices[n+1]+1],points[3*indices[n+2]+1])<=bowl+.005){n+=2;continue}
+   const k=indices[n];
    const u=points[3*k],v=points[3*k+2];
    // Seat the portal's gold collars on the rail and extend the enamel uprights.
    const y=points[3*k+1];
@@ -2716,29 +2721,16 @@ function makeLand(stage){
   const nearWater=a=>falls.some(t=>Math.abs(a-t-.084)<.29);
   for(let k=0;k<N;k++){
    let a=k*tau/N,f=.74+.21*rnd()-.13*C(a);
-   if(k%5===2){
-    let [X,,Z]=point(k,1.005,-.23);
-    for(let q=0;q<4;q++){
-     let l=.3+rnd()*.94;
-     let dx=.09*q*S(a),dz=-.09*q*C(a);
-     if(i===0)continue; // No pointed hanging ribbons beneath the grass ledge.
-     tri([X+dx,-.13,Z+dz],[X+dx+.18*S(a),-.13,Z+dz-.18*C(a)],[X+dx+.14*C(a),-l,Z+dz+.14*S(a)],i===4?'#c6ffff':leaf,.65+q*.08)
-    }
-   }
+   if(k%5===2)for(let q=0;q<4;q++)rnd(); // Spent, so every tree and flower stays where it was.
    let A=point(k,1,0),B=point(k+1,1,0);
    tri([x,0,z],A,B,grass,i===0?.985+rnd()*.01:.97+rnd()*.04);
    let P=A,Q=B;
-   for(let [l,y,c] of [[1.01,-.19,i===0?'#689561':leaf],[1,-.44,rock],[.82,-1.75,rock],[.51,-3,ink],[.06,-5,ink]]){
+   // The sculpted cliff (art/outdoor) covers this plain core.
+   for(let [l,y] of [[.985,-.05],[.84,-.6],[.66,-1.9],[.42,-3],[.06,-3.4]]){const c=coreRock[i];
     let V=point(k,l,y),W=point(k+1,l,y);
     tri(P,Q,V,c,f);tri(W,V,Q,c,f*.88);P=V;Q=W
    }
-   if(k%3===0){
-    const depth=2.25+rnd()*1.32;
-    {
-     const [X,,Z]=point(k,(i===4&&falls.some(t=>Math.abs(a-t-.084)<.44))?.66:nearWater(a)?.865:.958,0);
-     landDetails.push(['RockShelf',X,-depth-.08,Z,depth,Math.PI/2-a+.21*S(k)]);
-    }
-   }
+   if(k%3===0)rnd();
    if(k%2===0){
     let [X,,Z]=point(k,.937,0);
     if(roads.some(({u,v,l})=>Math.abs(Z*u-X*v)<2.55&&X*u+Z*v>0&&X*u+Z*v<l))continue;
@@ -2775,17 +2767,11 @@ function makeLand(stage){
    if(i===1&&Math.hypot(X-workshopSite.x,Z-workshopSite.z)<3.2)continue;
    const flower=i===0||i===1||(i===3&&n%8===0);
    if(i===2)continue; // Basalt clusters replace the scattered shelf fragments.
-   if(postLawn(X,Z))landDetails.push([flower?'PetalPatch':'RockShelf',X,-.025,Z,.13+h*1.34,a*3]);
+   if(postLawn(X,Z))landDetails.push(flower?['PetalPatch',X,-.025,Z,.13+h*1.34,a*3]:[outdoors[i===4?'FrostStone':'AstralStone'],X,-.025,Z,.13+h*1.34,a*3]);
   }
   // Shared strand edges form a continuous lip, then separate into ribbons.
   for(const angle of falls){
    const lava=i===2;
-   // Continue the cliff behind each cascade, inset so the lip stays visible.
-   for(const side of [-1,1]){
-    const a=angle+.084+side*.174;
-    const [X,,Z]=polar(x,0,z,edge(i,a)-(i===4?2.05:.86),a);
-    landDetails.push(['RockShelf',X,-2.98,Z,2.82,Math.PI/2-a]);
-   }
    // Give each water ribbon a physical source. Coordinates are local to its island.
    const west=i===4&&angle>2;
    if(i===3||west){
@@ -2794,7 +2780,7 @@ function makeLand(stage){
     fx=14;pool(x+X,z+Z,w,d,west?'#559fc6':'#60abc9',.035,32);
     for(let j=0;j<5;j++){
      const a=-1.96+j*.51;
-     landDetails.push(['RockShelf',x+X+w*C(a),-.07,z+Z+d*S(a),.27+.1*C(j*2),a])
+     landDetails.push([outdoors[west?'FrostStone':'AstralStone'],x+X+w*C(a),-.07,z+Z+d*S(a),.27+.1*C(j*2),a])
     }
    }
    fx=lava?10:1;
@@ -3188,34 +3174,17 @@ function makeLand(stage){
       (Z>0&&Math.abs(a-1.034)<.36)||
       regionalProps.some(([id,x,,z,h])=>id==='BrassKiln'&&Math.hypot(X-x,Z-z)<h*.21+size)||
       relics.some(r=>r.i===2&&Math.hypot(X-r.x,Z-r.z)<1.1))continue;
-   const shelf=k%6!==0;
-   sceneryMesh(shelf?'BasaltShelf':'CinderGroup',X,Z,size*1.53,a+Math.PI/2);
+   landDetails.push([outdoors.EmberStone,X,-size*.10,Z,size*.80,Math.PI/2-a]);
   }
-  else landDetails.push(['RockShelf',X,-size*.28,Z,size*.89,Math.PI/2-a]);
+  else landDetails.push([outdoors[i===4?'FrostStone':'AstralStone'],X,-size*.10,Z,size*.80,Math.PI/2-a]);
   if(size*.65>.29)solid(X,Z,size);
  }
- // All four decks share the same clear span, rotated with their approach lanes.
+ // The bridges are sculpted pieces (art/outdoor). These are their landings, lamps and walls to bump into.
  for(const {u,v} of roads){
   const east=u===1,north=v===-1,south=v===1;
-  const [flags,wall,band,cap,light]=east?
-   [['#aa6550','#c88156','#a6644e'],'#663940','#392e40','#cc8151','#ff9e39']:north?
-   [['#9391ba','#b6add3','#8980b3'],'#433b6c','#24294f','#c49cff','#d8adff']:south?
-   [['#a6d7e2','#d9f1eb','#99c7de'],'#487496','#26546a','#effafa','#82fff5']:
-   [['#e3c994','#efd9ac','#dcc195'],'#c69d69','#186965','#efc574','#ffcb63'];
   const at=(t,d)=>[u*t-v*d,v*t+u*d];
   function slab(t,y,d,l,h,w,c){
    const [x,z]=at(t,d);box(x,y,z,u?l:w,h,u?w:l,c)
-  }
-  slab(11,-.27,0,8,.282,3.44,wall);
-  for(let j=0;j<16;j++){
-   const t=7.25+j*.5;
-   for(let k=-1;k<=1;k++)slab(t,.012,k*.88,.49,.034,.865,flags[(j+k+4)%3]);
-   for(const s of [-1,1]){
-    slab(t,0,s*1.52,.496,.29,.38,wall);
-    slab(t,.29,s*1.52,.497,.06,.4,band);
-    slab(t,.35,s*1.52,.497,.085,.4,cap);
-    slab(t,.046,s*1.19,.498,.006,.042,north?light:gold)
-   }
   }
   // Extend each landing to meet the irregular shoreline, even at the corners.
   sceneryMesh('BridgeApron',0,0,1,Math.atan2(v,u));
@@ -3292,6 +3261,12 @@ function weather(v){
  }
  return v
 }
+// Each island's cliff, the post office's own rock, and the bridge out to each region.
+const landPieces=[...['Bloomfall','Sunspire','Ember','Astral','Frost'].map((n,i)=>[n+'Land',islands[i][0],islands[i][1],0]),
+ ['PostLand',postPlot.x,postPlot.z,0],['WorkshopLand',workshopSite.x,workshopSite.z,0],['BloomfallSpan',-11,0,0],['EmberSpan',11,0,0],['AstralSpan',0,-11,Math.PI/2],['FrostSpan',0,11,Math.PI/2]].map(([name,x,z,yaw])=>{
+ const m=outdoors[name],a=(m.lo[0]+m.hi[0])/2,b=(m.lo[2]+m.hi[2])/2,c=C(yaw),s=S(yaw);
+ return [m,x+a*c+b*s,m.lo[1],z-a*s+b*c,m.hi[1]-m.lo[1],yaw]
+});
 const terrain=weather(makeLand());
 // Keep flowers out of the baskets and off the peaches.
 for(let k=landDetails.length;k--;){
@@ -3910,14 +3885,14 @@ function render(){
  const fighting=(playing||victory)&&!exploring&&!demo&&!trialState;
  // Low effects thins out far scenery during play. The title holds one still picture, so it keeps all of it.
  const sparse=env.low&&!titleOn();
- for(const [model,x,y,z,h,yaw] of inside?[]:[[studioAssets.ClockWorkshop,workshopSite.x,.08,workshopSite.z,studioAssets.ClockWorkshop.worldHeight,workshopSite.yaw],[guild,-3.99,.08,-4.17,4.09,0],...marketStall(),[studioAssets.PostOffice,postAt.x,-.07,postAt.z,postAt.h,0],[sunChestModel(),sunChest.x,.02,sunChest.z,.55,-1.3],[fountain,spring.x,.055,spring.z,spring.h,0],...roads.map(({u,v})=>[bridge,11*u,bridge.lo[1],11*v,bridge.hi[1]-bridge.lo[1],v?Math.PI/2:0]),...outer.map(i=>{const m=buildings[houses[i]],p=halls[i];return [m,p.x,.064,p.z-.39,m.hi[1]-m.lo[1],rotations[i]]}),...plantings,...postScenery(),...regionalProps,...landDetails,...bloomModels()]){
-  if(model!==fountain&&openingStep==='selection'&&!$('home').hidden&&z>1&&Math.abs(x)<8)continue;
+ for(const [model,x,y,z,h,yaw] of inside?[]:[[studioAssets.ClockWorkshop,workshopSite.x,.08,workshopSite.z,studioAssets.ClockWorkshop.worldHeight,workshopSite.yaw],[guild,-3.99,.08,-4.17,4.09,0],...marketStall(),[studioAssets.PostOffice,postAt.x,-.07,postAt.z,postAt.h,0],[sunChestModel(),sunChest.x,.02,sunChest.z,.55,-1.3],[fountain,spring.x,.055,spring.z,spring.h,0],...landPieces,...outer.map(i=>{const m=buildings[houses[i]],p=halls[i];return [m,p.x,.064,p.z-.39,m.hi[1]-m.lo[1],rotations[i]]}),...plantings,...postScenery(),...regionalProps,...landDetails,...bloomModels()]){
+  if(!model.land&&model!==fountain&&openingStep==='selection'&&!$('home').hidden&&z>1&&Math.abs(x)<8)continue;
   const m=typeof model==='string'?grove[model]:model;
   if(typeof model==='string'&&Math.hypot(cam.x-x,cam.z-z)>(sparse?15:36))continue;
-  if((model==='PetalPatch'||model==='RockShelf')&&Math.hypot(cam.x-x,cam.z-z)>(sparse?10:19))continue;
+  if((model==='PetalPatch'||model.stone)&&Math.hypot(cam.x-x,cam.z-z)>(sparse?10:19))continue;
   if(!sceneryVisible(x,y+h/2,z,h*m.radiusPerHeight,halfW,halfH))continue;
-  if(fighting&&blocksFight(m,x,y,z,h,yaw))continue;
-  if(conversationFocus){
+  if(!m.land&&fighting&&blocksFight(m,x,y,z,h,yaw))continue;
+  if(conversationFocus&&!m.land){
    const dx=x-cam.x,dz=z-cam.z,front=dx*cam.s+dz*cam.c;
    if(shopping&&front>.4)continue;
    if(front>.85&&y+h>front*.42&&Math.abs(dx*cam.c-dz*cam.s)<1.2+h*m.radiusPerHeight)continue
@@ -3929,7 +3904,7 @@ function render(){
   }
   // Hide the near roof when the camera looks through it toward the plaza.
   if(seeThrough()&&!isPostProp(m)&&veilScenery(m,x,y,z,h,yaw))continue;
-  if(ending&&endingHides(m,x,y,z,h))continue;
+  if(ending&&!m.land&&endingHides(m,x,y,z,h))continue;
   if(exploring&&!seeThrough()&&!ending&&!cam.classic&&(m===guild||m===studioAssets.ClockWorkshop)){
    const dx=x-cam.x,dz=z-cam.z;
    if(dx*cam.s+dz*cam.c>1.4&&Math.abs(dx*cam.c-dz*cam.s)<(m===guild?2.7:3.05))continue;
@@ -3940,7 +3915,7 @@ function render(){
   gl.bindVertexArray(m.vao);gl.bindTexture(gl.TEXTURE_2D,m.texture);
   gl.uniform3f(u('origin'),(m.hi[0]+m.lo[0])/2,m.lo[1],(m.hi[2]+m.lo[2])/2);
   gl.uniform3f(u('base'),x-cam.x,y,z-cam.z);
-  gl.uniform1f(u('scale'),h*arriving(m));gl.uniform1f(u('modelHeight'),H);
+  gl.uniform1f(u('scale'),m.land?h:h*arriving(m));gl.uniform1f(u('modelHeight'),H);
   gl.uniformMatrix4fv(u('bones[0]'),false,m===studioAssets.SunChest?chestBones():identityBones);
   gl.vertexAttrib4f(3,0,0,0,0);gl.vertexAttrib4f(4,1,0,0,0);
   gl.uniform1f(u('yaw'),yaw);gl.uniform1f(u('flash'),0);
@@ -4129,7 +4104,7 @@ function haltGame(text){
 // Sleep, a driver restart or low memory can take the graphics away for good.
 world.addEventListener?.('webglcontextlost',()=>haltGame('The picture stopped. Your saved progress is safe.'));
 for(const id of ids)pick.add(new Option(names[id],id));
-const bundle=[...Object.entries(data),['guild',guild],['merchant',merchant],['fountain',fountain],['bridge',bridge],...Object.entries(grove),...Object.entries(buildings),...Object.entries(studioAssets)];
+const bundle=[...Object.entries(data),['guild',guild],['merchant',merchant],['fountain',fountain],...Object.entries(outdoors),...Object.entries(grove),...Object.entries(buildings),...Object.entries(studioAssets)];
 // The standalone release has all models inline. Pages keeps bounds for culling
 // and only requests the heavy buffers for models used by a visible scene.
 let loadingScene=false,detailEnabled=false,detailWorkers=0;

@@ -4,7 +4,7 @@ function assetSheet(group){
  const groups={
   archive:["oldBeaconHall","oldClockWorkshop","oldNoelle","oldSeller"],
   trees:['Blossom','Laurel','Ember','Astral'],
-  props:['bridge','PetalPatch','FruitBooth','OrchardBench'],
+  props:['BloomfallSpan','PetalPatch','FruitBooth','OrchardBench'],
   halls:['PetalShed','KilnHouse','SnowLodge'],
   cast:['cuddlecrown','hana']
  };
@@ -17,7 +17,7 @@ function assetSheet(group){
  cam.x=cam.z=0;
  gl.uniform1i(u('land'),0);
  groups[group].forEach((id,row)=>{
-  const m=id==='bridge'?bridge:grove[id]||buildings[id]||studioAssets[id]||data[id];
+  const m=outdoors[id]||grove[id]||buildings[id]||studioAssets[id]||data[id];
   const [w,h,d]=m.hi.map((v,i)=>v-m.lo[i]);
   [[0,0],[1.57,0],[0,1.57],[.7,.48]].forEach(([yaw,pitch],col)=>{
    const extent=col===3?Math.hypot(w,h,d):Math.max(col===1?d:w,col===2?d:h);

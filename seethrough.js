@@ -23,7 +23,7 @@ function hidesFriend(m,x,y,z,h,yaw){
 // Returns true when this prop is drawn here instead of by the normal loop.
 function veilScenery(m,x,y,z,h,yaw){
  if(chestShowing()){veils.clear();return false}
- if(m===fountain||m===bridge)return false;
+ if(m===fountain||m.land)return false;
  const key=x.toFixed(2)+z.toFixed(2),hide=hidesFriend(m,x,y,z,h,yaw),was=veils.get(key);
  if(!hide&&!was)return false;
  const v=was||{at:0,seen:clock},dt=Math.max(0,Math.min(.1,clock-v.seen));v.seen=clock;

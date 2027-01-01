@@ -44,15 +44,13 @@ function buildPost(){
  const flat=(v,pts,z,c)=>{for(let i=1;i+1<pts.length;i++)tri(v,[...pts[0],z],[...pts[i],z],[...pts[i+1],z],c,[0,0,1])};
  const envelope=(v,x,y,z,w)=>{const h=w*.66;bx(v,x,y,z,w,h,.05,cream,0,0,.012);flat(v,[[x-w/2+.02,y+h/2-.02],[x,y-h*.08],[x+w/2-.02,y+h/2-.02]],z+.031,[.90,.82,.66]);for(const s of [-1,1])bx(v,x+s*w*.245,y+h*.2,z+.036,w*.6,.03,.014,timber,s*.64,0,.004);disc(v,x,y-h*.06,z+.045,w*.115,red);disc(v,x,y-h*.06,z+.05,w*.07,[.93,.42,.32])};
  const parts={};
- const grass=[.60,.96,.75],grassD=[.13,.42,.38],pale=[1.0,.92,.74],tealL=[.14,.48,.46],gold=[.91,.67,.30],rockC=[.34,.31,.31],{x:cx,z:cz}=postPlot;
+ const grass=[.60,.96,.75],pale=[1.0,.92,.74],tealL=[.14,.48,.46],gold=[.91,.67,.30],{x:cx,z:cz}=postPlot;
  parts.terrace=propMesh((_,v)=>{
-  // Grass shoulder with a wavy rim, flat where it meets the bridge, on a faceted cliff.
+  // Grass shoulder with a wavy rim, flat where it meets the bridge. Its cliff is PostLand (art/outdoor).
   const m=postRim.length,rim=i=>postRim[i%m];
   for(let i=0;i<m;i++){const [a,b]=rim(i),[c,d]=rim(i+1),q=(i+.5)*tau/m;
    tri(v,[cx,.004,cz],[a,.004,b],[c,.004,d],grass.map(k=>k*1.0),[0,1,0]);
-   quad(v,[a,.004,b],[c,.004,d],[c,-.10,d],[a,-.10,b],grassD,[Math.cos(q),0,Math.sin(q)])}
-  const n=22,ring=(k,i)=>{const f=[1,.93,.74,.42,.08][k],y=[-.08,-.75,-1.7,-2.8,-3.7][k],[x,z]=rim((i%n)*2),j=k?(.88+.24*J((i%n)*3+k*17)):.985;return [cx+(x-cx)*f*j,y-(k?.28*J(i%n+k*9):0),cz+(z-cz)*f*j]};
-  for(let k=0;k<4;k++)for(let i=0;i<n;i++){const q=(i+.5)*tau/n,c=rockC.map(t=>t*(.78+.5*J(i+k*31)));tri(v,ring(k,i),ring(k,i+1),ring(k+1,i+1),c,[Math.cos(q),-.2,Math.sin(q)]);tri(v,ring(k,i),ring(k+1,i+1),ring(k+1,i),c.map(t=>t*.9),[Math.cos(q),-.2,Math.sin(q)])}
+   quad(v,[a,.004,b],[c,.004,d],[c,-.06,d],[a,-.06,b],grass,[Math.cos(q),0,Math.sin(q)])}
   // Round paved terrace: the same stone, teal line and gold rim as the plaza and the workshop.
   const pave=(r0,r1,y,count,c,gap=.02)=>{for(let i=0;i<count;i++){const a=(i+gap)*tau/count,b=(i+1-gap)*tau/count,P=(r,t)=>[cx+r*Math.cos(t),y,cz+r*Math.sin(t)],col=c.map(k=>k*(.93+.12*J(i*7+r0*31)));const S_=Math.max(1,Math.round((b-a)/.14));for(let s=0;s<S_;s++){const p=a+(b-a)*s/S_,q=a+(b-a)*(s+1)/S_;quad(v,P(r0,p),P(r0,q),P(r1,q),P(r1,p),col,[0,1,0])}}};
   pave(0,2.52,.012,1,[.60,.53,.42],0);pave(.02,.75,.02,6,pale,.012);pave(.77,1.42,.02,12,pale,.012);pave(1.44,2.1,.02,18,pale,.012);pave(2.12,2.18,.022,1,tealL,0);pave(2.20,2.44,.02,26,[.86,.73,.55],.025);pave(2.44,2.52,.024,1,gold,0);

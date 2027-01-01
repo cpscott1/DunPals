@@ -801,7 +801,7 @@ Cam shared eight playlists and one video: 341 videos, about 376 hours. Not all w
 - **Show the move, then ask for it.** Age of Imprisonment teaches one move at a time against a friendly partner, and a red glow names the answer to a heavy attack.
 - **Watch out for:** the Scarlet player skipped shop menus full of words nobody had explained. The Z-A player could not read a fast fight and often did not know why a hit was weak.
 
-## Sculpted cliffs and stone bridges (Jan 1, 2027, branch `experiment/outdoor-scenery`, not live)
+## Sculpted cliffs and stone bridges (Jan 1, 2027, branch `release/outdoor-scenery`, Cam said yes to live)
 
 Cam picked the recommended mix: layered ledge cliffs plus stone arch bridges, on all five islands, in each island's own colors.
 

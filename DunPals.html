@@ -949,6 +949,8 @@ uniform mat4 bones[30];
 uniform float scale,yaw,modelHeight;uniform vec2 outlineShape;
 uniform bool branded;
 uniform vec2 expression;
+// Wind on one plant: how far its top leans (x, z), how much its leaves flutter, and where it is in the flutter.
+uniform vec4 breeze;
 out vec3 restPoint;out vec2 tex;out float light;out vec3 tint;
 uniform bool land;uniform float time;uniform vec3 sunDir;out float materialId;out vec3 soft;uniform highp vec4 stormMove;
 uniform float fountainFlow;
@@ -1035,6 +1037,12 @@ void main(){
   posed.y-=jaw*.007*expression.y;
  }
  vec3 v=R*(skin*vec4(posed,1.)).xyz*scale;
+ if(breeze.w>0.){
+  // The roots stay put. The higher up, the more it moves.
+  float high=clamp(posed.y,0.,1.);high*=high*scale;
+  v.xz+=breeze.xy*high;
+  v+=vec3(.6,.35,-.5)*sin(breeze.w+posed.x*11.+posed.z*8.+posed.y*6.)*breeze.z*high;
+ }
  pos=v;vec3 q=v+base;if(outlineShape.x>0.)q+=R*normalize(mat3(skin)*n)*outlineShape.x;
  gl_Position=projectWorld(q);
  if(outlineShape.y>0.&&lens.y>0.){float w=gl_Position.w;gl_Position.z=w*(1.002-.21/max(.3,lens.y*w-outlineShape.y));}
@@ -1065,6 +1073,8 @@ vec3 litColor(vec3 c,float depth){
  return mix(c*(actor?mix(illumination,vec3(1.),.65):illumination),hazeColor,actor?mist*.22:mist);
 }
 in vec3 eye;in vec3 pos;uniform bool hallMesh;uniform int plazaMesh;uniform vec4 feet;uniform vec4 crowd[7];uniform vec4 alarm;uniform vec3 alarmTint;uniform float ringFade;uniform sampler2D groundShade;
+// nature: leaf shadows, clearer water and moving glints, each from 0 to 1. gust slides the two layers of leaves.
+uniform sampler2D leafShade;uniform vec3 nature,skyTop;uniform vec4 gust;
 float hashWater(vec2 p){
  vec3 v=fract(p.xyx*vec3(.1031,.11369,.13787));
  v+=dot(v,v.yzx+19.19);
@@ -1120,7 +1130,21 @@ vec3 poolWater(bool stream,bool jet){
   N=normalize(N+vec3(lateral.x,0.,lateral.y)*2.);
  }
  float grazing=1.-clamp(dot(N,V),0.,1.);
- c=mix(c,hazeColor,.12+.67*grazing*grazing);
+ vec3 mirror=hazeColor;
+ if(nature.y>0.&&!jet){
+  // Deep and rich in the middle, clear and bright over the shallows.
+  float edge=min(basin,bank),level=smoothstep(-.9,-.02,pos.y);
+  float deep=(1.-smoothstep(.10,.80,edge+.10*(a-.5)))*level*(fountain?.45:stream?.34:1.);
+  c=mix(c,c*vec3(.40,.66,.86),deep*nature.y);
+  // The sky lies on the surface: pale low down, blue overhead, with the clouds drifting across.
+  vec3 R=reflect(-V,normalize(vec3(N.x*.5,1.,N.z*.5)));float up=clamp(R.y,.05,1.);
+  vec2 q=(p*.16+R.xz/up)*1.1+vec2(.018,.007)*time;
+  float puff=lite?.3:.62*waterNoise(q)+.38*waterNoise(q*2.3+4.);
+  mirror=mix(hazeColor,skyTop,smoothstep(.15,.95,up)*.72*nature.y);
+  mirror=mix(mirror,mix(vec3(1.),hazeColor,.45+.4*night),smoothstep(.50,.72,puff)*.85*nature.y*level);
+  grazing=mix(grazing,min(1.,grazing+.30),nature.y*level);
+ }
+ c=mix(c,mirror,.12+.67*grazing*grazing);
  float spec=dot(reflect(-normalize(sunDir),N),V);
  c+=vec3(1.,.89,.57)*smoothstep(.982,.998,spec)*(1.-night)*(1.-haze);
  float foam=smoothstep(.936,.956,rim)*(1.-smoothstep(.985,1.015,rim));
@@ -1149,6 +1173,14 @@ vec3 poolWater(bool stream,bool jet){
   foam=max(foam,.62*smoothstep(.59,.78,glints));
   foam=max(foam,.52*smoothstep(.68,.97,edge)*(.45+.55*bubbles));
   foam=max(foam,1.-smoothstep(.785,.89,pos.y));
+ }
+ if(nature.y>0.&&!jet&&!lite&&pos.y>-.05){
+  // Points of sunlight, each with its own slow beat.
+  vec2 cell=p*(fountain?9.:5.5)+.35*vec2(a,b),id=floor(cell);float seed=hashWater(id);
+  vec2 off=fract(cell)-.5-.5*(vec2(seed,hashWater(id+9.))-.5);
+  float beat=.5+.5*sin(time*nature.z*(1.1+seed)+seed*43.);
+  float star=(1.-smoothstep(.02,.17,length(off)))+.5*(1.-smoothstep(.0,.045,min(abs(off.x),abs(off.y))))*(1.-smoothstep(.05,.30,length(off)));
+  c+=mix(vec3(1.,.95,.80),vec3(.72,.84,1.),night)*star*beat*beat*beat*step(.70,seed)*(.60-.25*night)*(1.-haze)*nature.y*(1.-smoothstep(.80,.95,rim));
  }
  if(!jet&&raining&&pos.y>0.)foam=max(foam,rainRing(p*(lite?1.5:2.6)));
  return mix(c,vec3(.93,1.,1.),foam);
@@ -1369,6 +1401,19 @@ void main(){
    if(materialId<.1){
     float ao=textureLod(groundShade,pos.xz/68.+.5,0.).r;
     c*=1.-ao*vec3(.36,.32,.28);
+    if(nature.x>0.){
+     // Sunlight through the leaves. The shadow falls away from the sun, so it turns with the time of day.
+     vec2 gx=dFdx(pos.xz),gy=dFdy(pos.xz);
+     float roof=textureLod(groundShade,(pos.xz+sunDir.xz/sunDir.y*1.25)/68.+.5,0.).b;
+     if(roof>.01){
+      mat2 turn=mat2(.8,.6,-.6,.8);
+      float leaf=max(textureGrad(leafShade,pos.xz*.40+gust.xy,gx*.40,gy*.40).r,textureGrad(leafShade,turn*pos.xz*.29+gust.zw,turn*gx*.29,turn*gy*.29).r);
+      // The rim breaks up into loose clumps, so no crown throws a perfect circle.
+      float clump=waterNoise(pos.xz*1.9+gust.xy*4.);
+      float dark=smoothstep(.34,.60,leaf)*smoothstep(.02+.34*clump,.50+.44*clump,roof);
+      c*=1.-dark*nature.x*(1.-.72*night)*(1.-.75*haze)*vec3(.44,.37,.27);
+     }
+    }
    }
    float shade=max(shadow(pos.xz-feet.xy),shadow(pos.xz-feet.zw));
    for(int k=0;k<crowdCount;k++)shade=max(shade,max(shadow(pos.xz-crowd[k].xy),shadow(pos.xz-crowd[k].zw)));
@@ -5431,7 +5476,7 @@ function veilScenery(m,x,y,z,h,yaw){
   gl.uniform3f(u('origin'),(m.hi[0]+m.lo[0])/2,m.lo[1],(m.hi[2]+m.lo[2])/2);gl.uniform3f(u('base'),x-cam.x,y,z-cam.z);
   gl.uniform1f(u('scale'),h);gl.uniform1f(u('modelHeight'),H);gl.uniformMatrix4fv(u('bones[0]'),false,identityBones);
   gl.vertexAttrib4f(3,0,0,0,0);gl.vertexAttrib4f(4,1,0,0,0);gl.uniform1f(u('yaw'),yaw);gl.uniform1f(u('flash'),0);
-  drawModel(m,farAway(x,z))
+  setBreeze(Object.keys(swaying).find(k=>grove[k]===m),x,z);drawModel(m,farAway(x,z));setBreeze()
  };
  veilQueue.push([show,1-.76*ease]);
  return true
@@ -12767,13 +12812,13 @@ for(let k=landDetails.length;k--;){
 const landVAO=gl.createVertexArray();
 // Bake soft contacts once, after tree placement has resolved shore and path clearance.
 function bakeGroundShade(){
- const n=1024,scale=n/68,map=new Uint8Array(n*n*2);
+ const n=1024,scale=n/68,map=new Uint8Array(n*n*4);
  function stamp(x,z,r,channel=0){
   const cx=n/2+x*scale-.5,cz=n/2+z*scale-.5,R=r*scale;
   for(let j=Math.max(0,Math.ceil(cz-R));j<=Math.min(n-1,cz+R);j++)
    for(let i=Math.max(0,Math.ceil(cx-R));i<=Math.min(n-1,cx+R);i++){
     const d=Math.max(0,1-Math.hypot(i-cx,j-cz)/R);
-    const offset=2*(j*n+i)+channel;
+    const offset=4*(j*n+i)+channel;
     map[offset]=Math.max(map[offset],255*d*d*(3-2*d))
    }
  }
@@ -12782,7 +12827,8 @@ function bakeGroundShade(){
   if(terrain[k+6]===10&&terrain[k+1]>0&&Math.abs(terrain[k+3])===1)
    stamp(terrain[k],terrain[k+2],.96,1)
  }
- for(const [,x,,z,h] of plantings)stamp(x,z,h*.34);
+ // Blue is where a tree's leaves keep the sun off. The leaf picture is laid over it in the shader.
+ for(const [id,x,,z,h] of plantings){stamp(x,z,h*.24);stamp(x,z,h*(id===treeIds[4]?.36:.62),2)}
  for(const [x,z] of crateBases)stamp(x,z,.78);
  for(const [id,x,,z,h] of regionalProps){
   if(id==='StarPillar'||id==='BrassKiln'||id==='IceSpire')stamp(x,z,.55+h*.24)
@@ -12800,14 +12846,46 @@ function bakeGroundShade(){
   stamp(workshopSite.x+offset*C(workshopSite.yaw),workshopSite.z-offset*S(workshopSite.yaw),2.15)
  }
  // Cliff rocks under the post terrace leave no mark on its paving.
- for(let j=0;j<n;j++)for(let i=0;i<n;i++)if(onPlot((i+.5-n/2)/scale,(j+.5-n/2)/scale))map[2*(j*n+i)]=0;
+ for(let j=0;j<n;j++)for(let i=0;i<n;i++)if(onPlot((i+.5-n/2)/scale,(j+.5-n/2)/scale))map[4*(j*n+i)]=0;
  stamp(postAt.x,postAt.z-.2,1.9);
  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
- gl.texImage2D(gl.TEXTURE_2D,0,gl.RG8,n,n,0,gl.RG,gl.UNSIGNED_BYTE,map);
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,n,n,0,gl.RGBA,gl.UNSIGNED_BYTE,map);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
  gl.uniform1i(u('groundShade'),2);gl.activeTexture(gl.TEXTURE0)
 }
 bakeGroundShade();
+// A square of leaves on twigs, seen from below, that repeats without a seam.
+function drawLeafShade(){
+ if(!document.createElement)return;
+ const n=512,card=document.createElement('canvas');card.width=card.height=n;const pen=card.getContext('2d');
+ let seed=7331;const roll=()=>(seed=seed*16807%2147483647)/2147483647;
+ pen.fillStyle='#000';pen.fillRect(0,0,n,n);pen.fillStyle=pen.strokeStyle='#fff';pen.lineCap='round';
+ for(let i=0;i<46;i++){
+  const x=roll()*n,y=roll()*n,a=roll()*tau,long=54+44*roll(),leaves=[];
+  for(let k=0;k<9;k++){const t=(k+1)/9,side=k%2?1:-1;leaves.push([long*t,side*5,side*(.55+.5*roll())*(1-.5*t),13+8*roll(),5+2.5*roll()])}
+  for(const ox of [-n,0,n])for(const oy of [-n,0,n]){
+   if(x+ox<-130||x+ox>n+130||y+oy<-130||y+oy>n+130)continue;
+   pen.setTransform(C(a),S(a),-S(a),C(a),x+ox,y+oy);
+   pen.lineWidth=2.4;pen.beginPath();pen.moveTo(0,0);pen.lineTo(long,0);pen.stroke();
+   for(const [d,e,turn,l,w] of leaves){pen.beginPath();pen.ellipse(d+l*.6*C(turn),e+l*.6*S(turn),l,w,turn,0,tau);pen.fill()}
+  }
+ }
+ gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,gl.RED,gl.UNSIGNED_BYTE,card);gl.generateMipmap(gl.TEXTURE_2D);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+ gl.uniform1i(u('leafShade'),4);gl.activeTexture(gl.TEXTURE0)
+}
+drawLeafShade();
+// Turn any of these to 0 to compare. Low effects switches off the leaves and the glints by itself.
+const nature={leaves:1,water:1,wind:1};
+// A slow gust rolls over the islands from the west. Each plant answers in its own time.
+const swaying={Blossom:[.024,.006],Laurel:[.018,.006],Ember:[.022,.006],Astral:[.034,.009],Frost:[.010,.002],PetalPatch:[.085,.020]};
+function setBreeze(name,x=0,z=0){
+ const s=!nature.wind||still()?null:swaying[name];
+ if(!s){gl.uniform4f(u('breeze'),0,0,0,0);return}
+ const own=x*1.7+z*2.3,gust=.55+.45*S(clock*.42-x*.11-z*.05),lean=s[0]*gust*(.45+.8*S(clock*(1.2+.25*S(own))-x*.34+own*.6));
+ gl.uniform4f(u('breeze'),lean,lean*.35+s[0]*.3*S(clock*.9+own),s[1]*gust,20+clock*3.4%tau+own%tau)
+}
 gl.bindVertexArray(landVAO);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,terrain,gl.STATIC_DRAW);
 for(let j=0;j<3;j++){gl.enableVertexAttribArray(j);gl.vertexAttribPointer(j,j===2?1:3,gl.FLOAT,false,28,j*12)}
 // Terrain in short runs of its original order, each with a bounding sphere.
@@ -13590,6 +13668,8 @@ function render(){
  if(!inside&&audioBus?.level)ambience(e,district(team[0].x,team[0].z));
  gl.uniform3f(u('illumination'),...e.light);gl.uniform3f(u('hazeColor'),...e.horizon.map(v=>v/255));
  gl.uniform3f(u('sunDir'),-.78*C(e.phase*tau),.55+.37*e.day,.42+S(e.phase*tau)*.65);
+ gl.uniform3f(u('skyTop'),...e.top.map(v=>v/255));gl.uniform3f(u('nature'),env.low?0:nature.leaves,nature.water,still()?0:1);
+ {const t=still()||!nature.wind?0:clock,g=.55+.45*S(t*.42);gl.uniform4f(u('gust'),.016*g*S(t*1.2),.009*S(t*.9+1),.022*g*S(t*1.05+2),.012*S(t*.8))}
  gl.uniform1i(u('repaired'),progress.has('pump')?1:0);
  gl.uniform1f(u('fountainFlow'),fountainStreams());
  gl.uniform1i(u('raining'),e.weather===3&&e.fall>.4?1:0);
@@ -13737,8 +13817,9 @@ function render(){
   gl.uniformMatrix4fv(u('bones[0]'),false,m===studioAssets.SunChest?chestBones():identityBones);
   gl.vertexAttrib4f(3,0,0,0,0);gl.vertexAttrib4f(4,1,0,0,0);
   gl.uniform1f(u('yaw'),yaw);gl.uniform1f(u('flash'),0);
-  drawModel(m,farAway(x,z))
+  setBreeze(model,x,z);drawModel(m,farAway(x,z))
  }
+ setBreeze();
  if(small!==1){Object.assign(cam,near);unit=wide;gl.uniform2f(u('size'),2*unit/width,2*unit/height);gl.uniform2f(u('lens'),cam.focus,cam.dist)}
  gl.uniform1i(u('plazaMesh'),0);gl.uniform1i(u('actor'),1);gl.uniform1i(u('hallMesh'),0);
  if(seeThrough())beginActors();else if(!ending){gl.clear(gl.DEPTH_BUFFER_BIT);fountainDepth()}

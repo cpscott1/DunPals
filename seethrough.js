@@ -38,7 +38,7 @@ function veilScenery(m,x,y,z,h,yaw){
   gl.uniform3f(u('origin'),(m.hi[0]+m.lo[0])/2,m.lo[1],(m.hi[2]+m.lo[2])/2);gl.uniform3f(u('base'),x-cam.x,y,z-cam.z);
   gl.uniform1f(u('scale'),h);gl.uniform1f(u('modelHeight'),H);gl.uniformMatrix4fv(u('bones[0]'),false,identityBones);
   gl.vertexAttrib4f(3,0,0,0,0);gl.vertexAttrib4f(4,1,0,0,0);gl.uniform1f(u('yaw'),yaw);gl.uniform1f(u('flash'),0);
-  drawModel(m,farAway(x,z))
+  setBreeze(Object.keys(swaying).find(k=>grove[k]===m),x,z);drawModel(m,farAway(x,z));setBreeze()
  };
  veilQueue.push([show,1-.76*ease]);
  return true

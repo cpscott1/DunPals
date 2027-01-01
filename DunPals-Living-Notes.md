@@ -811,3 +811,13 @@ Cam picked the recommended mix: layered ledge cliffs plus stone arch bridges, on
 - Checked against the live version: walkable ground is the same at all 116,281 spots sampled. Draw calls went down by 13 to 25 percent, triangles changed by -4 to +18 percent depending on the view, and drawing time on a software renderer was about even. Not yet timed on a real Chromebook.
 - Website opening estimate went from 19.6 MB to 18.6 MB, because `web_build.py` now squeezes the shapes of scenery and people too. Pals are left as they were.
 - `verify-outdoors.cjs` guards the deck height, the ground height and the total triangle count.
+
+## Clearer water, leaf shadows and wind (Jan 1, 2027, branch `experiment/water-and-wind`, not live)
+
+Cam shared a post listing 15 open source 3D tools. All 15 exist. Most are Three.js or React add-ons, and DunPals draws with its own WebGL code, so none were added. Three of the post's visual ideas were built by hand instead:
+
+- **Water:** ponds and streams are deeper in the middle, mirror the sky color and drifting clouds, and carry small slow glints.
+- **Leaf shadows:** the ground under trees has soft leaf shadows that follow the sun and move with the wind.
+- **Wind:** trees and flower patches sway, each in its own time. Roots stay put.
+
+`nature={leaves,water,wind}` in `game.html` turns each one off for comparing. Low effects drops the leaf shadows and the glints. Reduced motion holds leaves, plants and glints still. Skipped: background blur, which would hide things players need to see and cost the most on a slow computer. Drawing time on a software renderer showed no clear change. Not yet timed on a real Chromebook.

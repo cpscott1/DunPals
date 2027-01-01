@@ -760,3 +760,17 @@ Cam asked for a character who loads the Courier and a building that explains the
 - **New Blender pieces (`art/vault/models.py`):** three carved crests on a stone gable, gate arch, both portals, great gears, four house fronts, awnings, flowers, ivy, moss, lamps, torches, post box, fallen column, signal masts, roots, plug, socket, arrow, star, hat and letter signs.
 - **Fixed:** two lamps that poked through awnings, dark specks on the Hall of Names floor.
 - **File:** `vault-kit.bin` stores steps between numbers, so twice the triangles cost 1.4 MB. The whole game file is near GitHub's 100 MB limit, so the next big art job needs room made first.
+
+## January 1, 2027: checking an outside list of seven bugs
+
+Every claim was checked in the real game before anything changed.
+
+- **Conversations:** Shadow Puff stood closest to the camera and filled a third of the picture, and Maya's hair was cut off. The Pal now waits farther in beside the trainer (`talkMark`), and the camera stands a little farther back (`faceView`).
+- **Low effects title:** the columns and trees past the arch were missing. The title now keeps all its scenery, because it holds one still picture there. `titleRests` also redraws when the effects setting changes.
+- **Beacon Hall:** walking behind the tips of its roof only showed an outline. Houses now count to the ends of their eaves in `hidesFriend`, so the house fades.
+- **Signs under the goal card:** the Beacon Hall sign could slide under the goal card. `underCard` leaves out any sign or name that would overlap the goal card or the beacon count.
+- **Notes that stay too long:** on a slow computer a four second note could last eight. It now lasts four real seconds.
+- **Goal card flash:** the card said "Meet Mr. Cam" for about a second while he was already walking up to speak. It waits now.
+- **Pal Book pictures:** each Pal is drawn once and the picture is kept.
+- **Tab icon:** the beacon crystal, drawn inside the page. Two-finger swipes no longer pull the page back to the last site.
+- **Left alone on purpose:** the first cable pickup has a sound and a new goal, not a text card. That was our choice: one idea at a time.

@@ -234,12 +234,12 @@ function faceView(){
  const {p,close}=conversationFocus,a=team[0],h=p.h||1.58,floor=marketHeight(p.x,p.z),tall=width<height;
  unit=Math.min(height*.42,width*.62);
  // Step back when the trainer stands far away, so the shoulder never fills the screen.
- const reach=distance(a,p)*C(Math.atan2(a.x-p.x,a.z-p.z)-close),dist=Math.max(height*1.11/unit,reach+1.55);
+ const reach=distance(a,p)*C(Math.atan2(a.x-p.x,a.z-p.z)-close),dist=Math.max(height*1.11/unit,reach+2.05);
  unit=height*1.11/dist;
  // The trainer's shoulder goes on one side of the picture and the speaker on the other.
  const side=(a.x-p.x)*C(close)-(a.z-p.z)*S(close)>0?1:-1,shift=side*(tall?.05:.13)*width/unit;
  Object.assign(cam,{x:p.x+shift*C(close),z:p.z-shift*S(close),c:C(close),s:S(close),up:C(.10),down:S(.10),
-  focus:floor+Math.max(h,1.52)*.84-height*.235/unit,dist})
+  focus:floor+Math.max(h,1.52)*.84+(tall?0:.05)-height*.235/unit,dist})
 }
 
 // ---- Bodies ----

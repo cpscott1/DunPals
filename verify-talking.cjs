@@ -78,6 +78,12 @@ context.Date=class extends Date{constructor(...args){super(...(args.length?args:
    speaker=null;closeTalk();if(!good)return [p.npc,k,x/width,y/height,ax/width].join()
   }return true}finally{Object.assign({},saved);width=saved.width;height=saved.height}
  })()`)===true,w+'x'+h)
+ // The Pal waits farther from the camera than the trainer, so it never fills the picture.
+ assert(run("(()=>{width=1366;height=768;const a=team[0];for(const p of hosts.filter(p=>favors[p.id]))for(const [x,z] of [[.9,1.3],[-1,1.1]]){a.x=p.x+x;a.z=p.z+z;meet(p);const m=talkMark(a),near=(m.x-a.x)*cam.s+(m.z-a.z)*cam.c;speaker=null;closeTalk();if(!(near<=-.25))return false}return true})()"),'the Pal stays behind the trainer')
+ // A note lasts real seconds even when game time runs behind.
+ run("say('Note',4)");const gap=run('until-clock');run("{newPlace();loadFor='';paused=false;loadingScene=false;const t=last;frame(t+300)}");assert(run('until-clock')<gap-.25,'a note follows real time')
+ // Signs never slide under the goal card.
+ run("cardsAt=last;cardPlaces=[{left:30,top:20,right:370,bottom:158,width:340}]");assert(run('underCard(385,128,74)'));assert(!run('underCard(600,128,74)'))
  // Reduced motion: whole line at once, no clock, no waiting for a second press.
  run("reduceMotion=true;Object.assign(team[0],{x:"+nia+".x+1.2,z:"+nia+".z+.6});meet("+nia+")")
  assert(run('!typing()&&line===null'));assert.equal(saidText(),textOf())

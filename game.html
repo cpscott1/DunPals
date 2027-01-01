@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DunPals · The Four Beacons</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DunPals · The Four Beacons</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23122a49'/%3E%3Cpath d='M16 3l8 13-8 13-8-13z' fill='%2378ffdc'/%3E%3Cpath d='M16 3l8 13h-8z' fill='%23d9fff5'/%3E%3Cpath d='M16 29l-8-13h8z' fill='%232fb9a5'/%3E%3C/svg%3E">
 <style>
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 70%,#30436a,#101733 80%);font:600 15px system-ui;color:white;overflow:hidden}
 canvas{width:100%;height:100%;position:absolute;inset:0;pointer-events:none}
@@ -21,7 +21,7 @@ header div{display:flex;gap:6px}button,select{padding:9px 14px;box-shadow:0 3px 
 #msg span{display:inline-block;background:#152749dc;border:1px solid #fff6;padding:8px 16px;border-radius:18px}
 article{border-radius:6px 18px 18px 6px;box-shadow:0 6px 18px #23355855}
 @media(max-width:740px){#msg{top:19%;font-size:12px}button,select{padding:6px;font-size:12px}#map{width:94px;height:94px;bottom:18%}footer{font-size:10px}}
-html{background:#79c2ea}body{min-height:100vh}
+html{background:#79c2ea;overscroll-behavior:none}body{min-height:100vh}
 #quest{position:absolute;bottom:12%;right:3%;background:#142747ee;color:#ffe394;padding:12px 18px;border-radius:15px;border:1px solid #ffdf8255;font-size:14px;max-width:58%}
 #quest:empty{display:none}#msg{pointer-events:none;left:15%;width:70%}
 #msg span{max-width:580px;line-height:1.5}#map{width:137px;height:137px}
@@ -3619,8 +3619,18 @@ world.onwheel=e=>{
  e.preventDefault();cam.zoom=Math.min(1.8,Math.max(.76,cam.zoom*Math.exp(Math.max(-.2,Math.min(.2,e.deltaY*.001)))))
 };
 // Names sit on the same dark plate everywhere, so pale walls can't hide them.
+// A painted sign or name that would slide under the goal card or the beacon count is left out.
+// The cards move rarely, so their places are read four times a second.
+let cardPlaces=[],cardsAt=-1;
+function underCard(x,y,half){
+ if(last-cardsAt>250||last<cardsAt||cardsAt<0){
+  cardsAt=last;cardPlaces=['guide','quest'].map(id=>$(id).getBoundingClientRect?.()).filter(r=>r&&r.width>0)
+ }
+ return cardPlaces.some(r=>x+half>r.left&&x-half<r.right&&y+8>r.top&&y-17<r.bottom)
+}
 function nameTag(label,tint,x,y){
  const w=(ctx.measureText(label)?.width||44)+14;
+ if(exploring&&underCard(x,y,w/2))return;
  ctx.fillStyle='#0d2339eb';ctx.fillRect(x-w/2,y-15,w,21);
  ctx.fillStyle=tint;ctx.fillText(label,x,y)
 }
@@ -3661,10 +3671,16 @@ function signCovers(q,bx,by){
 }
 // The companion's place in a staged talk, beside the trainer on the side away from the listener.
 function talkMark(p){
+ // In the close shot the camera stands just behind the trainer. The Pal waits farther in, so it never fills the picture.
+ const close=conversationFocus.close!==undefined&&!cam.classic&&p===team[0];
  // The landscape dialogue panel shifts the camera past both actors.
  // Compare the actors along the camera's right axis, independent of that shift.
  const other=p===team[0]?conversationFocus.p:team[0];
  const sign=(p.x-other.x)*cam.c-(p.z-other.z)*cam.s>=0?1:-1;
+ if(close)for(const [side,back] of [[1.0,1.15],[1.05,.8],[.95,.5]]){
+  const x=p.x+sign*side*cam.c-back*cam.s,z=p.z-sign*side*cam.s-back*cam.c;
+  if(clearPath(x,z,.25)&&ground(x,z))return {x,z}
+ }
  return {x:p.x+sign*.84*cam.c-.25*cam.s,z:p.z-sign*.84*cam.s-.25*cam.c}
 }
 // In a close shot a neighbor's Pal steps in beside them, on the side away from the trainer.
@@ -3741,7 +3757,7 @@ function render(){
  if(exploring&&!ending&&!inside){
   if(distance(team[0],workshopSite)<5){
    const [wx,wy]=project(workshopSite.x,workshopSite.z,studioAssets.ClockWorkshop.worldHeight+.25);
-   ctx.fillStyle='#1b283cef';ctx.fillRect(wx-63,wy-17,126,24);ctx.fillStyle='#ffdb80';ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.fillText('⚙ Workshop · M',wx,wy)
+   if(!underCard(wx,wy,63)){ctx.fillStyle='#1b283cef';ctx.fillRect(wx-63,wy-17,126,24);ctx.fillStyle='#ffdb80';ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.fillText('⚙ Workshop · M',wx,wy)}
   }
   const m=map.getContext('2d');m.clearRect(0,0,300,300);
   for(let [x,z] of islands){m.beginPath();m.moveTo(150,150);m.lineTo(150+x*4.45,150+z*4.45);m.lineWidth=9;m.strokeStyle='#e8d2ae';m.stroke()}
@@ -3767,7 +3783,7 @@ function render(){
     const [dx,dz]=islands[i],x=dx/23*7.6,z=dz/23*7.6;
     if(i!==goal&&Math.hypot(x-player.x,z-player.z)>4.8)continue;
     const [bx,by]=project(x,z,1.15);
-    if(by<105||by>height-85||bx<82||bx>width-82||Math.abs(px-bx)<112&&Math.abs(py-by)<96)continue;
+    if(by<105||by>height-85||bx<82||bx>width-82||underCard(bx,by,81)||Math.abs(px-bx)<112&&Math.abs(py-by)<96)continue;
     // Past the gate the sign has done its job. It never covers the trainer or the Pal.
     if((player.x*dx+player.z*dz)/23>6.4||conversationFocus||[player,escort].some(q=>signCovers(q,bx,by)))continue;
     ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.fillStyle='#142844ef';
@@ -3804,7 +3820,7 @@ function render(){
   for(let i=0;i<halls.length;i++){
    const hall=halls[i],[x,y]=project(hall.x,hall.z,i===1?3.6:1.85);
    if(distance(hall,team[0])>5||promptTarget===hall||conversationFocus)continue;
-   if(i===0&&(!$('petalAlert').hidden||y<120||x<76||x>width-76))continue;
+   if(i===0&&(!$('petalAlert').hidden||y<120||x<76||x>width-76)||underCard(x,y,74))continue;
    ctx.font='bold 14px system-ui';ctx.textAlign='center';ctx.fillStyle='#162643ed';ctx.fillRect(x-74,y-16,148,24);
    ctx.fillStyle=lit(i)?'#78ffdc':'#ffdf78';ctx.fillText((lit(i)?'✓ ':'')+hall.house,x,y+1)
   }
@@ -3838,11 +3854,13 @@ function render(){
  else{gl.bindVertexArray(landVAO);drawLand(halfW,halfH);drawValve();drawOrchard();drawOre();drawScope();drawIce();drawPost()}
  gl.uniform1i(u('land'),0);
  const fighting=(playing||victory)&&!exploring&&!demo&&!trialState;
+ // Low effects thins out far scenery during play. The title holds one still picture, so it keeps all of it.
+ const sparse=env.low&&!titleOn();
  for(const [model,x,y,z,h,yaw] of inside?[]:[[studioAssets.ClockWorkshop,workshopSite.x,.08,workshopSite.z,studioAssets.ClockWorkshop.worldHeight,workshopSite.yaw],[guild,-3.99,.08,-4.17,4.09,0],...marketStall(),[studioAssets.PostOffice,postAt.x,-.07,postAt.z,postAt.h,0],[sunChestModel(),sunChest.x,.02,sunChest.z,.55,-1.3],[fountain,spring.x,.055,spring.z,spring.h,0],...roads.map(({u,v})=>[bridge,11*u,bridge.lo[1],11*v,bridge.hi[1]-bridge.lo[1],v?Math.PI/2:0]),...outer.map(i=>{const m=buildings[houses[i]],p=halls[i];return [m,p.x,.064,p.z-.39,m.hi[1]-m.lo[1],rotations[i]]}),...plantings,...postScenery(),...regionalProps,...landDetails,...bloomModels()]){
   if(model!==fountain&&openingStep==='selection'&&!$('home').hidden&&z>1&&Math.abs(x)<8)continue;
   const m=typeof model==='string'?grove[model]:model;
-  if(typeof model==='string'&&Math.hypot(cam.x-x,cam.z-z)>(env.low?15:36))continue;
-  if((model==='PetalPatch'||model==='RockShelf')&&Math.hypot(cam.x-x,cam.z-z)>(env.low?10:19))continue;
+  if(typeof model==='string'&&Math.hypot(cam.x-x,cam.z-z)>(sparse?15:36))continue;
+  if((model==='PetalPatch'||model==='RockShelf')&&Math.hypot(cam.x-x,cam.z-z)>(sparse?10:19))continue;
   if(!sceneryVisible(x,y+h/2,z,h*m.radiusPerHeight,halfW,halfH))continue;
   if(fighting&&blocksFight(m,x,y,z,h,yaw))continue;
   if(conversationFocus){
@@ -4021,6 +4039,8 @@ function frame(t){
  winterUpdate();
  if(wasPaused!==paused){wasPaused=paused;soundLevel()}
  if(!paused){
+  // A note stays up for real seconds, even when a slow computer makes game time run behind.
+  if(exploring&&elapsed>dt&&until>clock)until-=Math.min(.5,elapsed-dt);
   if(playing&&$('home').hidden)watchPace(elapsed*1000);
   if(titleOn()&&titleRests(elapsed)){prepareScene();faults=0;return}
   clock+=titleOn()&&titleKeyNow&&(env.low||still()||titleSlow)?0:dt;if(trialState)stepTrial(elapsed);else if(playing){if(!holdHit(dt))step(dt)}else if(demo&&!still())stepDemo(dt);view(dt);render();

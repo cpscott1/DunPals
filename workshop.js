@@ -636,7 +636,11 @@ const lab=(()=>{
   draw(m,x,y+.008,z,h,yaw,m.clips?(gesture?.arms?armPose(m,t,gesture):stridePose(m,t,phase,walk,run,gesture)):residentPose(m,t,gesture?.wave??-1,phase,walk,run,gesture))
  }
  // Use the existing Pal mesh and idle pose without swapping the live team.
+ // Each finished picture is kept, so opening the Pal Book again copies it instead of drawing the Pal again.
+ const portraits={};
  function portrait(canvas,id){
+  const kept=portraits[id],sharp=!!data[id].fine;
+  if(kept&&kept.sharp===sharp){canvas.getContext('2d').drawImage(kept.picture,0,0);return}
   const size=Math.min(240,world.width,world.height);
   gl.viewport(0,0,size,size);
   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -645,7 +649,8 @@ const lab=(()=>{
   const zoom=id==='shadowpuff'?.57:.76;
   gl.uniform2f(u('size'),zoom,zoom);
   draw(data[id],cam.x,0,cam.z,2,-.22,pose(fighter(id,0),0));
-  canvas.getContext('2d').drawImage(world,0,world.height-size,size,size,0,0,180,180)
+  canvas.getContext('2d').drawImage(world,0,world.height-size,size,size,0,0,180,180);
+  const picture=document.createElement('canvas');picture.width=picture.height=180;picture.getContext('2d').drawImage(canvas,0,0);portraits[id]={picture,sharp}
  }
  return {build:{walls,shelf,shield:shieldStation},prop:draw,enter,exit,key,frame,guide,resident,showHuman,badge,portrait,get active(){return active}}
 })();

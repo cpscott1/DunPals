@@ -155,6 +155,8 @@ function guidePlayer(a,i,near){
  marker.className='';
  marker.hidden=!!promptTarget||!!target?.hunting||tagged||nearby||!target||distance(a,target)<(target.petal&&revealPetal?.7:1.3);
  if(greet||pan)marker.hidden=true;
+ // Mr. Cam is about to speak, so the goal card does not ask the player to find him.
+ $('guide').style.visibility=greet?'hidden':'';
  if(!marker.hidden){
   const [px,py]=project(target.x,target.z,target.h||1.96);
   const dx=target.x-a.x,dz=target.z-a.z;

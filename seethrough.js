@@ -3,9 +3,10 @@
 // companion show as a soft teal outline instead.
 const seeThrough=()=>exploring&&!conversationFocus&&!cam.classic&&!ending;
 const veils=new Map();let veilQueue=[],outlineNext=false,outlineOn=false;
+// Houses count to the tips of their eaves. Trees count a little less, so a few leaves do not fade a whole tree.
 function hidesFriend(m,x,y,z,h,yaw){
  if(h<1.1)return false;
- const H=m.hi[1]-m.lo[1],k=h/H,w=(m.hi[0]-m.lo[0])*k*.44,d=(m.hi[2]-m.lo[2])*k*.44,c=C(yaw),s=S(yaw);
+ const H=m.hi[1]-m.lo[1],k=h/H,edge=m===guild||m===studioAssets.ClockWorkshop||m===studioAssets.PostOffice?.5:.44,w=(m.hi[0]-m.lo[0])*k*edge,d=(m.hi[2]-m.lo[2])*k*edge,c=C(yaw),s=S(yaw);
  const eye=[cam.x+cam.s*cam.up*cam.dist,cam.focus+cam.down*cam.dist,cam.z+cam.c*cam.up*cam.dist];
  for(const a of escort?[team[0],{...escort,y:team[0].y,low:true}]:[team[0]])for(const lift of a.low?[.45]:[.35,1.35]){
   const from=[a.x,a.y+lift,a.z],o=from.map((v,i)=>v-[x,y,z][i]),e=from.map((v,i)=>eye[i]-v);

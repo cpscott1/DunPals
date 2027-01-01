@@ -61,7 +61,7 @@ function titleRests(elapsed){
   titleSlow=titlePace.length===60&&titlePace.filter(s=>s>.05).length>45
  }
  if(!(env.low||still()||titleSlow))return false;
- const key=[titleScene,titleNext,width,height,pick.value,team[1]?.id,trainer,titleHero()].join();
+ const key=[titleScene,titleNext,width,height,pick.value,team[1]?.id,trainer,titleHero(),env.low,pixelScale].join();
  if(key===titleKeyNow&&now-titleDrawn<1000)return true;
  titleKeyNow=key;titleDrawn=now;return false
 }

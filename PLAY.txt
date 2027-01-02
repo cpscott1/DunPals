@@ -168,7 +168,7 @@ Nia for the reverse trial and Valve Master. Badges appear in the journal.
 
 Track the Orchard Seller in Bloomfall, Foundry Apprentice in Emberwatch,
 Astronomer in the Astrarium and Pier Attendant in Frostveil for hands-on jobs.
-December 1 through January 6 (local date), visit Noelle at the Sunspire market,
+The Winter Festival is open all year. Visit Noelle at the Sunspire market,
 Nick outside the workshop and Holly in Frostveil. Solve all three for the
 Winter Festival badge. The four DunPal keepers still handle beacon quests.
 
@@ -178,7 +178,7 @@ COG'S FIRST GATE: put commands in order, trace them, fix mistakes.
 EMERGENCY SHIELD: write an if rule and test it at 40, 74, 75 and 88 damage.
 NIA'S VALVES: read a program and predict where Cog stops.
 OPTIONAL VAULTS: predict the result before running a plan.
-WINTER FESTIVAL (December 1 to January 6): three short loop questions.
+WINTER FESTIVAL (open all year): three short loop questions.
 SEE IT WORK: look for the Workshop Pin, Shield equipped and the Valve Master badge.
 ASK: Why did > 75 fail when damage was exactly 75? Which command stopped Cog, and how
 do you know? When does Holly's loop stop?

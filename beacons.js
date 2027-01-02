@@ -162,6 +162,7 @@ const settledNews={
  Seller:['Mist Kitty naps under my stall now, and Bone Pup guards the peaches.'],
  Apprentice:['Watch the crane! Full carts are rolling out all day again.'],
  Astronomer:['Travelers follow the lit ring now. Nobody has been lost since.'],
+ Holly:['It’s always winter in Frostveil, so our festival never has to end.'],
  Attendant:['The lanterns carry all the way across the ice. Nobody walks home in the dark.']
 };
 const afterwards={

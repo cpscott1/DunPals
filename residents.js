@@ -1,5 +1,6 @@
 const adventurePalHeight=.93;
 // Residents keep their own progress, independent of the beacon campaign.
+// The Winter Festival runs all year, because Frostveil is always snowy. These dates only decide the word Christmas.
 function winterMarket(date){
  return date.getMonth()===11||(date.getMonth()===0&&date.getDate()<=6)
 }
@@ -9,11 +10,9 @@ const people=[
  ['Apprentice','Foundry Apprentice',2,1.07,-2.49,1.51,'Sort the ore'],
  ['Astronomer','Astronomer',3,2.95,2.45,1.62,'Read the sky'],
  ['Attendant','Pier Attendant',4,-.62,4.32,1.54,'Check the pier'],
- ...(winterMarket(new Date())?[
  ['Noelle','Noelle',1,3.53,-1.37,1.48,'Cocoa cart'],
  ['Nick','Nick',1,3.78,1.48,1.65,'Clockwork toys'],
  ['Holly','Holly',4,6.6,-1.06,1.32,'Winter festival']
- ]:[])
 ].map(([id,npc,i,x,z,h,task])=>({id,npc,i,x:x+islands[i][0],z:z+islands[i][1],h,task,yaw:Math.atan2(-x,-z),near:false,wave:-10}))
 // Each island story is optional. The first flag remembers the clue, the second
 // preserves the resident's account even after the beacon quest is complete.
@@ -810,7 +809,7 @@ function meet(p,skipStory=false){
  if(p.id==='Nia'){
   const fixed=progress.has('pump'),master=progress.has('pump-master');
   const pal=!nearCog()?'Hi, '+adventureName(team[0].id)+'! ':team[0].id==='shadowpuff'?'Shadow Puff, keep those wings dry! ':team[0].id==='cogcritter'?'Two Cogs on the job! ':adventureName(team[0].id)+', watch the water with me. ';
-  const line=progress.has('crew-friend')?(p.stop==='market'?'I’m picking up washers for the next leak.'+(people.some(q=>q.id==='Noelle')?' Noelle keeps slipping me cocoa.':''):p.stop==='lawn'?'Five minutes of quiet. From here I can hear if a pipe is off.':progress.has('crown')?afterwards.Nia:'My favorite crew! The fountain’s still keeping time.'):progress.has('flow-tested')?'All four streams! Tell Mr. Cam the valve holds.':fixed?'The pump runs! Test the valve on the side facing Beacon Hall.':(progress.has('pump-start')?'Mr. Cam sent you! ':'')+'Help me steer Cog to the right valve.';
+  const line=progress.has('crew-friend')?(p.stop==='market'?'I’m picking up washers for the next leak.'+' Noelle keeps slipping me cocoa.':p.stop==='lawn'?'Five minutes of quiet. From here I can hear if a pipe is off.':progress.has('crown')?afterwards.Nia:'My favorite crew! The fountain’s still keeping time.'):progress.has('flow-tested')?'All four streams! Tell Mr. Cam the valve holds.':fixed?'The pump runs! Test the valve on the side facing Beacon Hall.':(progress.has('pump-start')?'Mr. Cam sent you! ':'')+'Help me steer Cog to the right valve.';
   return talk('Nia  /  Waterworks Keeper',pal+line,[[master?'Replay reverse trial':fixed?'Reverse trial':'Help Cog',()=>pumpTrial(fixed)],...crewAction()])
  }
  if(p.id==='Seller'&&meetSeller(p))return;

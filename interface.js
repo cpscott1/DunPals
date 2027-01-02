@@ -1145,7 +1145,7 @@ function winterGuide(i,near){
  const el=$('winterStrip');
  if(!el)return;
  const names=['Noelle','Nick','Holly'],n=winterCount();
- el.hidden=!(people.some(p=>p.id==='Holly')&&(i===4||names.includes(pin)||names.includes(near?.person?.id)||n>0&&!progress.has('winter-claimed')));
+ el.hidden=!(i===4||names.includes(pin)||names.includes(near?.person?.id)||n>0&&!progress.has('winter-claimed'));
  if(el.hidden)return;
  const claimed=progress.has('winter-claimed');
  const state=names.map(k=>Number(progress.has('met'+k))).join('')+Number(claimed);
@@ -1158,9 +1158,7 @@ function winterGuide(i,near){
  el.innerHTML='<header><strong>Winter Festival</strong><output>'+n+'/3</output></header>'+
   '<ul>'+guests+'</ul>'+(n===3?'<footer>'+(claimed?'Badge earned':'Badge ready')+'</footer>':'')
 }
-// The festival counts toward the demo only while its hosts are in town.
-const festivalOpen=()=>people.some(p=>p.id==='Holly');
-function demoReady(){return ['scout-pin','lit0','shield-v1',...(festivalOpen()?['winter-claimed']:[])].every(k=>progress.has(k))}
+function demoReady(){return ['scout-pin','lit0','shield-v1','winter-claimed'].every(k=>progress.has(k))}
 function winterPanel(kind,html){
  const panel=$('winterCard');
  paused=true;keys.clear();cam.drag=null;msg.textContent='';
@@ -1288,7 +1286,7 @@ function winterSummary(){
  const preview=[...new Set([partner,...roster])].filter(id=>roster.includes(id)).slice(0,3);
  pin=null;arenaPick=null;demo=null;pick.value=partner;reset(false);trainerMenu(false);
  document.body.classList.add('winterHome');
- winterPanel('finish','<small>The Four Beacons · '+(festivalOpen()?'Christmas ':'')+'Demo</small><h2 id="winterTitle">Demo Complete<br>Scout Rank Earned! <span>★</span></h2>'+
+ winterPanel('finish','<small>The Four Beacons · '+(winterMarket(new Date())?'Christmas ':'')+'Demo</small><h2 id="winterTitle">Demo Complete<br>Scout Rank Earned! <span>★</span></h2>'+
  ['Bloomfall Beacon Restored',progress.has('winter-claimed')?'Winter Festival 3/3':'Skykeeper Trial Passed','Workshop Shield Coded'].map(t=>'<div class="tick"><span>✓</span> '+t+'</div>').join('')+
  '<small>Pal Book Preview · '+roster.length+' / '+ids.length+'</small><div class="portraits">'+preview.map(palFigure).join('')+
  '</div><button id="winterStay">Keep Exploring Sunspire →</button><button id="winterReplay">Play Again</button><p class="replayNote">Replay is temporary. Reload to return to your adventure.</p>');
@@ -1311,13 +1309,12 @@ function winterUpdate(){
 }
 
 function winterHint(){
- const open=festivalOpen();
  let goal='Restore the Bloomfall beacon with the Orchard Seller and Pip.';
  if(lit(0)){
   const next=['Noelle','Nick','Holly'].find(n=>!progress.has('met'+n));
   if(!progress.has('scout-pin'))goal='Visit Pip in Bloomfall and choose the Skykeeper Trial.';
-  else if(open&&next)goal='Track '+next+' in '+(next==='Holly'?'Frostveil':'Sunspire Court')+' for the Winter Festival ('+winterCount()+'/3).';
-  else if(open&&!progress.has('winter-claimed'))goal='Claim your Winter Festival rewards.';
+  else if(next)goal='Track '+next+' in '+(next==='Holly'?'Frostveil':'Sunspire Court')+' for the Winter Festival ('+winterCount()+'/3).';
+  else if(!progress.has('winter-claimed'))goal='Claim your Winter Festival rewards.';
   else goal='Build the Emergency Shield in Mr. Cam’s Workshop.';
  }
  return '<span class="demoHint">'+goal+'</span>'

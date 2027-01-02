@@ -868,3 +868,9 @@ Librande's one-page design talk, Totten's level design writing and one talk (not
 ## Water, leaf shadows and wind, fitted onto Round 2 (Jan 1, 2027, branch `experiment/water-and-wind-2`, Cam said yes to live)
 - Same look as `experiment/water-and-wind`, merged with the beacon glow, compass and beams. That older branch is finished with.
 - Timed three times against live on a software renderer: differences were inside the noise. Turning all three off saved at most about 15%. Not timed on a real Chromebook. Low effects drops leaf shadows and glints.
+
+## The Winter Festival stays all year (Jan 1, 2027, branch `experiment/festival-stays`, NOT live, waiting for Cam's yes)
+- Before: Noelle, Nick and Holly left the game after January 6, and the festival badge, 150 Coins and +10 Beacon Charge went with them.
+- Now the hosts, tracker and reward are there every day. Frostveil is always snowy, and Holly says so. The word Christmas on the Demo Complete card still shows only December 1 to January 6 (`winterMarket`).
+- Since the festival is always open, it now always counts toward Demo Complete.
+- Test: `verify-festival.cjs`.

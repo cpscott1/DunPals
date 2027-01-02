@@ -50,7 +50,7 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
  wait(1.2);assert.equal(run('hopping.trip'),1);assert(run('distance(team[0],hopShores[1])')<.05)
  run('meet('+who+')');assert(text().includes('Trip 2 counts by 3s'));run('closeTalk()')
  // The way back works at classroom frame rates.
- for(let i=0;i<5;i++)hop(good(),1,30);wait(1.2);assert(run("hopping.done&&!hopping.held&&destination().label==='Tell the Pier Attendant'"))
+ for(let i=0;i<5;i++)hop(good(),1,30);wait(1.2);assert(run("hopping.done&&!hopping.held&&pin===null&&found(4)===2&&routeGoal().label==='Light the beacon at Glacier Lodge'&&hopStatus(team[0]).includes('Take both shards')"))
  assert.equal(run("progress.has('metAttendant')"),false)
  run('meet('+who+')');assert(text().includes('what number'));run('answer(0)');assert(text().includes('Not yet'))
  run('answer(0);answer(1)');assert(text().includes('15 + 3 = 18')&&text().includes('New friend!')&&text().includes('portraitCard'))

@@ -1,5 +1,5 @@
 // Short, self-contained voices. No samples or API calls during play.
-let fxBus=null, nearbyKey=null, nextDiscovery=0;
+let fxBus=null;
 function enableEffects(){
  if(!score)return;
  try{
@@ -134,12 +134,4 @@ function gameSound(kind,id,hit=false){
   for(let i=0;i<n;i++)voice(a*(1+i*.15),b,.19,.062,i*.055,id==='cogcritter'?'triangle':'sine');
   if(hit){voice(190,56,.19,.105);voice(1800,350,.15,.15,0,'air')}
  }
-}
-function relicHint(a){
- const near=relics.find(r=>!lit(r.i)&&!progress.has(r.key)&&distance(r,a)<3.6);
- if(!near){nearbyKey=null;return}
- if(near.key!==nearbyKey&&clock>nextDiscovery&&distance(near,a)>1.2){
-  gameSound('near');nextDiscovery=clock+5
- }
- nearbyKey=near.key
 }

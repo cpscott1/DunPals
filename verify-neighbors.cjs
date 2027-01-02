@@ -30,8 +30,8 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
  for(const i of [0,2,3,4]){
   at('hosts['+i+']');run('interact()');run('closeTalk()');run('progress.add("find'+i+'0");progress.add("talk'+i+'")')
   at('hosts['+i+']');run('interact()')
-  const ask=run("choices.findIndex(c=>c[0].startsWith('Ask about the '))");assert(ask>=0,'No way back to the beacon question '+i)
-  run('answer('+ask+')');run('closeTalk()')
+  // With one relic home, the neighbor offers the other half of the job.
+  assert(run('$("talk").innerHTML.includes(jobAsks['+i+'].half.split("PAL")[0])'),'No way back to the job '+i);run('closeTalk()')
   run('progress.add("lit'+i+'")')
  }
  for(const level of [1,2]){
@@ -39,7 +39,7 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
   assert(run("conversationFocus?.p===camGuide||speaker===camGuide"));run('closeTalk()')
  }
  run("skyBounce={};progress.add('sky-calm');trust=true;greetSky({id:'mistkitty',sky:2})");run('closeTalk()')
- const said=JSON.parse(run('JSON.stringify(said)'));assert(said.length>=18,'only '+said.length)
+ const said=JSON.parse(run('JSON.stringify(said)'));assert(said.length>=17,'only '+said.length)
  for(const [who,line] of said){
   assert(!pals.includes(who),who+' speaks: '+line)
   assert(!new RegExp('(I’m|I am) ('+pals.join('|')+')').test(line),line)

@@ -195,7 +195,7 @@ context.Date=class extends Date{constructor(...args){super(...(args.length?args:
  // Hints follow relic and beacon progress.
  for(const id of ['Seller','Apprentice','Astronomer','Attendant']){
   const hint=()=>run("(()=>{const p=people.find(q=>q.id==='"+id+"');meet(p);closeTalk();return residentHint(p)})()")
-  const i=run("people.find(q=>q.id==='"+id+"').i"),before=hint()
+  const i=run("people.find(q=>q.id==='"+id+"').i");run("['find"+i+"0','find"+i+"1'].forEach(k=>progress.delete(k))");const before=hint()
   run("progress.add('find"+i+"0');progress.add('find"+i+"1')");const carrying=hint()
   run("progress.add('lit"+i+"')");const restored=hint()
   assert.equal(new Set([before,carrying,restored]).size,3)

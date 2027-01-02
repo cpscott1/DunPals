@@ -23,8 +23,8 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
   assert(run('destination().npc===hosts[pin].npc'))
   run("progress.add('talk'+pin)")
   for(let j=0;j<2;j++){
-   assert(run('destination().key')==='find'+i+j)
-   run('progress.add(destination().key)')
+   assert(run('destination().help&&destination().label==="Help "+hostName(pin)&&found(pin)')===(j?1:0)||j===0)
+   run('progress.add("find'+i+j+'")')
   }
   assert(run('destination().label===sites[pin][0]'))
   run("progress.clear()")

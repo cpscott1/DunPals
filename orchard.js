@@ -9,7 +9,9 @@ const orchard={
 const basketSize=3,armful=3;
 let packing=null;
 function startPacking(){
- packing={left:orchard.peaches.map(()=>true),filled:orchard.baskets.map(()=>0),carry:0,moving:null};
+ // With one petal home, two baskets are already packed.
+ const did=half(0)?2:0;
+ packing={left:orchard.peaches.map((_,i)=>i>=did*basketSize),filled:orchard.baskets.map((_,i)=>i<did?basketSize:0),carry:0,moving:null};
  pin='Seller';closeTalk();mark('job:Seller');
  say('Carry up to three peaches at a time. Walk over them to pick them up.',5)
 }
@@ -44,8 +46,12 @@ function stepPacking(a){
   }
   if(!packing.carry||packing.filled[m.index]===basketSize){
    packing.moving=null;
-   if(packing.filled[m.index]===basketSize)gameSound(packingDone()?'quest':'near');
-   if(packingDone())say('Four full baskets! Show the Orchard Seller.',4)
+   if(packing.filled[m.index]===basketSize){
+    const full=packing.filled.filter(n=>n===basketSize).length,b=orchard.baskets[m.index],won=full===2&&reveal(0,1,{x:b.x,y:.6,z:b.z})||full===4&&reveal(0,2,{x:b.x,y:.6,z:b.z});
+    gameSound(packingDone()?'quest':'near');
+    if(packingDone())say(won?'Four full baskets, and the second petal! Take both to Petal House.':'Four full baskets! '+jobNext(0)+'.',5);
+    else if(won)say('A beacon petal was hiding in the peaches! Two baskets to go.',4)
+   }
   }
   return
  }
@@ -56,7 +62,7 @@ function stepPacking(a){
 }
 function packStatus(a){
  if(!packing||district(a.x,a.z)!==0)return null;
- if(packingDone())return 'All 12 peaches packed · Show the Orchard Seller';
+ if(packingDone())return 'All 12 peaches packed · '+jobNext(0);
  const full=packing.filled.filter(n=>n===basketSize).length,part=packing.filled.findIndex(n=>n>0&&n<basketSize);
  return 'Carrying '+packing.carry+' of '+armful+' · '+full+' of 4 baskets full'+(part<0?'':' · Basket '+(part+1)+' needs '+(basketSize-packing.filled[part]))
 }
@@ -66,8 +72,8 @@ function meetSeller(p){
   talk(p.npc,'Three peaches in every basket. '+packedCount()+' of 12 are packed so far!',[['Start over',startPacking]]);return true
  }
  if(!packing){
-  if(progress.has(flag))talk(p.npc,'Welcome back! '+residentHint(p),[['Pack again',startPacking],[lit(0)?'Practice with Pip':'',()=>{closeTalk();offerCharge()}]].filter(c=>c[0]).concat(beaconHelp(p)));
-  else talk(p.npc,'That wind shook my trees bare! Can you and '+pal+' pack four baskets, with three peaches in each?',[['Let’s pack',startPacking],[lit(0)?'Practice with Pip':'',()=>{closeTalk();offerCharge()}]].filter(c=>c[0]).concat(beaconHelp(p)));
+  if(progress.has(flag))talk(p.npc,'Welcome back! '+residentHint(p),[['Pack again',startPacking],[lit(0)?'Practice with Pip':'',()=>{closeTalk();offerCharge()}]].filter(c=>c[0]));
+  else talk(p.npc,jobAsk(0)||'That wind shook my trees bare! Can you and '+pal+' pack four baskets, with three peaches in each?',[['Let’s pack',startPacking],[lit(0)?'Practice with Pip':'',()=>{closeTalk();offerCharge()}]].filter(c=>c[0]));
   return true
  }
  return false

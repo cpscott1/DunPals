@@ -882,3 +882,13 @@ Librande's one-page design talk, Totten's level design writing and one talk (not
 - Help: right choice glows after two misses, and a "Show me" button.
 - Bot times without a miss, neighbor to door: crane 26 s, telescope 30 s, ice 36 s. Peaches about 30 s, worked out from distances because the bot got stuck behind the stall.
 - Cam decides: Bloomfall job or petal walk, whether the closing question gates the last relic, glow after two or three misses.
+
+## Island jobs, built (Jan 1, 2027, branch `experiment/island-jobs`, NOT live, waiting for Cam's yes)
+- New file `jobs.js` (after `icehop.js`). `reveal(i, total)` hands out relics, `half(i)` starts a job at its second half, `handOver` covers a job done before the beacon.
+- Cam's picks: all four islands, the closing question is a bonus, help after two misses.
+- Changed from the plan page: relics float to the trainer instead of being walked over, because the telescope and the ice keep both hands busy.
+- Removed: relic pickups in the field, the petal trail, "Petal nearby", and "Ask about the cogs". The `relics` spots stay in the data so the trees and rocks do not move.
+- "Restart Bloomfall" also clears `metSeller`, or the Seller would hand both petals straight back.
+- Show me: a button on the crane and H on the ice. The peaches and the telescope cannot be missed, so they only have the gold marker.
+- Bot, neighbor to lit beacon without a miss: crane 21 s, telescope 25 s, ice 30 s. Peaches alone 22 s.
+- Test: `verify-jobs.cjs`. Walking grid is the same as live.

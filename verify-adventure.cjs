@@ -119,9 +119,10 @@ function go(p){Object.assign(team[0],{x:p.x,z:p.z,y:0});step(.016)}
 go(keepers[1]);interact();assert(progress.has('talk1'))
 go(halls[1]);interact();assert.equal(boss,0)
 for(let i of outer){
- go(keepers[i]);interact();if(speaking)answer(0);assert(progress.has('talk'+i))
+ go(keepers[i]);interact();if(speaking)answer(0);assert(progress.has('talk'+i));assert(activeJob(hosts[i]),'no job on '+i)
  go(halls[i]);interact();assert(!lit(i))
- for(let r of relics.filter(q=>q.i===i)){go(r);go(r)}
+ for(let r of relics.filter(q=>q.i===i))go(r);
+ assert.equal(found(i),0);reveal(i,1);reveal(i,1);assert.equal(found(i),1);reveal(i,2);
  assert.equal(found(i),2);go(halls[i]);interact();assert(lit(i));pin=i;interact();assert.equal(checkpoint,1);assert.equal(pin,null)
  if(countLit()===2||countLit()===4){
   let level=countLit()/2;pin=1

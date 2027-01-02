@@ -10,7 +10,9 @@ const smooth=(t,a=0,b=1)=>{const k=Math.max(0,Math.min(1,(t-a)/(b-a)));return k*
 const apprentice=()=>people.find(p=>p.id==='Apprentice');
 function startLoading(){
  closeTalk();
- loading={round:0,aboard:cartPlan[0],base:cartPlan[0],spilled:0,anim:null};
+ // With one cog home, the first cart is already full.
+ const round=half(2)?1:0;
+ loading={round,aboard:cartPlan[round],base:cartPlan[round],spilled:0,anim:null,miss:0,help:false};
  pin='Apprentice';mark('job:Apprentice');say('Head to the crane lever beside the ore cart.',4)
 }
 function craneGoal(){return {...craneStand,i:2,label:'Work the crane'}}
@@ -22,7 +24,8 @@ const oreTitle='Crane loader',countWords=['One','Two','Three','Four','Five','Six
 // Key N always lowers N rocks.
 function cranePanel(note=''){
  talk(oreTitle,(note?note+'\n\n':'')+'Cart '+(loading.round+1)+' of '+cartPlan.length+' holds '+cartHolds+' rocks. '+loading.aboard+' are aboard.\nHow many more will fit?',
-  countWords.map((word,i)=>[word,()=>lowerRocks(i+1)]),'numbers')
+  [...countWords.map((word,i)=>[word,()=>lowerRocks(i+1)]),...(helping(loading)?[]:[['Show me',()=>{loading.help=true;loading.helpAt=clock;cranePanel('Count the empty slots with me.')}]])],'numbers');
+ if(helping(loading))$('talk').querySelector?.('[data-answer="'+(cartHolds-loading.aboard-1)+'"]')?.classList?.add('glow'),$('talk').querySelector?.('.glow')?.focus?.({preventScroll:true})
 }
 function lowerRocks(n){
  loading.base=loading.aboard;
@@ -31,7 +34,9 @@ function lowerRocks(n){
 }
 const loadTimes=n=>({drop:.95,each:.15,fly:.34,end:.95+n*.15+.55});
 const shipEnd=3.9;
-function nextCart(){loading.round++;loading.aboard=loading.base=cartPlan[loading.round];loading.anim=null}
+function nextCart(){loading.round++;loading.aboard=loading.base=cartPlan[loading.round];loading.anim=null;loading.miss=0;loading.help=false}
+// Two misses on one cart bring the count out.
+function craneMiss(){loading.miss++;if(helping(loading))loading.helpAt=clock}
 function stepLoading(){
  const a=loading?.anim;if(!a)return;
  const t=clock-a.at;
@@ -44,20 +49,22 @@ function stepLoading(){
  if(t<times.end&&!still())return;
  const from=loading.base,n=a.n,gap=a.need-n;loading.anim=null;
  if(gap>0){
-  loading.aboard=from+n;gameSound('near');
+  loading.aboard=from+n;craneMiss();gameSound('near');
   return cranePanel('Not full yet. Look for the empty slots.')
  }
  loading.aboard=cartHolds;
  if(gap<0){
-  loading.spilled=-gap;
-  return talk(oreTitle,'Too many! '+(gap===-1?'One rolled':countWords[-gap-1]+' rolled')+' off the side.\nThis cart had '+from+' aboard before that. Count the empty slots and try again.',[['Try again',()=>{resetCart();cranePanel()}]])
+  loading.spilled=-gap;craneMiss();
+  return talk(oreTitle,'Too many! '+(gap===-1?'One rolled':countWords[-gap-1]+' rolled')+' off the side.\nThis cart had '+from+' aboard before that. Count the empty slots and try again.',[['Try again',()=>{resetCart();if(helping(loading))loading.helpAt=clock;cranePanel()}]])
  }
  gameSound('quest');
+ const cog={x:cartSpot.x,y:.9,z:cartSpot.z,hold:true};
  if(loading.round<cartPlan.length-1){
+  const won=loading.round===0&&reveal(2,1,cog);
   loading.anim={type:'ship',at:clock};
-  return talk(oreTitle,'Full! '+from+' + '+n+' = '+cartHolds+'.\nHere comes the next cart.',[])
+  return talk(oreTitle,'Full! '+from+' + '+n+' = '+cartHolds+'.\n'+(won?'And look, a beacon cog was in the ore! ':'')+'Here comes the next cart.',[])
  }
- finishLoading(from,n)
+ reveal(2,2,cog);finishLoading(from,n)
 }
 function resetCart(){loading.aboard=loading.base;loading.spilled=0}
 // Leaving mid-move settles the cart without skipping the player's answer.
@@ -79,8 +86,8 @@ function finishLoading(from,n){
 function meetApprentice(p){
  const again=progress.has('met'+p.id);
  if(loading)talk(p.npc,'Cart '+(loading.round+1)+' is waiting by the crane. Pull the lever when you’re ready.',[['Track the crane',()=>follow(p.id)],['Start over',startLoading]]);
- else if(again)talk(p.npc,'Welcome back! '+residentHint(p),[['Load again',startLoading],...beaconHelp(p)]);
- else talk(p.npc,'Every cart holds eight rocks, and these three came in part full. Can you and '+adventureName(team[0].id)+' run the crane and top them up?',[['Let’s load',startLoading],...beaconHelp(p)])
+ else if(again)talk(p.npc,'Welcome back! '+residentHint(p),[['Load again',startLoading]]);
+ else talk(p.npc,jobAsk(2)||'Every cart holds eight rocks, and these three came in part full. Can you and '+adventureName(team[0].id)+' run the crane and top them up?',[['Let’s load',startLoading]])
 }
 function stepCrane(dt){
  const a=loading?.anim;

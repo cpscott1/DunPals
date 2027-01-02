@@ -18,8 +18,9 @@ const floeNumber=(trip,i)=>hopTrips[trip].steps[trip?4-i%5:i%5][i<5?0:1];
 function hopSpot(){const g=hopping;return g.step?floes[floeAt(g.trip,g.step-1,goodRow(g.trip,g.step-1))]:hopStart()}
 function startHopping(){
  closeTalk();
- hopping={trip:0,step:0,held:false,aim:null,move:null,next:null,sunk:null,grabAt:-9,done:false};
- pin='Attendant';mark('job:Attendant');say('Head to the snowy bank beside the first two floes.',4)
+ // With one shard home, the trip across is done. Start on the far bank.
+ hopping={trip:half(4)?1:0,step:0,miss:0,help:false,held:false,aim:null,move:null,next:null,sunk:null,grabAt:-9,done:false};
+ pin='Attendant';mark('job:Attendant');say(hopping.trip?'Head to the far bank. Count by 3s to come back.':'Head to the snowy bank beside the first two floes.',4)
 }
 function hopGoal(){
  if(hopping.done)return {...attendant(),label:'Tell the Pier Attendant'};
@@ -45,7 +46,7 @@ function dropHop(){if(hopping)endHop(),Object.assign(hopping,{move:null,next:nul
 function hopStatus(a){
  const g=hopping;
  if(!g||district(a.x,a.z)!==4)return null;
- if(g.done)return 'Both trips done! · Tell the Pier Attendant';
+ if(g.done)return 'Both trips done! · '+jobNext(4);
  const by=hopTrips[g.trip].by,seen=Array.from({length:g.step},(_,i)=>by*(i+1));
  return 'Count by '+by+'s · '+[...seen,'?'].join(', ')+(g.held?' · W or S to aim · Space to hop':' · Trip '+(g.trip+1)+' of 2')
 }
@@ -73,16 +74,18 @@ function landHop(){
  if(kind==='leave'){endHop();g.step=0;return}
  if(kind==='back')return;
  if(kind==='shore'){
-  if(g.trip){g.done=true;endHop();pin='Attendant';gameSound('quest');return say('You made it both ways! Tell the Pier Attendant.',5)}
-  g.trip=1;g.step=0;gameSound('item');
-  return say('Across! The floes have new numbers. Now count by 3s to get back.',5)
+  if(g.trip){g.done=true;endHop();pin='Attendant';gameSound('quest');const won=reveal(4,2,{x:team[0].x,y:.3,z:team[0].z});return say('You made it both ways'+(won?', and found the second shard':'')+'! '+jobNext(4)+'.',5)}
+  g.trip=1;g.step=0;g.miss=0;g.help=false;gameSound('item');
+  const won=reveal(4,1,{x:team[0].x,y:.3,z:team[0].z});
+  return say('Across! '+(won?'A beacon shard was in the snow! ':'')+'The floes have new numbers. Now count by 3s to get back.',5)
  }
  const want=hopAnswer(g.trip,g.step),by=hopTrips[g.trip].by;
  if(row===goodRow(g.trip,g.step)){
-  g.step++;gameSound('near');
+  g.step++;g.miss=0;g.help=false;gameSound('near');
   if(g.step===5)g.next={at:clock+.4,to:hopEnd(),kind:'shore'};
   return
  }
+ g.miss++;
  const got=hopTrips[g.trip].steps[g.step][row];
  g.sunk={i:floeAt(g.trip,g.step,row),at:clock};gameSound('impact');
  g.next={at:clock+.65,to:hopSpot(),kind:'back'};
@@ -161,8 +164,8 @@ function meetAttendant(p){
  const flag='met'+p.id;
  if(hopping&&!hopping.done)return talk(p.npc,'Trip '+(hopping.trip+1)+' counts by '+hopTrips[hopping.trip].by+'s. Any other floe will dip you in the pond!',[['Track the ice hop',()=>follow(p.id)],['Start over',startHopping]]);
  if(!hopping){
-  if(progress.has(flag))return talk(p.npc,'Welcome back! '+residentHint(p),[['Hop again',startHopping],...beaconHelp(p)]);
-  return talk(p.npc,'I number the floes, but only some can hold you. Count by 2s going across, then by 3s coming back. Can you and '+adventureName(team[0].id)+' do it?',[['Let’s hop',startHopping],...beaconHelp(p)])
+  if(progress.has(flag))return talk(p.npc,'Welcome back! '+residentHint(p),[['Hop again',startHopping]]);
+  return talk(p.npc,jobAsk(4)||'I number the floes, but only some can hold you. Count by 2s going across, then by 3s coming back. Can you and '+adventureName(team[0].id)+' do it?',[['Let’s hop',startHopping]])
  }
  const ask=()=>talk(p.npc,'Coming back you landed on 3, 6, 9, 12 and 15. If I add one more floe, what number should it be?',[17,18,20].map(n=>[String(n),()=>{
   if(n!==18)return talk(p.npc,'Not yet. Start at 15 and count up by 3.',[['Try again',ask]]);

@@ -8,8 +8,6 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
 ;(async()=>{
  await vm.runInContext(js,context);const run=code=>vm.runInContext(code,context)
  tick(10);get('confirmTrainer').onclick();get('tour').onclick();get('skipStory').onclick();get('advance').onclick();tick(25)
- // The first petal: walk straight at it from the lawn in front.
- assert(run(`(()=>{const r=relics[0];for(let z=r.z+2;z>r.z+.9;z-=.05)if(!clearPath(r.x,z,.3))return false;return true})()`),'the way to the first petal is blocked')
  // After the vault, the marker leads out to Bloomfall until a beacon is lit.
  run("globalThis.keep=indoors;for(const f of ['vault-told','portal-closed'])mark(f)")
  assert(run('headOut()'));run("mark('lit0')");assert(!run('headOut()'));assert(run('String(callGoal)').includes("'Cross to Bloomfall'"))
@@ -27,5 +25,5 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
  for(const kind of asked)assert(voices.has(kind),'no voice for '+kind)
  // Blended material numbers are never exact, so comparing with == leaves static on the surface.
  assert(!/materialId==\d/.test(js))
- console.log('First petal, way out, boss warnings and',asked.size,'sounds passed')
+ console.log('Way out, boss warnings and',asked.size,'sounds passed')
 })().catch(e=>{console.error(e);process.exit(1)})

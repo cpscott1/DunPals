@@ -173,14 +173,9 @@ button:focus-visible,select:focus-visible,summary:focus-visible,input:focus-visi
 }
 @media(max-height:560px){#opening{max-height:94vh}}
 @media(prefers-reduced-motion:reduce){#home button{transition:none!important;transform:none!important}}
-#guide #showPetal{display:block;pointer-events:auto;margin:6px 0 0;background:#ffe099;color:#132b43;border-radius:10px;padding:5px 10px;font-size:12px}
+#guide #showMe{display:block;pointer-events:auto;margin:6px 0 0;background:#ffe099;color:#132b43;border-radius:10px;padding:5px 10px;font-size:12px}
 
-#petalAlert{position:absolute;pointer-events:none;transform:translate(-50%,-100%);background:#321d3ef5;color:#ffcada;border:2px solid #ffd3dc;border-radius:14px;padding:6px 11px;text-align:center;box-shadow:0 3px 12px #18092755;font-size:15px;white-space:nowrap}
-#petalAlert small{display:block;color:white;font-size:12px}
-#petalAlert:after{content:'';position:absolute;left:calc(50% + var(--tip,0px));bottom:-8px;transform:translateX(-50%);border-top:7px solid #ffd3dc;border-inline:8px solid transparent}
-body.inWorkshop #petalAlert,body:has(#journal:not([hidden]),#talk:not([hidden]),#tools:not([hidden])) #petalAlert{display:none}
 
-#petalAlert b{font-size:15px;color:#ffcada;margin:0}
 /* What people say is read more than anything else, so it is the easiest thing to read. */
 #talk p{font-size:20px;line-height:1.4}
 #talk h2{font:italic 900 26px/1.1 Kanit,system-ui}
@@ -208,6 +203,7 @@ body:has(#talk:not([hidden])) :is(#guide,#hints,#map,#waypoint,#quest,#msg,#play
 #talk .talkActions button{margin:0;min-width:0;overflow-wrap:anywhere}
 /* A single selection moves with keyboard focus without enlarging the button. */
 #talk .talkActions:focus-within button:not(:focus){background:#22516a;color:white}
+#talk .talkActions button.glow{background:#ffd34d;color:#122744;box-shadow:0 0 0 3px #fff3b8,0 0 20px 5px #ffcf3fcc}
 #talk .talkActions button:focus{background:#ffda76;color:#122744;outline:none}
 @media(forced-colors:active){#talk .talkActions button:focus-visible{outline:2px solid Highlight;outline-offset:-3px}}
 #talk section:not(.portraitCard) .talkActions:has(>button:nth-child(3):last-child) button{flex-grow:1}
@@ -255,7 +251,7 @@ body:has(#talk:not([hidden])) :is(#guide,#hints,#map,#waypoint,#quest,#msg,#play
 #trial p{margin:5px 0}
 .chargeTrack{display:flex;height:11px;border-radius:9px;overflow:hidden;background:#061a30}
 #trialBonus{background:var(--gold)}#trialEarned{background:var(--mint)}
-body:has(#trial:not([hidden])) :is(#playbar,#hud,#guide,#hints,#quest,#msg,#map,#waypoint,#petalAlert,#compass){display:none!important}
+body:has(#trial:not([hidden])) :is(#playbar,#hud,#guide,#hints,#quest,#msg,#map,#waypoint,#compass){display:none!important}
 @media(max-height:500px),(max-width:520px){#trial button{font-size:12px;padding:7px}#trial>div{padding:6px}#trial p{font-size:12px}}
 #trainers{width:min(42vw,470px);max-height:94vh;overflow:auto;pointer-events:auto;color:white;padding:8px}
 #trainers small{color:var(--mint);letter-spacing:.18em;font-weight:900}
@@ -336,8 +332,6 @@ body:has(#trial:not([hidden])) :is(#playbar,#hud,#guide,#hints,#quest,#msg,#map,
 #hud .danger{display:inline-block;margin-left:8px;padding:2px 7px;font:bold 12px system-ui;color:#ffe599;background:#602c32;border-radius:6px}
 @media(max-width:760px){#hud .danger{display:block;width:max-content;margin:2px 0;font-size:12px}}
 
-#petalAlert.below{transform:translateX(-50%)}
-#petalAlert.below:after{top:-8px;bottom:auto;border-top:none;border-bottom:7px solid #ffd3dc}
 
 /* Keep the objective below the controls when both cannot fit side by side. */
 @media(max-width:540px){
@@ -481,7 +475,7 @@ body:has(:is(#tools,#retrySheet,#trial,#home,#boot):not([hidden])) #ultimateActi
 #journal #islandStories p{font-size:14px;margin:4px 0}
 #journal #islandStories small{letter-spacing:.05em}
 /* Festival reward keeps the navigation map visible. */
-body:has(#winterCard.festivalAward[open]) :is(#playbar,#guide,#waypoint,#interactPrompt,#quest,#msg,#hints,#petalAlert,#compass){display:none!important}
+body:has(#winterCard.festivalAward[open]) :is(#playbar,#guide,#waypoint,#interactPrompt,#quest,#msg,#hints,#compass){display:none!important}
 body:has(#winterCard.festivalAward[open]) #map{width:clamp(68px,10vw,120px);height:auto;bottom:max(3vh,env(safe-area-inset-bottom));left:2vw}
 #winterCard.festivalAward{backdrop-filter:none;margin:auto auto max(3vh,env(safe-area-inset-bottom));width:min(840px,73vw);max-width:none;padding:10px 18px;background:#0b213bf7;border:1px solid #68c7d1;border-radius:22px;text-align:left;box-shadow:0 6px 20px #07213a44,inset 0 1px #a5fbff55}
 #winterCard.festivalAward[open]{display:flex;align-items:center;gap:16px}
@@ -553,7 +547,7 @@ body:has(#winActions:not([hidden])) :is(#playbar,#hints,#msg){display:none!impor
 #preferences>button{margin:3px 0}
 @media(max-width:860px){#playbar.duel #musicToggle{display:none}}
 /* Ending card */
-body:has(#endingCard:not([hidden])) :is(#guide,#hints,#map,#waypoint,#quest,#msg,#playbar,#compass,#interactPrompt,#petalAlert,#hud,#ko,footer:not(#endingCard footer)){display:none!important}
+body:has(#endingCard:not([hidden])) :is(#guide,#hints,#map,#waypoint,#quest,#msg,#playbar,#compass,#interactPrompt,#hud,#ko,footer:not(#endingCard footer)){display:none!important}
 #endingCard{position:absolute;inset:0;z-index:35;color:#fff;font:600 18px/1.4 system-ui;cursor:pointer}
 #endingCard[hidden]{display:none}
 #endingCard small{display:block;color:var(--mint);font:800 14px system-ui;letter-spacing:.16em;text-transform:uppercase}
@@ -659,7 +653,7 @@ body:has(#endingCard:not([hidden])) :is(#guide,#hints,#map,#waypoint,#quest,#msg
 #shop .act{border-radius:10px;padding:6px 15px;background:#ffd12b;color:#122642;font-weight:600;white-space:nowrap}
 #shop .act.own{background:#7fffe0}#shop .act.low{background:#3a5270;color:#dbe6f2}
 #shopSay{min-height:2.7em;margin:0;color:#ffe9a0}
-body:has(#shop:not([hidden])) :is(#guide,#hints,#map,#waypoint,#quest,#msg,#playbar,#compass,#petalAlert,#interactPrompt){display:none!important}
+body:has(#shop:not([hidden])) :is(#guide,#hints,#map,#waypoint,#quest,#msg,#playbar,#compass,#interactPrompt){display:none!important}
 @media(max-width:640px),(max-aspect-ratio:21/20){
  #shop{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;padding:10px;gap:8px}
  #shop .turns{margin:0}
@@ -670,7 +664,7 @@ body:has(#shop:not([hidden])) :is(#guide,#hints,#map,#waypoint,#quest,#msg,#play
 
 /* Beacon Desk */
 #desk{position:absolute;inset:0;z-index:32;overflow:auto;color:#fff;font:500 17px/1.4 Kanit,system-ui,sans-serif;background:linear-gradient(#0c223acc,#0c223a8c 34%,#0c223ab8)}
-body:has(#desk:not([hidden])) :is(#home,#effects,#guide,#hints,#map,#waypoint,#quest,#msg,#playbar,#compass,#petalAlert,#interactPrompt,#hud){visibility:hidden}
+body:has(#desk:not([hidden])) :is(#home,#effects,#guide,#hints,#map,#waypoint,#quest,#msg,#playbar,#compass,#interactPrompt,#hud){visibility:hidden}
 #desk.board,#desk.result{background:#0c223ad9}
 #desk[hidden]{display:none}
 #desk .sheet{box-sizing:border-box;min-height:100%;width:min(1240px,100%);margin:auto;padding:18px 24px;display:flex;flex-direction:column;gap:14px}
@@ -850,8 +844,7 @@ body:has(#proud:not([hidden])) :is(#casebook,#interactPrompt,#placeRibbon,#guide
  <p id="touchNote">DunPals needs a keyboard. On a touch screen, connect one to play.</p>
 </main>
 <nav id="playbar"><span id="coins" hidden></span><button id="quests" hidden>Quests · Q</button><button id="musicToggle" aria-pressed="false">♫ Music off</button><button id="soundToggle" aria-pressed="true">Sound on</button><button id="prefs">Settings</button></nav>
-<div id="petalAlert" hidden role="status"><b>✿ Petal nearby</b><small>Walk into it to collect</small></div>
-<section id="guide" hidden><small id="region"></small><div class="goalLine"><b id="task"></b><b id="goalCount"></b></div><span id="reward"></span><progress id="goalMeter" max="4" value="0"></progress><div id="winterStrip" hidden></div><button id="showPetal" hidden>H · Show me</button></section>
+<section id="guide" hidden><small id="region"></small><div class="goalLine"><b id="task"></b><b id="goalCount"></b></div><span id="reward"></span><progress id="goalMeter" max="4" value="0"></progress><div id="winterStrip" hidden></div><button id="showMe" hidden>H · Show me</button></section>
 <div id="interactPrompt" hidden><kbd>E</kbd><span id="promptVerb"></span></div>
 <section id="retrySheet" role="dialog" aria-modal="true" aria-labelledby="retryTitle" hidden><div>
 <small>Keep going</small><h2 id="retryTitle">Knockout! Try again</h2>
@@ -2453,7 +2446,7 @@ const abilities={
  runturtle:['Shell Wall',3.4,23,'Resist knockback for 2 seconds'],
  slimebun:['Spring Kick',3.3,18,'Launch your rival upward']
 };
-const sites=[["Petal House", "Pip", "slimebun", "petals", "Look beside the west grove and southeast meadow.", [[-5.7, -0.2], [3.9, 4.7]]], ["Beacon Hall", "Lyra", "lanternwhisp", "", "Follow the four bridges. Find two relics on each island and light its beacon.", []], ["Brass Foundry", "Tock", "cogcritter", "cogs", "Try the northeast lookout and the southern cliff.", [[3.85, -5.32], [-1.9, 5.8]]], ["Star Archive", "Nyx", "mistkitty", "stars", "Search the west rim and the northeast pillars.", [[-5.8, 1.8], [4.25, -2.15]]], ["Glacier Lodge", "Reef", "runturtle", "shards", "Check behind the western spires and the southeast ice shelf.", [[-5.75, -3.73], [4.5, 4.3]]]];
+const sites=[["Petal House", "Pip", "slimebun", "petals", "Help the Orchard Seller pack the peaches. Both petals are in there somewhere.", [[-5.7, -0.2], [3.9, 4.7]]], ["Beacon Hall", "Lyra", "lanternwhisp", "", "Follow the four bridges. Help the neighbor on each island, earn two relics and light its beacon.", []], ["Brass Foundry", "Tock", "cogcritter", "cogs", "Help the Foundry Apprentice load the ore carts. Both cogs are in the ore.", [[3.85, -5.32], [-1.9, 5.8]]], ["Star Archive", "Nyx", "mistkitty", "stars", "Help the Astronomer turn the telescope. It can catch both stars.", [[-5.8, 1.8], [4.25, -2.15]]], ["Glacier Lodge", "Reef", "runturtle", "shards", "Help the Pier Attendant cross the ice. A shard waits on each bank.", [[-5.75, -3.73], [4.5, 4.3]]]];
 let winterReplay=false;
 const saveKey='dunpals.beacons.v3';
 // Add ?demo=1 to the address for a shared table: every load starts new and no progress is saved.
@@ -2608,7 +2601,8 @@ function jobReminder(){
  for(const k of Object.keys(jobNames))if(!live[k])progress.delete('job:'+k);
  mark('partner:'+savedPal());
  pin=id;
- say('Your '+jobNames[id]+' reset when the game closed. Talk to the '+people.find(p=>p.id===id).npc+' to start again, or press Q to change goals.',7)
+ const p=people.find(p=>p.id===id);
+ say(half(p.i)?'Half of the '+jobNames[id]+' is done and saved. Talk to the '+p.npc+' to finish it, or press Q to change goals.':'Your '+jobNames[id]+' reset when the game closed. Talk to the '+p.npc+' to start again, or press Q to change goals.',7)
 }
 const helperCog={x:-2.63,z:4.96,npc:'Cog Critter'};
 // Nia and Mr. Cam share one timetable, so their routes never cross mid-walk.
@@ -2705,15 +2699,10 @@ function visit(p){
  const clue=islandStories.some(s=>s.resident===p&&progress.has(s.clueKey)&&!progress.has(s.key));
  const ready=!lit(i)&&found(i)===2&&!activeJob(p)&&!clue;
  if(ready&&progress.has('talk'+i))return talk(p.npc,'You have both '+sites[i][3]+'! Take them to '+sites[i][0]+' and light our beacon.',[[p.task,()=>meet(p)]]);
+ if(!lit(i)&&found(i)<2&&progress.has('met'+p.id)&&!activeJob(p)&&!clue){if(!progress.has('talk'+i))logPal(sites[i][2],true);return handOver(p)}
  if(lit(i)||progress.has('talk'+i)||activeJob(p)||clue)return meet(p);
  logPal(sites[i][2],true);
- if(i===0)askPetals();else introduceKeeper(i)
-}
-// Until the beacon is lit, they can repeat where to look.
-function beaconHelp(p){
- const i=p.i;if(hosts[i]!==p||lit(i)||!progress.has('talk'+i))return [];
- const item=sites[i][3];
- return [['Ask about the '+item,()=>i===0?askPetals():talk(p.npc,found(i)===2?'You have both '+item+'! Take them to '+sites[i][0]+'.':'We still need '+(found(i)?'one more. ':'both '+item+'. ')+sites[i][4],[])]]
+ introduceKeeper(i)
 }
 function nearCog(){return distance(people[0],helperCog)<2.6}
 // Sample the GLB clips by distance travelled. Blend local rotations before
@@ -3315,10 +3304,10 @@ function pumpTrial(hard=false){
 }
 // Question, choices, answer, praise, next hint, and a nudge that never gives the answer.
 const favors={
- Seller:['Every basket is full! Four times, you ran one step: put three peaches in a basket. How many did we pack?', ['Seven','Twelve','Nine'],1,'Twelve peaches. Repeating a step like that is called a loop.','The next petal hunt starts near the west grove.','Go one basket at a time. After basket one there are three peaches. After basket two there are six. Keep going.'],
- Apprentice:['', [],0,'','Tock and I still need two cogs. Check the northeast lookout.'],
- Astronomer:['', [],0,'','One star rests on the west rim. The other is by the northeast pillars.'],
- Attendant:['', [],0,'','Reef and I last saw a shard by the southeast ice.'],
+ Seller:['Every basket is full! Four times, you ran one step: put three peaches in a basket. How many did we pack?', ['Seven','Twelve','Nine'],1,'Twelve peaches. Repeating a step like that is called a loop.','','Go one basket at a time. After basket one there are three peaches. After basket two there are six. Keep going.'],
+ Apprentice:['', [],0,'',''],
+ Astronomer:['', [],0,'',''],
+ Attendant:['', [],0,'',''],
  Noelle:['For each tray, I add two mugs. I have three trays. How many mugs?', ['Six','Five','Eight'],0,'Six mugs. You repeated one step for each tray. Coders call that a loop.','Find Nick near the workshop for the next festival stamp.','Go one tray at a time. After tray one there are two mugs. After tray two there are four. Keep going.'],
  Nick:['My toy loops through red, gold, blue. It just flashed red, gold, blue, red. What comes next?', ['Blue','Gold','Red'],1,'Gold. The loop started over.','Visit Holly in Frostveil for a winter stamp.','Say the loop out loud from the start. Which color follows red?'],
  Holly:['While I have fewer bells than guests, I add one more bell. I have seven bells and nine guests. How many will I add?', ['Two','Three','Nine'],0,'Two bells. At nine bells the rule stops, so the loop ends.','Noelle is at the Sunspire market.','Start at seven. Add one bell, then check the rule again. When do you stop?']
@@ -3332,7 +3321,7 @@ const islandNews={
 };
 function residentHint(p){
  const news=islandNews[p.id];
- if(news)return lit(p.i)?neighborNews(p.id,[news[1]]):found(p.i)===2?news[0]:favors[p.id][4];
+ if(news)return lit(p.i)?neighborNews(p.id,[news[1]]):found(p.i)===2?news[0]:sites[p.i][4];
  const hosts=['Noelle','Nick','Holly'],next=hosts.find(k=>k!==p.id&&!progress.has('met'+k));
  return next?{Noelle:'Noelle is at the Sunspire market.',Nick:'Find Nick near the workshop for the next festival stamp.',Holly:'Visit Holly in Frostveil for a winter stamp.'}[next]:neighborNews(p.id,['Everyone’s talking about how you helped the whole festival!'])
 }
@@ -3425,7 +3414,9 @@ const orchard={
 const basketSize=3,armful=3;
 let packing=null;
 function startPacking(){
- packing={left:orchard.peaches.map(()=>true),filled:orchard.baskets.map(()=>0),carry:0,moving:null};
+ // With one petal home, two baskets are already packed.
+ const did=half(0)?2:0;
+ packing={left:orchard.peaches.map((_,i)=>i>=did*basketSize),filled:orchard.baskets.map((_,i)=>i<did?basketSize:0),carry:0,moving:null};
  pin='Seller';closeTalk();mark('job:Seller');
  say('Carry up to three peaches at a time. Walk over them to pick them up.',5)
 }
@@ -3460,8 +3451,12 @@ function stepPacking(a){
   }
   if(!packing.carry||packing.filled[m.index]===basketSize){
    packing.moving=null;
-   if(packing.filled[m.index]===basketSize)gameSound(packingDone()?'quest':'near');
-   if(packingDone())say('Four full baskets! Show the Orchard Seller.',4)
+   if(packing.filled[m.index]===basketSize){
+    const full=packing.filled.filter(n=>n===basketSize).length,b=orchard.baskets[m.index],won=full===2&&reveal(0,1,{x:b.x,y:.6,z:b.z})||full===4&&reveal(0,2,{x:b.x,y:.6,z:b.z});
+    gameSound(packingDone()?'quest':'near');
+    if(packingDone())say(won?'Four full baskets, and the second petal! Take both to Petal House.':'Four full baskets! '+jobNext(0)+'.',5);
+    else if(won)say('A beacon petal was hiding in the peaches! Two baskets to go.',4)
+   }
   }
   return
  }
@@ -3472,7 +3467,7 @@ function stepPacking(a){
 }
 function packStatus(a){
  if(!packing||district(a.x,a.z)!==0)return null;
- if(packingDone())return 'All 12 peaches packed · Show the Orchard Seller';
+ if(packingDone())return 'All 12 peaches packed · '+jobNext(0);
  const full=packing.filled.filter(n=>n===basketSize).length,part=packing.filled.findIndex(n=>n>0&&n<basketSize);
  return 'Carrying '+packing.carry+' of '+armful+' · '+full+' of 4 baskets full'+(part<0?'':' · Basket '+(part+1)+' needs '+(basketSize-packing.filled[part]))
 }
@@ -3482,8 +3477,8 @@ function meetSeller(p){
   talk(p.npc,'Three peaches in every basket. '+packedCount()+' of 12 are packed so far!',[['Start over',startPacking]]);return true
  }
  if(!packing){
-  if(progress.has(flag))talk(p.npc,'Welcome back! '+residentHint(p),[['Pack again',startPacking],[lit(0)?'Practice with Pip':'',()=>{closeTalk();offerCharge()}]].filter(c=>c[0]).concat(beaconHelp(p)));
-  else talk(p.npc,'That wind shook my trees bare! Can you and '+pal+' pack four baskets, with three peaches in each?',[['Let’s pack',startPacking],[lit(0)?'Practice with Pip':'',()=>{closeTalk();offerCharge()}]].filter(c=>c[0]).concat(beaconHelp(p)));
+  if(progress.has(flag))talk(p.npc,'Welcome back! '+residentHint(p),[['Pack again',startPacking],[lit(0)?'Practice with Pip':'',()=>{closeTalk();offerCharge()}]].filter(c=>c[0]));
+  else talk(p.npc,jobAsk(0)||'That wind shook my trees bare! Can you and '+pal+' pack four baskets, with three peaches in each?',[['Let’s pack',startPacking],[lit(0)?'Practice with Pip':'',()=>{closeTalk();offerCharge()}]].filter(c=>c[0]));
   return true
  }
  return false
@@ -3569,7 +3564,9 @@ const smooth=(t,a=0,b=1)=>{const k=Math.max(0,Math.min(1,(t-a)/(b-a)));return k*
 const apprentice=()=>people.find(p=>p.id==='Apprentice');
 function startLoading(){
  closeTalk();
- loading={round:0,aboard:cartPlan[0],base:cartPlan[0],spilled:0,anim:null};
+ // With one cog home, the first cart is already full.
+ const round=half(2)?1:0;
+ loading={round,aboard:cartPlan[round],base:cartPlan[round],spilled:0,anim:null,miss:0,help:false};
  pin='Apprentice';mark('job:Apprentice');say('Head to the crane lever beside the ore cart.',4)
 }
 function craneGoal(){return {...craneStand,i:2,label:'Work the crane'}}
@@ -3581,7 +3578,8 @@ const oreTitle='Crane loader',countWords=['One','Two','Three','Four','Five','Six
 // Key N always lowers N rocks.
 function cranePanel(note=''){
  talk(oreTitle,(note?note+'\n\n':'')+'Cart '+(loading.round+1)+' of '+cartPlan.length+' holds '+cartHolds+' rocks. '+loading.aboard+' are aboard.\nHow many more will fit?',
-  countWords.map((word,i)=>[word,()=>lowerRocks(i+1)]),'numbers')
+  [...countWords.map((word,i)=>[word,()=>lowerRocks(i+1)]),...(helping(loading)?[]:[['Show me',()=>{loading.help=true;loading.helpAt=clock;cranePanel('Count the empty slots with me.')}]])],'numbers');
+ if(helping(loading))$('talk').querySelector?.('[data-answer="'+(cartHolds-loading.aboard-1)+'"]')?.classList?.add('glow'),$('talk').querySelector?.('.glow')?.focus?.({preventScroll:true})
 }
 function lowerRocks(n){
  loading.base=loading.aboard;
@@ -3590,7 +3588,9 @@ function lowerRocks(n){
 }
 const loadTimes=n=>({drop:.95,each:.15,fly:.34,end:.95+n*.15+.55});
 const shipEnd=3.9;
-function nextCart(){loading.round++;loading.aboard=loading.base=cartPlan[loading.round];loading.anim=null}
+function nextCart(){loading.round++;loading.aboard=loading.base=cartPlan[loading.round];loading.anim=null;loading.miss=0;loading.help=false}
+// Two misses on one cart bring the count out.
+function craneMiss(){loading.miss++;if(helping(loading))loading.helpAt=clock}
 function stepLoading(){
  const a=loading?.anim;if(!a)return;
  const t=clock-a.at;
@@ -3603,20 +3603,22 @@ function stepLoading(){
  if(t<times.end&&!still())return;
  const from=loading.base,n=a.n,gap=a.need-n;loading.anim=null;
  if(gap>0){
-  loading.aboard=from+n;gameSound('near');
+  loading.aboard=from+n;craneMiss();gameSound('near');
   return cranePanel('Not full yet. Look for the empty slots.')
  }
  loading.aboard=cartHolds;
  if(gap<0){
-  loading.spilled=-gap;
-  return talk(oreTitle,'Too many! '+(gap===-1?'One rolled':countWords[-gap-1]+' rolled')+' off the side.\nThis cart had '+from+' aboard before that. Count the empty slots and try again.',[['Try again',()=>{resetCart();cranePanel()}]])
+  loading.spilled=-gap;craneMiss();
+  return talk(oreTitle,'Too many! '+(gap===-1?'One rolled':countWords[-gap-1]+' rolled')+' off the side.\nThis cart had '+from+' aboard before that. Count the empty slots and try again.',[['Try again',()=>{resetCart();if(helping(loading))loading.helpAt=clock;cranePanel()}]])
  }
  gameSound('quest');
+ const cog={x:cartSpot.x,y:.9,z:cartSpot.z,hold:true};
  if(loading.round<cartPlan.length-1){
+  const won=loading.round===0&&reveal(2,1,cog);
   loading.anim={type:'ship',at:clock};
-  return talk(oreTitle,'Full! '+from+' + '+n+' = '+cartHolds+'.\nHere comes the next cart.',[])
+  return talk(oreTitle,'Full! '+from+' + '+n+' = '+cartHolds+'.\n'+(won?'And look, a beacon cog was in the ore! ':'')+'Here comes the next cart.',[])
  }
- finishLoading(from,n)
+ reveal(2,2,cog);finishLoading(from,n)
 }
 function resetCart(){loading.aboard=loading.base;loading.spilled=0}
 // Leaving mid-move settles the cart without skipping the player's answer.
@@ -3638,8 +3640,8 @@ function finishLoading(from,n){
 function meetApprentice(p){
  const again=progress.has('met'+p.id);
  if(loading)talk(p.npc,'Cart '+(loading.round+1)+' is waiting by the crane. Pull the lever when you’re ready.',[['Track the crane',()=>follow(p.id)],['Start over',startLoading]]);
- else if(again)talk(p.npc,'Welcome back! '+residentHint(p),[['Load again',startLoading],...beaconHelp(p)]);
- else talk(p.npc,'Every cart holds eight rocks, and these three came in part full. Can you and '+adventureName(team[0].id)+' run the crane and top them up?',[['Let’s load',startLoading],...beaconHelp(p)])
+ else if(again)talk(p.npc,'Welcome back! '+residentHint(p),[['Load again',startLoading]]);
+ else talk(p.npc,jobAsk(2)||'Every cart holds eight rocks, and these three came in part full. Can you and '+adventureName(team[0].id)+' run the crane and top them up?',[['Let’s load',startLoading]])
 }
 function stepCrane(dt){
  const a=loading?.anim;
@@ -3811,7 +3813,9 @@ const astronomer=()=>people.find(p=>p.id==='Astronomer');
 const quarterWord=n=>n+' quarter turn'+(n===1?'':'s');
 function startGazing(){
  closeTalk();
- gazing={trip:0,turn:0,goal:skyTrips[0].quarters,clicks:0,held:false,lock:0,grabAt:-9,done:false};
+ // With one star home, the telescope already points at the Comet.
+ const trip=half(3)?1:0,turn=trip?skyTrips[0].quarters:0;
+ gazing={trip,turn,goal:turn+skyTrips[trip].quarters,clicks:0,held:false,lock:0,grabAt:-9,done:false};
  pin='Astronomer';mark('job:Astronomer');say('Head to the long arm on the telescope.',4)
 }
 // Stand just behind the arm, on its counterclockwise side.
@@ -3833,7 +3837,7 @@ function grabArm(){
 function letGo(){if(gazing)gazing.held=false}
 function scopeStatus(a){
  if(!gazing||district(a.x,a.z)!==3)return null;
- if(gazing.done)return 'Full circle! · Tell the Astronomer';
+ if(gazing.done)return 'Full circle! · '+jobNext(3);
  const trip=skyTrips[gazing.trip],left=trip.quarters-gazing.clicks;
  return (gazing.trip===2?'All the way around to the Moon':'Go to the '+trip.name)+' · '+quarterWord(gazing.clicks)+' walked · '+left+' more'
 }
@@ -3860,18 +3864,20 @@ function reachSign(){
  const g=gazing,trip=skyTrips[g.trip],next=skyTrips[g.trip+1];
  if(!next){
   g.done=true;g.held=false;pin='Astronomer';gameSound('quest');
-  return say('Full circle! You’re back at the Moon. Tell the Astronomer.',5)
+  const won=reveal(3,2,{...signSpots[trip.to],y:1.2});
+  return say('Full circle! You’re back at the Moon'+(won?', and there’s the second star':'')+'. '+jobNext(3)+'.',5)
  }
  gameSound('item');
  g.trip++;g.clicks=0;g.goal+=next.quarters;g.lock=clock+.7;
- say(trip.name+'! '+quarterWord(trip.quarters)+' from the '+trip.from+'. '+(next.quarters===4?'Now go all the way around to the Moon again.':'Next, turn to the '+next.name+'.'),5)
+ const won=g.trip===1&&reveal(3,1,{...signSpots[trip.to],y:1.2});
+ say(trip.name+'! '+(won?'You caught a beacon star! ':'')+quarterWord(trip.quarters)+' from the '+trip.from+'. '+(next.quarters===4?'Now go all the way around to the Moon again.':'Next, turn to the '+next.name+'.'),5)
 }
 function meetAstronomer(p){
  const flag='met'+p.id;
  if(gazing&&!gazing.done)return talk(p.npc,'Next stop is the '+skyTrips[gazing.trip].name+'. Push the long arm and count the clicks!',[['Track the telescope',()=>follow(p.id)],['Start over',startGazing]]);
  if(!gazing){
-  if(progress.has(flag))return talk(p.npc,'Welcome back! '+residentHint(p),[['Stargaze again',startGazing],...beaconHelp(p)]);
-  return talk(p.npc,'My telescope clicks once every quarter turn, always clockwise. Can you and '+adventureName(team[0].id)+' walk it around the sky?',[['Let’s stargaze',startGazing],...beaconHelp(p)])
+  if(progress.has(flag))return talk(p.npc,'Welcome back! '+residentHint(p),[['Stargaze again',startGazing]]);
+  return talk(p.npc,jobAsk(3)||'My telescope clicks once every quarter turn, always clockwise. Can you and '+adventureName(team[0].id)+' walk it around the sky?',[['Let’s stargaze',startGazing]])
  }
  const ask=()=>talk(p.npc,'You went from the Moon all the way back to the Moon! How many quarter turns make a full circle?',['Two','Three','Four'].map((word,i)=>[word,()=>{
   if(i!==2)return talk(p.npc,'Not yet. Start at the Moon and count one click for each sign: Planet, Comet, Star, Moon.',[['Try again',ask]]);
@@ -4040,8 +4046,9 @@ const floeNumber=(trip,i)=>hopTrips[trip].steps[trip?4-i%5:i%5][i<5?0:1];
 function hopSpot(){const g=hopping;return g.step?floes[floeAt(g.trip,g.step-1,goodRow(g.trip,g.step-1))]:hopStart()}
 function startHopping(){
  closeTalk();
- hopping={trip:0,step:0,held:false,aim:null,move:null,next:null,sunk:null,grabAt:-9,done:false};
- pin='Attendant';mark('job:Attendant');say('Head to the snowy bank beside the first two floes.',4)
+ // With one shard home, the trip across is done. Start on the far bank.
+ hopping={trip:half(4)?1:0,step:0,miss:0,help:false,held:false,aim:null,move:null,next:null,sunk:null,grabAt:-9,done:false};
+ pin='Attendant';mark('job:Attendant');say(hopping.trip?'Head to the far bank. Count by 3s to come back.':'Head to the snowy bank beside the first two floes.',4)
 }
 function hopGoal(){
  if(hopping.done)return {...attendant(),label:'Tell the Pier Attendant'};
@@ -4067,7 +4074,7 @@ function dropHop(){if(hopping)endHop(),Object.assign(hopping,{move:null,next:nul
 function hopStatus(a){
  const g=hopping;
  if(!g||district(a.x,a.z)!==4)return null;
- if(g.done)return 'Both trips done! · Tell the Pier Attendant';
+ if(g.done)return 'Both trips done! · '+jobNext(4);
  const by=hopTrips[g.trip].by,seen=Array.from({length:g.step},(_,i)=>by*(i+1));
  return 'Count by '+by+'s · '+[...seen,'?'].join(', ')+(g.held?' · W or S to aim · Space to hop':' · Trip '+(g.trip+1)+' of 2')
 }
@@ -4095,16 +4102,18 @@ function landHop(){
  if(kind==='leave'){endHop();g.step=0;return}
  if(kind==='back')return;
  if(kind==='shore'){
-  if(g.trip){g.done=true;endHop();pin='Attendant';gameSound('quest');return say('You made it both ways! Tell the Pier Attendant.',5)}
-  g.trip=1;g.step=0;gameSound('item');
-  return say('Across! The floes have new numbers. Now count by 3s to get back.',5)
+  if(g.trip){g.done=true;endHop();pin='Attendant';gameSound('quest');const won=reveal(4,2,{x:team[0].x,y:.3,z:team[0].z});return say('You made it both ways'+(won?', and found the second shard':'')+'! '+jobNext(4)+'.',5)}
+  g.trip=1;g.step=0;g.miss=0;g.help=false;gameSound('item');
+  const won=reveal(4,1,{x:team[0].x,y:.3,z:team[0].z});
+  return say('Across! '+(won?'A beacon shard was in the snow! ':'')+'The floes have new numbers. Now count by 3s to get back.',5)
  }
  const want=hopAnswer(g.trip,g.step),by=hopTrips[g.trip].by;
  if(row===goodRow(g.trip,g.step)){
-  g.step++;gameSound('near');
+  g.step++;g.miss=0;g.help=false;gameSound('near');
   if(g.step===5)g.next={at:clock+.4,to:hopEnd(),kind:'shore'};
   return
  }
+ g.miss++;
  const got=hopTrips[g.trip].steps[g.step][row];
  g.sunk={i:floeAt(g.trip,g.step,row),at:clock};gameSound('impact');
  g.next={at:clock+.65,to:hopSpot(),kind:'back'};
@@ -4183,8 +4192,8 @@ function meetAttendant(p){
  const flag='met'+p.id;
  if(hopping&&!hopping.done)return talk(p.npc,'Trip '+(hopping.trip+1)+' counts by '+hopTrips[hopping.trip].by+'s. Any other floe will dip you in the pond!',[['Track the ice hop',()=>follow(p.id)],['Start over',startHopping]]);
  if(!hopping){
-  if(progress.has(flag))return talk(p.npc,'Welcome back! '+residentHint(p),[['Hop again',startHopping],...beaconHelp(p)]);
-  return talk(p.npc,'I number the floes, but only some can hold you. Count by 2s going across, then by 3s coming back. Can you and '+adventureName(team[0].id)+' do it?',[['Let’s hop',startHopping],...beaconHelp(p)])
+  if(progress.has(flag))return talk(p.npc,'Welcome back! '+residentHint(p),[['Hop again',startHopping]]);
+  return talk(p.npc,jobAsk(4)||'I number the floes, but only some can hold you. Count by 2s going across, then by 3s coming back. Can you and '+adventureName(team[0].id)+' do it?',[['Let’s hop',startHopping]])
  }
  const ask=()=>talk(p.npc,'Coming back you landed on 3, 6, 9, 12 and 15. If I add one more floe, what number should it be?',[17,18,20].map(n=>[String(n),()=>{
   if(n!==18)return talk(p.npc,'Not yet. Start at 15 and count up by 3.',[['Try again',ask]]);
@@ -4229,6 +4238,146 @@ function drawIce(){
   if(waiting&&col===g.step)putTurned(g.aim===row?iceParts.aim:iceParts.choice,f.x,y+.205,f.z,0)
  });
  if(active&&!g.held&&!conversationFocus){const p=hopStart();putTurned(iceParts.stand,p.x,.045,p.z,0)}
+}
+// Island jobs light the beacons. Each job has two halves, and each half turns up one of the island's two relics.
+// Only the find flags are saved, so older saves, the 0 / 2 count and the building doors all work as before.
+const jobAsks={
+ 0:{go:'Let’s pack',did:'packed every basket',
+  all:'The wind blew both beacon petals in with my peaches. Can you and PAL pack four baskets, three in each? The petals will turn up.',
+  half:'One petal is home, and two baskets are packed. Fill the last two to find the other.'},
+ 2:{go:'Let’s load',did:'filled all three carts',
+  all:'Every cart holds eight rocks. Can you and PAL top up three carts with the crane? The cogs will turn up.',
+  half:'One cog is back, and the first cart is full. Top up the other two to find the last cog.'},
+ 3:{go:'Let’s stargaze',did:'walked my telescope around the sky',
+  all:'My telescope can catch them. Can you and PAL walk it around the sky? It clicks once every quarter turn.',
+  half:'One star is home! Walk the telescope on to the Moon, then once all the way around, to catch the other.'},
+ 4:{go:'Let’s hop',did:'crossed the ice both ways',
+  all:'A shard waits on each bank. Can you and PAL hop over and back? Only some floes hold you. Count by 2s going across, then by 3s coming back.',
+  half:'One shard is home! Start on the far bank this time, and count by 3s to come back for the other.'}
+};
+const half=i=>!lit(i)&&found(i)===1;
+const starters={Seller:()=>startPacking(),Apprentice:()=>startLoading(),Astronomer:()=>startGazing(),Attendant:()=>startHopping()};
+// What a neighbor asks while their beacon is dark. Afterwards they use their own shorter line.
+function jobAsk(i){
+ if(lit(i)||found(i)===2)return null;
+ return jobAsks[i][half(i)?'half':'all'].replace('PAL',adventureName(team[0].id))
+}
+// Where a finished job sends the player next: to the door while the beacon is dark, back to the neighbor after.
+const jobNext=i=>lit(i)?'Tell '+hostName(i):'Take both '+sites[i][3]+' to '+sites[i][0];
+// Follow the job when it is running, or the neighbor who offers it.
+function jobGoal(i){
+ const p=hosts[i],job=activeJob(p);
+ if(job&&found(i)<2)return {Seller:packGoal,Apprentice:craneGoal,Astronomer:scopeGoal,Attendant:hopGoal}[p.id]();
+ return {...p,i,task:undefined,help:true,label:'Help '+hostName(i),hint:'They need a hand · Press E to talk'}
+}
+// ---- A relic turns up. It pops out where the work happened, floats over the trainer, then it is theirs.
+// The flag is saved at once, so closing the game here loses nothing.
+let relicPop=null;
+function reveal(i,total,from){
+ if(lit(i)||found(i)>=total)return false;
+ while(found(i)<total)mark(relics.find(r=>r.i===i&&!progress.has(r.key)).key);
+ if(from)relicPop={i,from,at:clock};
+ palCue=clock;
+ if(found(i)===2){progress.delete('job:'+hosts[i].id);saveProgress();if(pin===hosts[i].id)pin=null}
+ return true
+}
+// This neighbor's job was done before the beacon needed it.
+function handOver(p){
+ const i=p.i;mark('talk'+i);reveal(i,2,{x:p.x,y:1,z:p.z});
+ talk(p.npc,'You already '+jobAsks[i].did+', so these belong to you: both '+sites[i][3]+'! Take them to '+sites[i][0]+' and light our beacon.',[])
+}
+const popTime=2.5,blend=(a,b,t)=>a+(b-a)*t;
+function popSpot(){
+ const q=relicPop;if(!q)return null;
+ const t=clock-q.at,a=team[0];if(t<0||t>popTime||!exploring||indoors())return relicPop=null;
+ // To the right of the head, clear of the E prompt. In the crane's close shot it floats over the rails instead.
+ const over=q.from.hold?{x:q.from.x,y:1.18,z:q.from.z}:{x:a.x+.66*cam.c,y:a.y+2.3,z:a.z-.66*cam.s};
+ if(still())return {...over,t,yaw:-cam.angle};
+ const up=smooth(t,0,.7),home=smooth(t,2.05,popTime);
+ return {t,x:blend(blend(q.from.x,over.x,up),a.x,home),z:blend(blend(q.from.z,over.z,up),a.z,home),
+  y:blend(blend(q.from.y,over.y,up)+.5*S(Math.PI*up),a.y+1.1,home)+.03*S(t*5),yaw:-cam.angle+(1-up)*5+.5*S(t*2.2)}
+}
+let relicMeshes=null;
+const relicSize=1.55;
+function buildRelics(){
+ // A solid cut from one outline. Each level is [radius at an angle, depth, color].
+ const big=p=>p.map(v=>v*relicSize),cut=make=>turnMesh(({facet})=>make((A,B,D,c,o)=>facet(big(A),big(B),big(D),c,o)));
+ const plate=(facet,n,levels)=>{
+  const at=([r,z],j)=>{const t=j*tau/n+Math.PI/2,q=typeof r==='function'?r(t-Math.PI/2):r;return [q*C(t),q*S(t),z]};
+  for(let k=0;k<levels.length-1;k++)for(let j=0;j<n;j++){
+   const A=at(levels[k],j),B=at(levels[k+1],j),D=at(levels[k+1],j+1),E=at(levels[k],j+1);
+   const rise=levels[k][1]-levels[k+1][1],out=[A[0]+B[0]+D[0],A[1]+B[1]+D[1],0].map((v,m)=>m===2?0:v*Math.sign(at(levels[k+1],j).slice(0,2).reduce((s,w)=>s+w*w,0)-A[0]**2-A[1]**2||rise||1));
+   // Faces that look forward or back follow their own side of the plate.
+   const flat=Math.hypot(A[0]-B[0],A[1]-B[1])>Math.abs(rise)*.9;
+   const way=flat?[0,0,Math.sign(levels[k][1]+levels[k+1][1])||1]:k<levels.length/2||levels[k][0]!==levels[0][0]?[A[0]+D[0],A[1]+D[1],0]:[-A[0]-D[0],-A[1]-D[1],0];
+   facet(A,B,D,levels[k][2],way);facet(A,D,E,levels[k][2],way)
+  }
+ };
+ const gold=[1,.77,.25],deep=[.83,.5,.13],pale=[1,.9,.55];
+ const cog=t=>{const w=((t/tau*8)%1+1)%1,e=Math.min(1,Math.max(0,(.34-Math.abs(w-.5))/.1));return .2+.062*e};
+ const star=t=>{const w=((t/tau*5)%1+1)%1,d=Math.abs(w-.5)*2,a=.275,b=.118,T=tau/10;const u=(1-d)*T;return a*b*S(T)/(b*S(T-u)+a*S(u))};
+ const bloom=t=>.115+.145*Math.pow(Math.abs(C(t*2.5)),.55);
+ const scale=(f,k)=>t=>f(t)*k;
+ return {
+  2:cut(facet=>plate(facet,80,[[.07,.035,deep],[.085,.06,pale],[.135,.06,deep],[.15,.042,gold],[scale(cog,.93),.05,pale],[cog,.032,deep],[cog,-.032,pale],[scale(cog,.93),-.05,gold],[.15,-.042,deep],[.135,-.06,pale],[.085,-.06,deep],[.07,-.035,deep],[.07,.035,deep]])),
+  3:cut(facet=>plate(facet,10,[[.0005,.1,[1,.88,.42]],[star,.016,[.95,.66,.2]],[star,-.016,[1,.88,.42]],[.0005,-.1,gold]])),
+  0:cut(facet=>plate(facet,60,[[.0005,.062,[1,.84,.3]],[.05,.05,[1,.72,.2]],[.056,.03,[.95,.45,.6]],[scale(bloom,.6),.04,[1,.72,.82]],[bloom,.07,[1,.86,.9]],[scale(bloom,.97),.045,[.93,.5,.64]],[.0005,-.02,gold]])),
+  4:cut(facet=>{
+   const ice=[[.2,.6,.98],[.5,.84,1],[.12,.45,.9],[.34,.72,1],[.72,.94,1],[.16,.52,.95]];
+   for(const [ox,oy,oz,h,r,lean] of [[0,-.06,0,.36,.088,.02],[-.1,-.1,.03,.23,.06,-.42],[.1,-.1,-.02,.25,.062,.4]]){
+    const ring=(y,q)=>Array.from({length:6},(_,j)=>{const t=j*tau/6+.3,x=q*C(t),v=y*C(lean)-0*x;return [ox+x*C(lean)+y*S(lean),oy+v-x*S(lean),oz+q*S(t)]});
+    const low=ring(-.12*h,r*.55),mid=ring(.16*h,r),high=ring(.62*h,r*.86),tip=ring(h,0)[0],foot=ring(-.22*h,0)[0];
+    for(let j=0;j<6;j++){
+     const k=(j+1)%6,out=p=>[p[0]-ox-.5*h*S(lean),0,p[2]-oz];
+     facet(foot,low[j],low[k],ice[(j+2)%6],[0,-1,0]);
+     for(const [a,b] of [[low,mid],[mid,high]]){facet(a[j],b[j],b[k],ice[j],out(b[j]));facet(a[j],b[k],a[k],ice[j],out(b[j]))}
+     facet(high[j],tip,high[k],ice[(j+3)%6],[out(high[j])[0],.05,out(high[j])[2]])
+    }
+   }
+  })
+ }
+}
+function drawRelic(){
+ const q=popSpot();if(!q)return;
+ relicMeshes??=buildRelics();putTurned(relicMeshes[relicPop.i],q.x,q.y,q.z,q.yaw)
+}
+const relicHue={0:'255,170,200',2:'255,196,96',3:'206,180,255',4:'150,225,255'};
+function drawRelicGlow(){
+ const q=popSpot();if(!q)return;
+ const [x,y,s]=project(q.x,q.z,q.y+.02);if(!(s>0))return;
+ const fade=smooth(q.t,0,.3)*(1-smooth(q.t,popTime-.3,popTime)),hue=relicHue[relicPop.i];
+ ctx.save();ctx.globalAlpha=fade;
+ for(let j=0;j<8;j++){
+  const t=j*tau/8+(still()?.3:q.t*.5),r=s*(.56+.05*S(j*2.3+(still()?0:q.t*3))),d=Math.max(1.6,s*.022);
+  ctx.beginPath();ctx.fillStyle='rgba('+(j%2?'255,248,214':hue)+',.95)';ctx.arc(x+r*C(t),y+r*S(t),d,0,tau);ctx.fill()
+ }
+ ctx.restore()
+}
+// ---- Help. Two misses on the same step, or Show me, points at the right choice. A miss still costs nothing.
+const helping=g=>!!g&&(g.help||(g.miss||0)>=2);
+function showMe(){
+ if(!exploring||paused||!hopping?.held)return;
+ hopping.help=true;$('showMe').blur?.()
+}
+$('showMe').onclick=showMe;
+// The crane counts its empty slots out loud, one number at a time.
+function countSlots(){
+ if(!loading||!helping(loading)||loading.anim||loading.spilled||!conversationFocus)return;
+ ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
+ for(let n=loading.aboard;n<cartHolds;n++){
+  const k=n-loading.aboard,t=still()?1:smooth(clock-(loading.helpAt||0),.25+k*.32,.5+k*.32);if(t<=0)continue;
+  const [sx,sy,sz]=slotAt(n),[x,y,s]=project(cartSpot.x+sx,cartSpot.z+sz,.1+sy+.06);
+  ctx.globalAlpha=t;ctx.font='900 '+Math.round(s*.25*(1.35-.35*t))+'px Kanit,system-ui';ctx.lineWidth=s*.05;
+  ctx.strokeStyle='#10243e';ctx.strokeText(k+1,x,y);ctx.fillStyle='#ffe06b';ctx.fillText(k+1,x,y)
+ }
+ ctx.restore()
+}
+function floeGlow(){
+ const g=hopping;if(!helping(g)||!g.held||g.move||g.next||g.done)return;
+ const f=floes[floeAt(g.trip,g.step,goodRow(g.trip,g.step))],[x,y,s]=project(f.x,f.z,.24),beat=still()?.6:.5+.5*S(clock*3.4);
+ ctx.save();ctx.strokeStyle='#ffe06b';ctx.shadowColor='#ffd34d';ctx.shadowBlur=14+10*beat;ctx.lineWidth=Math.max(4,s*.085);
+ ctx.beginPath();ctx.ellipse(x,y,s*.52,s*.52*cam.down+s*.05,0,0,tau);ctx.stroke();
+ ctx.globalAlpha=.16+.16*beat;ctx.fillStyle='#ffd34d';ctx.fill();ctx.restore()
 }
 // Battle launches. The same knockback reads bigger as damage climbs.
 // Low damage flinches, medium tumbles once, high bursts, tumbles and gets back up.
@@ -9356,8 +9505,7 @@ function destination(){
  if(i===1)return hallGoal();
  if(lit(i)||found(i)===2)return {...halls[i],i,z:halls[i].z+1.25,label:site[0]};
  if(!progress.has('talk'+i))return {...hosts[i],i,label:'Talk to '+hostName(i)};
- const next=relics.find(r=>r.i===i&&!progress.has(r.key));
- return {...next,label:districts[i]+' · '+site[3]}
+ return jobGoal(i)
 }
 // Use the campaign flags for guidance. Explicit journal pins always take priority.
 function routeGoal(){
@@ -9380,7 +9528,7 @@ function routeGoal(){
  const [house,,,item]=sites[i];
  if(found(i)===2)return {...halls[i],i,label:'Light the beacon at '+house};
  if(!progress.has('talk'+i))return {...hosts[i],label:here===1?'Cross to '+districts[i]:'Meet '+hostName(i)};
- return {...relics.find(r=>r.i===i&&!progress.has(r.key)),label:'Collect '+item+' · '+found(i)+'/2'}
+ return jobGoal(i)
 }
 function setLabel(id,value){
  const node=$(id);if(node.textContent!==value)node.textContent=value
@@ -9403,7 +9551,7 @@ function coinsEarned(){
 }
 function objectiveMeter(target){
  const i=target?.i;
- const collecting=!target?.story&&!target?.task&&outer.includes(i)&&!lit(i)&&(target.petal||target.key||found(i)===2);
+ const collecting=!target?.story&&!target?.task&&outer.includes(i)&&!lit(i)&&(target.help||found(i)===2);
  let n=countLit(),max=4,label='Beacons';
  // A job in progress shows its own count.
  if(target?.call){
@@ -9414,8 +9562,7 @@ function objectiveMeter(target){
  else if(hopping&&pin==='Attendant'){n=hopping.done?5:hopping.step;max=5;label='Hops'}
  else if(collecting){
   n=found(i);max=2;label=i===0?'Bloomfall Petals':sites[i][3];
-  if(n<2)setLabel('task',i===0?label:'Collect '+label);
-  if(i!==0)setLabel('reward',n===2?'Both found · Light the beacon':'Follow the gold marker')
+  if(n===2&&i!==0)setLabel('reward','Both found · Light the beacon')
  }else if(target?.story){
   n=progress.has(target.story.clueKey)?1:0;max=2;label='Island story'
  }else if(target?.sky){n=target.sky-1;max=3;label='Skykeeper'}
@@ -9504,18 +9651,18 @@ function guidePlayer(a,i,near){
  if(!target&&progress.has('crown'))setLabel('reward','Everyone has something new to say');
  if(target?.call)setLabel('reward',callHint());
  if(target?.hall)setLabel('reward',i===1?'Beacon Hall · E at the door':'Return to Sunspire Court');
- bloomGuide(a,target);
+ if(target?.hint)setLabel('reward',target.hint);
+ $('showMe').hidden=!hopping?.held||helping(hopping);
  if(target?.sky){
   setLabel('task','Skykeeper · '+names[target.id]);
   setLabel('reward',target.sky===1?'Calm · Walk close and press E':skyReady()?'Quiet · Press E to greet':'Shy · Hold C nearby to gain trust')
  }
  objectiveMeter(target);winterGuide(i,near);
  positionPrompt(near);
- const nearby=petalIndicator(a,target);
  // People already have a name tag in talking range.
  const tagged=hosts.some(p=>p.npc===target?.npc&&p.x===target.x)&&distance(a,target)<3.1;
  marker.className='';
- marker.hidden=!!promptTarget||!!target?.hunting||tagged||nearby||!target||distance(a,target)<(target.petal&&revealPetal?.7:1.3);
+ marker.hidden=!!promptTarget||!!target?.hunting||tagged||!target||distance(a,target)<1.3;
  if(greet||pan)marker.hidden=true;
  // Mr. Cam is about to speak, so the goal card does not ask the player to find him.
  $('guide').style.visibility=greet?'hidden':'';
@@ -9594,7 +9741,7 @@ function showMode(home){
  $('prefs').textContent=home?'Settings':'Menu';
  $('retrySheet').hidden=$('interactPrompt').hidden=$('winActions').hidden=true;promptTarget=null;behind(false);
  $('coins').hidden=$('quests').hidden=$('guide').hidden=!exploring;
- $('waypoint').hidden=$('petalAlert').hidden=true;
+ $('waypoint').hidden=true;
  $('hints').hidden=home;
  $('tools').hidden=true;
  $('playbar').className=home?'':exploring?'explore':'duel';
@@ -9716,7 +9863,7 @@ function startJourney(){
 }
 const palReactions={
  shadowpuff:'flutters in a circle',bonepup:'perks up and points',cogcritter:'clicks twice',
- runturtle:'nods toward the flowers',flufflelgolem:'gives a gentle stomp',gemmuncher:'sniffs out a sparkle',
+ runturtle:'nods proudly',flufflelgolem:'gives a gentle stomp',gemmuncher:'sniffs out a sparkle',
  lanternwhisp:'glows brighter',mistkitty:'pounces softly',puddleimp:'splashes with delight',
  slimebun:'bounces twice',cuddlecrown:'gives a happy wiggle'
 };
@@ -9726,7 +9873,7 @@ function startFresh(){
  progress.clear();winterReplay=false;
  trainer=undefined;previewTrainer=trainers[0];
  pin=arenaPick=demo=openingStep=null;round=0;pick.value=ids[0];
- searchKey=null;restoredAt=-Infinity;reviewWinter=false;
+ restoredAt=-Infinity;reviewWinter=false;
  resetHints();
  if(cam.classic)toggleCamera();
  reset(false);$('trainer-'+previewTrainer).focus?.()
@@ -9934,17 +10081,9 @@ function stepDemo(dt){
  if(t>2.65)refreshPal()
 }
 
-// Bloomfall uses the existing collectible flags. Only the preferred route is saved.
-const petalPaths=[
- {name:'West grove',hint:'Check the flower table west of Petal House',x:-27.1,z:-1.25},
- {name:'Southeast meadow',hint:'Follow the petals past the pond',x:-20,z:3.25}
-];
+// Bloomfall's two petals use the same find flags as every other relic.
 const petalLawn={x:-24.55,z:-1.22};
-let searchKey=null,searchSince=0,revealPetal=false,restoredAt=-Infinity,reacted=false;
-function nextPetal(){
- const preferred=progress.has('meadow-first')?1:0;
- return progress.has('find0'+preferred)?1-preferred:preferred
-}
+let restoredAt=-Infinity;
 function bloomGoal(a){
  const hall=halls[0],host=hosts[0];
  if(lit(0)||found(0)===2)return {...hall,i:0,z:hall.z+1.25,label:'Petal House',hint:lit(0)?'Beacon lit · E at the door to return':'Both petals found · E to restore'};
@@ -9952,56 +10091,7 @@ function bloomGoal(a){
   if(a.x>-7.2)return {...host,x:-7.6,z:0,label:'Cross to Bloomfall',hint:'Take the west bridge to meet the Orchard Seller'};
   return {...host,label:district(a.x,a.z)===0?'Meet the Orchard Seller':'Cross to Bloomfall',hint:'Find the Orchard Seller and Pip by the peach trees'}
  }
- const k=nextPetal(),path=petalPaths[k],r=relics[k];
- return {...r,...(revealPetal&&searchKey===r.key?{}:{x:path.x,z:path.z}),petal:true,label:path.name,hint:path.hint}
-}
-// The Orchard Seller asks. Pip turns to look the way you choose.
-function askPetals(){
- const n=found(0),who=hosts[0];speaker=who;
- if(n===2){mark('talk0');return talk(who.npc,'You have both petals! Fit them into the two sockets at Petal House.',[])}
- function choose(k){
-  if(k)progress.add('meadow-first');else progress.delete('meadow-first');
-  mark('talk0');closeTalk();searchKey=null;
-  const path=petalPaths[k],p=keepers[0];
-  p.yaw=Math.atan2(path.x-p.x,path.z-p.z);
-  say(who.npc+' · '+path.hint+'!',4)
- }
- const routes=n?[nextPetal()]:[0,1];
- const show=progress.has('talk0')?talk:storyTalk;
- show(who.npc,(n?'You found one! Let’s bring the other one home.':(helpedInVault('Seller')?vaultThanks.Seller+' ':'Welcome! ')+'Pip and I look after Bloomfall. Two little Pals are waiting for our light, but the wind scattered both beacon petals. Which way should we look first?'),
- routes.map(k=>[petalPaths[k].name,()=>choose(k)]))
-}
-function showPetal(){
- if(!exploring||paused||!routeGoal()?.petal)return;
- revealPetal=true;setLabel('showPetal','Following petal');$('showPetal').blur?.()
-}
-$('showPetal').onclick=showPetal;
-function bloomGuide(a,target){
- const key=target?.petal?target.key:null;
- if(searchKey!==key){
-  searchKey=key;searchSince=clock;reacted=revealPetal=false;
-  setLabel('showPetal','H · Show me')
- }
- $('showPetal').hidden=!key;
- if(!target?.hint)return;
- const n=found(0);
- setLabel('reward',target.hint);
- if(!key)return;
- const d=distance(a,relics[nextPetal()]);
- if(d<3.6){
-  $('showPetal').hidden=true;
-  setLabel('reward',n?'One more petal · Walk into the bloom':'First petal · Walk into the bloom')
- }
- if(d<2.9&&!reacted){
-  reacted=true;palCue=clock;say(names[a.id]+' '+(palReactions[a.id]||'looks up')+' · Petal nearby!',2.8)
- }
- if(!revealPetal&&clock-searchSince>=20)setLabel('showPetal','Need a clue? H · Show me')
-}
-// One continuous path, including at the loop boundary. Fade at both ends.
-function petalPoint(path,r,t){
- const arc=S(Math.PI*t);
- return [path.x+(r.x-path.x)*t,path.z+(r.z-path.z)*t+.13*S(t*tau)*arc,
-         .19+.42*t+.19*arc,arc]
+ return jobGoal(0)
 }
 function drawPetal(x,y,size,angle){
  ctx.save();ctx.translate(x,y);ctx.rotate(angle);
@@ -10024,13 +10114,7 @@ function bloomTiming(){
 function bloomModels(){
  if(!exploring||distance(team[0],petalLawn)>14)return [];
  const models=[];
- if(!lit(0)){
-  for(const r of relics){
-   if(r.i!==0||progress.has(r.key)||distance(team[0],r)>6)continue;
-   models.push(['PetalPatch',r.x,r.key==='find01'?.068:.015,r.z,.46,0])
-  }
-  return models
- }
+ if(!lit(0))return models;
  const {age}=bloomTiming();
  // Paired beds avoid the two returning Pals, mosaic and pond treads.
  const beds=[[-25.84,-.40],[-25.32,-1.96],[-25.33,-.15],[-24.68,-2.04],
@@ -10054,7 +10138,7 @@ function drawBloomfall(a){
  const [x,y,p]=project(h.x,h.z,2.65);
  // Show sockets only during the quest, beside a readable house label.
  if(p>0&&distance(a,h)<=5&&(done||found(0)||progress.has('talk0'))&&
-    $('petalAlert').hidden&&y>120&&x>76&&x<width-76){
+    y>120&&x>76&&x<width-76){
   for(let k=0;k<2;k++){
    const u=x+17*(k?1:-1);
    ellipse(u,y,14,14,'#162b49','#ffe09c');
@@ -10070,20 +10154,6 @@ function drawBloomfall(a){
    ctx.restore()
   }
  }
- if(done||!searchKey)return;
- const k=nextPetal(),path=petalPaths[k],r=relics[k];
- if(distance(a,r)>6)return;
- const phase=still()?.1:clock/2.6;
- ctx.save();
- for(let j=0;j<5;j++){
-  const t=(phase+j/5)%1;
-  const [px,pz,py,alpha]=petalPoint(path,r,t);
-  const [u,v,s]=project(px,pz,py);
-  if(s<=0)continue;
-  ctx.globalAlpha=alpha;
-  drawPetal(u,v,Math.min(7,s*.062),.6*S(t*tau))
- }
- ctx.restore()
 }
 // Off the walking lane, with a clear approach from the second petal.
 const meadowGuard={x:-20.35,z:4.85,guest:true};
@@ -10115,24 +10185,6 @@ function returningPals(){
  })
 }
 
-function petalIndicator(a,target){
- const alert=$('petalAlert');
- const petal=!target?.story&&!lit(0)&&relics.find(r=>r.i===0&&!progress.has(r.key)&&distance(a,r)<3.6);
- alert.hidden=!petal;
- if(!petal)return false;
- const [x,y]=project(petal.x,petal.z,.68);
- // Keep the pickup visible even when projected just beneath the HUD.
- const below=y<170;
- const [trainerX,trainerY]=project(a.x,a.z,a.y+1.82);
- // Nudge the card sideways when its edge would cover the trainer tag.
- const close=Math.abs(x-trainerX)<115&&Math.abs(y+(below?49:-49)-trainerY)<41;
- const left=Math.max(88,Math.min(width-88,x+(close?(x<trainerX?-57:57):0)));
- alert.style.setProperty?.('--tip',Math.max(-58,Math.min(58,x-left))+'px');
- alert.className=below?'below':'';
- alert.style.left=left+'px';
- alert.style.top=(below?Math.max(105,y+24):Math.min(height-86,y-24))+'px';
- return true
-}
 $('resetPetals').onclick=()=>{
  if($('resetPetals').textContent==='Restart Bloomfall'){
   setLabel('resetPetals','Confirm reset of petals and Bloomfall beacon');
@@ -10141,9 +10193,10 @@ $('resetPetals').onclick=()=>{
  for(const key of ['find00','find01','lit0'])if(progress.has(key)||lit(0))progress.add('paid:'+key);
  for(const id of bookIds())progress.add('book:'+id);
  if(keeperMet(0))progress.add('keeper:'+sites[0][2]);
- for(const key of ['sky-calm','sky-shy','sky-pass','talk0','find00','find01','meadow-first','lit0'])progress.delete(key);
+ for(const key of ['sky-calm','sky-shy','sky-pass','talk0','find00','find01','meadow-first','lit0','metSeller','job:Seller'])progress.delete(key);
+ packing=null;
  mark('talk1');
- restoredAt=-Infinity;searchKey=null;pin=0;
+ restoredAt=-Infinity;pin=0;
  menu(false);
  if(exploring)reset(true,true);else enterJourney(savedPal()||pick.value);
  const a=team[0];
@@ -10594,7 +10647,7 @@ function palRecord(id){
  const [move,,,effect]=abilities[id];
  return '<div class="palRecord">'+palFigure(id)+
   '<details><summary aria-label="Field notes for '+names[id]+'">Field notes</summary>'+
-  '<div>Near a petal, '+names[id]+' '+palReactions[id]+'.</div>'+
+  '<div>When a relic turns up, '+names[id]+' '+palReactions[id]+'.</div>'+
   '<div><b>K · '+move+'</b><br>'+effect+'.</div></details></div>'
 }
 function palFigure(id){
@@ -11296,7 +11349,7 @@ if(score){
 }
 
 // Short, self-contained voices. No samples or API calls during play.
-let fxBus=null, nearbyKey=null, nextDiscovery=0;
+let fxBus=null;
 function enableEffects(){
  if(!score)return;
  try{
@@ -11432,14 +11485,6 @@ function gameSound(kind,id,hit=false){
   if(hit){voice(190,56,.19,.105);voice(1800,350,.15,.15,0,'air')}
  }
 }
-function relicHint(a){
- const near=relics.find(r=>!lit(r.i)&&!progress.has(r.key)&&distance(r,a)<3.6);
- if(!near){nearbyKey=null;return}
- if(near.key!==nearbyKey&&clock>nextDiscovery&&distance(near,a)>1.2){
-  gameSound('near');nextDiscovery=clock+5
- }
- nearbyKey=near.key
-}
 
 function objective(){
  if(progress.has('crown'))return 'Skykeeper • All beacons restored';
@@ -11491,11 +11536,11 @@ function interaction(a){
  if(story)return {story,i,verb:'Inspect · '+story.title};
  return null
 }
-// First meetings. The search hint from the island data follows each greeting.
-const keeperIntros=[null,null,
- 'Welcome to Brass Foundry! This is Tock. Together we keep every cart on time. When our beacon went dark, two cogs shook loose and the carts stopped on their rails. Will you help us start it up again?',
+// First meetings. The island's job follows each greeting.
+const keeperIntros=['Welcome! This is Pip. Two little Pals are waiting for our beacon to shine again.',null,
+ 'Welcome to Brass Foundry! This is Tock. When our beacon went dark, two cogs shook loose and fell in with the ore.',
  'Soft steps, please. Nyx here is shy. We look after the maps in Star Archive. Our beacon used to light the night paths. Then two stars fell from it, and now travelers lose their way.',
- 'Come in close, it’s cold out here. Reef and I look after the pier. Our beacon guided everyone home through the snow until two shards broke away. I don’t want anybody lost in the next storm.'
+ 'Come in close, it’s cold out here. Reef and I look after the pier. Our beacon guided everyone home through the snow until two shards broke away.'
 ];
 const bossIntros=[null,
  'Two beacons are glowing, and that woke the Moss Warden. It has guarded Beacon Hall for longer than anyone remembers. It isn’t cruel. It wants proof that you can protect the light. When it stomps, jump over the wave. Then it gets dizzy, and that’s your chance!',
@@ -11508,11 +11553,11 @@ function keeperHello(i){
 }
 function introduceKeeper(i){
  mark('talk'+i);
- const [house,,,item,hint]=sites[i],ready=found(i)===2;
- const next=()=>{closeTalk();say(hosts[i].npc+' · '+(ready?'Bring both '+item+' to '+house+'.':hint),6)};
- const objectiveText=ready?'Wait, you already found both '+item+'! Bring them to '+house+'.':hint;
+ const [house,,,item]=sites[i],ready=found(i)===2;
+ const next=()=>{closeTalk();if(ready)say(hosts[i].npc+' · Bring both '+item+' to '+house+'.',6);else starters[hosts[i].id]()};
+ const objectiveText=ready?'Wait, you already found both '+item+'! Bring them to '+house+'.':jobAsk(i);
  const intro=[keeperHello(i),objectiveText].map(text=>'<span class="keeperLine">'+text+'</span>').join('');
- storyTalk(hosts[i].npc,intro,[[ready?'On my way':'I’ll find them',next]])
+ storyTalk(hosts[i].npc,intro,[[ready?'On my way':jobAsks[i].go,next]])
 }
 function introduceBoss(level){
  mark(level===1?'warden-met':'crown-met');
@@ -11625,22 +11670,13 @@ function bossStep(dt){
 }
 function exploreStep(a){
  watchSky(a);
- relicHint(a);
  if(rewardAt!==null&&clock>=rewardAt){
   rewardAt=null;
   if(district(a.x,a.z)===0&&!speaking){offerCharge();return}
  }
- const i=district(a.x,a.z),site=sites[i];
+ const i=district(a.x,a.z);
  if(i!==checkpoint&&Math.hypot(a.x-islands[i][0],a.z-islands[i][1])<islands[i][2]-1.5
     &&Math.abs(a.y-marketHeight(a.x,a.z))<.12)reachIsland(i);
- for(const r of relics)if(!lit(r.i)&&!progress.has(r.key)&&distance(a,r)<1&&a.y>=0&&a.y<1.8){
-  mark(r.key);
-  if(r.i===0){
-   say(found(0)===2?'Both petals! Press E at Petal House to restore the light.':progress.has('talk0')?'One left! '+petalPaths[nextPetal()].hint+'.':'A beacon petal! Ask the Orchard Seller about the other one.',4);
-   continue
-  }
-  say(found(r.i)===2?'Pair complete • Bring it to '+sites[r.i][0]:'Found 1 of 2 '+sites[r.i][3],2)
- }
  const near=rewardAt===null?interaction(a):null;
  guidePlayer(a,i,near);
  if(clock>=until&&msg.textContent)msg.textContent='';
@@ -11679,7 +11715,7 @@ function journal(){
  outer.map(i=>{
   const [house,,,item,clue]=sites[i];
   return '<section>'+track(i)+'<small>'+({0:'WEST',2:'EAST',3:'NORTH',4:'SOUTH'})[i]+'　 '+(lit(i)?'RESTORED':found(i)+' / 2 '+item.toUpperCase())+'</small><br><strong>'+districts[i]+' · '+house+'</strong><br>'+
-  (lit(i)?'Use the door to travel to Sunspire Court.':found(i)===2?'Press E at the door to light this beacon.':i===0?bloomGoal(team[0]).hint:progress.has('talk'+i)?clue:'Talk to '+hostName(i)+'.')+'</section>'
+  (lit(i)?'Use the door to travel to Sunspire Court.':found(i)===2?'Press E at the door to light this beacon.':progress.has('talk'+i)?clue:'Talk to '+hostName(i)+'.')+'</section>'
  }).join('')+
  '<section>'+track(1)+'<strong>Beacon Hall</strong><br>'+(hallChallenge()?hallGoal().label:'Read the beacon map')+' · Press E at the Beacon Hall door.</section>'+
  storyJournal(track)+
@@ -12003,7 +12039,7 @@ onkeydown=e=>{
  }
  if(e.code==='KeyG'&&exploring&&distance(a,camGuide)<2.4){meetCam();return}
  if(e.code==='KeyP'&&exploring&&a.id==='shadowpuff'){greetPuff();return}
- if(e.code==='KeyH'&&exploring){showPetal();return}
+ if(e.code==='KeyH'&&exploring){showMe();return}
  if(e.code==='KeyE'&&exploring){if(clock>=doorAt)interact();return}
  if(e.code==='Space'&&!hopJump(a))jump(a);
  if(e.key==='Shift'||/^Shift(Left|Right)$/.test(e.code)){
@@ -14021,7 +14057,7 @@ function render(){
     ctx.fillText(['WEST','','EAST','NORTH','SOUTH'][i]+' · '+districts[i],bx,by)
    }
   }
-  drawBloomfall(team[0]);
+  drawBloomfall(team[0]);drawRelicGlow();countSlots();floeGlow();
   for(const s of islandStories){
    if(progress.has(s.clueKey)||distance(team[0],s)>4.5)continue;
    const [x,y,p]=project(s.x,s.z,marketHeight(s.x,s.z)+.44);
@@ -14032,25 +14068,10 @@ function render(){
    const [x,y,p]=project(sunChest.x,sunChest.z,1+(still()?0:.07*S(clock*3)));
    if(p>0){ctx.save();ctx.font='bold 21px system-ui';ctx.textAlign='center';ctx.fillStyle='#ffe46e';ctx.shadowColor='#452000';ctx.shadowBlur=5;ctx.fillText('✦',x,y);ctx.restore()}
   }
-  if(!conversationFocus)for(const r of relics){
-   if(lit(r.i)||progress.has(r.key)||distance(r,team[0])>5.8)continue;
-   let [x,y]=project(r.x,r.z,.64+(still()?0:.14*S(clock*3+r.x)));
-   if(r.i===0){
-    const [u,v,s]=project(r.x,r.z,.68);
-    if(s>0){
-     ctx.save();ctx.shadowColor='#ffcc62';ctx.shadowBlur=6;
-     const radius=Math.min(10,s*.116);
-     ellipse(u,v,radius*1.65,radius*1.65,'#542c49e8','#ffe4a3');
-     flower(u,v,radius);ctx.restore()
-    }
-    continue
-   }
-   ellipse(...project(r.x,r.z).slice(0,2),14,5,'#21404166');ctx.beginPath();ctx.moveTo(x,y-14);ctx.lineTo(x+10,y);ctx.lineTo(x,y+14);ctx.lineTo(x-10,y);ctx.closePath();ctx.fillStyle='#ffd64c';ctx.fill();ctx.strokeStyle='#fffad0';ctx.lineWidth=2;ctx.stroke()
-  }
   for(let i=0;i<halls.length;i++){
    const hall=halls[i],[x,y]=project(hall.x,hall.z,i===1?3.6:1.85);
    if(distance(hall,team[0])>5||promptTarget===hall||conversationFocus)continue;
-   if(i===0&&(!$('petalAlert').hidden||y<120||x<76||x>width-76)||underCard(x,y,74))continue;
+   if(i===0&&(y<120||x<76||x>width-76)||underCard(x,y,74))continue;
    ctx.font='bold 14px system-ui';ctx.textAlign='center';ctx.fillStyle='#162643ed';ctx.fillRect(x-74,y-16,148,24);
    ctx.fillStyle=lit(i)?'#78ffdc':'#ffdf78';ctx.fillText((lit(i)?'✓ ':'')+hall.house,x,y+1)
   }
@@ -14081,7 +14102,7 @@ function render(){
  gl.uniform1i(u('land'),1);gl.uniform1f(u('time'),clock);gl.uniform3f(u('base'),-cam.x,0,-cam.z);
  const halfW=(width/2+3)/unit,halfH=(height/2+3)/unit;
  if(inside)drawIndoors();
- else{gl.bindVertexArray(landVAO);drawLand(halfW,halfH);drawValve();drawOrchard();drawOre();drawScope();drawIce();drawPost()}
+ else{gl.bindVertexArray(landVAO);drawLand(halfW,halfH);drawValve();drawOrchard();drawOre();drawScope();drawIce();drawRelic();drawPost()}
  gl.uniform1i(u('land'),0);
  const fighting=(playing||victory)&&!exploring&&!demo&&!trialState;
  // Low effects thins out far scenery during play. The title holds one still picture, so it keeps all of it.

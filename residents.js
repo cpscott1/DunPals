@@ -74,7 +74,8 @@ function jobReminder(){
  for(const k of Object.keys(jobNames))if(!live[k])progress.delete('job:'+k);
  mark('partner:'+savedPal());
  pin=id;
- say('Your '+jobNames[id]+' reset when the game closed. Talk to the '+people.find(p=>p.id===id).npc+' to start again, or press Q to change goals.',7)
+ const p=people.find(p=>p.id===id);
+ say(half(p.i)?'Half of the '+jobNames[id]+' is done and saved. Talk to the '+p.npc+' to finish it, or press Q to change goals.':'Your '+jobNames[id]+' reset when the game closed. Talk to the '+p.npc+' to start again, or press Q to change goals.',7)
 }
 const helperCog={x:-2.63,z:4.96,npc:'Cog Critter'};
 // Nia and Mr. Cam share one timetable, so their routes never cross mid-walk.
@@ -171,15 +172,10 @@ function visit(p){
  const clue=islandStories.some(s=>s.resident===p&&progress.has(s.clueKey)&&!progress.has(s.key));
  const ready=!lit(i)&&found(i)===2&&!activeJob(p)&&!clue;
  if(ready&&progress.has('talk'+i))return talk(p.npc,'You have both '+sites[i][3]+'! Take them to '+sites[i][0]+' and light our beacon.',[[p.task,()=>meet(p)]]);
+ if(!lit(i)&&found(i)<2&&progress.has('met'+p.id)&&!activeJob(p)&&!clue){if(!progress.has('talk'+i))logPal(sites[i][2],true);return handOver(p)}
  if(lit(i)||progress.has('talk'+i)||activeJob(p)||clue)return meet(p);
  logPal(sites[i][2],true);
- if(i===0)askPetals();else introduceKeeper(i)
-}
-// Until the beacon is lit, they can repeat where to look.
-function beaconHelp(p){
- const i=p.i;if(hosts[i]!==p||lit(i)||!progress.has('talk'+i))return [];
- const item=sites[i][3];
- return [['Ask about the '+item,()=>i===0?askPetals():talk(p.npc,found(i)===2?'You have both '+item+'! Take them to '+sites[i][0]+'.':'We still need '+(found(i)?'one more. ':'both '+item+'. ')+sites[i][4],[])]]
+ introduceKeeper(i)
 }
 function nearCog(){return distance(people[0],helperCog)<2.6}
 // Sample the GLB clips by distance travelled. Blend local rotations before
@@ -781,10 +777,10 @@ function pumpTrial(hard=false){
 }
 // Question, choices, answer, praise, next hint, and a nudge that never gives the answer.
 const favors={
- Seller:['Every basket is full! Four times, you ran one step: put three peaches in a basket. How many did we pack?', ['Seven','Twelve','Nine'],1,'Twelve peaches. Repeating a step like that is called a loop.','The next petal hunt starts near the west grove.','Go one basket at a time. After basket one there are three peaches. After basket two there are six. Keep going.'],
- Apprentice:['', [],0,'','Tock and I still need two cogs. Check the northeast lookout.'],
- Astronomer:['', [],0,'','One star rests on the west rim. The other is by the northeast pillars.'],
- Attendant:['', [],0,'','Reef and I last saw a shard by the southeast ice.'],
+ Seller:['Every basket is full! Four times, you ran one step: put three peaches in a basket. How many did we pack?', ['Seven','Twelve','Nine'],1,'Twelve peaches. Repeating a step like that is called a loop.','','Go one basket at a time. After basket one there are three peaches. After basket two there are six. Keep going.'],
+ Apprentice:['', [],0,'',''],
+ Astronomer:['', [],0,'',''],
+ Attendant:['', [],0,'',''],
  Noelle:['For each tray, I add two mugs. I have three trays. How many mugs?', ['Six','Five','Eight'],0,'Six mugs. You repeated one step for each tray. Coders call that a loop.','Find Nick near the workshop for the next festival stamp.','Go one tray at a time. After tray one there are two mugs. After tray two there are four. Keep going.'],
  Nick:['My toy loops through red, gold, blue. It just flashed red, gold, blue, red. What comes next?', ['Blue','Gold','Red'],1,'Gold. The loop started over.','Visit Holly in Frostveil for a winter stamp.','Say the loop out loud from the start. Which color follows red?'],
  Holly:['While I have fewer bells than guests, I add one more bell. I have seven bells and nine guests. How many will I add?', ['Two','Three','Nine'],0,'Two bells. At nine bells the rule stops, so the loop ends.','Noelle is at the Sunspire market.','Start at seven. Add one bell, then check the rule again. When do you stop?']
@@ -798,7 +794,7 @@ const islandNews={
 };
 function residentHint(p){
  const news=islandNews[p.id];
- if(news)return lit(p.i)?neighborNews(p.id,[news[1]]):found(p.i)===2?news[0]:favors[p.id][4];
+ if(news)return lit(p.i)?neighborNews(p.id,[news[1]]):found(p.i)===2?news[0]:sites[p.i][4];
  const hosts=['Noelle','Nick','Holly'],next=hosts.find(k=>k!==p.id&&!progress.has('met'+k));
  return next?{Noelle:'Noelle is at the Sunspire market.',Nick:'Find Nick near the workshop for the next festival stamp.',Holly:'Visit Holly in Frostveil for a winter stamp.'}[next]:neighborNews(p.id,['Everyone’s talking about how you helped the whole festival!'])
 }

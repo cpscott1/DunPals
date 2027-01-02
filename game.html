@@ -1711,8 +1711,7 @@ function destination(){
  if(i===1)return hallGoal();
  if(lit(i)||found(i)===2)return {...halls[i],i,z:halls[i].z+1.25,label:site[0]};
  if(!progress.has('talk'+i))return {...hosts[i],i,label:'Talk to '+hostName(i)};
- const next=relics.find(r=>r.i===i&&!progress.has(r.key));
- return {...next,label:districts[i]+' · '+site[3]}
+ return jobGoal(i)
 }
 /*GUIDE*/
 /*SCORE*/
@@ -1766,11 +1765,11 @@ function interaction(a){
  if(story)return {story,i,verb:'Inspect · '+story.title};
  return null
 }
-// First meetings. The search hint from the island data follows each greeting.
-const keeperIntros=[null,null,
- 'Welcome to Brass Foundry! This is Tock. Together we keep every cart on time. When our beacon went dark, two cogs shook loose and the carts stopped on their rails. Will you help us start it up again?',
+// First meetings. The island's job follows each greeting.
+const keeperIntros=['Welcome! This is Pip. Two little Pals are waiting for our beacon to shine again.',null,
+ 'Welcome to Brass Foundry! This is Tock. When our beacon went dark, two cogs shook loose and fell in with the ore.',
  'Soft steps, please. Nyx here is shy. We look after the maps in Star Archive. Our beacon used to light the night paths. Then two stars fell from it, and now travelers lose their way.',
- 'Come in close, it’s cold out here. Reef and I look after the pier. Our beacon guided everyone home through the snow until two shards broke away. I don’t want anybody lost in the next storm.'
+ 'Come in close, it’s cold out here. Reef and I look after the pier. Our beacon guided everyone home through the snow until two shards broke away.'
 ];
 const bossIntros=[null,
  'Two beacons are glowing, and that woke the Moss Warden. It has guarded Beacon Hall for longer than anyone remembers. It isn’t cruel. It wants proof that you can protect the light. When it stomps, jump over the wave. Then it gets dizzy, and that’s your chance!',
@@ -1783,11 +1782,11 @@ function keeperHello(i){
 }
 function introduceKeeper(i){
  mark('talk'+i);
- const [house,,,item,hint]=sites[i],ready=found(i)===2;
- const next=()=>{closeTalk();say(hosts[i].npc+' · '+(ready?'Bring both '+item+' to '+house+'.':hint),6)};
- const objectiveText=ready?'Wait, you already found both '+item+'! Bring them to '+house+'.':hint;
+ const [house,,,item]=sites[i],ready=found(i)===2;
+ const next=()=>{closeTalk();if(ready)say(hosts[i].npc+' · Bring both '+item+' to '+house+'.',6);else starters[hosts[i].id]()};
+ const objectiveText=ready?'Wait, you already found both '+item+'! Bring them to '+house+'.':jobAsk(i);
  const intro=[keeperHello(i),objectiveText].map(text=>'<span class="keeperLine">'+text+'</span>').join('');
- storyTalk(hosts[i].npc,intro,[[ready?'On my way':'I’ll find them',next]])
+ storyTalk(hosts[i].npc,intro,[[ready?'On my way':jobAsks[i].go,next]])
 }
 function introduceBoss(level){
  mark(level===1?'warden-met':'crown-met');
@@ -1900,22 +1899,13 @@ function bossStep(dt){
 }
 function exploreStep(a){
  watchSky(a);
- relicHint(a);
  if(rewardAt!==null&&clock>=rewardAt){
   rewardAt=null;
   if(district(a.x,a.z)===0&&!speaking){offerCharge();return}
  }
- const i=district(a.x,a.z),site=sites[i];
+ const i=district(a.x,a.z);
  if(i!==checkpoint&&Math.hypot(a.x-islands[i][0],a.z-islands[i][1])<islands[i][2]-1.5
     &&Math.abs(a.y-marketHeight(a.x,a.z))<.12)reachIsland(i);
- for(const r of relics)if(!lit(r.i)&&!progress.has(r.key)&&distance(a,r)<1&&a.y>=0&&a.y<1.8){
-  mark(r.key);
-  if(r.i===0){
-   say(found(0)===2?'Both petals! Press E at Petal House to restore the light.':progress.has('talk0')?'One left! '+petalPaths[nextPetal()].hint+'.':'A beacon petal! Ask the Orchard Seller about the other one.',4);
-   continue
-  }
-  say(found(r.i)===2?'Pair complete • Bring it to '+sites[r.i][0]:'Found 1 of 2 '+sites[r.i][3],2)
- }
  const near=rewardAt===null?interaction(a):null;
  guidePlayer(a,i,near);
  if(clock>=until&&msg.textContent)msg.textContent='';
@@ -1954,7 +1944,7 @@ function journal(){
  outer.map(i=>{
   const [house,,,item,clue]=sites[i];
   return '<section>'+track(i)+'<small>'+({0:'WEST',2:'EAST',3:'NORTH',4:'SOUTH'})[i]+'　 '+(lit(i)?'RESTORED':found(i)+' / 2 '+item.toUpperCase())+'</small><br><strong>'+districts[i]+' · '+house+'</strong><br>'+
-  (lit(i)?'Use the door to travel to Sunspire Court.':found(i)===2?'Press E at the door to light this beacon.':i===0?bloomGoal(team[0]).hint:progress.has('talk'+i)?clue:'Talk to '+hostName(i)+'.')+'</section>'
+  (lit(i)?'Use the door to travel to Sunspire Court.':found(i)===2?'Press E at the door to light this beacon.':progress.has('talk'+i)?clue:'Talk to '+hostName(i)+'.')+'</section>'
  }).join('')+
  '<section>'+track(1)+'<strong>Beacon Hall</strong><br>'+(hallChallenge()?hallGoal().label:'Read the beacon map')+' · Press E at the Beacon Hall door.</section>'+
  storyJournal(track)+
@@ -2278,7 +2268,7 @@ onkeydown=e=>{
  }
  if(e.code==='KeyG'&&exploring&&distance(a,camGuide)<2.4){meetCam();return}
  if(e.code==='KeyP'&&exploring&&a.id==='shadowpuff'){greetPuff();return}
- if(e.code==='KeyH'&&exploring){showPetal();return}
+ if(e.code==='KeyH'&&exploring){showMe();return}
  if(e.code==='KeyE'&&exploring){if(clock>=doorAt)interact();return}
  if(e.code==='Space'&&!hopJump(a))jump(a);
  if(e.key==='Shift'||/^Shift(Left|Right)$/.test(e.code)){
@@ -3969,7 +3959,7 @@ function render(){
     ctx.fillText(['WEST','','EAST','NORTH','SOUTH'][i]+' · '+districts[i],bx,by)
    }
   }
-  drawBloomfall(team[0]);
+  drawBloomfall(team[0]);drawRelicGlow();countSlots();floeGlow();
   for(const s of islandStories){
    if(progress.has(s.clueKey)||distance(team[0],s)>4.5)continue;
    const [x,y,p]=project(s.x,s.z,marketHeight(s.x,s.z)+.44);
@@ -3980,25 +3970,10 @@ function render(){
    const [x,y,p]=project(sunChest.x,sunChest.z,1+(still()?0:.07*S(clock*3)));
    if(p>0){ctx.save();ctx.font='bold 21px system-ui';ctx.textAlign='center';ctx.fillStyle='#ffe46e';ctx.shadowColor='#452000';ctx.shadowBlur=5;ctx.fillText('✦',x,y);ctx.restore()}
   }
-  if(!conversationFocus)for(const r of relics){
-   if(lit(r.i)||progress.has(r.key)||distance(r,team[0])>5.8)continue;
-   let [x,y]=project(r.x,r.z,.64+(still()?0:.14*S(clock*3+r.x)));
-   if(r.i===0){
-    const [u,v,s]=project(r.x,r.z,.68);
-    if(s>0){
-     ctx.save();ctx.shadowColor='#ffcc62';ctx.shadowBlur=6;
-     const radius=Math.min(10,s*.116);
-     ellipse(u,v,radius*1.65,radius*1.65,'#542c49e8','#ffe4a3');
-     flower(u,v,radius);ctx.restore()
-    }
-    continue
-   }
-   ellipse(...project(r.x,r.z).slice(0,2),14,5,'#21404166');ctx.beginPath();ctx.moveTo(x,y-14);ctx.lineTo(x+10,y);ctx.lineTo(x,y+14);ctx.lineTo(x-10,y);ctx.closePath();ctx.fillStyle='#ffd64c';ctx.fill();ctx.strokeStyle='#fffad0';ctx.lineWidth=2;ctx.stroke()
-  }
   for(let i=0;i<halls.length;i++){
    const hall=halls[i],[x,y]=project(hall.x,hall.z,i===1?3.6:1.85);
    if(distance(hall,team[0])>5||promptTarget===hall||conversationFocus)continue;
-   if(i===0&&(!$('petalAlert').hidden||y<120||x<76||x>width-76)||underCard(x,y,74))continue;
+   if(i===0&&(y<120||x<76||x>width-76)||underCard(x,y,74))continue;
    ctx.font='bold 14px system-ui';ctx.textAlign='center';ctx.fillStyle='#162643ed';ctx.fillRect(x-74,y-16,148,24);
    ctx.fillStyle=lit(i)?'#78ffdc':'#ffdf78';ctx.fillText((lit(i)?'✓ ':'')+hall.house,x,y+1)
   }
@@ -4029,7 +4004,7 @@ function render(){
  gl.uniform1i(u('land'),1);gl.uniform1f(u('time'),clock);gl.uniform3f(u('base'),-cam.x,0,-cam.z);
  const halfW=(width/2+3)/unit,halfH=(height/2+3)/unit;
  if(inside)drawIndoors();
- else{gl.bindVertexArray(landVAO);drawLand(halfW,halfH);drawValve();drawOrchard();drawOre();drawScope();drawIce();drawPost()}
+ else{gl.bindVertexArray(landVAO);drawLand(halfW,halfH);drawValve();drawOrchard();drawOre();drawScope();drawIce();drawRelic();drawPost()}
  gl.uniform1i(u('land'),0);
  const fighting=(playing||victory)&&!exploring&&!demo&&!trialState;
  // Low effects thins out far scenery during play. The title holds one still picture, so it keeps all of it.

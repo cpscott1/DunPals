@@ -41,7 +41,7 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
  run('jump(team[0])');hold('KeyW',.05);assert.equal(run('gazing.held'),false);run('for(let i=0;i<90;i++)step(1/60)')
  walk([{x:run('armSpot().x'),z:run('armSpot().z')}]);run('interact()')
  while(run('!gazing.done')&&seconds<60){hold('KeyW',.1);seconds+=.1}
- assert(run("gazing.done&&!gazing.held&&gazing.turn===9&&destination().label==='Tell the Astronomer'"))
+ assert(run("gazing.done&&!gazing.held&&gazing.turn===9&&pin===null&&found(3)===2&&routeGoal().label==='Light the beacon at Star Archive'"))
  assert.equal(run("progress.has('metAstronomer')"),false)
  run('meet('+who+')');assert(text().includes('full circle?'));run('answer(1)');assert(text().includes('Not yet'))
  run('answer(0);answer(2)');assert(text().includes('Four quarter turns')&&text().includes('New friend!')&&text().includes('portraitCard'))

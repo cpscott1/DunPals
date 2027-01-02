@@ -23,7 +23,9 @@ const astronomer=()=>people.find(p=>p.id==='Astronomer');
 const quarterWord=n=>n+' quarter turn'+(n===1?'':'s');
 function startGazing(){
  closeTalk();
- gazing={trip:0,turn:0,goal:skyTrips[0].quarters,clicks:0,held:false,lock:0,grabAt:-9,done:false};
+ // With one star home, the telescope already points at the Comet.
+ const trip=half(3)?1:0,turn=trip?skyTrips[0].quarters:0;
+ gazing={trip,turn,goal:turn+skyTrips[trip].quarters,clicks:0,held:false,lock:0,grabAt:-9,done:false};
  pin='Astronomer';mark('job:Astronomer');say('Head to the long arm on the telescope.',4)
 }
 // Stand just behind the arm, on its counterclockwise side.
@@ -45,7 +47,7 @@ function grabArm(){
 function letGo(){if(gazing)gazing.held=false}
 function scopeStatus(a){
  if(!gazing||district(a.x,a.z)!==3)return null;
- if(gazing.done)return 'Full circle! · Tell the Astronomer';
+ if(gazing.done)return 'Full circle! · '+jobNext(3);
  const trip=skyTrips[gazing.trip],left=trip.quarters-gazing.clicks;
  return (gazing.trip===2?'All the way around to the Moon':'Go to the '+trip.name)+' · '+quarterWord(gazing.clicks)+' walked · '+left+' more'
 }
@@ -72,18 +74,20 @@ function reachSign(){
  const g=gazing,trip=skyTrips[g.trip],next=skyTrips[g.trip+1];
  if(!next){
   g.done=true;g.held=false;pin='Astronomer';gameSound('quest');
-  return say('Full circle! You’re back at the Moon. Tell the Astronomer.',5)
+  const won=reveal(3,2,{...signSpots[trip.to],y:1.2});
+  return say('Full circle! You’re back at the Moon'+(won?', and there’s the second star':'')+'. '+jobNext(3)+'.',5)
  }
  gameSound('item');
  g.trip++;g.clicks=0;g.goal+=next.quarters;g.lock=clock+.7;
- say(trip.name+'! '+quarterWord(trip.quarters)+' from the '+trip.from+'. '+(next.quarters===4?'Now go all the way around to the Moon again.':'Next, turn to the '+next.name+'.'),5)
+ const won=g.trip===1&&reveal(3,1,{...signSpots[trip.to],y:1.2});
+ say(trip.name+'! '+(won?'You caught a beacon star! ':'')+quarterWord(trip.quarters)+' from the '+trip.from+'. '+(next.quarters===4?'Now go all the way around to the Moon again.':'Next, turn to the '+next.name+'.'),5)
 }
 function meetAstronomer(p){
  const flag='met'+p.id;
  if(gazing&&!gazing.done)return talk(p.npc,'Next stop is the '+skyTrips[gazing.trip].name+'. Push the long arm and count the clicks!',[['Track the telescope',()=>follow(p.id)],['Start over',startGazing]]);
  if(!gazing){
-  if(progress.has(flag))return talk(p.npc,'Welcome back! '+residentHint(p),[['Stargaze again',startGazing],...beaconHelp(p)]);
-  return talk(p.npc,'My telescope clicks once every quarter turn, always clockwise. Can you and '+adventureName(team[0].id)+' walk it around the sky?',[['Let’s stargaze',startGazing],...beaconHelp(p)])
+  if(progress.has(flag))return talk(p.npc,'Welcome back! '+residentHint(p),[['Stargaze again',startGazing]]);
+  return talk(p.npc,jobAsk(3)||'My telescope clicks once every quarter turn, always clockwise. Can you and '+adventureName(team[0].id)+' walk it around the sky?',[['Let’s stargaze',startGazing]])
  }
  const ask=()=>talk(p.npc,'You went from the Moon all the way back to the Moon! How many quarter turns make a full circle?',['Two','Three','Four'].map((word,i)=>[word,()=>{
   if(i!==2)return talk(p.npc,'Not yet. Start at the Moon and count one click for each sign: Planet, Comet, Star, Moon.',[['Try again',ask]]);

@@ -19,7 +19,7 @@ function routeGoal(){
  const [house,,,item]=sites[i];
  if(found(i)===2)return {...halls[i],i,label:'Light the beacon at '+house};
  if(!progress.has('talk'+i))return {...hosts[i],label:here===1?'Cross to '+districts[i]:'Meet '+hostName(i)};
- return {...relics.find(r=>r.i===i&&!progress.has(r.key)),label:'Collect '+item+' · '+found(i)+'/2'}
+ return jobGoal(i)
 }
 function setLabel(id,value){
  const node=$(id);if(node.textContent!==value)node.textContent=value
@@ -42,7 +42,7 @@ function coinsEarned(){
 }
 function objectiveMeter(target){
  const i=target?.i;
- const collecting=!target?.story&&!target?.task&&outer.includes(i)&&!lit(i)&&(target.petal||target.key||found(i)===2);
+ const collecting=!target?.story&&!target?.task&&outer.includes(i)&&!lit(i)&&(target.help||found(i)===2);
  let n=countLit(),max=4,label='Beacons';
  // A job in progress shows its own count.
  if(target?.call){
@@ -53,8 +53,7 @@ function objectiveMeter(target){
  else if(hopping&&pin==='Attendant'){n=hopping.done?5:hopping.step;max=5;label='Hops'}
  else if(collecting){
   n=found(i);max=2;label=i===0?'Bloomfall Petals':sites[i][3];
-  if(n<2)setLabel('task',i===0?label:'Collect '+label);
-  if(i!==0)setLabel('reward',n===2?'Both found · Light the beacon':'Follow the gold marker')
+  if(n===2&&i!==0)setLabel('reward','Both found · Light the beacon')
  }else if(target?.story){
   n=progress.has(target.story.clueKey)?1:0;max=2;label='Island story'
  }else if(target?.sky){n=target.sky-1;max=3;label='Skykeeper'}
@@ -143,18 +142,18 @@ function guidePlayer(a,i,near){
  if(!target&&progress.has('crown'))setLabel('reward','Everyone has something new to say');
  if(target?.call)setLabel('reward',callHint());
  if(target?.hall)setLabel('reward',i===1?'Beacon Hall · E at the door':'Return to Sunspire Court');
- bloomGuide(a,target);
+ if(target?.hint)setLabel('reward',target.hint);
+ $('showMe').hidden=!hopping?.held||helping(hopping);
  if(target?.sky){
   setLabel('task','Skykeeper · '+names[target.id]);
   setLabel('reward',target.sky===1?'Calm · Walk close and press E':skyReady()?'Quiet · Press E to greet':'Shy · Hold C nearby to gain trust')
  }
  objectiveMeter(target);winterGuide(i,near);
  positionPrompt(near);
- const nearby=petalIndicator(a,target);
  // People already have a name tag in talking range.
  const tagged=hosts.some(p=>p.npc===target?.npc&&p.x===target.x)&&distance(a,target)<3.1;
  marker.className='';
- marker.hidden=!!promptTarget||!!target?.hunting||tagged||nearby||!target||distance(a,target)<(target.petal&&revealPetal?.7:1.3);
+ marker.hidden=!!promptTarget||!!target?.hunting||tagged||!target||distance(a,target)<1.3;
  if(greet||pan)marker.hidden=true;
  // Mr. Cam is about to speak, so the goal card does not ask the player to find him.
  $('guide').style.visibility=greet?'hidden':'';
@@ -233,7 +232,7 @@ function showMode(home){
  $('prefs').textContent=home?'Settings':'Menu';
  $('retrySheet').hidden=$('interactPrompt').hidden=$('winActions').hidden=true;promptTarget=null;behind(false);
  $('coins').hidden=$('quests').hidden=$('guide').hidden=!exploring;
- $('waypoint').hidden=$('petalAlert').hidden=true;
+ $('waypoint').hidden=true;
  $('hints').hidden=home;
  $('tools').hidden=true;
  $('playbar').className=home?'':exploring?'explore':'duel';
@@ -355,7 +354,7 @@ function startJourney(){
 }
 const palReactions={
  shadowpuff:'flutters in a circle',bonepup:'perks up and points',cogcritter:'clicks twice',
- runturtle:'nods toward the flowers',flufflelgolem:'gives a gentle stomp',gemmuncher:'sniffs out a sparkle',
+ runturtle:'nods proudly',flufflelgolem:'gives a gentle stomp',gemmuncher:'sniffs out a sparkle',
  lanternwhisp:'glows brighter',mistkitty:'pounces softly',puddleimp:'splashes with delight',
  slimebun:'bounces twice',cuddlecrown:'gives a happy wiggle'
 };
@@ -365,7 +364,7 @@ function startFresh(){
  progress.clear();winterReplay=false;
  trainer=undefined;previewTrainer=trainers[0];
  pin=arenaPick=demo=openingStep=null;round=0;pick.value=ids[0];
- searchKey=null;restoredAt=-Infinity;reviewWinter=false;
+ restoredAt=-Infinity;reviewWinter=false;
  resetHints();
  if(cam.classic)toggleCamera();
  reset(false);$('trainer-'+previewTrainer).focus?.()
@@ -573,17 +572,9 @@ function stepDemo(dt){
  if(t>2.65)refreshPal()
 }
 
-// Bloomfall uses the existing collectible flags. Only the preferred route is saved.
-const petalPaths=[
- {name:'West grove',hint:'Check the flower table west of Petal House',x:-27.1,z:-1.25},
- {name:'Southeast meadow',hint:'Follow the petals past the pond',x:-20,z:3.25}
-];
+// Bloomfall's two petals use the same find flags as every other relic.
 const petalLawn={x:-24.55,z:-1.22};
-let searchKey=null,searchSince=0,revealPetal=false,restoredAt=-Infinity,reacted=false;
-function nextPetal(){
- const preferred=progress.has('meadow-first')?1:0;
- return progress.has('find0'+preferred)?1-preferred:preferred
-}
+let restoredAt=-Infinity;
 function bloomGoal(a){
  const hall=halls[0],host=hosts[0];
  if(lit(0)||found(0)===2)return {...hall,i:0,z:hall.z+1.25,label:'Petal House',hint:lit(0)?'Beacon lit · E at the door to return':'Both petals found · E to restore'};
@@ -591,56 +582,7 @@ function bloomGoal(a){
   if(a.x>-7.2)return {...host,x:-7.6,z:0,label:'Cross to Bloomfall',hint:'Take the west bridge to meet the Orchard Seller'};
   return {...host,label:district(a.x,a.z)===0?'Meet the Orchard Seller':'Cross to Bloomfall',hint:'Find the Orchard Seller and Pip by the peach trees'}
  }
- const k=nextPetal(),path=petalPaths[k],r=relics[k];
- return {...r,...(revealPetal&&searchKey===r.key?{}:{x:path.x,z:path.z}),petal:true,label:path.name,hint:path.hint}
-}
-// The Orchard Seller asks. Pip turns to look the way you choose.
-function askPetals(){
- const n=found(0),who=hosts[0];speaker=who;
- if(n===2){mark('talk0');return talk(who.npc,'You have both petals! Fit them into the two sockets at Petal House.',[])}
- function choose(k){
-  if(k)progress.add('meadow-first');else progress.delete('meadow-first');
-  mark('talk0');closeTalk();searchKey=null;
-  const path=petalPaths[k],p=keepers[0];
-  p.yaw=Math.atan2(path.x-p.x,path.z-p.z);
-  say(who.npc+' · '+path.hint+'!',4)
- }
- const routes=n?[nextPetal()]:[0,1];
- const show=progress.has('talk0')?talk:storyTalk;
- show(who.npc,(n?'You found one! Let’s bring the other one home.':(helpedInVault('Seller')?vaultThanks.Seller+' ':'Welcome! ')+'Pip and I look after Bloomfall. Two little Pals are waiting for our light, but the wind scattered both beacon petals. Which way should we look first?'),
- routes.map(k=>[petalPaths[k].name,()=>choose(k)]))
-}
-function showPetal(){
- if(!exploring||paused||!routeGoal()?.petal)return;
- revealPetal=true;setLabel('showPetal','Following petal');$('showPetal').blur?.()
-}
-$('showPetal').onclick=showPetal;
-function bloomGuide(a,target){
- const key=target?.petal?target.key:null;
- if(searchKey!==key){
-  searchKey=key;searchSince=clock;reacted=revealPetal=false;
-  setLabel('showPetal','H · Show me')
- }
- $('showPetal').hidden=!key;
- if(!target?.hint)return;
- const n=found(0);
- setLabel('reward',target.hint);
- if(!key)return;
- const d=distance(a,relics[nextPetal()]);
- if(d<3.6){
-  $('showPetal').hidden=true;
-  setLabel('reward',n?'One more petal · Walk into the bloom':'First petal · Walk into the bloom')
- }
- if(d<2.9&&!reacted){
-  reacted=true;palCue=clock;say(names[a.id]+' '+(palReactions[a.id]||'looks up')+' · Petal nearby!',2.8)
- }
- if(!revealPetal&&clock-searchSince>=20)setLabel('showPetal','Need a clue? H · Show me')
-}
-// One continuous path, including at the loop boundary. Fade at both ends.
-function petalPoint(path,r,t){
- const arc=S(Math.PI*t);
- return [path.x+(r.x-path.x)*t,path.z+(r.z-path.z)*t+.13*S(t*tau)*arc,
-         .19+.42*t+.19*arc,arc]
+ return jobGoal(0)
 }
 function drawPetal(x,y,size,angle){
  ctx.save();ctx.translate(x,y);ctx.rotate(angle);
@@ -663,13 +605,7 @@ function bloomTiming(){
 function bloomModels(){
  if(!exploring||distance(team[0],petalLawn)>14)return [];
  const models=[];
- if(!lit(0)){
-  for(const r of relics){
-   if(r.i!==0||progress.has(r.key)||distance(team[0],r)>6)continue;
-   models.push(['PetalPatch',r.x,r.key==='find01'?.068:.015,r.z,.46,0])
-  }
-  return models
- }
+ if(!lit(0))return models;
  const {age}=bloomTiming();
  // Paired beds avoid the two returning Pals, mosaic and pond treads.
  const beds=[[-25.84,-.40],[-25.32,-1.96],[-25.33,-.15],[-24.68,-2.04],
@@ -693,7 +629,7 @@ function drawBloomfall(a){
  const [x,y,p]=project(h.x,h.z,2.65);
  // Show sockets only during the quest, beside a readable house label.
  if(p>0&&distance(a,h)<=5&&(done||found(0)||progress.has('talk0'))&&
-    $('petalAlert').hidden&&y>120&&x>76&&x<width-76){
+    y>120&&x>76&&x<width-76){
   for(let k=0;k<2;k++){
    const u=x+17*(k?1:-1);
    ellipse(u,y,14,14,'#162b49','#ffe09c');
@@ -709,20 +645,6 @@ function drawBloomfall(a){
    ctx.restore()
   }
  }
- if(done||!searchKey)return;
- const k=nextPetal(),path=petalPaths[k],r=relics[k];
- if(distance(a,r)>6)return;
- const phase=still()?.1:clock/2.6;
- ctx.save();
- for(let j=0;j<5;j++){
-  const t=(phase+j/5)%1;
-  const [px,pz,py,alpha]=petalPoint(path,r,t);
-  const [u,v,s]=project(px,pz,py);
-  if(s<=0)continue;
-  ctx.globalAlpha=alpha;
-  drawPetal(u,v,Math.min(7,s*.062),.6*S(t*tau))
- }
- ctx.restore()
 }
 // Off the walking lane, with a clear approach from the second petal.
 const meadowGuard={x:-20.35,z:4.85,guest:true};
@@ -754,24 +676,6 @@ function returningPals(){
  })
 }
 
-function petalIndicator(a,target){
- const alert=$('petalAlert');
- const petal=!target?.story&&!lit(0)&&relics.find(r=>r.i===0&&!progress.has(r.key)&&distance(a,r)<3.6);
- alert.hidden=!petal;
- if(!petal)return false;
- const [x,y]=project(petal.x,petal.z,.68);
- // Keep the pickup visible even when projected just beneath the HUD.
- const below=y<170;
- const [trainerX,trainerY]=project(a.x,a.z,a.y+1.82);
- // Nudge the card sideways when its edge would cover the trainer tag.
- const close=Math.abs(x-trainerX)<115&&Math.abs(y+(below?49:-49)-trainerY)<41;
- const left=Math.max(88,Math.min(width-88,x+(close?(x<trainerX?-57:57):0)));
- alert.style.setProperty?.('--tip',Math.max(-58,Math.min(58,x-left))+'px');
- alert.className=below?'below':'';
- alert.style.left=left+'px';
- alert.style.top=(below?Math.max(105,y+24):Math.min(height-86,y-24))+'px';
- return true
-}
 $('resetPetals').onclick=()=>{
  if($('resetPetals').textContent==='Restart Bloomfall'){
   setLabel('resetPetals','Confirm reset of petals and Bloomfall beacon');
@@ -780,9 +684,10 @@ $('resetPetals').onclick=()=>{
  for(const key of ['find00','find01','lit0'])if(progress.has(key)||lit(0))progress.add('paid:'+key);
  for(const id of bookIds())progress.add('book:'+id);
  if(keeperMet(0))progress.add('keeper:'+sites[0][2]);
- for(const key of ['sky-calm','sky-shy','sky-pass','talk0','find00','find01','meadow-first','lit0'])progress.delete(key);
+ for(const key of ['sky-calm','sky-shy','sky-pass','talk0','find00','find01','meadow-first','lit0','metSeller','job:Seller'])progress.delete(key);
+ packing=null;
  mark('talk1');
- restoredAt=-Infinity;searchKey=null;pin=0;
+ restoredAt=-Infinity;pin=0;
  menu(false);
  if(exploring)reset(true,true);else enterJourney(savedPal()||pick.value);
  const a=team[0];
@@ -1233,7 +1138,7 @@ function palRecord(id){
  const [move,,,effect]=abilities[id];
  return '<div class="palRecord">'+palFigure(id)+
   '<details><summary aria-label="Field notes for '+names[id]+'">Field notes</summary>'+
-  '<div>Near a petal, '+names[id]+' '+palReactions[id]+'.</div>'+
+  '<div>When a relic turns up, '+names[id]+' '+palReactions[id]+'.</div>'+
   '<div><b>K · '+move+'</b><br>'+effect+'.</div></details></div>'
 }
 function palFigure(id){

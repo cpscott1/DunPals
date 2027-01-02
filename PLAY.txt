@@ -22,7 +22,7 @@ carries each parcel to the lift by Mr. Cam’s Workshop. Press E near Otto to ta
 ADVENTURE TRACKING
 Press Q and choose Track beside a region, Beacon Hall, or Mr. Cam’s Workshop.
 The gold ring marks your target on the north-up map. Distance is straight-line.
-Use the bridges between islands. Press E near the keeper, collect both relics,
+Use the bridges between islands. Press E near the neighbor, help with their job, earn two relics,
 then press E at the marked door. The pin updates as you go. Use Q to untrack.
 Tracking resets on reload. Your saved quest progress is independent.
 
@@ -58,7 +58,7 @@ Adventure-Scale.png shows offline model views without the interface.
 
 Adventure starts in Sunspire Court. Walk northwest to Lyra and press E. Open Q for your journal. Press Q or Escape to close it.
 Follow a bridge west, east, north or south and talk to the island keeper.
-Approach a glowing relic to collect it. Find two per island, then press E at
+Each job turns up two relics, one halfway and one at the end. Then press E at
 the building door to restore the beacon. Press E again to travel home.
 
 Two beacons unlock the Moss Warden at Beacon Hall. Defeat the Warden and

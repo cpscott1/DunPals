@@ -5,7 +5,7 @@
     "keeper": "Pip",
     "pal": "slimebun",
     "item": "petals",
-    "hint": "Look beside the west grove and southeast meadow.",
+    "hint": "Help the Orchard Seller pack the peaches. Both petals are in there somewhere.",
     "relics": [
       [
         -5.7,
@@ -23,7 +23,7 @@
     "keeper": "Lyra",
     "pal": "lanternwhisp",
     "item": "",
-    "hint": "Follow the four bridges. Find two relics on each island and light its beacon.",
+    "hint": "Follow the four bridges. Help the neighbor on each island, earn two relics and light its beacon.",
     "relics": []
   },
   {
@@ -32,7 +32,7 @@
     "keeper": "Tock",
     "pal": "cogcritter",
     "item": "cogs",
-    "hint": "Try the northeast lookout and the southern cliff.",
+    "hint": "Help the Foundry Apprentice load the ore carts. Both cogs are in the ore.",
     "relics": [
       [
         3.85,
@@ -50,7 +50,7 @@
     "keeper": "Nyx",
     "pal": "mistkitty",
     "item": "stars",
-    "hint": "Search the west rim and the northeast pillars.",
+    "hint": "Help the Astronomer turn the telescope. It can catch both stars.",
     "relics": [
       [
         -5.8,
@@ -68,7 +68,7 @@
     "keeper": "Reef",
     "pal": "runturtle",
     "item": "shards",
-    "hint": "Check behind the western spires and the southeast ice shelf.",
+    "hint": "Help the Pier Attendant cross the ice. A shard waits on each bank.",
     "relics": [
       [
         -5.75,

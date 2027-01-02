@@ -54,7 +54,7 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
  })()`))
  console.log('Walked the job in',result.seconds.toFixed(0)+'s with',result.packs,'packs')
  assert.equal(result.lost,0);assert.deepEqual(result.filled,[3,3,3,3]);assert.equal(result.left,0);assert.equal(result.most,3)
- assert.equal(run('destination().label'),'Show the Orchard Seller')
+ assert(run('pin===null&&found(0)===2&&routeGoal().label==="Petal House"'))
  assert(run('packStatus(team[0])').includes('All 12'))
  // Finish with the count. A miss explains the groups and allows a retry.
  run('meet('+seller+')');assert(text().includes('How many did we pack'))

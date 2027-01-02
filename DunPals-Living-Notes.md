@@ -892,3 +892,10 @@ Librande's one-page design talk, Totten's level design writing and one talk (not
 - Show me: a button on the crane and H on the ice. The peaches and the telescope cannot be missed, so they only have the gold marker.
 - Bot, neighbor to lit beacon without a miss: crane 21 s, telescope 25 s, ice 30 s. Peaches alone 22 s.
 - Test: `verify-jobs.cjs`. Walking grid is the same as live.
+
+## Plan: memory questions (Jan 1, 2027, Round 3, plan only, nothing built, waiting for Cam)
+- Today `askRecall` in `handson.js` asks one of three habit questions, only right after a vault visit. Nothing brings back cables, IP addresses or DNS. In the story run the player never chooses a tool. Only practice runs use the tool ring.
+- Idea: after beacon 1, 2 and 3 a neighbor in the Court has a cable, an address, then a name problem. Two clue chips, three tools from the ring, and the vault's own `wrong` lines on a miss. After beacon 4, one they missed. Only skills already learned (`deskSave().part`).
+- Second version of each later on: a new story, pick the free number, turn the arrow.
+- In the real thing no tool starts highlighted. The mock-ups highlight the answer for Cam.
+- Cam decides: optional or needed, 10 coins the first time, a "Skills I remember" row in Quests.

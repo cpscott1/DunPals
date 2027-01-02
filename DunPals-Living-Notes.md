@@ -835,3 +835,14 @@ Librande's one-page design talk, Totten's level design writing and one talk (not
 - Goodbyes for the Warden and the Regent. Neighbors remember the vault and the ending.
 - `endWild` never calls `logPal`, so calmed wild Pals are missing from the Pal Book.
 - Later: Wind-Up Loop at the fountain, a home corner fed by coins, friendship and calmed Pals, island jobs lighting beacons, a festival that does not close on January 6.
+
+## Round 2: the place remembers you (Jan 1, 2027, branch `experiment/round-two`, NOT live, waiting for Cam's yes)
+- New file `beacons.js` (after `finale.js`): beams, warm light, compass count, arrivals, guardians, goodbyes, neighbor memory.
+- **Dodge fix.** Shift works on a boss cue even during a K strike (`canDodge`). Not within .6 s of the last dodge.
+- **Boss rule.** A real jump or dodge through the wave makes the boss dizzy for 2.2 s and hits count in full. Otherwise 16%. Running out of the ring and Dusk Veil are safe but earn nothing. Regent: double pulse on life 2, jump and dodge take turns on the last life. Every loss adds .4 s of dizzy and 8 points of damage, up to three losses, until the page is reloaded.
+- Bot fights: reading the cue wins in 25 to 37 s. Mashing beats the Warden in about 70 s with one life left, and usually loses the first Regent try. Doing nothing loses. No real students have tried it yet.
+- **Beacons.** Each gets its own camera moment, a beam that stays, warm windows and light pools, and one color on the compass floor. Emberwatch's crane runs by itself once lit, and waits while someone is near it.
+- **Arrivals.** Crossing a bridge turns the view to the island. Off with reduced motion, the fixed view, and for 6 s after a drag. Held keys keep their direction. R now faces the island you are on.
+- **Guardians.** First win: the boss stays, one goodbye line, then lives in the Court with a friendly rematch. Both are in the ending.
+- **Memory.** Neighbors mention the vault, the beacons and the ending. Calmed wild Pals join the Pal Book.
+- Test: `verify-round-two.cjs`. Walking grid is identical to live. Opening estimate 18,661,948 bytes.

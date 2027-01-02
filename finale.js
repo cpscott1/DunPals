@@ -87,6 +87,8 @@ function startEnding(){
  // Named Pals stand by the trainer, neighbors fill the second row.
  const helpers=[...new Set([...sites.map(q=>q[2]),'cogcritter','mistkitty','bonepup','runturtle'])].filter(id=>id!==partner).slice(0,6);
  [[-1.75,.35],[1.85,.4],[-2.9,.75],[3.0,.8],[-3.95,1.5],[4.05,1.5]].forEach(([r,b],i)=>helpers[i]&&pal(helpers[i],r,b,.98));
+ // Both guardians came too. They stand at the back, because they are tall.
+ for(const [id,r,b,tall] of [['cuddlecrown',2.55,2.9,2.45],['flufflelgolem',-2.6,3,2.35]])pal(id,r,b,tall);
  const folk=[['mentor',1.66],...people.map(q=>[q.id,q.h*1.04])].slice(0,9);
  [[-.95,1.35],[1.0,1.35],[-2.25,1.6],[2.3,1.6],[-3.35,2.35],[3.4,2.35],[0,2.35],[-1.6,2.75],[1.7,2.75]].forEach(([r,b],i)=>folk[i]&&human(folk[i][0],r,b,folk[i][1]))
  const card=$('endingCard');card.hidden=false;card.innerHTML=endingMarkup();paintEndingCard();return true
@@ -95,7 +97,7 @@ function endEnding(){
  if(!ending)return;
  ending=null;$('endingCard').hidden=true;
  centerView();cam.dist=0;keys.clear();
- say('Crown Regent defeated • You earned the Skykeeper title!',5)
+ say('Every light is home • Visit your neighbors. They have a lot to say!',6)
 }
 // Reduced motion keeps the finished picture up for the same time.
 function stepEnding(){if(!ending)return false;if(clock-ending.at>endingLength)endEnding();else paintEndingCard();return true}

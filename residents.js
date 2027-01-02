@@ -753,7 +753,7 @@ function meetCam(){
  mark('talk1');logPal(sites[1][2],true);
  const pal=adventureName(team[0].id);
  const workshop=['Enter workshop',()=>{closeTalk();enterShop()}];
- const next=progress.has('shield-v1')?'Your shield is ready. Try it in the arena.':stationOpen('shield')?'Want to build an emergency shield? The workshop is open.':'My workshop door is open. Come and see what’s inside.';
+ const next=progress.has('crown')?afterwards.mentor:progress.has('shield-v1')?'Your shield is ready. Try it in the arena.':stationOpen('shield')?'Want to build an emergency shield? The workshop is open.':'My workshop door is open. Come and see what’s inside.';
  if(progress.has('crew-friend'))return talk('Mr. Cam',(camGuide.stop==='crate'?'New parts came in for class. '+pal+' can sniff out the good ones. ':camGuide.stop==='check'?'Just checking the fountain with Nia. Steady streams, happy crew. ':'Good to see my crew again! ')+next,[['Find Nia',()=>follow('Nia')],workshop]);
  if(progress.has('flow-tested'))return talk('Mr. Cam','Did the fountain hold after you closed the valve?',[
   ['Four steady streams',()=>{
@@ -799,9 +799,9 @@ const islandNews={
 };
 function residentHint(p){
  const news=islandNews[p.id];
- if(news)return lit(p.i)?news[1]:found(p.i)===2?news[0]:favors[p.id][4];
+ if(news)return lit(p.i)?neighborNews(p.id,[news[1]]):found(p.i)===2?news[0]:favors[p.id][4];
  const hosts=['Noelle','Nick','Holly'],next=hosts.find(k=>k!==p.id&&!progress.has('met'+k));
- return next?{Noelle:'Noelle is at the Sunspire market.',Nick:'Find Nick near the workshop for the next festival stamp.',Holly:'Visit Holly in Frostveil for a winter stamp.'}[next]:'Everyone’s talking about how you helped the whole festival!'
+ return next?{Noelle:'Noelle is at the Sunspire market.',Nick:'Find Nick near the workshop for the next festival stamp.',Holly:'Visit Holly in Frostveil for a winter stamp.'}[next]:neighborNews(p.id,['Everyone’s talking about how you helped the whole festival!'])
 }
 function meet(p,skipStory=false){
  speaker=p;
@@ -810,7 +810,7 @@ function meet(p,skipStory=false){
  if(p.id==='Nia'){
   const fixed=progress.has('pump'),master=progress.has('pump-master');
   const pal=!nearCog()?'Hi, '+adventureName(team[0].id)+'! ':team[0].id==='shadowpuff'?'Shadow Puff, keep those wings dry! ':team[0].id==='cogcritter'?'Two Cogs on the job! ':adventureName(team[0].id)+', watch the water with me. ';
-  const line=progress.has('crew-friend')?(p.stop==='market'?'I’m picking up washers for the next leak.'+(people.some(q=>q.id==='Noelle')?' Noelle keeps slipping me cocoa.':''):p.stop==='lawn'?'Five minutes of quiet. From here I can hear if a pipe is off.':'My favorite crew! The fountain’s still keeping time.'):progress.has('flow-tested')?'All four streams! Tell Mr. Cam the valve holds.':fixed?'The pump runs! Test the valve on the side facing Beacon Hall.':(progress.has('pump-start')?'Mr. Cam sent you! ':'')+'Help me steer Cog to the right valve.';
+  const line=progress.has('crew-friend')?(p.stop==='market'?'I’m picking up washers for the next leak.'+(people.some(q=>q.id==='Noelle')?' Noelle keeps slipping me cocoa.':''):p.stop==='lawn'?'Five minutes of quiet. From here I can hear if a pipe is off.':progress.has('crown')?afterwards.Nia:'My favorite crew! The fountain’s still keeping time.'):progress.has('flow-tested')?'All four streams! Tell Mr. Cam the valve holds.':fixed?'The pump runs! Test the valve on the side facing Beacon Hall.':(progress.has('pump-start')?'Mr. Cam sent you! ':'')+'Help me steer Cog to the right valve.';
   return talk('Nia  /  Waterworks Keeper',pal+line,[[master?'Replay reverse trial':fixed?'Reverse trial':'Help Cog',()=>pumpTrial(fixed)],...crewAction()])
  }
  if(p.id==='Seller'&&meetSeller(p))return;

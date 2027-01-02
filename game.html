@@ -226,7 +226,9 @@ vec3 litColor(vec3 c,float depth){
  float mist=smoothstep(4.,32.,-depth)*(.17+haze*.73);
  return mix(c*(actor?mix(illumination,vec3(1.),.65):illumination),hazeColor,actor?mist*.22:mist);
 }
-in vec3 eye;in vec3 pos;uniform bool hallMesh;uniform int plazaMesh;uniform vec4 feet;uniform vec4 crowd[7];uniform vec4 alarm;uniform vec3 alarmTint;uniform float ringFade;uniform sampler2D groundShade;
+in vec3 eye;in vec3 pos;uniform bool hallMesh;uniform int plazaMesh;uniform vec4 feet;uniform vec4 crowd[8];uniform vec4 alarm;uniform vec3 alarmTint;uniform float ringFade;uniform sampler2D groundShade;
+// Beacons lit so far, west, east, north, south. lightRun is a ring of light crossing the compass.
+uniform vec4 homeLit;uniform float lightRun,homeGlow;
 float hashWater(vec2 p){
  vec3 v=fract(p.xyx*vec3(.1031,.11369,.13787));
  v+=dot(v,v.yzx+19.19);
@@ -550,6 +552,18 @@ void main(){
    float occlusion=1.-smoothstep(0.,.52,length(porch));
    c*=1.-.21*occlusion;
   }
+  if(!interior&&materialId<.1&&pos.y>-.01&&pos.y<.06&&dot(pos.xz,pos.xz)<18.5){
+   // The compass floor keeps count: one point takes each lit island's color.
+   vec4 along=vec4(-pos.x,pos.x,-pos.z,pos.z)/4.25;float here=max(max(along.x,along.y),max(along.z,along.w));
+   float cross=abs(pos.x)>abs(pos.z)?pos.z:pos.x,wide=(here>.235?.12*(1.-here)/.765:.12*(here-.19)/.045)-abs(cross)/4.25;
+   if(wide>0.){
+    vec4 which=step(vec4(here-.0001),along);float on=dot(which,homeLit);
+    vec3 hue=which.x*vec3(1.,.40,.66)+which.y*vec3(1.,.57,.16)+which.z*vec3(.58,.40,1.)+which.w*vec3(.16,.70,.97);
+    hue*=cross>0.?1.:.84;hue=mix(vec3(.07,.15,.26),hue,smoothstep(.004,.011,wide));
+    c=mix(c,hue,.92*min(1.,on));
+   }
+   c+=vec3(.9,.8,.5)*exp(-pow((length(pos.xz)-lightRun)*2.6,2.))*step(-1.,lightRun);
+  }
   if(materialId<.1&&abs(pos.y)<.003&&!lite){
    vec2 uv=pos.xz;
    float wash=sin(uv.x*2.3+sin(uv.y*1.7))*cos(uv.y*3.1+sin(uv.x));
@@ -705,6 +719,17 @@ void main(){
    }
    if(abs(pos.x-25.5)<1.63&&abs(pos.z)<1.18)shade+=night*c*.30;
   }
+  if(!interior&&pos.y<1.2&&dot(homeLit,vec4(1.))>0.){
+   // Home light: soft pools where people gather on an island whose beacon is lit, by day a glow, by night a welcome.
+   vec3 glow=vec3(0.);vec2 g=pos.xz;
+   if(g.x<-14.)glow=homeLit.x*vec3(1.,.66,.42)*(contact(g-vec2(-26.65,-1.1),vec2(1.5,1.))+.6*contact(g-vec2(-24.9,2.9),vec2(1.3,.9)));
+   else if(g.x>14.)glow=homeLit.y*vec3(1.,.60,.24)*(contact(g-vec2(19.35,-1.15),vec2(1.5,1.))+contact(vec2(abs(g.x-25.65)-.75,abs(g.y)-1.1),vec2(.75,.7))+.8*contact(g-vec2(20.6,3.2),vec2(1.6,1.1)));
+   else if(g.y<-14.){
+    vec2 q=g-vec2(0.,-23.);float a=atan(q.y,q.x)*1.9098593,near=(abs(fract(a)-.5)-.5)*1.62;
+    glow=homeLit.z*vec3(.80,.72,1.)*(.95*contact(vec2(near,length(q)-3.1),vec2(.30,.30))+contact(g-vec2(-3.65,-24.2),vec2(1.4,1.)));
+   }else if(g.y>14.)glow=homeLit.w*vec3(1.,.74,.40)*(contact(g-vec2(-3.65,21.7),vec2(1.5,1.))+.9*contact(vec2(g.x-2.7,abs(g.y-24.9)-.8),vec2(.9,.8)));
+   shade+=glow*(.20+.34*night)*(.45+c);
+  }
   // Reflected light on the terrace follows the diagonal entrance.
   if(!interior&&materialId<.1&&pos.y>.02&&pos.y<.13&&pos.x>1.6&&pos.z>1.6){
    vec2 d=pos.xz-vec2(3.65,3.52);
@@ -768,7 +793,7 @@ vec3 surface=albedo*light;
   surface+=night*mix(vec3(.03,.064,.115)*(.56+.44*base),vec3(.11,.13,.16),metal);
  }
  if(actor&&!interior)surface+=night*vec3(.055,.055,.065)*(1.-albedo);
- if(!actor)surface+=night*vec3(.47,.21,.045)*smoothstep(.61,.92,albedo.r)*smoothstep(.16,.45,albedo.r-albedo.b)
+ if(!actor)surface+=max(night,homeGlow)*vec3(.47,.21,.045)*smoothstep(.61,.92,albedo.r)*smoothstep(.16,.45,albedo.r-albedo.b)
   // The workshop's copper pipe and chimney pot are warm too, but they are not lit. Glass is yellower than copper.
   *(plazaMesh==1?smoothstep(.66,.78,albedo.g/max(albedo.r,.01)):1.);
  // Dark Pals flash pale lavender. Gold would turn them muddy tan.
@@ -1405,6 +1430,8 @@ const cam={classic:false,angle:0,pitch:.48,zoom:1,dist:12,focus:1,drag:null};
 function centerView(){
  cam.angle=0;cam.pitch=.48;cam.zoom=1;cam.drag=null
 }
+// Straight ahead means toward the island you are on. At Sunspire that is north.
+function recenter(){centerView();arrival.turn=arrival.steer=null;if(exploring&&!indoors())cam.angle=islandAngle(district(team[0].x,team[0].z))}
 function view(dt){
  if(ending)return endingView();
  if(wild&&wildView(dt))return;
@@ -1491,16 +1518,16 @@ function view(dt){
  if(duel){showView(focal,dt);victoryView(focal)}
  else restoreView(focal)
 }
-// When Bloomfall's light returns, glide past the fruit stall to the house and the two Pals.
+// When a beacon is lit, glide to a view of the whole island waking up. On Bloomfall that is the house and the two Pals.
 // Reduced motion cuts to the same view. Walking away hands the camera back.
 function restoreView(focal){
- const a=team[0],t=clock-restoredAt;
+ const a=team[0],i=outer.reduce((best,j)=>homeAge(j)<homeAge(best)?j:best,0),t=homeAge(i);
  if(!exploring||cam.classic||!cam.dist||!(t<4.6))return;
- const e=(still()?Number(rewardAt!==null):smooth(t,0,.9)*(1-smooth(t,3.9,4.6)))*(1-smooth(distance(a,halls[0]),2.5,4));
+ const e=(still()?Number(i===0?rewardAt!==null:t<3.9):smooth(t,0,.9)*(1-smooth(t,3.9,4.6)))*(1-smooth(distance(a,halls[i]),2.5,4));
  if(!e)return;
- const mix=(a,b)=>a+(b-a)*e,angle=cam.angle+Math.atan2(S(.85-cam.angle),C(.85-cam.angle))*e,pitch=mix(cam.pitch,.36);
+ const mix=(a,b)=>a+(b-a)*e,[vx,vy,vz,far,face,tilt]=wakeViews[i],angle=cam.angle+Math.atan2(S(face-cam.angle),C(face-cam.angle))*e,pitch=mix(cam.pitch,tilt);
  showDist=cam.dist;
- Object.assign(cam,{x:mix(cam.x,-24.7),z:mix(cam.z,-.7),c:C(angle),s:S(angle),up:C(pitch),down:S(pitch),focus:mix(cam.focus,.9),dist:mix(cam.dist,8*Math.max(1,1.2*height/width))});
+ Object.assign(cam,{x:mix(cam.x,vx),z:mix(cam.z,vz),c:C(angle),s:S(angle),up:C(pitch),down:S(pitch),focus:mix(cam.focus,vy),dist:mix(cam.dist,far*Math.max(1,1.2*height/width))});
  unit=focal/cam.dist
 }
 function project(x,z,y=0){
@@ -1663,13 +1690,14 @@ function travel(i){
  rewardAt=null;
  const a=team[0];Object.assign(a,fighter(a.id,0),{x:islands[i][0]+(i===3?1:0),z:islands[i][1]+(i===3?2.75:0)});
  // Arrive on top of the Frostveil pier, not inside it.
- letGo();dropHop();a.y=marketHeight(a.x,a.z);reachIsland(i);cx=a.x;cz=a.z;keys.clear();say(districts[i]+' • '+sites[i][0],1.6)
+ letGo();dropHop();a.y=marketHeight(a.x,a.z);reachIsland(i);faceIsland(i);cx=a.x;cz=a.z;keys.clear();say(districts[i]+' • '+sites[i][0],1.6)
 }
 const sunChest={x:5.32,z:2.57};
 function interaction(a){
  if(indoors())return callSpots(a)[0]||null;
  const g=skyGoal(a);
  if(g&&distance(a,g)<1.55)return {i:0,sky:g,verb:g.sky===2&&!skyReady()?'Hold C near Mist Kitty':g.label};
+ const g2=guardianNear(a);if(g2&&distance(a,halls[1])>=.97)return {i:1,guardian:g2,verb:'Talk to the '+g2.npcName};
  const task=basketNear(a)||craneNear(a)||scopeNear(a)||hopNear(a);if(task)return task;
  const person=people.filter(p=>distance(a,p)<1.32).sort((p,q)=>distance(a,p)-distance(a,q))[0]||(distance(a,helperCog)<1.05&&nearCog()?people[0]:null)||hosts.find((p,i)=>i!==1&&distance(a,keepers[i])<1.05);
  if(lit(0)&&person===hosts[0]&&distance(a,keepers[0])<Math.min(1.32,distance(a,person)))return {i:0,npc:true,verb:'Practice with Pip'};
@@ -1700,15 +1728,20 @@ const keeperIntros=[null,null,
  'Come in close, it’s cold out here. Reef and I look after the pier. Our beacon guided everyone home through the snow until two shards broke away. I don’t want anybody lost in the next storm.'
 ];
 const bossIntros=[null,
- 'Two beacons are glowing, and that woke the Moss Warden. It has guarded Beacon Hall for longer than anyone remembers. It isn’t cruel. It wants proof that you can protect the light. When it stomps, jump over the wave!',
- 'All four beacons are shining! Only the Crown Regent is left. The Regent got used to ruling in the dark and won’t share the light. Show that it belongs to everyone. When the crown pulses, dodge!'
+ 'Two beacons are glowing, and that woke the Moss Warden. It has guarded Beacon Hall for longer than anyone remembers. It isn’t cruel. It wants proof that you can protect the light. When it stomps, jump over the wave. Then it gets dizzy, and that’s your chance!',
+ 'All four beacons are shining! Only the Crown Regent is left. The Regent got used to ruling in the dark and won’t share the light. Show that it belongs to everyone. When the crown pulses, dodge, then hit while it’s dizzy!'
 ];
+// A neighbor whose computer you fixed in the vault knows your face.
+function keeperHello(i){
+ const id=hosts[i].id;if(!helpedInVault(id))return keeperIntros[i];
+ return vaultThanks[id]+' '+keeperIntros[i].replace(' Together we keep every cart on time.','').replace('Soft steps, please. Nyx here is shy. We look','Nyx and I look')
+}
 function introduceKeeper(i){
  mark('talk'+i);
  const [house,,,item,hint]=sites[i],ready=found(i)===2;
  const next=()=>{closeTalk();say(hosts[i].npc+' · '+(ready?'Bring both '+item+' to '+house+'.':hint),6)};
  const objectiveText=ready?'Wait, you already found both '+item+'! Bring them to '+house+'.':hint;
- const intro=[keeperIntros[i],objectiveText].map(text=>'<span class="keeperLine">'+text+'</span>').join('');
+ const intro=[keeperHello(i),objectiveText].map(text=>'<span class="keeperLine">'+text+'</span>').join('');
  storyTalk(hosts[i].npc,intro,[[ready?'On my way':'I’ll find them',next]])
 }
 function introduceBoss(level){
@@ -1728,6 +1761,7 @@ function interact(){
  if(near.guarded)return logPal('runturtle'),talk(turtleTitle,(progress.has('meadow-friend')?'The Orchard Seller’s Rune Turtle taps its shell. It’s ready for another round.':'The Orchard Seller’s Rune Turtle guards the meadow. Hold L before the hit, then release and counter with J or K. No lives at risk.'),[
   ['Friendly duel',()=>{closeTalk();startPractice(false,true,true)}],
   ['Give space',()=>{closeTalk();say('Rune Turtle relaxes. The path is open.',3)}]]);
+ if(near.guardian)return meetGuardian(near.guardian);
  if(near.sky)return greetSky(near.sky);
  if(near.chest){
   mark('sun-chest');gameSound('chest');openChest();
@@ -1755,7 +1789,7 @@ function interact(){
   return
  }
  if(found(i)<2){say(site[0]+' needs two '+site[3]+'. '+site[4],5);return}
- mark('lit'+i);doorAt=clock+(i===0?3.9:1.5);
+ mark('lit'+i);doorAt=clock+3.9;beaconLit(i);
  if(i===0){
   restoredAt=clock;rewardAt=clock+3.9;
   if(pin===0)pin=null;
@@ -1763,6 +1797,16 @@ function interact(){
  }
  say(site[0]+' restored! +10 starting charge in boss fights. E to return.',4)
 }
+// The boss rule, the same one wild battles use: clear the wave, the boss goes dizzy, and then hits count.
+// Before that it is too steady, and a hit does as little as a hit on a raised guard.
+const dizzyTime=2.2,steadyShare=.16,bossLosses=[0,0,0];
+// Each loss makes the next try a little kinder: a longer dizzy spell and a boss that shrugs off less.
+const bossHelp=()=>Math.min(3,bossLosses[boss]||0);
+const isDizzy=p=>!!boss&&!!p.side&&(p.dizzy||0)>clock;
+// A dodge key pressed on the cue always works, even while the arm is still swinging from a strike.
+const canDodge=a=>!a.hit&&!a.dodge&&(!a.cd||!!boss&&!victory&&warning<1.3&&clock-(a.dodgedAt??-9)>.6);
+// The Regent's second life sends two pulses in a row. Its last life mixes in a jump, so the key has to be read.
+const bossKind=()=>boss===1||team[1].lives===1&&!!team[1].swap?'jump':'dodge';
 function beginBoss(level){
  reset(true);boss=level;warning=level===1?4:3.3;
  team[1]=fighter(level===1?'flufflelgolem':'cuddlecrown',1);
@@ -1780,26 +1824,32 @@ function bossStep(dt){
  // so a player who jumps the moment the warning shows is not punished for being quick.
  if(before>=1.3&&warning<1.3)gameSound('bossReady',boss);
  if(before>=bossNow&&warning<bossNow)gameSound('bossNow',boss);
- if(warning<=(boss===1?.45:.7)&&(a.y>=.85||a.dodge||a.veil))b.cleared=true;
+ const kind=bossKind();
+ if(warning<=(kind==='jump'?.45:.7)){if(a.y>=.85||a.dodge)b.cleared=b.earned=true;if(a.veil)b.cleared=true}
+ if(isDizzy(b))b.block=b.windup=0;
  b.tell=warning>0&&warning<1.3?(still()?1:1-warning/1.3):0;
  if(warning<=0){
-  pulse=.36;warning=boss===1?5:3.7;
-  const d=distance(a,b)||.01,safe=b.cleared||a.veil||d>=(boss===1?5:6);b.cleared=false;gameSound('bossWave',boss);
+  const pair=boss===2&&b.lives===2&&!b.rehearsal&&!b.second;b.second=pair;
+  pulse=.36;warning=pair?1.1:boss===1?5:3.7;b.swap=!b.swap;
+  const d=distance(a,b)||.01,out=d>=(boss===1?5:6),safe=b.cleared||a.veil||out,earned=b.earned&&!out&&!pair;b.cleared=b.earned=false;gameSound('bossWave',boss);
   if(safe)gameSound('near');
+  // Running out of the ring is safe, but only a real jump or dodge makes the boss dizzy.
+  if(earned){b.dizzy=clock+dizzyTime+.4*bossHelp();b.windup=b.tell=0;gameSound('bossDizzy')}
   if(b.rehearsal){
    b.rehearsal=false;b.cd=.85;
-   say(safe?'Clear! Next one is live.':'Practice complete · Next one deals damage',1.6)
+   say(earned?'Clear! Now hit it while it’s dizzy.':safe?'Clear! Next one is live.':'Practice complete · Next one deals damage',1.6)
   }else if(!safe){
    const force=(a.guard||a.shell?3:13);
    takeDamage(a,a.guard?3:17);a.vx=(a.x-b.x)/d*force;a.vz=(a.z-b.z)/d*force;a.vy=force*.5;a.hit=.17;gameSound(a.guard?'block':'impact',b.id);hud()
   }
  }
  b.wave=pulse/.36;
- if(warning<1.3){
+ if(isDizzy(b)&&warning>=1.3)notice('<b class="bossCue go"><kbd>J</kbd> Hit it now!</b>');
+ else if(warning<1.3){
   const [x,y]=project(b.x,b.z,1);
   const where=x<0?'← ':x>width?'→ ':y<0?'↑ ':y>height?'↓ ':'';
   const go=warning<bossNow;
-  notice('<b class="bossCue'+(go?' go':'')+'">'+where+(go?boss===1?'<kbd>Space</kbd> Jump!':'<kbd>Shift</kbd> Dodge!':(b.rehearsal?'Practice · ':'')+(boss===1?'Ground wave · Get ready':'Royal pulse · Get ready'))+'</b>')
+  notice('<b class="bossCue'+(go?' go':'')+'">'+where+(go?kind==='jump'?'<kbd>Space</kbd> Jump!':'<kbd>Shift</kbd> Dodge!':(b.rehearsal?'Practice · ':'')+(boss===1?'Ground wave · Get ready':b.second?'Royal pulse · One more!':kind==='jump'?'Royal wave · Get ready':'Royal pulse · Get ready'))+'</b>')
  }
   else if(clock>until&&!charging&&!team.some(p=>p.show?.big&&clock-p.show.at<1.6))notice(bossName()+' • '+b.lives+(b.lives===1?' life':' lives')+' left')
 }
@@ -1899,6 +1949,7 @@ function shieldRule(damage,op='>=',limit=75){
  return op==='>='?damage>=limit:op==='>'?damage>limit:damage<limit
 }
 function takeDamage(p,amount){
+ if(boss&&p.side&&!isDizzy(p))amount*=steadyShare+.08*bossHelp();
  const projected=p.hp+amount;
  if(p.shieldReady&&shieldRule(projected)){
   p.shieldReady=false;p.shieldTime=1.45;p.absorb=15
@@ -1918,7 +1969,7 @@ function reset(run,free=false){
  if(speaking)closeTalk();
  if(!run&&!free&&arenaPick){pick.value=arenaPick;arenaPick=null}
  routeTime=doorAt=0;
- centerView();cam.dist=0;
+ centerView();faceIsland(1);cam.dist=0;parting=partingNext=null;
  $('ko').innerHTML='';koUntil=retryBoss=0;
  $('journal').hidden=true;
  boss=warning=pulse=until=0;checkpoint=1;$('quest').textContent='';
@@ -2012,15 +2063,18 @@ function loseLife(p,fall){
  const title=left?(p.side?'Opponent KO!':'You were knocked out'):(p.side?'Victory!':'Defeat');
  let detail=(fall?'Ring-out':'100% damage')+' · '+who+(p.side?' has ':' have ')+left+(left===1?' life':' lives')+' left';
  if(left){
-  Object.assign(p,fighter(p.id,p.side),{absorb:0,shieldTime:0,lives:left,veil:.8,cd:.3});
+  Object.assign(p,fighter(p.id,p.side),{absorb:0,shieldTime:0,lives:left,veil:.8,cd:.3,dizzy:0,chips:0});
  }else if(level){
   if(p.side&&pin===1)pin=null;
+  const first=p.side&&!progress.has(level===1?'warden':'crown');
   if(p.side)mark(level===1?'warden':'crown');
+  let partingDone=false;
   const leave=()=>{
-   reset(true,true);reachIsland(1);
+   if(!partingDone){reset(true,true);reachIsland(1)}
+   if(first&&!partingDone){partingDone=true;return sayGoodbye(level,leave)}
    if(p.side&&level===2&&startEnding())return;
-   if(!p.side)retryBoss=level;
-   say(p.side?(level===1?'Warden defeated • Extra life unlocked. '+(countLit()===4?'The Crown Regent awaits at Beacon Hall.':'Restore the remaining beacons.'):'Crown Regent defeated • You earned the Skykeeper title!'):'Enter to retry the boss · Move to keep exploring.',5)
+   if(!p.side){retryBoss=level;bossLosses[level]++}
+   say(p.side?(level===1?(first?'The Moss Warden is on your side • Extra life unlocked. ':'Good match! ')+(countLit()===4?'The Crown Regent awaits at Beacon Hall.':'Restore the remaining beacons.'):'Crown Regent defeated • You earned the Skykeeper title!'):'Enter to retry the boss · Move to keep exploring.',5)
   };
   if(p.side&&startVictory(leave)){
    p.lives=0;hud();$('hud').style.display='none';$('ultimateAction').hidden=true;
@@ -2048,7 +2102,7 @@ const steady=p=>!!p.side&&!trialState&&!!p.firm;
 function answerBack(a,b,type){
  if(!b.side||trialState)return;
  if(type){b.taken=0;b.firm=false;return}
- if(b.guard||b.firm)return;
+ if(b.guard||b.firm||boss)return;
  b.taken=clock-(b.takenAt??-9)<1.4?(b.taken||0)+1:1;b.takenAt=clock;
  if(b.taken>=chainHits){b.taken=0;b.block=chainGuard;b.firm=true}
 }
@@ -2087,9 +2141,11 @@ function strike(a,b,type){
  if(breaksGuard)b.guard=false;
  let damage=([12,abilities[a.id][2],38][type]+(a.y>.1?4:0))*(b.guard?guardShare[type]:1);
  damage=takeDamage(b,damage);
- a.contact.label=!damage?'Shielded':breaksGuard?'Guard broken':b.guard?'Guarded':['Strike hit','Special hit','Ultimate hit'][type];
- a.contact.tint=b.guard||!damage?'#91dcff':'#83ffe0';
- if(type!==1)gameSound(b.guard||!damage?'block':'impact',a.id);
+ const held=boss&&b.side&&!isDizzy(b);
+ if(held&&!knockout){b.chips=(b.chips||0)+1;if(b.chips===4&&warning>1.6)say('It’s too steady! '+(boss===1?'Jump':'Dodge')+' the wave first, then hit.',2.6)}
+ a.contact.label=held?'Too steady':!damage?'Shielded':breaksGuard?'Guard broken':b.guard?'Guarded':['Strike hit','Special hit','Ultimate hit'][type];
+ a.contact.tint=b.guard||!damage||held?'#91dcff':'#83ffe0';
+ if(type!==1)gameSound(b.guard||!damage||held?'block':'impact',a.id);
  const firm=type===0&&!b.guard&&steady(b)&&b.windup>0;
  b.lightStart=undefined;if(!firm)b.windup=b.tell=0;
  if(type!==2)a.charge=Math.min(100,a.charge+damage*chargeRate);
@@ -2158,7 +2214,7 @@ onkeydown=e=>{
  if(!playing&&!$('home').hidden&&e.code!=='Escape')return;
  if(!playing&&e.code==='Escape'&&!e.repeat){menu(true);return}
  if(!e.repeat&&e.code==='KeyV'){toggleCamera();return}
- if(!e.repeat&&e.code==='KeyR'){centerView();return}
+ if(!e.repeat&&e.code==='KeyR'){recenter();return}
  if((e.code==='Space'&&$('journal').hidden)||(playing&&!paused&&e.code.startsWith('Arrow')))e.preventDefault?.();
  if(e.repeat||!playing)return;
  if(e.code==='KeyQ'&&exploring){journal();return}
@@ -2184,7 +2240,7 @@ onkeydown=e=>{
   if(exploring){
    if(!a.shiftPress||!keys.has(a.shiftPress.code)||a.shiftPress.code===e.code)
     a.shiftPress={code:e.code,start:e.timeStamp,elapsed:0}
-  }else if(!a.cd&&!a.hit){a.dodge=.24;a.cd=.68}
+  }else if(canDodge(a)){a.dodge=.24;a.cd=.68;a.dodgedAt=clock}
  }
  const type=['KeyJ','KeyK','KeyU'].indexOf(e.code);
  if(type===2&&!exploring){requestUltimate();return}
@@ -3488,7 +3544,7 @@ function step(dt){
  for(let k of ['cd','hit','dodge','attack','shell','veil'])p[k]=Math.max(0,p[k]-dt);
  let dx=+down('KeyD','ArrowRight')-down('KeyA','ArrowLeft'),dz=+down('KeyS','ArrowDown')-down('KeyW','ArrowUp');
  if(!p.side&&!cam.classic){
-  const cos=C(cam.angle),sin=S(cam.angle);
+  const cos=C(walkAngle()),sin=S(walkAngle());
   [dx,dz]=[dx*cos+dz*sin,dz*cos-dx*sin]
  }
  const holding=!p.side&&down('KeyL')&&!p.hit&&!p.attack&&!p.dodge;
@@ -3519,7 +3575,7 @@ function step(dt){
   }
   p.strikeBuffer=Math.max(0,p.strikeBuffer-dt)
  }
- if(p.side&&(gettingUp(p)||boss&&(p.rehearsal||warning<1.3))){dx=dz=p.windup=0}
+ if(p.side&&(gettingUp(p)||boss&&(p.rehearsal||warning<1.3||isDizzy(p)))){dx=dz=p.windup=0}
  else if(p.side){
  dx=a.x-p.x;dz=a.z-p.z;let d=Math.hypot(dx,dz);
  let safe=true;
@@ -3629,6 +3685,7 @@ function step(dt){
    // Nose to nose with the trainer. He waits a moment, then squeezes past.
    routeTime+=dt
   }
+  if(!indoors()){stepArrival(a);aroundGuardians(a)}stepParting();
   if(!indoors())stepCourt(dt);stepPacking(a);stepCrane(dt);stepScope(dt);stepIce(dt);exploreStep(a);icePal(a,dt)||followPal(a,dt)
  }
 }
@@ -3642,14 +3699,14 @@ function toggleCamera(){
  cam.classic=!cam.classic;centerView();$('mode').textContent=cam.classic?'Classic · V':'Orbit · V'
 }
 $('mode').onclick=()=>{toggleCamera();$('mode').blur()};
-$('recenter').onclick=()=>{centerView();$('recenter').blur()};
+$('recenter').onclick=()=>{recenter();$('recenter').blur()};
 world.onpointerdown=e=>{
  if(!playing||cam.classic||paused||e.button!==0)return;
  world.setPointerCapture(e.pointerId);cam.drag=[e.clientX,e.clientY]
 };
 world.onpointermove=e=>{
  if(!cam.drag||paused)return;
- cam.angle-=(e.clientX-cam.drag[0])*.006;
+ cam.angle-=(e.clientX-cam.drag[0])*.006;cam.draggedAt=clock;arrival.steer=null;
  cam.pitch=Math.min(1.06,Math.max(.25,cam.pitch+(e.clientY-cam.drag[1])*.005));
  cam.drag=[e.clientX,e.clientY]
 };
@@ -3736,13 +3793,13 @@ function besideHost(pal){
  return {x:pal.x,z:pal.z}
 }
 // Contact shadows for the six nearest people and Pals.
-const crowdSpots=new Float32Array(28);let crowdCount=0;
+const crowdSpots=new Float32Array(32);let crowdCount=0;
 function crowdShadows(){
  crowdSpots.fill(999);crowdCount=0;
  if(!exploring)return crowdSpots;
  const a=team[0],p=conversationFocus?.p,pip=delivery(routeTime);
- const cast=wild?(wildNow?[wildNow.me,wildNow.it].filter(q=>q.y>-.5):[]):ending?[ending.lead,...ending.pals,...ending.cast].slice(0,14):conversationFocus?[...(p.npc||p.guest?[p]:[]),...(hostPal(p)?[besideHost(hostPal(p))]:[]),...(p.id==='Nia'?[nearCog()?talkMark(p):helperCog]:[])]:
-  [...people,camGuide,helperCog,...keepers,...returningPals(),...meadowVisitor(a),pip,otto,...(pip.grounded&&pip.box?[pip.box]:[])].filter(q=>distance(q,a)<12)
+ const cast=wild?(wildNow?[wildNow.me,wildNow.it].filter(q=>q.y>-.5):[]):ending?[ending.lead,...ending.pals,...ending.cast].slice(0,16):conversationFocus?[...(p.npc||p.guest?[p]:[]),...(hostPal(p)?[besideHost(hostPal(p))]:[]),...(p.id==='Nia'?[nearCog()?talkMark(p):helperCog]:[])]:
+  [...townGuardians(),...people,camGuide,helperCog,...keepers,...returningPals(),...meadowVisitor(a),pip,otto,...(pip.grounded&&pip.box?[pip.box]:[])].filter(q=>distance(q,a)<12)
    .sort((q,r)=>distance(q,a)-distance(r,a)).slice(0,6);
  cast.forEach((q,i)=>{crowdSpots[2*i]=q.x;crowdSpots[2*i+1]=q.z});crowdCount=Math.ceil(cast.length/2);
  return crowdSpots
@@ -3783,6 +3840,7 @@ function render(){
  if(!inside&&audioBus?.level)ambience(e,district(team[0].x,team[0].z));
  gl.uniform3f(u('illumination'),...e.light);gl.uniform3f(u('hazeColor'),...e.horizon.map(v=>v/255));
  gl.uniform3f(u('sunDir'),-.78*C(e.phase*tau),.55+.37*e.day,.42+S(e.phase*tau)*.65);
+ setHomeLight(e.day);
  gl.uniform1i(u('repaired'),progress.has('pump')?1:0);
  gl.uniform1f(u('fountainFlow'),fountainStreams());
  gl.uniform1i(u('raining'),e.weather===3&&e.fall>.4?1:0);
@@ -3929,9 +3987,10 @@ function render(){
   gl.uniform1f(u('scale'),m.land?h:h*arriving(m));gl.uniform1f(u('modelHeight'),H);
   gl.uniformMatrix4fv(u('bones[0]'),false,m===studioAssets.SunChest?chestBones():identityBones);
   gl.vertexAttrib4f(3,0,0,0,0);gl.vertexAttrib4f(4,1,0,0,0);
-  gl.uniform1f(u('yaw'),yaw);gl.uniform1f(u('flash'),0);
+  gl.uniform1f(u('yaw'),yaw);gl.uniform1f(u('flash'),0);setHomeGlow(m,model,x,z);
   drawModel(m,farAway(x,z))
  }
+ gl.uniform1f(u('homeGlow'),0);if(!inside)drawHomeBeams(e.day);
  if(small!==1){Object.assign(cam,near);unit=wide;gl.uniform2f(u('size'),2*unit/width,2*unit/height);gl.uniform2f(u('lens'),cam.focus,cam.dist)}
  gl.uniform1i(u('plazaMesh'),0);gl.uniform1i(u('actor'),1);gl.uniform1i(u('hallMesh'),0);
  if(seeThrough())beginActors();else if(!ending){gl.clear(gl.DEPTH_BUFFER_BIT);fountainDepth()}
@@ -3954,7 +4013,7 @@ function render(){
  if(exploring&&!ending&&(!conversationFocus||conversationFocus.p===camGuide)&&distance(team[0],camGuide)<11&&!blocksChest(camGuide))lab.guide(clock);
  if(exploring&&!ending&&(!conversationFocus||conversationFocus.p===otto)&&distance(team[0],otto)<13&&!blocksChest(otto))drawOtto();
  if(exploring&&!ending)for(const p of people)if((!conversationFocus||conversationFocus.p===p)&&distance(p,team[0])<12&&!blocksChest(p))lab.resident(p,clock);
- for(let a of ending?endingPals():exploring?[...meadowVisitor(team[0]),...returningPals(),...wildPals(),...(distance(pip,team[0])<13?[pip]:[]),...keepers.filter(k=>distance(k,team[0])<13),...team]:titleOn()?titleCast():team){
+ for(let a of ending?endingPals():exploring?[...townGuardians(),...meadowVisitor(team[0]),...returningPals(),...wildPals(),...(distance(pip,team[0])<13?[pip]:[]),...keepers.filter(k=>distance(k,team[0])<13),...team]:titleOn()?titleCast():[...sittingBoss(),...team]){
  if(conversationFocus&&(conversationFocus.p.shop||a!==team[0]&&a!==conversationFocus.p&&a!==hostPal(conversationFocus.p)))continue;
   if(blocksChest(a===team[0]&&escort||a))continue;
  if(preview||openingStep==='warning'||!a.lives||(!$('home').hidden&&a.side&&!demo&&!a.titled))continue;
@@ -3996,7 +4055,7 @@ function render(){
  gl.uniform3f(u('origin'),(m.hi[0]+m.lo[0])/2,m.lo[1],(m.hi[2]+m.lo[2])/2);
  gl.uniform3f(u('base'),a.x-cam.x,a.y+.025,a.z-cam.z);
  gl.uniform1f(u('scale'),h);gl.uniform1f(u('modelHeight'),m.hi[1]-m.lo[1]);
- gl.uniformMatrix4fv(u('bones[0]'),false,dummy?identityBones:a.pose?bendLegs(a,a.pose(a,pose(a,clock+(a.beat||0)),h)):easePose(a,bendLegs(a,launchPose(a,turnTail(a,pose(showFree(a),clock+a.side)),h))));
+ gl.uniformMatrix4fv(u('bones[0]'),false,dummy?identityBones:a.pose||isDizzy(a)?bendLegs(a,(a.pose||dizzyPose)(a,pose(a,clock+(a.beat||0)),h)):easePose(a,bendLegs(a,launchPose(a,turnTail(a,pose(showFree(a),clock+a.side)),h))));
 
  gl.uniform1f(u('yaw'),dummy?-.35+(still()?0:.28*S((1-a.hit/.26)*tau)*a.hit/.26):a.titled?a.yaw:!$('home').hidden&&!demo?-.24+.22*S(clock*.95):duelYaw(a));
  gl.uniform1f(u('flash'),hitLight(a));
@@ -4004,7 +4063,7 @@ function render(){
  if(a.following)drawOutline(m)
  }
  if(ending||seeThrough())endActors();
- drawHintRings();drawSpikes();drawLaunchTrail();drawLaunchMarks();drawKnockouts();drawGusts();drawWindFlash();drawShowstoppers();drawVictory();drawRift();
+ drawHintRings();drawSpikes();drawLaunchTrail();drawLaunchMarks();drawKnockouts();drawDizzy();drawGusts();drawWindFlash();drawShowstoppers();drawVictory();drawRift();
  if(playing&&!exploring&&!demo&&!trialState){
   const boost=team[0].boost;
   if(boost){

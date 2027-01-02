@@ -26,7 +26,7 @@ Use the bridges between islands. Press E near the keeper, collect both relics,
 then press E at the marked door. The pin updates as you go. Use Q to untrack.
 Tracking resets on reload. Your saved quest progress is independent.
 
-Drag to orbit, scroll to zoom, R to face north, V to switch to the fixed view.
+Drag to orbit, scroll to zoom, R to face your island (north at the court), V to switch to the fixed view.
 Movement follows the camera. The minimap stays north-up. Combat zooms out automatically.
 SunspireStall.png is an offline geometry preview without real-time lighting or HUD.
 Follow Pip from the east bridge up to the striped awning. Try walking both ways.
@@ -64,10 +64,13 @@ the building door to restore the beacon. Press E again to travel home.
 Two beacons unlock the Moss Warden at Beacon Hall. Defeat the Warden and
 restore all four beacons to face the Crown Regent at the same door.
 Each beacon starts you with 10% more ultimate charge in these encounters.
+In both boss fights, clear the wave first: jump over the Warden's, dodge the
+Regent's. Then the boss goes dizzy, and your hits count.
+
 Winning the first encounter earns an extra life against the Regent.
 Boss warnings are a striped ring on the ground. Move out, jump or dodge in time.
 Use Battle Arena for an independent 3-life duel. To start a fight over, press Escape
-and choose Restart battle. Reset, or R, only turns the camera to face north.
+and choose Restart battle. Reset, or R, only turns the camera back to face your island.
 
 MOVE   WASD or arrows • Hold C to walk • Space twice to double jump
 ACT    E interact • Q journal • Escape pause

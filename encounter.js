@@ -171,6 +171,8 @@ function endWild(won){
  const {r,w,back,you}=wild,a=team[0],id=you.id;wild=null;globalThis.document?.body?.classList?.remove('wildBattle');if($('wildHud'))$('wildHud').hidden=true;
  delete a.arms;Object.assign(a,{x:back.x,z:back.z,yaw:Math.PI});a.bend=a.nod=a.look=a.lean=0;cx=a.x;cz=a.z;cam.dist=0;cam.angle=0;cam.pitch=.52;particles=[];keys.clear();escort=null;followPal(a,0);
  clearOf(a);cx=a.x;cz=a.z;
+ // A calmed Pal is a Pal you have met.
+ if(won&&names[w.id]&&ids.includes(w.id))logPal(w.id);
  const d=deskSave();if(!d.met){d.met=true;deskStore(d)}
  if(!won){Object.assign(w,{...w.den,wary:true,gap:null,at:clock});say(adventureName(id)+' needs a breather. Nothing is lost. Try again when you’re ready.',5);return drawCase()}
  Object.assign(w,{state:'calm',at:clock,...(w.when==='guard'?{x:w.x,z:w.z}:calmSpot[r.fault])});r.tip=wildTip(r);gameSound('hello');drawCase();

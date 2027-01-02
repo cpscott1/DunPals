@@ -138,8 +138,9 @@ function returnFocus(){if(tabbing)openedFrom?.focus?.();openedFrom=null}
 function guidePlayer(a,i,near){
  const target=routeGoal(),marker=$('waypoint');
  setLabel('region',trainerName(trainer)+' + '+adventureName(a.id)+'  /  '+(inVault()?'The Signal Vault':indoors()?'The Workshop':districts[i]));
- setLabel('task',target?.label||'All four beacons restored');
+ setLabel('task',target?.label||(progress.has('crown')?'Visit your neighbors':'All four beacons restored'));
  setLabel('reward',packing&&pin==='Seller'?packedCount()+' of 12 peaches packed':loading&&pin==='Apprentice'?'Cart '+(loading.round+1)+' of '+cartPlan.length:gazing&&pin==='Astronomer'?(gazing.done?'Full circle!':'Sky sign '+(gazing.trip+1)+' of '+skyTrips.length):hopping&&pin==='Attendant'?(hopping.done?'Both trips done!':'Trip '+(hopping.trip+1)+' of 2 · Count by '+hopTrips[hopping.trip].by+'s'):pin!==null?'Tracking · Q to change':target?.npc==='Lyra'?'Find the gold diamond':i===1&&target?.label.startsWith('Cross')?'Follow the gold arrow':i===1?'The Four Beacons':'Beacon reward · +10 boss charge');
+ if(!target&&progress.has('crown'))setLabel('reward','Everyone has something new to say');
  if(target?.call)setLabel('reward',callHint());
  if(target?.hall)setLabel('reward',i===1?'Beacon Hall · E at the door':'Return to Sunspire Court');
  bloomGuide(a,target);
@@ -606,7 +607,7 @@ function askPetals(){
  }
  const routes=n?[nextPetal()]:[0,1];
  const show=progress.has('talk0')?talk:storyTalk;
- show(who.npc,(n?'You found one! Let’s bring the other one home.':'Welcome! Pip and I look after Bloomfall. Two little Pals are waiting for our light, but the wind scattered both beacon petals. Which way should we look first?'),
+ show(who.npc,(n?'You found one! Let’s bring the other one home.':(helpedInVault('Seller')?vaultThanks.Seller+' ':'Welcome! ')+'Pip and I look after Bloomfall. Two little Pals are waiting for our light, but the wind scattered both beacon petals. Which way should we look first?'),
  routes.map(k=>[petalPaths[k].name,()=>choose(k)]))
 }
 function showPetal(){

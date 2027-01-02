@@ -89,6 +89,11 @@ function stepCrane(dt){
   // Swing the full cart out past the dock, then bring the next one back.
   crane.yaw=loadYaw+(Math.PI-.1-loadYaw)*(smooth(t,.7,1.95)-smooth(t,1.95,3.2));crane.reach=1;return
  }
+ const idle=idleCart();
+ if(idle!==null){
+  const t=idle-1.4;crane.reach=smooth(idle,0,1.3)*(1-smooth(t,shipEnd,shipEnd+1));
+  crane.yaw=t<0?loadYaw*smooth(idle,0,1.3):t<shipEnd?loadYaw+(Math.PI-.1-loadYaw)*(smooth(t,.7,1.95)-smooth(t,1.95,3.2)):loadYaw*(1-smooth(t,shipEnd,shipEnd+1));return
+ }
  const goal=loading?1:0,k=still()?1:1-Math.exp(-dt*3.2);
  for(const [key,to] of [['yaw',loadYaw*goal],['reach',goal]]){crane[key]+=(to-crane[key])*k;if(Math.abs(to-crane[key])<.002)crane[key]=to}
 }
@@ -189,11 +194,11 @@ function drawOre(){
  drawCrane();
  if(!exploring||distance(team[0],cartSpot)>20)return;
  oreParts??=buildOre();
- const a=loading?.anim,t=a?clock-a.at:0,ropes=[],hook=hookSpot(),top=hookHeight();
+ const idle=idleCart(),trip=idle!==null&&idle>1.4&&idle<1.4+shipEnd,a=loading?.anim||(trip?{type:'ship',at:clock-idle+1.4}:null),t=a?clock-a.at:0,ropes=[],hook=hookSpot(),top=hookHeight();
  let x=cartSpot.x,z=cartSpot.z,y=.1,aboard=loading?loading.aboard:progress.has('metApprentice')?cartHolds:cartPlan[0];
  if(a?.type==='ship'){
   y+=.62*(smooth(t,0,.7)-smooth(t,3.2,shipEnd));x=hook.x;z=hook.z;
-  if(t>1.95)aboard=cartPlan[loading.round+1];
+  if(t>1.95&&loading)aboard=cartPlan[loading.round+1];
   const apex=[x,y+1.25,z];ropes.push([[x,top,z],apex]);
   for(const u of [-1,1])for(const w of [-1,1])ropes.push([apex,[x+u*.45,y+.5,z+w*.85]])
  }

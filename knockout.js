@@ -16,7 +16,7 @@ function knockOut(p,fall){
  if(knockout)return;
  const other=team[1-p.side],d=distance(p,other)||.001,g=p.launch,ux=g?g.ux:(p.x-other.x)/d,uz=g?g.uz:(p.z-other.z)/d;
  const spot=fall||still()?{x:p.x,z:p.z}:beamSpot(p,ux,uz),final=p.lives===1;
- knockout={p,fall,final,ux,uz,from:{x:p.x,z:p.z,y:p.y},spot,time:0,arc:fall||still()?0:koArc,hold:final?.38:.12,lift:0,turns:[0,0,0],size:[1,1],beam:-1};
+ knockout={p,fall,final,ux,uz,from:{x:p.x,z:p.z,y:p.y},spot,time:0,arc:fall||still()||final&&p.side&&boss?0:koArc,bow:!!(final&&p.side&&boss&&!fall),hold:final?.38:.12,lift:0,turns:[0,0,0],size:[1,1],beam:-1};
  hitPause=null;
  for(const q of team)Object.assign(q,{hit:0,windup:0,tell:0,dodge:0,guard:false,vx:0,vz:0,strikeBuffer:0});
  p.launch=null;p.attack=0
@@ -38,6 +38,8 @@ function stepKnockout(dt){
   if(!k.path){k.path={points:[],side:other.side,streak:[.17,.32],id:p.id};launchPaths.push(k.path)}
   k.path.points.push([p.x,p.y+k.lift+.95,p.z,clock])
  }
+ // A beaten boss is not sent away. It sits down, and the goodbye follows.
+ if(k.bow){k.lift=0;k.turns=[0,0,0];k.size=[1-.14*smooth(k.time,0,.5),1+.05*smooth(k.time,0,.5)];p.y=Math.max(marketHeight(p.x,p.z),p.y-8*dt);if(k.time<1.15)return true;knockout=null;loseLife(p,false);return true}
  const rise=(k.final?7.2:6.2)*r*r;
  k.lift=(arc?3.72*u**.7*(1-.72*u**.7):0)+rise;
  if(calm)k.turns=[0,0,0];

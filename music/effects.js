@@ -113,6 +113,12 @@ function gameSound(kind,id,hit=false){
   bells([880,1175],.07,.075)
  }else if(kind==='bossWave'){
   voice(id===1?120:240,id===1?38:90,.42,.16,0,'triangle');voice(900,160,.34,.10,0,'air')
+ }else if(kind==='bossDizzy'){
+  // A wobble that says the way is open.
+  voice(660,440,.16,.06,.05);voice(620,410,.16,.05,.22);bells([784,1047],.08,.05,.02)
+ }else if(kind==='beacon'){
+  // One bell for every beacon lit so far, climbing together.
+  bells([523,784,1047,1568].slice(0,id||1),.16,.075,.05);voice(240,1250,.62,.05,0,'air')
  }else if(kind==='hop'){
   voice(330,620,.12,.05,0,'triangle');voice(700,1500,.08,.03,0,'air')
  }else if(kind==='dash'){

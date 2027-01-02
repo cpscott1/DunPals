@@ -33,12 +33,14 @@ const context=vm.createContext({document:{getElementById:get},innerWidth:1400,in
   run('drawWinTrainer();drawVictory()')
   if(skip)context.onkeydown({code:'Enter',preventDefault(){}});else{run('tickDuel(4)');assert(run('!!victory'));run('drawWinTrainer();drawVictory();tickDuel(.6)')}
   assert(run('exploring&&!victory&&boss===0'));assert(!banner())
+  // The first win ends with a goodbye from the boss. Closing it moves on.
+  assert(run('!!parting&&!!speaking&&!ending'),'no goodbye');run('closeTalk();tickDuel(.1)');assert(run('!parting&&!speaking'))
   // The Crown Regent win plays the ending once. Battle keys cannot skip it, Enter can, and it ends by itself.
   assert.equal(run('!!ending'),level===2)
   if(level===2){
    run('tickDuel(.3)');context.onkeydown({code:'Enter',preventDefault(){}});assert(run('!!ending'),'a held Enter must not skip');
-   run('tickDuel(2)');context.onkeydown({code:'KeyJ',preventDefault(){}});assert(run('!!ending&&ending.pals.length===7&&ending.cast.length>=6'));assert(run('Array.from(ending.pals[1].pose(ending.pals[1],pose(ending.pals[1],1))).every(Number.isFinite)'))
-   run('render()');assert.equal(run('crowdCount'),7)
+   run('tickDuel(2)');context.onkeydown({code:'KeyJ',preventDefault(){}});assert(run('!!ending&&ending.pals.length===9&&ending.cast.length>=6'));assert(run('Array.from(ending.pals[1].pose(ending.pals[1],pose(ending.pals[1],1))).every(Number.isFinite)'))
+   run('render()');assert.equal(run('crowdCount'),8)
    if(skip)context.onkeydown({code:'Enter',preventDefault(){}});else run('tickDuel(8)')
    assert(run('!ending&&exploring&&playing'))
   }

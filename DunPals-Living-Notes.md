@@ -883,7 +883,7 @@ Librande's one-page design talk, Totten's level design writing and one talk (not
 - Bot times without a miss, neighbor to door: crane 26 s, telescope 30 s, ice 36 s. Peaches about 30 s, worked out from distances because the bot got stuck behind the stall.
 - Cam decides: Bloomfall job or petal walk, whether the closing question gates the last relic, glow after two or three misses.
 
-## Island jobs, built (Jan 1, 2027, branch `experiment/island-jobs`, NOT live, waiting for Cam's yes)
+## Island jobs, built (Jan 1, 2027, branch `experiment/island-jobs`, Cam said yes to live)
 - New file `jobs.js` (after `icehop.js`). `reveal(i, total)` hands out relics, `half(i)` starts a job at its second half, `handOver` covers a job done before the beacon.
 - Cam's picks: all four islands, the closing question is a bonus, help after two misses.
 - Changed from the plan page: relics float to the trainer instead of being walked over, because the telescope and the ice keep both hands busy.

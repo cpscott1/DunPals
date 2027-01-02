@@ -865,6 +865,6 @@ Librande's one-page design talk, Totten's level design writing and one talk (not
 - **Memory.** Neighbors mention the vault, the beacons and the ending. Calmed wild Pals join the Pal Book.
 - Test: `verify-round-two.cjs`. Walking grid is identical to live. Opening estimate 18,661,948 bytes.
 
-## Water, leaf shadows and wind, fitted onto Round 2 (Jan 1, 2027, branch `experiment/water-and-wind-2`, NOT live, waiting for Cam's yes)
+## Water, leaf shadows and wind, fitted onto Round 2 (Jan 1, 2027, branch `experiment/water-and-wind-2`, Cam said yes to live)
 - Same look as `experiment/water-and-wind`, merged with the beacon glow, compass and beams. That older branch is finished with.
 - Timed three times against live on a software renderer: differences were inside the noise. Turning all three off saved at most about 15%. Not timed on a real Chromebook. Low effects drops leaf shadows and glints.

@@ -836,7 +836,7 @@ Librande's one-page design talk, Totten's level design writing and one talk (not
 - `endWild` never calls `logPal`, so calmed wild Pals are missing from the Pal Book.
 - Later: Wind-Up Loop at the fountain, a home corner fed by coins, friendship and calmed Pals, island jobs lighting beacons, a festival that does not close on January 6.
 
-## Round 2: the place remembers you (Jan 1, 2027, branch `experiment/round-two`, NOT live, waiting for Cam's yes)
+## Round 2: the place remembers you (Jan 1, 2027, branch `experiment/round-two`, Cam said yes to live)
 - New file `beacons.js` (after `finale.js`): beams, warm light, compass count, arrivals, guardians, goodbyes, neighbor memory.
 - **Dodge fix.** Shift works on a boss cue even during a K strike (`canDodge`). Not within .6 s of the last dodge.
 - **Boss rule.** A real jump or dodge through the wave makes the boss dizzy for 2.2 s and hits count in full. Otherwise 16%. Running out of the ring and Dusk Veil are safe but earn nothing. Regent: double pulse on life 2, jump and dodge take turns on the last life. Every loss adds .4 s of dizzy and 8 points of damage, up to three losses, until the page is reloaded.

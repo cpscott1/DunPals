@@ -824,3 +824,14 @@ From the 11 video audit. Cam said yes to building these.
 - **Cable Room:** a network plug, port and door crest made in Blender (`art/vault/build_kit.py`). Only those four kit pieces changed. Wording now says network cable and "on the same network".
 - **Missing sounds:** the page had an old copy of `music/effects.js`, so right, wrong, medal, stamp, paper, ping and streak were silent in the live game. Hop and dash had no voice. All fixed.
 - `verify-first-steps.cjs` guards the petal, the marker, the boss timing, and that every sound has a voice.
+
+## Five more sources studied, and the Round 2 plan (Jan 1, 2027)
+
+Librande's one-page design talk, Totten's level design writing and one talk (not the full book), a 2026 mechanics video and a systems thinking video. Nothing was changed. Round 2 as proposed, waiting on Cam:
+
+- Beacons: lasting changes on all islands. The normal camera looks down and misses most beams, so the Court's compass floor keeps count.
+- Arrivals: the camera never turns from north, so Frostveil and Bloomfall are entered facing the wrong way. Ease it toward the island on each bridge.
+- Bosses: clear the wave, the boss is dizzy 2.2 s, other hits count 16%. Shift is ignored for up to .95 s after a K strike (`a.cd`), so a dodge cue can be missed. Fix that first. Dusk Veil must not earn a dizzy.
+- Goodbyes for the Warden and the Regent. Neighbors remember the vault and the ending.
+- `endWild` never calls `logPal`, so calmed wild Pals are missing from the Pal Book.
+- Later: Wind-Up Loop at the fountain, a home corner fed by coins, friendship and calmed Pals, island jobs lighting beacons, a festival that does not close on January 6.

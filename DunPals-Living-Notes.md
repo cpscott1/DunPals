@@ -874,3 +874,11 @@ Librande's one-page design talk, Totten's level design writing and one talk (not
 - Now the hosts, tracker and reward are there every day. Frostveil is always snowy, and Holly says so. The word Christmas on the Demo Complete card still shows only December 1 to January 6 (`winterMarket`).
 - Since the festival is always open, it now always counts toward Demo Complete.
 - Test: `verify-festival.cjs`.
+
+## Plan: island jobs light the beacons (Jan 1, 2027, Round 3, plan only, nothing built, waiting for Cam)
+- Each job has two natural halves. Each half turns up one of the island's two relics, so the `find..` flags, the 0/2 count, the door and old saves all keep working.
+- Baskets 2 and 4. Cart 1, then 3. Comet, then full circle. Across by 2s, then back by 3s.
+- One relic already: half the job. Both: the door. `met..` flag but dark beacon: the neighbor hands over both.
+- Help: right choice glows after two misses, and a "Show me" button.
+- Bot times without a miss, neighbor to door: crane 26 s, telescope 30 s, ice 36 s. Peaches about 30 s, worked out from distances because the bot got stuck behind the stall.
+- Cam decides: Bloomfall job or petal walk, whether the closing question gates the last relic, glow after two or three misses.

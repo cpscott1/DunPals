@@ -812,6 +812,24 @@ Cam picked the recommended mix: layered ledge cliffs plus stone arch bridges, on
 - Website opening estimate went from 19.6 MB to 18.6 MB, because `web_build.py` now squeezes the shapes of scenery and people too. Pals are left as they were.
 - `verify-outdoors.cjs` guards the deck height, the ground height and the total triangle count.
 
+## Clearer water, leaf shadows and wind (Jan 1, 2027, branch `experiment/water-and-wind`, not live)
+
+Cam shared a post listing 15 open source 3D tools. All 15 exist. Most are Three.js or React add-ons, and DunPals draws with its own WebGL code, so none were added. Three of the post's visual ideas were built by hand instead:
+
+- **Water:** ponds and streams are deeper in the middle, mirror the sky color and drifting clouds, and carry small slow glints.
+- **Leaf shadows:** the ground under trees has soft leaf shadows that follow the sun and move with the wind.
+- **Wind:** trees and flower patches sway, each in its own time. Roots stay put.
+
+`nature={leaves,water,wind}` in `game.html` turns each one off for comparing. Low effects drops the leaf shadows and the glints. Reduced motion holds leaves, plants and glints still. Skipped: background blur, which would hide things players need to see and cost the most on a slow computer. Drawing time on a software renderer showed no clear change. Not yet timed on a real Chromebook.
+
+## Audit from 11 videos (Jan 1, 2027)
+
+Seven helpers read every transcript and saw a still every 10 seconds (six Juniper Dev videos, five Indie Game Clinic videos), then audited the game. Nothing was changed. Full plan: claude.ai document "DunPals audit: 11 videos, one ranked plan" (5064243c-93c6-4b53-9e51-9cac17df27e6). Order of work, waiting on Cam:
+
+- **Repair:** first Bloomfall petal blocked by the flower table (find00); `callGoal` points back to the vault after the portal closes; boss wave only checks the jump at the last moment and plays no sound; dialogue 15px and fight cue 14px; night static on the moon arch and dock, glowing patch on the Astrarium lawn, neon pipe and chimney; Cable Room shows a power plug.
+- **Payoff:** lasting beacon beams on all islands; bosses need a dodge before hits count (J alone won 12 of 12 repeat tests); neighbors remember the vault and the ending; the Warden and the Regent get a goodbye.
+- **Depth:** island jobs light the beacons; Cog's Repeat card; memory questions on cables, IP and DNS; keepsake corner; one lettering style.
+
 ## Round 1 repairs (Jan 1, 2027, branch `release/round-one`, Cam said yes to live)
 
 From the 11 video audit. Cam said yes to building these.
@@ -846,3 +864,7 @@ Librande's one-page design talk, Totten's level design writing and one talk (not
 - **Guardians.** First win: the boss stays, one goodbye line, then lives in the Court with a friendly rematch. Both are in the ending.
 - **Memory.** Neighbors mention the vault, the beacons and the ending. Calmed wild Pals join the Pal Book.
 - Test: `verify-round-two.cjs`. Walking grid is identical to live. Opening estimate 18,661,948 bytes.
+
+## Water, leaf shadows and wind, fitted onto Round 2 (Jan 1, 2027, branch `experiment/water-and-wind-2`, NOT live, waiting for Cam's yes)
+- Same look as `experiment/water-and-wind`, merged with the beacon glow, compass and beams. That older branch is finished with.
+- Timed three times against live on a software renderer: differences were inside the noise. Turning all three off saved at most about 15%. Not timed on a real Chromebook. Low effects drops leaf shadows and glints.

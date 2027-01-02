@@ -91,6 +91,13 @@ button:focus-visible,select:focus-visible,summary:focus-visible,input:focus-visi
 body.inWorkshop #petalAlert,body:has(#journal:not([hidden]),#talk:not([hidden]),#tools:not([hidden])) #petalAlert{display:none}
 
 #petalAlert b{font-size:15px;color:#ffcada;margin:0}
+/* What people say is read more than anything else, so it is the easiest thing to read. */
+#talk p{font-size:20px;line-height:1.4}
+#talk h2{font:italic 900 26px/1.1 Kanit,system-ui}
+#talk button{font:600 18px/1.2 Kanit,system-ui}
+#msg .bossCue{display:inline-flex;align-items:center;gap:10px;font:600 23px/1.2 Kanit,system-ui}
+#msg .bossCue.go{font-size:29px;color:#ffe27a}
+#msg .bossCue kbd{font:600 24px/1 Kanit,system-ui;background:#ffda74;color:#122642;border-radius:8px;padding:6px 13px;text-shadow:none}
 #talk.sceneTalk~#map{visibility:hidden}
 body:has(#talk:not([hidden])) :is(#guide,#hints,#map,#waypoint,#quest,#msg,#playbar,#compass){display:none!important}
 #talk.sceneTalk{align-items:end;background:linear-gradient(transparent 40%,#05172cbc)}
@@ -122,11 +129,12 @@ body:has(#talk:not([hidden])) :is(#guide,#hints,#map,#waypoint,#quest,#msg,#play
 #talk .portraitCard header{position:static;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 14px}
 #talk .portraitCard h2{margin:0}
 #talk .portraitCard p{margin:7px 0 11px}
-#talk .bond{display:flex;align-items:center;gap:5px;font:800 12px system-ui;letter-spacing:.07em;text-transform:uppercase;color:var(--mint)}
+#talk .bond{display:flex;align-items:center;gap:5px;font:600 16px Kanit,system-ui;color:var(--mint)}
 #talk .bond i{width:25px;height:9px;border-radius:5px;background:#33566e}
 #talk .bond i.on{background:var(--mint)}
 #talk .bond span{margin-left:4px}
 @media(max-width:700px){
+ #talk p{font-size:17px}#talk button{font-size:16px}#msg .bossCue.go{font-size:24px}
  #talk.sceneTalk section:not(.portraitCard){padding-inline:11px}
  #talk section:not(.portraitCard) .talkActions button{font-size:13px;padding:11px 4px}
  #talk section.portraitCard,#talk.sceneTalk section.portraitCard{width:94vw}

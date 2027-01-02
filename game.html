@@ -509,7 +509,7 @@ void main(){
    float drift=lite?.5:waterNoise(pos.xz*vec2(.48,.92)+pos.z*.29);
    c=mix(c,vec3(.92,.98,1.),.36+.27*drift);
   }
-  if(materialId==19.){
+  if(abs(materialId-19.)<.1){
    float board=(pos.x+.7)/.34;
    float seed=hashWater(vec2(floor(board+.5),3.));
    float across=fract(board+.5)-.5;
@@ -523,7 +523,7 @@ void main(){
    c=mix(c,vec3(.88,.95,1.),.9*(1.-smoothstep(.0,.085,edge+.09*(powder-.5)))*smoothstep(.17,.2,pos.y));
    c*=1.-.5*contact(vec2(pos.x-2.3,abs(pos.z-24.9)-.7),vec2(.24,.2));
   }
-  if(materialId==20.){
+  if(abs(materialId-20.)<.1){
    float cap=smoothstep(.06,.2,pos.y);
    c*=mix(vec3(.62,.83,.98),vec3(1.),cap);
   }
@@ -608,14 +608,14 @@ void main(){
     c=mix(hazeColor,vec3(.86,.98,1.),.55);
    }else c=vec3(.93,1.,1.);
   }
-  if(materialId==15.){
+  if(abs(materialId-15.)<.1){
    vec3 glow=shieldState<0.?vec3(.13,.78,.91):shieldState>.5?vec3(.19,1.,.66):vec3(1.,.54,.13);
    c=glow*tint.r*(1.+.08*sin(3.*time+pos.y*5.));
   }
   vec3 shade=litColor(c,eye.z);
   // Lift the established trail ribbons at night without brightening the cliffs.
   // Paving tops sit between .024 and .026. Joints and footings below them stay darker.
-  if(!interior&&materialId<.1&&((pos.y>.019&&pos.y<.029)||(pos.x< -14.&&pos.y>.008&&pos.y<.05)))
+  if(!interior&&materialId<.1&&((pos.y>.019&&pos.y<.0275)||(pos.x< -14.&&pos.y>.008&&pos.y<.05)))
    shade+=night*(c*.23+vec3(.085,.077,.058));
   if(pos.y>.63&&pos.y<1.55){
    vec2 lane=abs(pos.xz);
@@ -634,11 +634,11 @@ void main(){
    if(pos.y<.46){
     float lamp=min(abs(lane.y-9.75),min(abs(lane.y-12.25),abs(lane.y-14.7)));
     float pool=contact(vec2(lane.x-1.52,lamp),vec2(.98,.91));
-    float edge=smoothstep(1.08,1.32,lane.x);
+    float edge=smoothstep(1.08,1.32,lane.x)*(1.-smoothstep(1.72,1.84,lane.x));
     shade+=night*(vec3(.125,.083,.20)*pool+vec3(.074,.06,.17)*edge*c);
     shade+=night*vec3(.045,.16,.14)*contact(lane-vec2(2.48,6.87),vec2(.86));
    }
-   if(abs(lane.y-7.5)<.25&&pos.y>.46){
+   if(abs(lane.y-7.5)<.31&&pos.y>.46){
     float gold=smoothstep(.14,.34,c.r-c.b);
     shade+=night*mix(vec3(.01,.115,.11),vec3(.37,.22,.056),gold);
    }
@@ -657,24 +657,24 @@ void main(){
     shade=mix(vec3(.11,.09,.18),paint,band);
    }
   }
-  if(materialId==22.)shade=vec3(1.,.79,.35)+.11*smoothstep(.36,.49,pos.y);
+  if(abs(materialId-22.)<.1)shade=vec3(1.,.79,.35)+.11*smoothstep(.36,.49,pos.y);
   if(!interior&&pos.z>23.&&pos.z<27.&&pos.x>1.2&&pos.x<4.3&&pos.y<1.){
    vec3 d=vec3(pos.x-2.68,pos.y-.45,abs(pos.z-24.9)-.7);
    float lamp=1.-smoothstep(.14,1.28,length(d));
    shade+=vec3(.56,.267,.052)*lamp*lamp*(.33+.82*night);
   }
-  if(materialId==19.)shade+=night*c*vec3(.37,.33,.31);
-  if(materialId==20.)shade+=night*c*vec3(.09,.16,.22);
-  if(materialId==18.){
+  if(abs(materialId-19.)<.1)shade+=night*c*vec3(.37,.33,.31);
+  if(abs(materialId-20.)<.1)shade+=night*c*vec3(.09,.16,.22);
+  if(abs(materialId-18.)<.1){
    // Cool moonlight on the silver, preserving the dark enamel between phases.
    float silver=smoothstep(.42,.76,c.r);
    shade+=night*(vec3(.04,.054,.1)+silver*vec3(.36,.35,.29));
   }
-  if(materialId==17.){
+  if(abs(materialId-17.)<.1){
    float edgeLight=textureLod(groundShade,pos.xz/68.+.5,0.).g;
    shade+=vec3(.17,.039,.009)*edgeLight*(1.-smoothstep(.05,.22,pos.y));
   }
-  if(materialId==16.){
+  if(abs(materialId-16.)<.1){
    // Keep charcoal neutral under the violet night sky. Only the veins emit light.
    float seam=smoothstep(.27,.41,c.r-c.g);
    shade=mix(shade,vec3(dot(shade,vec3(.3,.56,.14)))*vec3(1.02,1.,.98),.68*night);
@@ -750,7 +750,7 @@ vec3 surface=albedo*light;
  surface=litColor(surface,eye.z);
  if(!actor&&plazaMesh==1){
   // Warm the clock face and amber panes without lifting the slate roof.
-  float glass=smoothstep(.38,.72,albedo.r)*smoothstep(.13,.32,albedo.r-albedo.b);
+  float glass=smoothstep(.38,.72,albedo.r)*smoothstep(.13,.32,albedo.r-albedo.b)*smoothstep(.66,.78,albedo.g/max(albedo.r,.01));
   surface+=night*glass*vec3(.47,.285,.07);
   surface*=.78+.22*smoothstep(.0,.32,pos.y);
  }
@@ -765,10 +765,12 @@ vec3 surface=albedo*light;
   surface=mix(surface,litColor(silver,eye.z),metal);
   float base=smoothstep(.0,.12,restPoint.y);
   surface*=.76+.24*base;
-  surface+=night*mix(vec3(.03,.064,.115)*(.56+.44*base),vec3(.31,.33,.31),metal);
+  surface+=night*mix(vec3(.03,.064,.115)*(.56+.44*base),vec3(.11,.13,.16),metal);
  }
  if(actor&&!interior)surface+=night*vec3(.055,.055,.065)*(1.-albedo);
- if(!actor)surface+=night*vec3(.47,.21,.045)*smoothstep(.61,.92,albedo.r)*smoothstep(.16,.45,albedo.r-albedo.b);
+ if(!actor)surface+=night*vec3(.47,.21,.045)*smoothstep(.61,.92,albedo.r)*smoothstep(.16,.45,albedo.r-albedo.b)
+  // The workshop's copper pipe and chimney pot are warm too, but they are not lit. Glass is yellower than copper.
+  *(plazaMesh==1?smoothstep(.66,.78,albedo.g/max(albedo.r,.01)):1.);
  // Dark Pals flash pale lavender. Gold would turn them muddy tan.
  color=vec4(mix(surface,mix(vec3(.84,.8,1.),vec3(1.,.85,.55),smoothstep(.12,.4,dot(surface,vec3(.3,.59,.11)))),flash),1.);}`);
 gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
@@ -1768,27 +1770,36 @@ function beginBoss(level){
  team[0].lives=progress.has('warden')?4:3;
  hud();say(level===1?'Practice wave · Space to jump · No damage':'Practice pulse · Shift to dodge · No damage',2)
 }
+// Seconds before the strike when "Get ready" turns into the word to act on.
+const bossNow=.8;
 function bossStep(dt){
  if(victory)return;
  const [a,b]=team;
- warning-=dt;pulse=Math.max(0,pulse-dt);
+ const before=warning;warning-=dt;pulse=Math.max(0,pulse-dt);
+ // A rising hum says get ready. The bright note and the word say when. Anyone off the ground near the end is safe,
+ // so a player who jumps the moment the warning shows is not punished for being quick.
+ if(before>=1.3&&warning<1.3)gameSound('bossReady',boss);
+ if(before>=bossNow&&warning<bossNow)gameSound('bossNow',boss);
+ if(warning<=(boss===1?.45:.7)&&(a.y>=.85||a.dodge||a.veil))b.cleared=true;
  b.tell=warning>0&&warning<1.3?(still()?1:1-warning/1.3):0;
  if(warning<=0){
   pulse=.36;warning=boss===1?5:3.7;
-  const d=distance(a,b)||.01;
+  const d=distance(a,b)||.01,safe=b.cleared||a.veil||d>=(boss===1?5:6);b.cleared=false;gameSound('bossWave',boss);
+  if(safe)gameSound('near');
   if(b.rehearsal){
    b.rehearsal=false;b.cd=.85;
-   say(a.y>=.85||a.dodge||d>=(boss===1?5:6)?'Clear! Next one is live.':'Practice complete · Next one deals damage',1.6)
-  }else if(d<(boss===1?5:6)&&!a.veil&&!a.dodge&&a.y<.85){
+   say(safe?'Clear! Next one is live.':'Practice complete · Next one deals damage',1.6)
+  }else if(!safe){
    const force=(a.guard||a.shell?3:13);
-   takeDamage(a,a.guard?3:17);a.vx=(a.x-b.x)/d*force;a.vz=(a.z-b.z)/d*force;a.vy=force*.5;a.hit=.17;hud()
+   takeDamage(a,a.guard?3:17);a.vx=(a.x-b.x)/d*force;a.vz=(a.z-b.z)/d*force;a.vy=force*.5;a.hit=.17;gameSound(a.guard?'block':'impact',b.id);hud()
   }
  }
  b.wave=pulse/.36;
  if(warning<1.3){
   const [x,y]=project(b.x,b.z,1);
   const where=x<0?'← ':x>width?'→ ':y<0?'↑ ':y>height?'↓ ':'';
-  notice(where+(b.rehearsal?'Practice · ':'')+(boss===1?'Ground wave · Space to jump':'Royal pulse · Shift to dodge'))
+  const go=warning<bossNow;
+  notice('<b class="bossCue'+(go?' go':'')+'">'+where+(go?boss===1?'<kbd>Space</kbd> Jump!':'<kbd>Shift</kbd> Dodge!':(b.rehearsal?'Practice · ':'')+(boss===1?'Ground wave · Get ready':'Royal pulse · Get ready'))+'</b>')
  }
   else if(clock>until&&!charging&&!team.some(p=>p.show?.big&&clock-p.show.at<1.6))notice(bossName()+' • '+b.lives+(b.lives===1?' life':' lives')+' left')
 }
@@ -3980,7 +3991,7 @@ function render(){
   ellipse(x,y-pixels,pixels*1.32,pixels*1.32,'#49fff32f','#74fff0');
  }
  if(!a.guest&&!demo&&castTime===null&&(a.guard||(a.shell||a.veil)&&!a.attack)){let r=pixels*1.5;ellipse(x,y-pixels*.85,r,r,a.guard?'#ffffff33':'#ffffff1c',colors[a.side])}
- ctx.font='bold 14px system-ui';ctx.textAlign='center';if(!(exploring&&promptTarget&&a.npc&&promptTarget.npc===a.npc)&&!conversationFocus&&!a.following&&!trialState&&!a.guest&&knockout?.p!==a&&!victory&&!charging&&$('home').hidden&&(!a.npc||distance(a,team[0])<3.6||routeGoal()?.npc===a.npc))nameTag(a.npc?('◆ '+a.npc):a.side?(boss?'BOSS ▼':'CPU ▼'):'YOU ▼',colors[a.side],...project(a.x,a.z,a.y+h+.27+(a.npc&&!keepers.includes(a)&&distance(a,team[0])<2?.95:0)).slice(0,2));
+ ctx.font='bold 14px system-ui';ctx.textAlign='center';if(!(exploring&&promptTarget&&a.npc&&promptTarget.npc===a.npc)&&!conversationFocus&&!a.following&&!trialState&&!a.guest&&!windCue(a)&&knockout?.p!==a&&!victory&&!charging&&$('home').hidden&&(!a.npc||distance(a,team[0])<3.6||routeGoal()?.npc===a.npc))nameTag(a.npc?('◆ '+a.npc):a.side?(boss?'BOSS ▼':'CPU ▼'):'YOU ▼',colors[a.side],...project(a.x,a.z,a.y+h+.27+(a.npc&&!keepers.includes(a)&&distance(a,team[0])<2?.95:0)).slice(0,2));
  ctx.shadowBlur=0;gl.bindVertexArray(m.vao);gl.bindTexture(gl.TEXTURE_2D,m.texture);
  gl.uniform3f(u('origin'),(m.hi[0]+m.lo[0])/2,m.lo[1],(m.hi[2]+m.lo[2])/2);
  gl.uniform3f(u('base'),a.x-cam.x,a.y+.025,a.z-cam.z);
@@ -4017,14 +4028,24 @@ function render(){
    const [px,py]=project(a.x,a.z,a.y+(boss&&a.side?3.15:a.id==='shadowpuff'?1.7:2.2)+.27);
    const loss=hit&&hit.damage>0?Math.max(1,Math.round(hit.damage)):0;
    const label=cue||(!hit?'◆ Emergency Shield':[(loss?'+'+loss+' damage':''),hit.blocked?'◆ Shield blocked '+Math.round(hit.blocked):''].filter(Boolean).join('  '));
-   ctx.save();ctx.font='bold 14px system-ui';ctx.textAlign='center';
-   const w=(ctx.measureText(label)?.width||110)+22;
+   // A warning is the most urgent thing on screen: one yellow key and one word, big enough to read at a glance.
+   const [key,word]=cue?a.practiceStrike?['L','Hold']:cue.split(' · '):[],tall=cue?44:25;
+   ctx.save();ctx.textAlign='center';ctx.font=cue?'600 25px Kanit,system-ui':'bold 14px system-ui';
+   const keyW=cue?(ctx.measureText(key)?.width||20)+22:0,w=cue?keyW+(ctx.measureText(word)?.width||70)+28:(ctx.measureText(label)?.width||110)+22;
    const x=Math.max(w/2+5,Math.min(width-w/2-5,px));
    let y=Math.max(34,py-54);
-   if(previousTag&&Math.abs(previousTag.x-x)<(w+previousTag.w)/2+5&&Math.abs(previousTag.y-y)<30)
-    y=previousTag.y>=64?previousTag.y-30:previousTag.y+30;
-   previousTag={x,y,w};
-   if(hit&&!cue&&!hit.blocked){
+   if(previousTag&&Math.abs(previousTag.x-x)<(w+previousTag.w)/2+5&&Math.abs(previousTag.y-y)<(tall+previousTag.tall)/2+5){
+    const gap=(tall+previousTag.tall)/2+5;y=previousTag.y>=34+gap?previousTag.y-gap:previousTag.y+gap
+   }
+   previousTag={x,y,w,tall};
+   if(cue){
+    const left=x-w/2,top=y-tall/2-4;
+    ctx.fillStyle='#0b1834f5';ctx.beginPath();ctx.roundRect?.(left,top,w,tall,12);ctx.fill();
+    ctx.fillStyle='#ffda74';ctx.beginPath();ctx.roundRect?.(left+7,top+7,keyW,tall-14,7);ctx.fill();
+    ctx.fillStyle='#122642';ctx.fillText(key,left+7+keyW/2,top+tall/2+9);
+    ctx.fillStyle='#ffffff';ctx.fillText(word,left+7+keyW+(w-keyW-7)/2,top+tall/2+9);ctx.restore();continue
+   }
+   if(hit&&!hit.blocked){
     // Damage pops up as a big outlined number that settles and fades.
     const age=clock-hit.at,pop=still()?1:1+.45*Math.max(0,1-age/.12),size=Math.min(40,22+loss*.75)*pop;
     ctx.globalAlpha=Math.min(1,(.82-age)/.2);ctx.font='900 '+size.toFixed(1)+'px system-ui';ctx.lineJoin='round';
@@ -4032,7 +4053,7 @@ function render(){
     ctx.fillStyle=loss>=20?'#ff9a5c':loss>=8?'#ffe06b':'#ffffff';ctx.fillText('+'+loss,x,y+12);ctx.restore();continue
    }
    ctx.fillStyle='#0b1834f5';ctx.fillRect(x-w/2,y-17,w,25);
-   ctx.fillStyle=cue?'#ffda74':(!hit||hit.blocked)?'#85fff2':'#fff4df';
+   ctx.fillStyle=(!hit||hit.blocked)?'#85fff2':'#fff4df';
    ctx.fillText(label,x,y);ctx.restore()
   }
  }

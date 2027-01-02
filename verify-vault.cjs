@@ -72,7 +72,7 @@ function boot(saved){
    // The story asks for one thing in each room. No tool kit, and the camera shows where to look.
    if(slip){R('answer(1)');assert(R('speaking'))}R('answer(0)');assert(!R('speaking')&&!R('desk'));assert.equal(R('call.stage'),'fix');if(R('wildHere(call)')){assert(R('!pan'),'the wild Pal comes first');if(k===0||slip){assert.equal(R('callSpots(team[0]).some(s=>s.call==="take")'),false)}fight()}assert(R('!!pan'));frames(330);assert(R('!pan'));
    const kind=R('call.fault'),a=R('call.puzzle.answer');
-   if(kind==='plug'){assert.equal(R('routeGoal().label'),'Pick up the orange plug');use('take');assert.equal(R('call.held'),a);assert.equal(R('routeGoal().label'),'Plug it into the orange socket');use('socket');assert.equal(R('call.stage'),'test');assert(R('!callSpots(vaultSpot(roomSpots.comp,call.k)).some(s=>s.call==="test")'));frames(130)}
+   if(kind==='plug'){assert.equal(R('routeGoal().label'),'Pick up the orange plug');use('take');assert.equal(R('call.held'),a);assert.equal(R('routeGoal().label'),'Plug it into the orange port');use('socket');assert.equal(R('call.stage'),'test');assert(R('!callSpots(vaultSpot(roomSpots.comp,call.k)).some(s=>s.call==="test")'));frames(130)}
    else{
     assert(R('routeGoal().hunting'),'the marker never gives the answer away');const tryIt=i=>{if(kind==='name')use('point',i);else{use('take',i);use('socket')}};
     if(slip&&kind==='name'){const i=R("call.puzzle.sites.indexOf('mail')");tryIt(i);assert.equal(R('call.stage'),'fix');assert.equal(R('call.puzzle.aim'),i);frames(60);assert(!R(`callSpots(vaultSpot(nameSites[${i}],call.k)).some(s=>s.n===${i})`),'it already points there')}

@@ -21,15 +21,15 @@ const callFaults={
 };
 const callTools=['cable','restart','dhcp','dns'];
 const callStory={
- plug:{who:'Seller',ask:'Hello? My fruit stand computer went dark! Can you help?',changed:'Something ran past and tripped on my cable! I saw a flash of purple.',note:'A flash of purple',how:'The cable came out. No cable, no connection! Plug it into the orange socket.',
+ plug:{who:'Seller',ask:'Hello? My fruit stand computer can’t connect to anything! Can you help?',changed:'Something ran past and tripped on my cable! I saw a flash of purple.',note:'A flash of purple',how:'The network cable came out. No cable, no connection! Plug it into the orange port.',
   thanks:'I’m connected again! There’s a purple sticker on the plug. It says “Free Sky.” That isn’t mine.'},
- number:{who:'Apprentice',ask:'My mail keeps getting lost! Look, another computer in here has the same IP address as mine.',changed:'I joined a new signal called Free Sky last night. It gave my computer a number that was already taken!',how:'An IP address is a computer’s number. No two can match. Get one nobody else has!',note:'Joined “Free Sky” last night',
+ number:{who:'Apprentice',ask:'My mail keeps getting lost! Look, another computer in here has the same IP address as mine.',changed:'I joined a new signal called Free Sky last night. It gave my computer a number that was already taken!',how:'An IP address is a computer’s number. No two on the same network can match. Get one nobody else has!',note:'Joined “Free Sky” last night',
   thanks:'My mail is here! Now my computer has its own IP address, so letters know where to go.'},
  name:{who:'Astronomer',ask:'I open my star map, and I get a page that sells hats! I like hats, but not tonight.',changed:'It began right after I joined Free Sky. That signal is hiding in this vault.',how:'A website name points to an IP address. That’s called DNS. Find the star map, and point map.sky at it!',note:'Free Sky is inside the vault',
   thanks:'My stars are back! The name leads to the right computer again. Free Sky must be behind that gate.'}
 };
 const callDaily={
- plug:{ask:'My screen went dark while I was tidying up. Did I break it?',changed:'I moved a few things around, right by the cable.',note:'Moved things near the cable',thanks:'Just a loose cable! I was sure it was something terrible. Thank you!'},
+ plug:{ask:'My computer went offline while I was tidying up. Did I break it?',changed:'I moved a few things around, right by the cable.',note:'Moved things near the cable',thanks:'Just a loose cable! I was sure it was something terrible. Thank you!'},
  number:{ask:'It says connected, but nothing loads. I’ve been staring at it all day.',changed:'It was in another building until this morning.',note:'Came from another building',thanks:'It just needed a new number for its new home. That makes sense!'},
  name:{ask:'One page keeps opening the wrong place. Everything else works.',changed:'That page moved to a new home last week.',note:'The page moved last week',thanks:'It was remembering the old address. You made that look easy!'}
 };
@@ -303,6 +303,7 @@ function ribbon(title,small=''){
 // ---- Guidance
 // The vault comes first in a new adventure. Nothing is locked, so a player who heads for a bridge can carry on.
 const vaultFirst=()=>!vaultCleared()&&countLit()===0&&!outer.some(i=>found(i)||progress.has('talk'+i));
+const headOut=()=>vaultCleared()&&countLit()===0;
 function callGoal(){
  if(!exploring)return null;
  if(!indoors())return null;
@@ -313,6 +314,8 @@ function callGoal(){
    if(!progress.has('vault-told'))return to(camGuide,'Meet Mr. Cam');
    const next=seals().find(s=>!s[2]);return to(shopSpot(shopSpots[!next||next[0]==='vault'?'portal':next[0]]),next?next[0]==='vault'?'Step through the portal':next[1]:'Close the portal')
   }
+  // Right after the vault, Mr. Cam asks for help on Bloomfall, so the marker agrees. Fresh calls can wait.
+  if(headOut())return to(shopSpot(shopSpots.mat),'Cross to Bloomfall');
   return dailyDone()?to(shopSpot(shopSpots.mat),'Mr. Cam’s Workshop'):to(shopSpot(shopSpots.portal),'Visit the Signal Vault')
  }
  const r=call,at=p=>vaultSpot(p,r.k);
@@ -322,14 +325,14 @@ function callGoal(){
  if(r.stage==='done')return r.k<3?to(vaultSpot({x:0,z:-roomPitch/2},r.k),'Go through the gate'):null;
  if(r.stage==='go')return {...to(at(roomSpots.comp),'Answer the call'),h:r.fault==='number'||isPointer(r)?2.9:undefined};
  if(r.stage==='look')return !r.clues.lamp?to(at(roomSpots.post[r.fault]),'Check the cable light'):to(at(roomSpots.comp),'Choose a tool');
- if(r.stage==='test')return {...to(at(roomSpots.comp),r.auto?{number:'The letter got through!',name:'The name leads to the stars!'}[r.fault]||'Here comes the power!':'Turn the computer on'),h:r.fault==='number'||isPointer(r)?2.9:undefined};
- if(!run.daily&&r.fault==='plug')return r.held===null?{...to(at(roomSpots.loose),'Pick up the orange plug'),h:.8}:{...to(at(roomSpots.post.plug),'Plug it into the orange socket'),h:2.35};
+ if(r.stage==='test')return {...to(at(roomSpots.comp),r.auto?{number:'The letter got through!',name:'The name leads to the stars!'}[r.fault]||'The signal is coming back!':'Turn the computer on'),h:r.fault==='number'||isPointer(r)?2.9:undefined};
+ if(!run.daily&&r.fault==='plug')return r.held===null?{...to(at(roomSpots.loose),'Pick up the orange plug'),h:.8}:{...to(at(roomSpots.post.plug),'Plug it into the orange port'),h:2.35};
  // During a repair the marker stays off the answer. It only shows where a carried part goes.
  return r.held!==null?{...to(at(r.fault==='plug'?roomSpots.post.plug:roomSpots.comp),r.fault==='plug'?'Take it to the signal post':'Give it to the '+npcName(r.who).split(' ').pop()+'’s computer'),h:r.fault==='plug'?undefined:2.9}:{...to(team[0],run.daily?callFaults[r.fault].task:r.fault==='number'?'Get a number nobody else has':'Find the star map’s computer'),hunting:true}
 }
 const callHeat=()=>{const d=distance(team[0],vaultSpot(roomSpots.crates[call.box],3));return Math.max(0,Math.min(5,Math.ceil(5.7-d/1.45)))};
 function callHint(){
- if(!inVault())return run?.rooms[3].stage==='home'?'Report back':vaultCleared()?dailyDone()?'Today’s coins earned':'Three new calls · 30 coins':!signalOff()?['Three neighbors need your help','Two neighbors still need help','One neighbor still needs help','Find what made the static'][callDone()]:sealsLit()===4?'All four are lit!':'Light all four to close the portal';
+ if(!inVault())return run?.rooms[3].stage==='home'?'Report back':vaultCleared()?headOut()?'Two little Pals need you · Walk out the door':dailyDone()?'Today’s coins earned':'Three new calls · 30 coins':!signalOff()?['Three neighbors need your help','Two neighbors still need help','One neighbor still needs help','Find what made the static'][callDone()]:sealsLit()===4?'All four are lit!':'Light all four to close the portal';
  const s=call.stage;if(wildHere(call))return call.wild.when==='guard'?'It’s guarding the crate':call.wild.wary?'Get ready, then try again':'Careful! Something is waiting there';
  if(call.open&&s==='hunt')return 'Nobody checked this Wi-Fi. Is it safe?';
  if(s==='hunt')return ['No signal here','Faint signal','Getting warmer','Strong signal','Very close!','It’s right here!'][call.heat||0];

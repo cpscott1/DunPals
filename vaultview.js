@@ -163,8 +163,8 @@ const orangeCable=pts=>roundTube(pts.map(p=>[p[0],Math.max(.10,p[1]),p[2]]),.092
 // A soft contact shadow lies flat on the floor under the cable.
 const cableShade=pts=>raw=>{const side=pts.map((p,i)=>{const a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)],dx=b[0]-a[0],dz=b[2]-a[2],d=Math.hypot(dx,dz)||1;return [-dz/d,dx/d]});for(let i=0;i+1<pts.length;i++){const a=pts[i],b=pts[i+1];if((a[1]+b[1])/2>.4)continue;for(const [w,y,c] of [[.17,.012,'#5d6a92'],[.11,.015,'#414c70']]){const at=(p,q,s)=>[p[0]+q[0]*w*s+.03,y,p[2]+q[1]*w*s+.03];raw.quad(at(a,side[i],1),at(b,side[i+1],1),at(b,side[i+1],-1),at(a,side[i],-1),c)}}};
 // The socket wears the same orange as its cable, with a ring big enough to see from the door.
-const socketMesh=raw=>{const {box,material}=vaultParts(raw);material(15);for(let i=0;i<24;i++){const a=i*tau/24,b=(i+1)*tau/24,at=(t,q,d)=>[q*C(t),q*S(t),d];raw.quad(at(a,.34,.05),at(b,.34,.05),at(b,.22,.09),at(a,.22,.09),lineTint[0]);raw.quad(at(a,.34,-.06),at(b,.34,-.06),at(b,.34,.05),at(a,.34,.05),'#b45f1c');raw.tri([0,0,.04],at(a,.22,.04),at(b,.22,.04),'#1b2138')}for(const s of [-1,1])box(s*.08,-.07,.05,.055,.14,.03,'#ffe09a');material(0)};
-const bigPlug=raw=>{const {box,material}=vaultParts(raw);material(15);box(0,-.12,0,.36,.24,.28,'#f08a24');box(.22,-.08,0,.12,.16,.18,'#b45f1c');for(const s of [-1,1])box(-.25,-.03,s*.07,.18,.06,.04,'#ffe09a');material(0)};
+const socketMesh=raw=>{const {box,material}=vaultParts(raw);material(15);for(let i=0;i<24;i++){const a=i*tau/24,b=(i+1)*tau/24,at=(t,q,d)=>[q*C(t),q*S(t),d];raw.quad(at(a,.34,.05),at(b,.34,.05),at(b,.22,.09),at(a,.22,.09),lineTint[0]);raw.quad(at(a,.34,-.06),at(b,.34,-.06),at(b,.34,.05),at(a,.34,.05),'#b45f1c');raw.tri([0,0,.04],at(a,.22,.04),at(b,.22,.04),'#1b2138')}box(0,-.12,.05,.26,.22,.02,'#ffe9bd');box(0,-.08,.06,.19,.14,.02,'#141b36');material(0)};
+const bigPlug=raw=>{const {box,material}=vaultParts(raw);material(15);box(0,-.12,0,.36,.24,.28,'#f08a24');box(.22,-.08,0,.12,.16,.18,'#b45f1c');box(-.28,-.10,0,.24,.19,.22,'#c4ebf7');for(let q=-2;q<3;q++)box(-.34,-.115,q*.036,.10,.02,.02,'#ffe09a');material(0)};
 function cableMesh(q){return raw=>{
  const {tube,box,lathe}=vaultParts(raw),rows=roomSpots.cables,lanes=q.bend;
  // Over and under: each cable keeps its own height, so crossings read clearly.
@@ -177,7 +177,7 @@ function cableMesh(q){return raw=>{
  })
 }}
 const sealMesh=on=>raw=>{const k=vaultInk,at=(a,r,d)=>[r*C(a),r*S(a),d];for(let i=0;i<20;i++){const a=i*tau/20,b=(i+1)*tau/20;raw.quad(at(a,.2,.02),at(b,.2,.02),at(b,.145,.08),at(a,.145,.08),i%2?k.brass:k.rim);raw.quad(at(a,.2,.02),at(b,.2,.02),at(b,.2,-.08),at(a,.2,-.08),k.brass);if(on)raw.material(15);raw.quad(at(a,.145,.07),at(b,.145,.07),at(b,.08,.12),at(a,.08,.12),on?'#ffd24a':'#2a3a58');raw.tri(at(0,0,.135),at(a,.08,.12),at(b,.08,.12),on?'#fff2b8':'#36496b');raw.material(0)}};
-const plugMesh=raw=>{const {box,lathe,tube}=vaultParts(raw),k=vaultInk;box(0,-.09,0,.3,.18,.22,k.pale);box(.17,-.06,0,.1,.12,.15,'#ffae3d');for(const s of [-1,1])box(-.2,-.02,s*.055,.14,.045,.03,k.brass)};
+const plugMesh=raw=>{const {box,lathe,tube}=vaultParts(raw),k=vaultInk;box(0,-.09,0,.3,.18,.22,k.pale);box(.17,-.06,0,.1,.12,.15,'#ffae3d');box(-.2,-.07,0,.16,.14,.17,'#c4ebf7')};
 const tagMesh=raw=>{const {box,lathe}=vaultParts(raw),k=vaultInk;box(0,-.13,0,.62,.26,.05,k.brass);box(0,-.1,.02,.54,.2,.045,'#14304d');lathe(.0,.13,0,[[.05,0],[.05,.05],[0,.06]],k.rim,8)};
 const leverMesh=pulled=>raw=>{const {box,tube,lathe}=vaultParts(raw),k=vaultInk,a=pulled?-.7:.7;box(0,-.05,0,.12,.12,.2,k.brass);tube([[0,0,0],[.0,.2*C(a),.02+.3*S(a)*.6]],.025,k.rim);lathe(0,.2*C(a)-.02,.02+.18*S(a),[[.001,0],[.06,.02],[.06,.09],[0,.12]],pulled?'#63d9c6':'#e2574a',10)};
 // The workshop itself: the walls, shelves and shield lab players already know, now with a floor to walk on.

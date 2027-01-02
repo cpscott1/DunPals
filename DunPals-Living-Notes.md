@@ -811,3 +811,16 @@ Cam picked the recommended mix: layered ledge cliffs plus stone arch bridges, on
 - Checked against the live version: walkable ground is the same at all 116,281 spots sampled. Draw calls went down by 13 to 25 percent, triangles changed by -4 to +18 percent depending on the view, and drawing time on a software renderer was about even. Not yet timed on a real Chromebook.
 - Website opening estimate went from 19.6 MB to 18.6 MB, because `web_build.py` now squeezes the shapes of scenery and people too. Pals are left as they were.
 - `verify-outdoors.cjs` guards the deck height, the ground height and the total triangle count.
+
+## Round 1 repairs (Jan 1, 2027, branch `experiment/round-one`, not live)
+
+From the 11 video audit. Cam said yes to building these.
+
+- **First petal:** moved out in front of the flower table, so walking straight at it works.
+- **After the vault:** the marker and goal card lead out to Bloomfall until the first beacon is lit (`headOut` in `vault.js`).
+- **Boss warnings:** "Get ready", then a big key and "Jump!" or "Dodge!" for the last .8 s. Being off the ground or dodging near the end counts, so quick players are safe. New hum, cue and wave sounds.
+- **Reading:** dialogue 20 px (17 on a narrow screen), names and answers in Kanit, and a large key cap for "L Guard" and "Shift Dodge".
+- **Night:** material numbers are compared with a margin instead of `==`, which removes static on the moon arch and the pier. No more bright patch beside the Astrarium landing. The workshop's copper pipe and chimney no longer glow, and the column tops are calmer.
+- **Cable Room:** a network plug, port and door crest made in Blender (`art/vault/build_kit.py`). Only those four kit pieces changed. Wording now says network cable and "on the same network".
+- **Missing sounds:** the page had an old copy of `music/effects.js`, so right, wrong, medal, stamp, paper, ping and streak were silent in the live game. Hop and dash had no voice. All fixed.
+- `verify-first-steps.cjs` guards the petal, the marker, the boss timing, and that every sound has a voice.

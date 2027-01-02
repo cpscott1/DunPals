@@ -106,6 +106,17 @@ function gameSound(kind,id,hit=false){
   voice(260,1150,.17,.1,0,'air');voice(1150,300,.24,.07,.13,'air')
  }else if(kind==='charge'){
   voice(130,780,.9,.07,0,'triangle');voice(220,1500,.92,.09,.02,'air');bells([523,659,784,1047],.2,.035,.1)
+ }else if(kind==='bossReady'){
+  // A low hum that climbs toward the moment to act.
+  voice(id===1?98:147,id===1?196:330,.55,.10,0,'triangle');voice(260,900,.5,.045,0,'air')
+ }else if(kind==='bossNow'){
+  bells([880,1175],.07,.075)
+ }else if(kind==='bossWave'){
+  voice(id===1?120:240,id===1?38:90,.42,.16,0,'triangle');voice(900,160,.34,.10,0,'air')
+ }else if(kind==='hop'){
+  voice(330,620,.12,.05,0,'triangle');voice(700,1500,.08,.03,0,'air')
+ }else if(kind==='dash'){
+  voice(420,1500,.14,.06,0,'air')
  }else if(kind==='beam'){
   voice(240,1250,.62,.075,0,'air');bells([523,784,1047,1568],.075,.05,.06)
  }else if(kind==='special'){

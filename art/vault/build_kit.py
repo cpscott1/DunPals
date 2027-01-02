@@ -407,10 +407,14 @@ for name,kind in (('crateA',0),('crateB',1),('crateC',2)):
     done(p)
 # ---- Crests over the gates, facing south, centered on x=0 y=0
 p=Piece('crestPlug');crest(p,TEAL,'#38a7ad','#154f57')
-cut(p,rrect(-.03,.02,.30,.34,.09,4),FRONT(0,0,.02),PALE,.13,.045,2,mat=PLASTER,paint=lambda u,v:mix(hexc('#d9b27a'),hexc('#fff3d3'),.5+.4*v-.2*u))
-cut(p,rrect(.135,.02,.07,.25,.02,2),FRONT(0,0,.03),BRASS,.12,.02,1)
-for t in (-1,1):cut(p,rrect(.245,.02+t*.078,.17,.058,.02,2),FRONT(0,0,.065),RIM,.05,.018,1)
-bolt=[(-.02,.135),(-.115,-.02),(-.045,-.02),(-.075,-.115),(.045,.045),(-.025,.045)];cut(p,bolt[::-1] if 0 else bolt,FRONT(-.01,.01,.145),'#ffb52e',.022,.006,1,mat=PLASTER,edge=1.2)
+# A network plug: a square clear nose with gold contacts and a clip on top. No prongs, those are for power.
+cut(p,rrect(-.06,.0,.27,.32,.07,4),FRONT(0,0,.02),PALE,.13,.045,2,mat=PLASTER,paint=lambda u,v:mix(hexc('#d9b27a'),hexc('#fff3d3'),.5+.4*v-.2*u))
+cut(p,rrect(.19,.0,.25,.25,.025,2),FRONT(0,0,.03),'#bfe6f5',.11,.02,1,mat=PLASTER,paint=lambda u,v:mix(hexc('#8fc3dc'),hexc('#e9fbff'),.5+.5*v))
+for t in range(5):cut(p,rrect(.265,-.088+t*.044,.085,.022,.006,1),FRONT(0,0,.135),RIM,.016,.005,1)
+cut(p,[(-.09,.175),(.0,.245),(.06,.245),(.30,.145),(.30,.115),(.05,.19),(.0,.19),(-.05,.155)],FRONT(0,0,.05),'#dff5fb',.07,.012,1,mat=PLASTER)
+nodes=[(-.12,-.055),(0,-.055),(-.06,.065)]                                       # three computers joined up
+for q,w in ((0,1),(1,2),(2,0)):p.tube([(*nodes[q],.158),(*nodes[w],.158)],.013,'#ff9a30',6,mat=PLASTER)
+for x,y in nodes:dome(p,x,y,.150,.034,.026,'#ffb52e',10,mat=PLASTER)
 p.tube([(-.17,.02,.085),(-.26,.03,.085),(-.33,-.04,.08),(-.31,-.15,.075),(-.20,-.19,.075),(-.10,-.24,.075),(-.10,-.33,.07),(-.02,-.40,.06)],[.034]*7+[.028],'#ffe9bd',8,mat=PLASTER);done(p,floor=False)
 p=Piece('crestHouse');crest(p,'#2f6fb8','#4f97e6','#1d3f80')
 sun=lambda u,v:mix(hexc('#e8c48a'),hexc('#fff4d8'),min(1,max(0,.55+.35*v-.25*u)))
@@ -450,19 +454,27 @@ p.tube([(0,-.255,.075),(0,.15,.075)],.020,'#7d3346',6,mat=CLOTH);cut(p,[(.02,-.2
 cut(p,star(.125,.058,5,0,.300),FRONT(0,0,.03),RIM,.07,.022,2,mat=METAL,edge=1.1);done(p,floor=False)
 # ---- Things the player picks up, points or follows. Bright and round, so they read from across the room.
 ORG,ORG2='#ff9a30','#ffb95e'
-def plugshape(p,k,body,body2,boot,prong,cord=True):
-    TURN=Matrix(((0,0,-k,0),(0,k,0,0),(k,0,0,0),(0,0,0,1)))                      # the face with the prongs looks west
-    cut(p,rrect(0,0,.30,.25,.09,4),TURN@FRONT(0,0,-.17),body,.30,.055,3,mat=TOY,edge=1.04,paint=lambda u,v:mix(hexc(body),hexc(body2),.5+.5*v),back=True)
-    cut(p,rrect(0,0,.215,.165,.06,4),TURN@FRONT(0,0,.105),boot,.05,.018,2,mat=TOY)
-    for s in (-1,1):cut(p,rrect(s*.062,0,.040,.085,.014,2),TURN@FRONT(0,0,.14),prong,.15,.012,2,mat=TOY,edge=1.1)
+def plugshape(p,k,body,body2,boot,pin,cord=True):
+    """A network plug. The nose is clear, its contacts are gold, and the clip on top holds it in the port."""
+    TURN=Matrix(((0,0,-k,0),(0,k,0,0),(k,0,0,0),(0,0,0,1)))                      # the nose looks west
+    cut(p,rrect(0,0,.28,.24,.07,4),TURN@FRONT(0,0,-.17),body,.26,.05,3,mat=TOY,edge=1.04,paint=lambda u,v:mix(hexc(body),hexc(body2),.5+.5*v),back=True)
+    cut(p,rrect(0,-.005,.235,.185,.02,2),TURN@FRONT(0,0,.06),'#c4ebf7',.25,.018,2,mat=TOY,edge=1.06,paint=lambda u,v:mix(hexc('#9fd3e8'),hexc('#f1fdff'),.5+.5*v))
+    for q in range(6):
+        x=(q-2.5)*.033
+        p.box(-.285*k,-.100*k,x*k,.085*k,.014*k,.019*k,pin,.003,mat=TOY)           # contacts under the nose
+        p.box(-.318*k,-.088*k,x*k,.012*k,.085*k,.019*k,pin,.003,mat=TOY)           # and up its front edge
+    cut(p,[(.300,.088),(.300,.112),(.10,.168),(-.06,.196),(-.06,.172),(.06,.130),(.20,.088)],Matrix(((-k,0,0,0),(0,k,0,0),(0,0,-k,.045*k),(0,0,0,1))),'#e6f8ff',.09,.010,1,mat=TOY,back=True)
     for q in range(3):
-        for s in (-1,1):p.tube([((.02+.055*q)*k,-.07*k,s*.150*k),((.02+.055*q)*k,.07*k,s*.150*k)],.011*k,boot,6,mat=TOY)
+        for s in (-1,1):p.tube([((.02+.055*q)*k,-.07*k,s*.140*k),((.02+.055*q)*k,.07*k,s*.140*k)],.011*k,boot,6,mat=TOY)
     if cord:p.lathe(0,0,0,[(.085*k,.15*k),(.098*k,.18*k),(.078*k,.205*k),(.094*k,.23*k),(.074*k,.255*k),(.086*k,.28*k),(.062*k,.30*k),(0,.305*k)],[boot],16,'x',mat=TOY)
 p=Piece('plugBig',41);plugshape(p,1.18,ORG,ORG2,'#c8651a','#ffe3a0');done(p,floor=False,strength=.35)
 p=Piece('plugSmall',42);plugshape(p,.88,'#ffe9bd','#fff8e6','#ffae3d','#e6b25a');done(p,floor=False,strength=.35)
 p=Piece('socket',43)
 p.lathe(0,0,0,[(.25,-.07),(.335,-.06),(.36,-.02),(.355,.035),(.32,.075),(.265,.085),(.235,.06),(.228,.02)],['#c8651a',ORG,ORG,ORG2,ORG2,ORG,'#c8651a'],36,'z',mat=TOY);p.lathe(0,0,0,[(.232,.02),(.12,.026),(0,.028)],['#25304f','#1b2442'],28,'z',mat=TOY)
-for s in (-1,1):cut(p,rrect(s*.082,0,.060,.155,.028,4),FRONT(0,0,.02),'#ffe9ae',.026,.009,2,mat=TOY)
+# A network port: square, with a notch on top for the clip and a row of gold contacts.
+cut(p,rrect(0,0,.315,.275,.03,3),FRONT(0,0,.012),'#ffe9bd',.034,.012,2,mat=TOY,paint=lambda u,v:mix(hexc('#e6c48c'),hexc('#fff4d8'),.5+.5*v))
+cut(p,[(-.115,-.09),(.115,-.09),(.115,.052),(.055,.052),(.055,.094),(-.055,.094),(-.055,.052),(-.115,.052)],FRONT(0,0,.030),'#141b36',.020,.003,1,mat=TOY,edge=1)
+for q in range(6):cut(p,rrect((q-2.5)*.033,-.058,.017,.050,.004,1),FRONT(0,0,.046),'#ffd45e',.009,.002,1,mat=TOY)
 for i in range(6):a=i*math.tau/6+.5;dome(p,.296*math.cos(a),.296*math.sin(a),.078,.020,.016,'#fff0c4',8,mat=TOY)
 done(p,floor=False,strength=.35)
 p=Piece('iconMap',44)

@@ -812,7 +812,7 @@ Cam picked the recommended mix: layered ledge cliffs plus stone arch bridges, on
 - Website opening estimate went from 19.6 MB to 18.6 MB, because `web_build.py` now squeezes the shapes of scenery and people too. Pals are left as they were.
 - `verify-outdoors.cjs` guards the deck height, the ground height and the total triangle count.
 
-## Round 1 repairs (Jan 1, 2027, branch `experiment/round-one`, not live)
+## Round 1 repairs (Jan 1, 2027, branch `release/round-one`, Cam said yes to live)
 
 From the 11 video audit. Cam said yes to building these.
 

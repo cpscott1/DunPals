@@ -13,7 +13,7 @@ function openKit(){
 }
 function closeRing(){toolRing=null;keys.clear();drawRing()}
 function drawRing(){
- const el=$('ring');if(!el)return;el.hidden=!toolRing||!!toolRing.act;if(el.hidden)return;
+ const el=$('ring');if(!el)return;el.className='';el.hidden=!toolRing||!!toolRing.act;if(el.hidden)return;
  const tried=call.clues.tried||[];
  el.innerHTML=callTools.map((id,i)=>'<button data-ring="'+i+'" class="'+(i===toolRing.pick?'on':'')+(tried.includes(id)?' tried':'')+'" style="--ink:'+deskTools[id][2]+';--i:'+i+'"><b>'+lineIcon(deskTools[id][3],30)+'</b><span>'+quickName[id]+'</span><kbd>'+(i+1)+'</kbd></button>').join('')
 }
@@ -40,7 +40,7 @@ function toolDone(){
 const cluePlain={plug:['No signal','Cable off'],number:['Wrong number','Cable on'],name:['Wrong page','Cable on']},clueJob={plug:['No link','Link down'],number:['Wrong subnet','Link up'],name:['Bad name','Link up']};
 let cluesShown='';
 function drawClues(){
- const el=$('clues');if(!el)return;const r=call,show=inVault()&&run?.daily&&r?.fault&&!wild&&!wildHere(r)&&['look','fix','test'].includes(r.stage)&&!pan&&!conversationFocus&&!paused;
+ const el=$('clues');if(!el||asking)return;const r=call,show=inVault()&&run?.daily&&r?.fault&&!wild&&!wildHere(r)&&['look','fix','test'].includes(r.stage)&&!pan&&!conversationFocus&&!paused;
  el.hidden=!show;if(!show){cluesShown='';return}
  const c=r.clues,w=(deskSave().pro?clueJob:cluePlain)[r.fault],ok=r.stage==='test',chip=(kind,on,text,cls='')=>'<i class="'+(on?'on ':'')+cls+'">'+lineIcon(clueArt[kind],22)+'<em>'+(on?text:'?')+'</em></i>';
  const html=chip('screen',c.screen,ok?'Ready to test':w[0],ok?'good':'')+chip('lamp',c.lamp,w[1],w[1].endsWith('on')||w[1].endsWith('up')||ok?'good':'')+chip('changed',c.changed,r.note)+(c.tried||[]).map(t=>'<i class="no">'+lineIcon(deskTools[t][3],20)+'<em>Not it</em></i>').join('');
@@ -121,5 +121,5 @@ function handsKey(e){
  return false
 }
 function dropHands(){toolRing=null;if(proud&&team?.[0])delete team[0].arms;proud=null;for(const id of ['ring','clues','proud'])if($(id))$(id).hidden=true}
-if($('ring'))$('ring').onclick=e=>{const b=e.target.closest?.('button');if(b&&toolRing)ringUse(+b.dataset.ring)};
+if($('ring'))$('ring').onclick=e=>{const b=e.target.closest?.('button');if(b&&asking)pickMemory(+b.dataset.ring);else if(b&&toolRing)ringUse(+b.dataset.ring)};
 if($('proud'))$('proud').onclick=()=>{if(proud&&clock-proud.at>.6)endProud()};

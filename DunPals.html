@@ -775,6 +775,8 @@ body.indoors #placeRibbon{left:50%;top:11%;transform:translateX(-50%);text-align
 #ring b{width:60px;height:60px;border-radius:50%;display:grid;place-items:center;color:#fff;background:var(--ink);border:3px solid #fff3cf;box-shadow:0 5px 0 #0a1830aa;transition:transform .12s}
 #ring .on b{transform:translateY(-7px) scale(1.14);border-color:#ffdb4d;box-shadow:0 0 0 4px #ffdb4d66,0 9px 0 #0a1830aa}#ring .tried b{filter:saturate(.25) brightness(.72)}
 #ring span{font-weight:600;font-size:15px;line-height:1.1;color:#fff;background:#0f2239e6;border-radius:9px;padding:3px 8px;margin-top:3px}#ring .on span{background:#ffdb4d;color:#14223a}
+body:has(#clues.town:not([hidden])) :is(#interactPrompt,#waypoint){display:none!important}
+#ring.numbers button{width:124px}#ring.numbers span{font-size:16px;white-space:nowrap}
 #ring kbd{position:absolute;right:4px;top:-4px;min-width:20px;height:20px;border-radius:7px;background:#ffdb4d;color:#14223a;font:700 13px/20px Kanit,system-ui;text-align:center;border:0;padding:0}
 @keyframes toolUp{from{opacity:0;transform:translateY(26px) scale(.4)}}
 #clues{gap:8px;pointer-events:none;color:#9db4c6}#clues i{height:auto;width:auto;margin:0;font-style:normal;display:grid;justify-items:center;gap:2px;min-width:52px;padding:6px 8px 5px;border-radius:13px;background:#0f2239e6;border:2px solid #35506b}
@@ -793,6 +795,10 @@ body.indoors #placeRibbon{left:50%;top:11%;transform:translateX(-50%);text-align
 body:has(#proud:not([hidden])) :is(#casebook,#interactPrompt,#placeRibbon,#guide,#waypoint,#hints,#msg,#coins,#quests),body:has(#ring:not([hidden])) :is(#interactPrompt,#waypoint){display:none!important}
 @media(max-width:480px){#endingCard footer div{flex-wrap:wrap;gap:6px}#endingCard footer div>*{font-size:12px}}
 @media(pointer:coarse) and (hover:none){#home .playerRow{bottom:calc(24*var(--u) + 30px)}}
+/* What stuck from the vault, in Quests. */
+#skillRow{margin:12px 0;padding:12px 14px;border-radius:14px;background:#183953;border:1px solid #589293}#skillRow>div{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+#skillRow span{display:grid;justify-items:center;text-align:center;gap:5px}#skillRow b{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:#fff;background:#2c4660;border:3px solid #55708a}#skillRow .new b,#skillRow .again b{background:var(--ink)}#skillRow .got b{background:var(--ink);border-color:#ffdb4d;box-shadow:0 0 0 3px #ffdb4d55}
+#skillRow em{font:600 14px/1.2 system-ui;color:#fff}#skillRow small{display:block;font-size:12px;letter-spacing:0;color:#b9d0de}#skillRow .got small{color:#ffe07a}
 
 #saveNote{position:fixed;z-index:70;top:12px;left:50%;transform:translateX(-50%);box-sizing:border-box;width:min(560px,94vw);display:flex;align-items:center;gap:14px;padding:12px 16px;background:#0c233d;color:white;border:2px solid #ffda76;border-radius:16px;font:600 15px/1.4 system-ui}
 #saveNote[hidden]{display:none}
@@ -7082,7 +7088,7 @@ function deskSave(){
  const flag=[...progress].find(f=>f.startsWith('desk:'));let d={};
  try{d=JSON.parse(flag?.slice(5)||'{}')||{}}catch{}
  const map=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
- return {coins:deskCoins(),day:typeof d.day==='string'?d.day:'',got:map(d.got),best:map(d.best),medal:map(d.medal),days:+d.days||0,part:Math.max(0,Math.min(4,Math.floor(+d.part)||0)),miss:+d.miss||0,case:+d.case||0,met:!!d.met,sparks:Array.isArray(d.sparks)?[...new Set(d.sparks.filter(k=>places.includes(k)))]:[],clean:+d.clean||0,pro:!!d.pro,calm:!!d.calm}
+ return {coins:deskCoins(),day:typeof d.day==='string'?d.day:'',got:map(d.got),best:map(d.best),medal:map(d.medal),days:+d.days||0,part:Math.max(0,Math.min(4,Math.floor(+d.part)||0)),miss:+d.miss||0,case:+d.case||0,met:!!d.met,sparks:Array.isArray(d.sparks)?[...new Set(d.sparks.filter(k=>places.includes(k)))]:[],clean:+d.clean||0,pro:!!d.pro,calm:!!d.calm,mem:map(d.mem)}
 }
 function deskStore(d){
  for(const f of [...progress])if(f.startsWith('desk:'))progress.delete(f);
@@ -8782,7 +8788,7 @@ function openKit(){
 }
 function closeRing(){toolRing=null;keys.clear();drawRing()}
 function drawRing(){
- const el=$('ring');if(!el)return;el.hidden=!toolRing||!!toolRing.act;if(el.hidden)return;
+ const el=$('ring');if(!el)return;el.className='';el.hidden=!toolRing||!!toolRing.act;if(el.hidden)return;
  const tried=call.clues.tried||[];
  el.innerHTML=callTools.map((id,i)=>'<button data-ring="'+i+'" class="'+(i===toolRing.pick?'on':'')+(tried.includes(id)?' tried':'')+'" style="--ink:'+deskTools[id][2]+';--i:'+i+'"><b>'+lineIcon(deskTools[id][3],30)+'</b><span>'+quickName[id]+'</span><kbd>'+(i+1)+'</kbd></button>').join('')
 }
@@ -8809,7 +8815,7 @@ function toolDone(){
 const cluePlain={plug:['No signal','Cable off'],number:['Wrong number','Cable on'],name:['Wrong page','Cable on']},clueJob={plug:['No link','Link down'],number:['Wrong subnet','Link up'],name:['Bad name','Link up']};
 let cluesShown='';
 function drawClues(){
- const el=$('clues');if(!el)return;const r=call,show=inVault()&&run?.daily&&r?.fault&&!wild&&!wildHere(r)&&['look','fix','test'].includes(r.stage)&&!pan&&!conversationFocus&&!paused;
+ const el=$('clues');if(!el||asking)return;const r=call,show=inVault()&&run?.daily&&r?.fault&&!wild&&!wildHere(r)&&['look','fix','test'].includes(r.stage)&&!pan&&!conversationFocus&&!paused;
  el.hidden=!show;if(!show){cluesShown='';return}
  const c=r.clues,w=(deskSave().pro?clueJob:cluePlain)[r.fault],ok=r.stage==='test',chip=(kind,on,text,cls='')=>'<i class="'+(on?'on ':'')+cls+'">'+lineIcon(clueArt[kind],22)+'<em>'+(on?text:'?')+'</em></i>';
  const html=chip('screen',c.screen,ok?'Ready to test':w[0],ok?'good':'')+chip('lamp',c.lamp,w[1],w[1].endsWith('on')||w[1].endsWith('up')||ok?'good':'')+chip('changed',c.changed,r.note)+(c.tried||[]).map(t=>'<i class="no">'+lineIcon(deskTools[t][3],20)+'<em>Not it</em></i>').join('');
@@ -8890,8 +8896,157 @@ function handsKey(e){
  return false
 }
 function dropHands(){toolRing=null;if(proud&&team?.[0])delete team[0].arms;proud=null;for(const id of ['ring','clues','proud'])if($(id))$(id).hidden=true}
-if($('ring'))$('ring').onclick=e=>{const b=e.target.closest?.('button');if(b&&toolRing)ringUse(+b.dataset.ring)};
+if($('ring'))$('ring').onclick=e=>{const b=e.target.closest?.('button');if(b&&asking)pickMemory(+b.dataset.ring);else if(b&&toolRing)ringUse(+b.dataset.ring)};
 if($('proud'))$('proud').onclick=()=>{if(proud&&clock-proud.at>.6)endProud()};
+// Memory questions. The vault teaches cables, IP addresses and DNS once. Later, neighbors in the Court run into the
+// same kinds of trouble, and the player picks the tool without being told. Always optional, with no timer or score.
+// What stuck is kept inside the desk save, on this computer only.
+const skills=['cable','dhcp','dns'],skillName={cable:'Cables',dhcp:'IP addresses',dns:'DNS'};
+const skillRule={cable:'No cable, no connection!',dhcp:'No two computers on a network can share a number.',dns:'A name points to an IP address. That’s DNS.'};
+// Each skill has a first story, a second one for anybody who missed it, and a harder one for after the ending.
+const memoryAsks={
+ cable:[
+  {who:'Noelle',say:'My order screen went blank! Which tool do I need?',thanks:'It’s back on!'},
+  {who:'Nick',say:'I swept the floor, and now my toy shop is offline. Which tool?',thanks:'We’re open again!'},
+  {who:'Noelle',hard:true,say:'I moved my cart. Now it says “No signal.” Which tool?',thanks:'It wasn’t the computer at all!'}],
+ dhcp:[
+  {who:'Otto',say:'Two of my computers have the same number! Which tool?',thanks:'Every letter knows where to go again!'},
+  {who:'Nia',say:'My fountain computer has a number somebody else is using. Which tool?',thanks:'The pumps are talking again!'},
+  {who:'Otto',hard:true,say:'I need a free number for my new computer. Which one works?',thanks:'A number all its own!'}],
+ dns:[
+  {who:'Nia',say:'I open my pipe map, and I get a page of hats! Which tool?',thanks:'There’s my pipe map!'},
+  {who:'Nick',say:'I type in my toy shop, and a bakery opens. Which tool?',thanks:'Toys, not muffins!'},
+  {who:'Nia',hard:true,say:'The name map.sky should open the star map. Which number?',thanks:'Stars, right where they should be!'}]
+};
+const memoryClues={cable:[['screen','No signal|No link'],['lamp','Cable off|Link down']],dhcp:[['screen','Number taken|IP conflict'],['lamp','Cable on|Link up',1]],dns:[['screen','Wrong page|Bad name'],['lamp','Cable on|Link up',1]]};
+const memoryWrong={
+ cable:{dhcp:'The cable light is off, so it can’t ask for a number yet.',dns:'The cable light is off, so nothing gets through yet.',restart:'It started up again, and the cable light is still off.'},
+ dhcp:{cable:'The cable light is on, so the cable is doing its job.',dns:'The names are fine. Two computers share one number.'},
+ dns:{cable:'The cable light is on, so the cable is doing its job.',dhcp:'Its number is fine. The name leads to the wrong place.'}
+};
+const memorySpot=who=>who==='Otto'?otto:people.find(p=>p.id===who);
+// ---- Which question is next, if any.
+let asking=null,memoryRest=0,memorySnooze=0,memoryTold=null;
+const learned=k=>deskSave().part>skills.indexOf(k);
+function nextMemory(){
+ const mem=deskSave().mem,n=countLit(),row=k=>{const m=mem[k];return m&&typeof m==='object'?m:{}};
+ if(!n)return null;
+ const first=skills.find((k,i)=>n>i&&learned(k)&&!row(k).n);
+ if(first)return {skill:first,story:0};
+ if(n<4)return null;
+ const missed=skills.find(k=>row(k).again&&row(k).day!==deskToday());
+ if(missed)return {skill:missed,story:1};
+ // After the ending, one harder question a day, for whichever skill has had the least practice.
+ if(!progress.has('crown')||mem.day===deskToday())return null;
+ const pool=skills.filter(learned).sort((a,b)=>(row(a).n||0)-(row(b).n||0));
+ return pool.length?{skill:pool[0],story:2}:null
+}
+function memoryCaller(){
+ if(!exploring||indoors()||asking||rewardAt!==null||ending||speaking||clock<memoryRest||clock<memorySnooze||district(team[0].x,team[0].z)!==1)return null;
+ const q=nextMemory();if(!q)return null;
+ return {...q,...memoryAsks[q.skill][q.story]}
+}
+const memoryNear=a=>{const q=memoryCaller();return q&&distance(a,memorySpot(q.who))<(q.who==='Otto'?1.55:1.32)?{i:1,memory:q,verb:'Help '+q.who}:null};
+// ---- Asking. The clues float over the neighbor, and the tools float under the player. Nothing starts picked.
+function memoryChoices(q){
+ if(!q.hard)return {clues:memoryClues[q.skill],right:q.skill,picks:skills.map(id=>({id,name:quickName[id]}))};
+ if(q.skill==='cable')return {clues:memoryClues.cable,right:'cable',picks:deskShuffle(['cable','restart','dhcp','dns']).map(id=>({id,name:quickName[id]}))};
+ if(q.skill==='dhcp'){
+  const [a,b,free,far]=deskShuffle([11,14,17,21,23,27,31,34,38]),net='10.0.2.';
+  return {clues:[['screen','Network 10.0.2'],['changed','Taken: '+Math.min(a,b)+' and '+Math.max(a,b)]],right:'free',picks:deskShuffle([
+   {id:'taken',ink:'dhcp',name:net+a,why:'Another computer already has '+a+'. Two can’t share.'},
+   {id:'free',ink:'dhcp',name:net+free},
+   {id:'far',ink:'dhcp',name:'192.168.66.'+far,why:'That number is from a different network. Here they all start with 10.0.2.'}])}
+ }
+ const [s,m,h]=deskShuffle([12,15,26,33,41,48]),net='10.0.3.';
+ return {clues:[['changed','Star map: '+net+s]],right:'map',picks:deskShuffle([
+  {id:'map',ink:'dns',name:net+s},
+  {id:'mail',ink:'dns',name:net+m,why:'That number opens the mail. Read the star map’s number again.'},
+  {id:'hat',ink:'dns',name:net+h,why:'That number opens the hat shop. Read the star map’s number again.'}])}
+}
+function askMemory(q){
+ const p=memorySpot(q.who);
+ asking={...q,...memoryChoices(q),p,pick:-1,tried:[],miss:0,at:clock,done:null,shook:-9};
+ keys.clear();cam.drag=null;p.wave=clock;gameSound('paper');
+ team[0].yaw=Math.atan2(p.x-team[0].x,p.z-team[0].z);
+ say(q.who+' · '+q.say,60);paintMemory()
+}
+function dropMemory(snooze=0){
+ if(!asking)return;
+ const open=asking.done===null;asking=null;if(open){keys.clear();until=clock}memorySnooze=clock+snooze;
+ for(const id of ['ring','clues'])if($(id)){$(id).hidden=true;$(id).className=''}
+}
+function paintMemory(){
+ const q=asking,r=$('ring'),c=$('clues');if(!q)return;
+ const word=t=>{const [plain,job]=t.split('|');return deskSave().pro&&job?job:plain},chip=(kind,text,good)=>'<i class="on'+(good?' good':'')+'">'+lineIcon(clueArt[kind],22)+'<em>'+text+'</em></i>';
+ if(c){c.hidden=false;c.className='town';c.innerHTML=q.done!==null?chip('screen','All fixed!',true):q.clues.map(([k,t,g])=>chip(k,word(t),g)).join('')}
+ if(r){
+  r.hidden=q.done!==null;r.className=q.hard&&q.skill!=='cable'?'numbers':'';
+  r.innerHTML=q.picks.map((p,i)=>'<button data-ring="'+i+'" class="'+(i===q.pick?'on':'')+(q.tried.includes(i)?' tried':'')+'" style="--ink:'+deskTools[p.ink||p.id][2]+';--i:'+i+'"><b>'+lineIcon(deskTools[p.ink||p.id][3],30)+'</b><span>'+p.name+'</span><kbd>'+(i+1)+'</kbd></button>').join('')
+ }
+}
+function pickMemory(i){
+ const q=asking,p=q?.picks[i];if(!p||q.done!==null||paused)return;
+ if(p.id!==q.right){
+  q.pick=-1;q.miss++;q.shook=clock;if(!q.tried.includes(i))q.tried.push(i);gameSound('wrong');
+  say(p.why||memoryWrong[q.skill][p.id],60);return paintMemory()
+ }
+ const d=deskSave(),row=d.mem[q.skill]||{},first=!row.n;
+ // A miss is remembered, so the same skill comes round again with a new story.
+ d.mem[q.skill]={n:(+row.n||0)+1,again:q.miss>0,...(q.story===1?{day:deskToday()}:{})};if(q.story===2)d.mem.day=deskToday();if(first)d.coins+=10;deskStore(d);
+ q.pick=i;q.done=clock;q.p.wave=clock;memoryRest=clock+50;palCue=clock;gameSound('right',3);
+ say(q.who+' · '+q.thanks+' '+skillRule[q.skill]+(first?' +10 Coins':''),6);paintMemory()
+}
+function memoryKey(e){
+ if(e.metaKey||e.ctrlKey||e.altKey)return false;
+ if(e.code==='Tab')return false;
+ e.preventDefault?.();if(e.repeat)return true;
+ const q=asking,n=+(/^(?:Digit|Numpad)([1-4])$/.exec(e.code)?.[1]||0),many=q.picks.length;
+ if(n){pickMemory(n-1);return true}
+ if(['KeyA','ArrowLeft','KeyD','ArrowRight'].includes(e.code)){
+  const left=['KeyA','ArrowLeft'].includes(e.code);
+  q.pick=q.pick<0?(left?many-1:0):(q.pick+(left?many-1:1))%many;gameSound('paper');paintMemory()
+ }else if(['KeyE','Enter','Space'].includes(e.code)){if(q.pick>=0)pickMemory(q.pick);else say('Look at the two clues, then pick with A and D or the number keys.',60)}
+ else if(['Escape','KeyS','KeyW','ArrowUp','ArrowDown'].includes(e.code)){gameSound('paper');dropMemory(20)}
+ return true
+}
+function stepMemory(a){
+ const q=asking;
+ if(q&&(indoors()||speaking||distance(a,q.p)>2.4||q.done!==null&&clock-q.done>2.6))dropMemory();
+ // Say it once, when the neighbor first waves.
+ const next=memoryCaller(),key=next&&next.skill+next.story;
+ if(next){
+  const p=memorySpot(next.who);if(clock-(p.wave??-9)>5)p.wave=clock;
+  if(memoryTold!==key&&clock>=until&&distance(a,p)<12){memoryTold=key;say(next.who+' is waving. Something’s wrong with a computer.',4)}
+ }
+}
+function drawMemory(){
+ const q=asking,next=q?null:memoryCaller();
+ if(q){
+  const c=$('clues'),r=$('ring'),a=team[0],shake=!still()&&clock-q.shook<.4?5*S((clock-q.shook)*48)*(1-(clock-q.shook)/.4):0;
+  const [x,y]=project(q.p.x,q.p.z,(q.p.h||1.5)+.62),w=c?.offsetWidth?c.offsetWidth/2:90;
+  if(c)c.style.transform='translate(-50%,-100%) translate('+Math.round(Math.max(w+8,Math.min(width-w-8,x))+shake)+'px,'+Math.round(Math.max(118,y))+'px)';
+  const [u,v]=project(a.x,a.z,0),half=r?.offsetWidth?r.offsetWidth/2+6:150;
+  if(r)r.style.transform='translate(-50%,0) translate('+Math.round(Math.max(half,Math.min(width-half,u)))+'px,'+Math.round(Math.max(150,Math.min(height-(height<500?228:200),v+22)))+'px)';
+  return
+ }
+ if(!next||conversationFocus)return;
+ const p=memorySpot(next.who),[x,y,s]=project(p.x,p.z,(p.h||1.5)+.78+(still()?0:.05*S(clock*3)));if(!(s>0))return;
+ const r=Math.max(15,Math.min(26,s*.24));
+ ctx.save();ctx.lineWidth=3;ctx.lineJoin='round';ctx.strokeStyle='#122744';ctx.fillStyle='#fff8e4';
+ ctx.beginPath();ctx.roundRect?.(x-r*1.15,y-r,r*2.3,r*1.8,r*.6);ctx.moveTo(x-r*.35,y+r*.8);ctx.lineTo(x,y+r*1.35);ctx.lineTo(x+r*.35,y+r*.8);ctx.stroke();ctx.fill();
+ ctx.translate(x-r*.66,y-r*.78);ctx.scale(r*1.32/24,r*1.32/24);ctx.strokeStyle='#c8442f';ctx.lineWidth=2.6;ctx.lineCap='round';
+ if(typeof Path2D==='function')ctx.stroke(new Path2D(clueArt.screen+'M12 7.500v3.500M12 13.200v.1'));
+ ctx.restore()
+}
+// ---- Quests shows what has stuck. Nothing here leaves this computer.
+function skillRow(){
+ if(!learned('cable'))return '';
+ const mem=deskSave().mem;
+ return '<div id="skillRow"><strong>Skills I remember</strong><div>'+skills.map(k=>{
+  const m=mem[k]||{},state=!learned(k)?['Not yet','']:m.again?['Practicing','again']:m.n?['Remembered','got']:['Learned in the vault','new'];
+  return '<span class="'+state[1]+'" style="--ink:'+deskTools[k][2]+'"><b>'+lineIcon(deskTools[k][3],22)+'</b><em>'+skillName[k]+'<small>'+state[0]+'</small></em></span>'}).join('')+'</div></div>'
+}
 // Mr. Cam's Workshop, inside. One small room, one steady view and one job at a time.
 // A runner leads from the door to the portal. Every machine has its own colour and picture, and waits under a
 // dust sheet until Mr. Cam needs it. Shelves fill with thank-you gifts as neighbors come back online.
@@ -11512,6 +11667,7 @@ function interaction(a){
  if(indoors())return callSpots(a)[0]||null;
  const g=skyGoal(a);
  if(g&&distance(a,g)<1.55)return {i:0,sky:g,verb:g.sky===2&&!skyReady()?'Hold C near Mist Kitty':g.label};
+ const help=memoryNear(a);if(help)return help;
  const g2=guardianNear(a);if(g2&&distance(a,halls[1])>=.97)return {i:1,guardian:g2,verb:'Talk to the '+g2.npcName};
  const task=basketNear(a)||craneNear(a)||scopeNear(a)||hopNear(a);if(task)return task;
  const person=people.filter(p=>distance(a,p)<1.32).sort((p,q)=>distance(a,p)-distance(a,q))[0]||(distance(a,helperCog)<1.05&&nearCog()?people[0]:null)||hosts.find((p,i)=>i!==1&&distance(a,keepers[i])<1.05);
@@ -11576,6 +11732,7 @@ function interact(){
  if(near.guarded)return logPal('runturtle'),talk(turtleTitle,(progress.has('meadow-friend')?'The Orchard Seller’s Rune Turtle taps its shell. It’s ready for another round.':'The Orchard Seller’s Rune Turtle guards the meadow. Hold L before the hit, then release and counter with J or K. No lives at risk.'),[
   ['Friendly duel',()=>{closeTalk();startPractice(false,true,true)}],
   ['Give space',()=>{closeTalk();say('Rune Turtle relaxes. The path is open.',3)}]]);
+ if(near.memory)return askMemory(near.memory);
  if(near.guardian)return meetGuardian(near.guardian);
  if(near.sky)return greetSky(near.sky);
  if(near.chest){
@@ -11669,6 +11826,7 @@ function bossStep(dt){
   else if(clock>until&&!charging&&!team.some(p=>p.show?.big&&clock-p.show.at<1.6))notice(bossName()+' • '+b.lives+(b.lives===1?' life':' lives')+' left')
 }
 function exploreStep(a){
+ stepMemory(a);
  watchSky(a);
  if(rewardAt!==null&&clock>=rewardAt){
   rewardAt=null;
@@ -11717,6 +11875,7 @@ function journal(){
   return '<section>'+track(i)+'<small>'+({0:'WEST',2:'EAST',3:'NORTH',4:'SOUTH'})[i]+'　 '+(lit(i)?'RESTORED':found(i)+' / 2 '+item.toUpperCase())+'</small><br><strong>'+districts[i]+' · '+house+'</strong><br>'+
   (lit(i)?'Use the door to travel to Sunspire Court.':found(i)===2?'Press E at the door to light this beacon.':progress.has('talk'+i)?clue:'Talk to '+hostName(i)+'.')+'</section>'
  }).join('')+
+ skillRow()+
  '<section>'+track(1)+'<strong>Beacon Hall</strong><br>'+(hallChallenge()?hallGoal().label:'Read the beacon map')+' · Press E at the Beacon Hall door.</section>'+
  storyJournal(track)+
  (puff?puffJournal():'')+
@@ -11769,6 +11928,7 @@ function takeDamage(p,amount){
  return amount-blocked
 }
 function reset(run,free=false){
+ dropMemory();
  clearLaunches();
  stopSky();palCue=-Infinity;
  rewardAt=null;
@@ -11971,6 +12131,7 @@ onkeydown=e=>{
  // A key still held from play must not press a button that has just taken focus.
  if(e.repeat&&['Space','Enter'].includes(e.code)&&e.target?.tagName==='BUTTON'){e.preventDefault?.();return}
  if((toolRing||proud)&&$('tools').hidden&&handsKey(e))return;
+ if(asking&&asking.done===null&&!paused&&memoryKey(e))return;
  if(wild&&$('tools').hidden){wildKey(e);return}
  if(pan){if(clock-pan.at>.4)pan=null;if(!/^(Key[WASD]|Arrow)/.test(e.code))return}
  if($('retrySheet').hidden===false){
@@ -14057,7 +14218,7 @@ function render(){
     ctx.fillText(['WEST','','EAST','NORTH','SOUTH'][i]+' · '+districts[i],bx,by)
    }
   }
-  drawBloomfall(team[0]);drawRelicGlow();countSlots();floeGlow();
+  drawBloomfall(team[0]);drawRelicGlow();countSlots();floeGlow();drawMemory();
   for(const s of islandStories){
    if(progress.has(s.clueKey)||distance(team[0],s)>4.5)continue;
    const [x,y,p]=project(s.x,s.z,marketHeight(s.x,s.z)+.44);

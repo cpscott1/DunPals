@@ -899,3 +899,11 @@ Librande's one-page design talk, Totten's level design writing and one talk (not
 - Second version of each later on: a new story, pick the free number, turn the arrow.
 - In the real thing no tool starts highlighted. The mock-ups highlight the answer for Cam.
 - Cam decides: optional or needed, 10 coins the first time, a "Skills I remember" row in Quests.
+
+## Memory questions, built (Jan 2, 2027, branch `experiment/memory-questions`, NOT live, waiting for Cam's yes)
+- New file `memory.js` (after `handson.js`). `nextMemory()` picks the question, `askMemory` opens it, `pickMemory` answers. It borrows the vault's tool ring and clue chips (`#clues.town` outdoors).
+- Cam's picks: optional, 10 Coins the first time per skill, a "Skills I remember" row in Quests.
+- After beacon 1, 2 and 3: Noelle (cables), Otto (IP addresses), Nia (DNS), only if the vault already taught it. All four lit: a missed skill returns with a new story. After the ending: one harder question a day.
+- 50 seconds between questions, so a finished save does not get three in a row. Closing one gives the neighbor 20 seconds of normal talk.
+- Saved as `mem` inside the desk save: times right, and whether the last one had a miss.
+- Test: `verify-memory.cjs`.

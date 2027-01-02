@@ -31,7 +31,7 @@ function deskSave(){
  const flag=[...progress].find(f=>f.startsWith('desk:'));let d={};
  try{d=JSON.parse(flag?.slice(5)||'{}')||{}}catch{}
  const map=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
- return {coins:deskCoins(),day:typeof d.day==='string'?d.day:'',got:map(d.got),best:map(d.best),medal:map(d.medal),days:+d.days||0,part:Math.max(0,Math.min(4,Math.floor(+d.part)||0)),miss:+d.miss||0,case:+d.case||0,met:!!d.met,sparks:Array.isArray(d.sparks)?[...new Set(d.sparks.filter(k=>places.includes(k)))]:[],clean:+d.clean||0,pro:!!d.pro,calm:!!d.calm}
+ return {coins:deskCoins(),day:typeof d.day==='string'?d.day:'',got:map(d.got),best:map(d.best),medal:map(d.medal),days:+d.days||0,part:Math.max(0,Math.min(4,Math.floor(+d.part)||0)),miss:+d.miss||0,case:+d.case||0,met:!!d.met,sparks:Array.isArray(d.sparks)?[...new Set(d.sparks.filter(k=>places.includes(k)))]:[],clean:+d.clean||0,pro:!!d.pro,calm:!!d.calm,mem:map(d.mem)}
 }
 function deskStore(d){
  for(const f of [...progress])if(f.startsWith('desk:'))progress.delete(f);

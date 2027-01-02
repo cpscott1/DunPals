@@ -685,6 +685,8 @@ body.indoors #placeRibbon{left:50%;top:11%;transform:translateX(-50%);text-align
 #ring b{width:60px;height:60px;border-radius:50%;display:grid;place-items:center;color:#fff;background:var(--ink);border:3px solid #fff3cf;box-shadow:0 5px 0 #0a1830aa;transition:transform .12s}
 #ring .on b{transform:translateY(-7px) scale(1.14);border-color:#ffdb4d;box-shadow:0 0 0 4px #ffdb4d66,0 9px 0 #0a1830aa}#ring .tried b{filter:saturate(.25) brightness(.72)}
 #ring span{font-weight:600;font-size:15px;line-height:1.1;color:#fff;background:#0f2239e6;border-radius:9px;padding:3px 8px;margin-top:3px}#ring .on span{background:#ffdb4d;color:#14223a}
+body:has(#clues.town:not([hidden])) :is(#interactPrompt,#waypoint){display:none!important}
+#ring.numbers button{width:124px}#ring.numbers span{font-size:16px;white-space:nowrap}
 #ring kbd{position:absolute;right:4px;top:-4px;min-width:20px;height:20px;border-radius:7px;background:#ffdb4d;color:#14223a;font:700 13px/20px Kanit,system-ui;text-align:center;border:0;padding:0}
 @keyframes toolUp{from{opacity:0;transform:translateY(26px) scale(.4)}}
 #clues{gap:8px;pointer-events:none;color:#9db4c6}#clues i{height:auto;width:auto;margin:0;font-style:normal;display:grid;justify-items:center;gap:2px;min-width:52px;padding:6px 8px 5px;border-radius:13px;background:#0f2239e6;border:2px solid #35506b}
@@ -703,3 +705,7 @@ body.indoors #placeRibbon{left:50%;top:11%;transform:translateX(-50%);text-align
 body:has(#proud:not([hidden])) :is(#casebook,#interactPrompt,#placeRibbon,#guide,#waypoint,#hints,#msg,#coins,#quests),body:has(#ring:not([hidden])) :is(#interactPrompt,#waypoint){display:none!important}
 @media(max-width:480px){#endingCard footer div{flex-wrap:wrap;gap:6px}#endingCard footer div>*{font-size:12px}}
 @media(pointer:coarse) and (hover:none){#home .playerRow{bottom:calc(24*var(--u) + 30px)}}
+/* What stuck from the vault, in Quests. */
+#skillRow{margin:12px 0;padding:12px 14px;border-radius:14px;background:#183953;border:1px solid #589293}#skillRow>div{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+#skillRow span{display:grid;justify-items:center;text-align:center;gap:5px}#skillRow b{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:#fff;background:#2c4660;border:3px solid #55708a}#skillRow .new b,#skillRow .again b{background:var(--ink)}#skillRow .got b{background:var(--ink);border-color:#ffdb4d;box-shadow:0 0 0 3px #ffdb4d55}
+#skillRow em{font:600 14px/1.2 system-ui;color:#fff}#skillRow small{display:block;font-size:12px;letter-spacing:0;color:#b9d0de}#skillRow .got small{color:#ffe07a}

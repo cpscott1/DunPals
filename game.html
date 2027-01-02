@@ -1741,6 +1741,7 @@ function interaction(a){
  if(indoors())return callSpots(a)[0]||null;
  const g=skyGoal(a);
  if(g&&distance(a,g)<1.55)return {i:0,sky:g,verb:g.sky===2&&!skyReady()?'Hold C near Mist Kitty':g.label};
+ const help=memoryNear(a);if(help)return help;
  const g2=guardianNear(a);if(g2&&distance(a,halls[1])>=.97)return {i:1,guardian:g2,verb:'Talk to the '+g2.npcName};
  const task=basketNear(a)||craneNear(a)||scopeNear(a)||hopNear(a);if(task)return task;
  const person=people.filter(p=>distance(a,p)<1.32).sort((p,q)=>distance(a,p)-distance(a,q))[0]||(distance(a,helperCog)<1.05&&nearCog()?people[0]:null)||hosts.find((p,i)=>i!==1&&distance(a,keepers[i])<1.05);
@@ -1805,6 +1806,7 @@ function interact(){
  if(near.guarded)return logPal('runturtle'),talk(turtleTitle,(progress.has('meadow-friend')?'The Orchard Seller’s Rune Turtle taps its shell. It’s ready for another round.':'The Orchard Seller’s Rune Turtle guards the meadow. Hold L before the hit, then release and counter with J or K. No lives at risk.'),[
   ['Friendly duel',()=>{closeTalk();startPractice(false,true,true)}],
   ['Give space',()=>{closeTalk();say('Rune Turtle relaxes. The path is open.',3)}]]);
+ if(near.memory)return askMemory(near.memory);
  if(near.guardian)return meetGuardian(near.guardian);
  if(near.sky)return greetSky(near.sky);
  if(near.chest){
@@ -1898,6 +1900,7 @@ function bossStep(dt){
   else if(clock>until&&!charging&&!team.some(p=>p.show?.big&&clock-p.show.at<1.6))notice(bossName()+' • '+b.lives+(b.lives===1?' life':' lives')+' left')
 }
 function exploreStep(a){
+ stepMemory(a);
  watchSky(a);
  if(rewardAt!==null&&clock>=rewardAt){
   rewardAt=null;
@@ -1946,6 +1949,7 @@ function journal(){
   return '<section>'+track(i)+'<small>'+({0:'WEST',2:'EAST',3:'NORTH',4:'SOUTH'})[i]+'　 '+(lit(i)?'RESTORED':found(i)+' / 2 '+item.toUpperCase())+'</small><br><strong>'+districts[i]+' · '+house+'</strong><br>'+
   (lit(i)?'Use the door to travel to Sunspire Court.':found(i)===2?'Press E at the door to light this beacon.':progress.has('talk'+i)?clue:'Talk to '+hostName(i)+'.')+'</section>'
  }).join('')+
+ skillRow()+
  '<section>'+track(1)+'<strong>Beacon Hall</strong><br>'+(hallChallenge()?hallGoal().label:'Read the beacon map')+' · Press E at the Beacon Hall door.</section>'+
  storyJournal(track)+
  (puff?puffJournal():'')+
@@ -1998,6 +2002,7 @@ function takeDamage(p,amount){
  return amount-blocked
 }
 function reset(run,free=false){
+ dropMemory();
  clearLaunches();
  stopSky();palCue=-Infinity;
  rewardAt=null;
@@ -2200,6 +2205,7 @@ onkeydown=e=>{
  // A key still held from play must not press a button that has just taken focus.
  if(e.repeat&&['Space','Enter'].includes(e.code)&&e.target?.tagName==='BUTTON'){e.preventDefault?.();return}
  if((toolRing||proud)&&$('tools').hidden&&handsKey(e))return;
+ if(asking&&asking.done===null&&!paused&&memoryKey(e))return;
  if(wild&&$('tools').hidden){wildKey(e);return}
  if(pan){if(clock-pan.at>.4)pan=null;if(!/^(Key[WASD]|Arrow)/.test(e.code))return}
  if($('retrySheet').hidden===false){
@@ -3959,7 +3965,7 @@ function render(){
     ctx.fillText(['WEST','','EAST','NORTH','SOUTH'][i]+' · '+districts[i],bx,by)
    }
   }
-  drawBloomfall(team[0]);drawRelicGlow();countSlots();floeGlow();
+  drawBloomfall(team[0]);drawRelicGlow();countSlots();floeGlow();drawMemory();
   for(const s of islandStories){
    if(progress.has(s.clueKey)||distance(team[0],s)>4.5)continue;
    const [x,y,p]=project(s.x,s.z,marketHeight(s.x,s.z)+.44);

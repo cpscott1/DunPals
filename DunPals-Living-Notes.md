@@ -821,3 +821,11 @@ Cam shared a post listing 15 open source 3D tools. All 15 exist. Most are Three.
 - **Wind:** trees and flower patches sway, each in its own time. Roots stay put.
 
 `nature={leaves,water,wind}` in `game.html` turns each one off for comparing. Low effects drops the leaf shadows and the glints. Reduced motion holds leaves, plants and glints still. Skipped: background blur, which would hide things players need to see and cost the most on a slow computer. Drawing time on a software renderer showed no clear change. Not yet timed on a real Chromebook.
+
+## Audit from 11 videos (Jan 1, 2027)
+
+Seven helpers read every transcript and saw a still every 10 seconds (six Juniper Dev videos, five Indie Game Clinic videos), then audited the game. Nothing was changed. Full plan: claude.ai document "DunPals audit: 11 videos, one ranked plan" (5064243c-93c6-4b53-9e51-9cac17df27e6). Order of work, waiting on Cam:
+
+- **Repair:** first Bloomfall petal blocked by the flower table (find00); `callGoal` points back to the vault after the portal closes; boss wave only checks the jump at the last moment and plays no sound; dialogue 15px and fight cue 14px; night static on the moon arch and dock, glowing patch on the Astrarium lawn, neon pipe and chimney; Cable Room shows a power plug.
+- **Payoff:** lasting beacon beams on all islands; bosses need a dodge before hits count (J alone won 12 of 12 repeat tests); neighbors remember the vault and the ending; the Warden and the Regent get a goodbye.
+- **Depth:** island jobs light the beacons; Cog's Repeat card; memory questions on cables, IP and DNS; keepsake corner; one lettering style.
